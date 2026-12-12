@@ -54,8 +54,7 @@ private sealed interface Search {
 
 /**
  * Songtext zum laufenden Titel: zuerst die eingebetteten Lyrics aus den Tags, sonst ein Treffer von LRCLIB.
- * Online gesucht wird nur auf Knopfdruck; danach auch für die folgenden Titel ohne Songtext,
- * solange das Panel offen bleibt.
+ * Online gesucht wird nur auf Knopfdruck, nie von selbst beim Abspielen.
  * In die Datei geschrieben wird nur über „In Tags speichern“, mit Schreibfreigabe von Android;
  * vorhandener Text wird nur nach Rückfrage ersetzt.
  */
@@ -72,8 +71,6 @@ fun LyricsPanel(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val key = song?.id ?: "$artist|$title"
-    // Einmal „Bei LRCLIB suchen“ gedrückt: für weitere Titel ohne Songtext selbst suchen, solange das Panel offen ist.
-    var online by remember { mutableStateOf(false) }
 
     // null = wird noch gelesen.
     var embedded by remember(key) { mutableStateOf<String?>(null) }
@@ -98,7 +95,6 @@ fun LyricsPanel(
 
     LaunchedEffect(key) {
         embedded = song?.let { runCatching { TagIO.read(context, it).values["lyrics"] }.getOrNull() }.orEmpty()
-        if (online && embedded.isNullOrBlank() && (song != null || title.isNotBlank())) runSearch()
     }
 
     val matches = (search as? Search.Done)?.matches.orEmpty()
@@ -110,8 +106,9 @@ fun LyricsPanel(
         val m = match
         if (result.resultCode != Activity.RESULT_OK || song == null || m == null) { saving = false; return@rememberLauncherForActivityResult }
         scope.launch {
-            runCatching { TagIO.write(context, song, mapOf("lyrics" to m.text)) }
-                .onSuccess { embedded = m.text; search = Search.Idle; note = "Songtext in die Datei geschrieben" }
+            val clean = LyricsText.forTag(m.text)
+            runCatching { TagIO.write(context, song, mapOf("lyrics" to clean)) }
+                .onSuccess { embedded = clean; search = Search.Idle; note = "Songtext in die Datei geschrieben" }
                 .onFailure { note = "Speichern fehlgeschlagen: ${it.message}" }
             saving = false
         }
@@ -195,7 +192,7 @@ fun LyricsPanel(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (embedded != null && search is Search.Idle) {
                     if (embedded.isNullOrBlank()) {
-                        FilledTonalButton(onClick = { online = true; runSearch() }) { Text("Bei LRCLIB suchen") }
+                        FilledTonalButton(onClick = ::runSearch) { Text("Bei LRCLIB suchen") }
                     } else {
                         TextButton(onClick = ::runSearch) { Text("Online suchen") }
                     }

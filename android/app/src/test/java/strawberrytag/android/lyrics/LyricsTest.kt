@@ -105,3 +105,25 @@ class LyricsTest {
         assertTrue(Lrc.parse("   ").isEmpty())
     }
 }
+
+class LyricsTextTest {
+    @Test fun removesControlCharactersButKeepsNewlinesAndTabs() {
+        assertEquals("a\tb\nc\nd", LyricsText.forTag("\u0000a\tb\r\nc\rd\u0007\u001B "))
+        assertEquals("[00:01.00] Zeile", LyricsText.forTag("  [00:01.00] Zeile \n\n"))
+    }
+
+    @Test fun limitsLengthAtLineBoundary() {
+        val line = "x".repeat(99) + "\n"
+        val long = line.repeat(LyricsText.MAX_CHARS / 100 + 50)
+        val out = LyricsText.forTag(long)
+        assertTrue(out.length <= LyricsText.MAX_CHARS)
+        assertTrue(out.endsWith("x"))
+        assertEquals(0, out.split("\n").count { it.length != 99 })
+    }
+
+    @Test fun limitDoesNotSplitSurrogatePairs() {
+        val out = LyricsText.forTag("a" + "😀".repeat(LyricsText.MAX_CHARS))
+        assertTrue(out.length <= LyricsText.MAX_CHARS)
+        assertFalse(out.last().isHighSurrogate())
+    }
+}

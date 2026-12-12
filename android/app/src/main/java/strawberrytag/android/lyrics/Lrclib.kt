@@ -35,7 +35,7 @@ data class LyricsMatch(
  */
 object Lrclib {
     private const val BASE = "https://lrclib.net/api"
-    private const val MAX_JSON = 2 * 1024 * 1024
+    private const val MAX_JSON = 1024 * 1024
 
     /** Erlaubte Abweichung der Länge in Sekunden, wie bei LRCLIB selbst (±2 s) mit etwas Spiel. */
     const val DURATION_TOLERANCE_SEC = 5.0

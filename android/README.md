@@ -31,9 +31,9 @@ in der Größe veränderbar. Läuft nichts, öffnet ein Tipp die App.
 **Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den
 Tags. Fehlt er, sucht „Bei LRCLIB suchen“ nach Titel, Interpret, Album und Länge
 (erst genauer Abruf, dann Suche; Treffer mit ±5 s Abweichung, synchronisierte
-zuerst, „Anderer Treffer“ blättert). Danach sucht das Panel für folgende Titel
-ohne Songtext selbst, solange es offen ist. „In Tags speichern“ schreibt den
-Treffer in die Datei (ID3 `USLT`, Vorbis/FLAC `LYRICS`, MP4 `©lyr`) mit
+zuerst, „Anderer Treffer“ blättert); nie von selbst beim Abspielen.
+„In Tags speichern“ schreibt den Treffer (ohne Steuerzeichen, höchstens
+256 K Zeichen) in die Datei (ID3 `USLT`, Vorbis/FLAC `LYRICS`, MP4 `©lyr`) mit
 Schreibfreigabe von Android; vorhandener Text wird nur nach Rückfrage ersetzt
 (`lyrics/`).
 
@@ -86,7 +86,7 @@ mit, die Geräte-ID der Hörpositionen nicht.
   und den laufenden Titel sehen, aber weder die Warteschlange lesen noch Titel
   setzen.
 - „Öffnen mit“ nimmt nur `content://` an, kein `http://` oder `file://`.
-- Netzantworten (MusicBrainz 4 MiB, LRCLIB 2 MiB) und Bilder sind in der Größe begrenzt, LRCLIB nur über
+- Netzantworten (MusicBrainz 4 MiB, LRCLIB 1 MiB) und Bilder sind in der Größe begrenzt, LRCLIB nur über
   HTTPS ohne Weiterleitungen; Cover werden nur als
   echtes JPEG oder PNG übernommen (`data/ImageData.kt`).
 - Werte aus gespeicherten Lesezeichen werden geprüft (Geschwindigkeit 0,25–4).

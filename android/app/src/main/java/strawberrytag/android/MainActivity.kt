@@ -110,7 +110,7 @@ private fun Welcome(onGrant: () -> Unit) {
                 Text("Strawberrytag", style = MaterialTheme.typography.headlineMedium)
                 Text(
                     "Player und Tag-Werkzeuge für deine eigene Musik. Alles bleibt auf dem Gerät: " +
-                        "kein Konto, keine Telemetrie. Ins Netz geht nur eine MusicBrainz-Suche, die du selbst startest.",
+                        "kein Konto, keine Telemetrie. Ins Netz gehen nur Suchen bei MusicBrainz und LRCLIB, die du selbst startest.",
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 16.dp),
