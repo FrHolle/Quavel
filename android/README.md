@@ -18,7 +18,7 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 | Mehrfachwerte bei Interpreten (`;`, `feat.`) | Interpreten-Liste teilt Mehrfachwerte auf |
 | Warteschlange als eigenes Blatt | Warteschlange: springen, nach oben schieben, entfernen |
 | synchronisierte Songtexte | LRC aus den Tags oder von LRCLIB, aktuelle Zeile hervorgehoben |
-| kein Internet nötig | Netz nur für MusicBrainz und LRCLIB, nur auf Knopfdruck |
+| kein Internet nötig | Netz nur für MusicBrainz und LRCLIB, nur auf Knopfdruck oder nach Rückfrage |
 
 Aus dem Desktop-Miniplayer: **rundes Cover, dreht sich wie eine CD**
 (eine Umdrehung in 6 Sekunden, Pause hält an), im Menü des Players.
@@ -31,7 +31,9 @@ in der Größe veränderbar. Läuft nichts, öffnet ein Tipp die App.
 **Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den
 Tags. Fehlt er, sucht „Bei LRCLIB suchen“ nach Titel, Interpret, Album und Länge
 (erst genauer Abruf, dann Suche; Treffer mit ±5 s Abweichung, synchronisierte
-zuerst, „Anderer Treffer“ blättert); nie von selbst beim Abspielen.
+zuerst, „Anderer Treffer“ blättert). Nach der ersten Suche fragt das Panel,
+ob es für die nächsten Titel ohne Songtext selbst suchen soll; das gilt nur,
+solange es offen ist, sonst wird nie von selbst gesucht.
 „In Tags speichern“ schreibt den Treffer (ohne Steuerzeichen, höchstens
 256 K Zeichen) in die Datei (ID3 `USLT`, Vorbis/FLAC `LYRICS`, MP4 `©lyr`) mit
 Schreibfreigabe von Android; vorhandener Text wird nur nach Rückfrage ersetzt

@@ -54,7 +54,8 @@ private sealed interface Search {
 
 /**
  * Songtext zum laufenden Titel: zuerst die eingebetteten Lyrics aus den Tags, sonst ein Treffer von LRCLIB.
- * Online gesucht wird nur auf Knopfdruck, nie von selbst beim Abspielen.
+ * Online gesucht wird nur auf Knopfdruck. Nach der ersten Suche fragt das Panel, ob es für die folgenden
+ * Titel ohne Songtext selbst suchen soll; die Antwort gilt nur, solange das Panel offen bleibt.
  * In die Datei geschrieben wird nur über „In Tags speichern“, mit Schreibfreigabe von Android;
  * vorhandener Text wird nur nach Rückfrage ersetzt.
  */
@@ -71,6 +72,9 @@ fun LyricsPanel(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val key = song?.id ?: "$artist|$title"
+    // Über die Titel hinweg, nur solange das Panel offen ist: null = noch nicht gefragt.
+    var follow by remember { mutableStateOf<Boolean?>(null) }
+    var askFollow by remember { mutableStateOf(false) }
 
     // null = wird noch gelesen.
     var embedded by remember(key) { mutableStateOf<String?>(null) }
@@ -95,6 +99,7 @@ fun LyricsPanel(
 
     LaunchedEffect(key) {
         embedded = song?.let { runCatching { TagIO.read(context, it).values["lyrics"] }.getOrNull() }.orEmpty()
+        if (follow == true && embedded.isNullOrBlank() && (song != null || title.isNotBlank())) runSearch()
     }
 
     val matches = (search as? Search.Done)?.matches.orEmpty()
@@ -189,10 +194,20 @@ fun LyricsPanel(
             }
             if (source.isNotEmpty()) Text(source, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = colors.primary) }
+            if (askFollow && follow == null) {
+                Text(
+                    "Auch für die nächsten Titel ohne Songtext bei LRCLIB suchen, solange der Songtext offen ist?",
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurface,
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    TextButton(onClick = { follow = false; askFollow = false }) { Text("Nein") }
+                    TextButton(onClick = { follow = true; askFollow = false }) { Text("Ja, weitersuchen") }
+                }
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (embedded != null && search is Search.Idle) {
                     if (embedded.isNullOrBlank()) {
-                        FilledTonalButton(onClick = ::runSearch) { Text("Bei LRCLIB suchen") }
+                        FilledTonalButton(onClick = { if (follow == null) askFollow = true; runSearch() }) { Text("Bei LRCLIB suchen") }
                     } else {
                         TextButton(onClick = ::runSearch) { Text("Online suchen") }
                     }

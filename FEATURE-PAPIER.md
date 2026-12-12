@@ -287,7 +287,8 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   Warteschlange (springen, verschieben, entfernen), Sleep-Timer, MusicBrainz (Suche, Titelliste,
   Übernahme mit Cover), das Widget in allen drei Varianten und die Hörpositionen (Stelle bleibt nach
   Musik dazwischen erhalten).
-- Songtext von LRCLIB (`android/…/lyrics/`): Suche auf Knopfdruck im Songtext-Panel des Players, erst
+- Songtext von LRCLIB (`android/…/lyrics/`): Suche auf Knopfdruck im Songtext-Panel des Players
+  (danach auf Rückfrage auch für die nächsten Titel, solange das Panel offen ist), erst
   `/api/get` mit Länge, dann `/api/search`, bester Treffer ±5 s mit synchronisierten zuerst; Anzeige mit
   hervorgehobener Zeile; „In Tags speichern“ nur auf Wunsch, vorhandener Text nur nach Rückfrage. Ungetestet
   auf einem Gerät (nur Unit-Tests und Build). Noch nicht in einem Release.
