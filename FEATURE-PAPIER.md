@@ -267,6 +267,9 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   weil es für sie kaum Transkripte gibt. Kleines Extra, keine Priorität: `releases/KONZEPT-transkript-lyrics.md`.
 - Idee, nicht eingeplant: eine minimierte Anzeige in der Taskleiste, als weitere Stufe neben dem
   Miniplayer (Abschnitt 3.11), etwa mit Titel, Wiedergabeknöpfen oder Mini-Analyzer.
+- Geplant: Funkwhale-Unterstützung. Vorher prüfen, wie weit Funkwhales
+  Subsonic-kompatible Schnittstelle schon mit der vorhandenen Subsonic-Anbindung (`src/subsonic/`)
+  funktioniert, bevor eine eigene Anbindung über die Funkwhale-API gebaut wird.
 
 ### Android (`android/`)
 
@@ -276,10 +279,8 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   Übernahme mit Cover) und das Widget in allen drei Varianten.
 - Texte stehen direkt im Code (nur Deutsch), noch keine `strings.xml`.
 - Wiedergabelisten, Equalizer, ReplayGain.
-- Hörpositionen: Bausteine in `android/…/resume/` (Erkennung, Schlüssel, Speicher, `ResumeTracker`),
-  einzubauen in `PlaybackService`, `Song.toMediaItem()` (Extras) und `Library.kt`
-  (`IS_PODCAST`/`IS_AUDIOBOOK`); danach „Weiterhören“-Zeile in der Bibliothek. Wiedergabestand nach
-  Neustart (MediaStore-ID nur dafür, nicht als Werk-Schlüssel).
+- Hörpositionen: „Weiterhören“-Zeile in der Bibliothek (die Positionen selbst sind seit 0.2.0 drin).
+  Wiedergabestand nach Neustart (MediaStore-ID nur dafür, nicht als Werk-Schlüssel).
 - Erweiterte Tags (beliebige Felder), Export CSV/HTML, Discogs.
 - Release-Bau mit R8 (jaudiotagger braucht dafür Keep-Regeln) und Signatur.
 - Cloud-Sync von Einstellungen und Bibliothek: `releases/KONZEPT-cloud-sync.md` (fertig, offene Fragen in
@@ -288,8 +289,24 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   Zeile antippen zum Springen. Ohne neue Berechtigung: nur Tags, Import/Export über den
   System-Dateiauswähler, keine Ordnerfreigabe, keine eingebaute Spracherkennung. Hörbücher zweitrangig
   (kaum Transkripte vorhanden). Konzept: `releases/KONZEPT-transkript-lyrics.md`.
+- Geplant: Funkwhale-Unterstützung (Bibliothek streamen). Die App hat bisher keine
+  Server-Anbindung; zu klären, ob über Funkwhales Subsonic-kompatible Schnittstelle (dann auch für andere
+  Subsonic-Server nutzbar) oder über die Funkwhale-API, und wie Zugangsdaten sicher gespeichert werden.
+  Netzzugriff nur optional: Die Berechtigung `INTERNET` steht schon im Manifest (bisher nur für
+  MusicBrainz, das man selbst startet), lässt sich unter Android aber nicht zur Laufzeit abfragen. Deshalb
+  bleibt Funkwhale aus, bis man es in den Einstellungen einschaltet, mit einem Hinweis, dass die App
+  dann regelmäßig Verbindung zum eigenen Server aufnimmt.
 
 ## 9. Releases
+
+### Android 0.2.0
+
+Tag `android-v0.2.0`.
+
+- Hörpositionen: Hörbücher, Hörspiele und Podcast-Folgen behalten ihre Stelle, auch wenn zwischendurch
+  Musik läuft; greift auch beim Start über das Widget. Die Geräte-ID wird beim Gerätewechsel nicht mitgenommen.
+- Bibliothek zeigt auch Podcasts und Hörbücher, die Android nicht als Musik einstuft.
+- Abspielgeschwindigkeit aus gespeicherten Lesezeichen wird auf 0,25–4 begrenzt.
 
 ### 1.2.31-tag4.6.0
 
