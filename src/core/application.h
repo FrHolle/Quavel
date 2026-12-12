@@ -71,6 +71,7 @@ class WaveformLoader;
 class AudioScrobbler;
 class ResumeStore;
 class ResumeManager;
+class ResumeSync;
 
 class Application : public QObject {
   Q_OBJECT
@@ -119,6 +120,7 @@ class Application : public QObject {
 
   SharedPtr<ResumeStore> resume_store() const;
   SharedPtr<ResumeManager> resume_manager() const;
+  SharedPtr<ResumeSync> resume_sync() const;
 
   SharedPtr<StreamingService> CreateStreamingService(const Song::Source source) const;
 

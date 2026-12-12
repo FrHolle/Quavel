@@ -106,6 +106,7 @@
 #endif
 
 #include "radiosettingspage.h"
+#include "sync/syncsettingspage.h"
 
 #include "ui_settingsdialog.h"
 
@@ -125,6 +126,7 @@ SettingsDialog::SettingsDialog(const SharedPtr<Player> player,
                                const SharedPtr<StreamingServices> streaming_services,
                                const SharedPtr<NetworkAccessManager> network,
                                const SharedPtr<CredentialsManager> credentials_manager,
+                               const SharedPtr<ResumeSync> resume_sync,
                                const SharedPtr<Appearance> appearance,
 #ifdef HAVE_GLOBALSHORTCUTS
                                GlobalShortcutsManager *global_shortcuts_manager,
@@ -153,6 +155,7 @@ SettingsDialog::SettingsDialog(const SharedPtr<Player> player,
 #endif
   AddPage(Page::Transcoding, new TranscoderSettingsPage(this, this), general);
   AddPage(Page::Proxy, new NetworkProxySettingsPage(this, this), general);
+  AddPage(Page::Sync, new SyncSettingsPage(this, resume_sync, this), general);
 
   QTreeWidgetItem *iface = AddCategory(tr("User interface"));
   AddPage(Page::Appearance, new AppearanceSettingsPage(this, appearance, this), iface);

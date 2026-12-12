@@ -73,6 +73,7 @@
 
 #include "resume/resumestore.h"
 #include "resume/resumemanager.h"
+#include "sync/resumesync.h"
 
 #include "scrobbler/audioscrobbler.h"
 #include "scrobbler/lastfmscrobbler.h"
@@ -223,7 +224,8 @@ class ApplicationImpl {
           return scrobbler;
         }),
         resume_store_([]() { return new ResumeStore(); }),
-        resume_manager_([app]() { return new ResumeManager(app->player(), app->playlist_manager(), app->resume_store()); })
+        resume_manager_([app]() { return new ResumeManager(app->player(), app->playlist_manager(), app->resume_store()); }),
+        resume_sync_([app]() { return new ResumeSync(app->resume_store(), app->credentials_manager()); })
   {}
 
   Lazy<TagReaderClient> tagreader_client_;
@@ -255,6 +257,7 @@ class ApplicationImpl {
   Lazy<AudioScrobbler> scrobbler_;
   Lazy<ResumeStore> resume_store_;
   Lazy<ResumeManager> resume_manager_;
+  Lazy<ResumeSync> resume_sync_;
 
 };
 
@@ -426,6 +429,7 @@ SharedPtr<WaveformLoader> Application::waveform_loader() const { return p_->wave
 SharedPtr<AudioScrobbler> Application::scrobbler() const { return p_->scrobbler_.ptr(); }
 SharedPtr<ResumeStore> Application::resume_store() const { return p_->resume_store_.ptr(); }
 SharedPtr<ResumeManager> Application::resume_manager() const { return p_->resume_manager_.ptr(); }
+SharedPtr<ResumeSync> Application::resume_sync() const { return p_->resume_sync_.ptr(); }
 
 StreamingServicePtr Application::CreateStreamingService(const Song::Source source) const {
 

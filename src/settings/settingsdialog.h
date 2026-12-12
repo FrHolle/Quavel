@@ -50,6 +50,7 @@ class AudioScrobbler;
 class StreamingServices;
 class NetworkAccessManager;
 class CredentialsManager;
+class ResumeSync;
 class Appearance;
 class GlobalShortcutsManager;
 class SettingsPage;
@@ -69,6 +70,7 @@ class SettingsDialog : public QDialog {
                           const SharedPtr<StreamingServices> streaming_services,
                           const SharedPtr<NetworkAccessManager> network,
                           const SharedPtr<CredentialsManager> credentials_manager,
+                          const SharedPtr<ResumeSync> resume_sync,
                           const SharedPtr<Appearance> appearance,
 #ifdef HAVE_GLOBALSHORTCUTS
                           GlobalShortcutsManager *global_shortcuts_manager,
@@ -103,6 +105,7 @@ class SettingsDialog : public QDialog {
     Plex,
     Jellyfin,
     Radio,
+    Sync,
   };
 
   enum Role {
