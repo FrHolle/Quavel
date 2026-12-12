@@ -19,6 +19,9 @@
 
 #include "resumerecord.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include <QStringList>
 
 using namespace Qt::Literals::StringLiterals;
@@ -66,6 +69,14 @@ QJsonObject ResumeRecord::ToJson() const {
 
 }
 
+double ResumeRecord::SafeSpeed(const double speed) {
+
+  // Like on Android, where the player throws on 0, negative values and NaN.
+  if (!std::isfinite(speed)) return 1.0;
+  return std::clamp(speed, kMinSpeed, kMaxSpeed);
+
+}
+
 ResumeRecord ResumeRecord::FromJson(const QJsonObject &json) {
 
   ResumeRecord record;
@@ -74,7 +85,7 @@ ResumeRecord ResumeRecord::FromJson(const QJsonObject &json) {
   record.track = json["track"_L1].toString();
   record.pos_ms = json["pos_ms"_L1].toInteger();
   record.track_dur_ms = json["track_dur_ms"_L1].toInteger();
-  record.speed = json["speed"_L1].toDouble(1.0);
+  record.speed = SafeSpeed(json["speed"_L1].toDouble(1.0));
   record.state = json["state"_L1].toString(QLatin1String(kStateInProgress));
   record.pinned = json["pinned"_L1].toBool(false);
   record.t = json["t"_L1].toString();

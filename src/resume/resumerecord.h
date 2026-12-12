@@ -43,6 +43,11 @@ struct ResumeRecord {
   qint64 pos_ms = 0;
   qint64 track_dur_ms = 0;
   double speed = 1.0;
+
+  // Playback speed limits, an invalid speed from a damaged file or a sync becomes 1.
+  static constexpr double kMinSpeed = 0.25;
+  static constexpr double kMaxSpeed = 4.0;
+  static double SafeSpeed(const double speed);
   QString state;
   bool pinned = false;
   // Hybrid logical clock "<milliseconds>-<counter>-<device>", decides last writer wins.

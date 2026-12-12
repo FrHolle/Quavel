@@ -19,6 +19,8 @@
 
 #include "gtest_include.h"
 
+#include <limits>
+
 #include <QJsonObject>
 #include <QString>
 #include <QTemporaryDir>
@@ -139,6 +141,21 @@ TEST(ResumeTest, JsonRoundTrip) {
   EXPECT_EQ(with_extra.extra.value("future"_L1).toString(), u"x"_s);
   EXPECT_FALSE(with_extra.extra.contains("work"_L1));
   EXPECT_EQ(with_extra.ToJson(), json);
+}
+
+TEST(ResumeTest, SafeSpeed) {
+
+  EXPECT_DOUBLE_EQ(ResumeRecord::SafeSpeed(1.5), 1.5);
+  EXPECT_DOUBLE_EQ(ResumeRecord::SafeSpeed(0.0), 0.25);
+  EXPECT_DOUBLE_EQ(ResumeRecord::SafeSpeed(-2.0), 0.25);
+  EXPECT_DOUBLE_EQ(ResumeRecord::SafeSpeed(10.0), 4.0);
+  EXPECT_DOUBLE_EQ(ResumeRecord::SafeSpeed(std::numeric_limits<double>::quiet_NaN()), 1.0);
+  EXPECT_DOUBLE_EQ(ResumeRecord::SafeSpeed(std::numeric_limits<double>::infinity()), 1.0);
+
+  QJsonObject json = ResumeRecord().ToJson();
+  json[u"speed"_s] = 0;
+  EXPECT_DOUBLE_EQ(ResumeRecord::FromJson(json).speed, 0.25);
+
 }
 
 TEST(ResumeTest, Expiry) {
