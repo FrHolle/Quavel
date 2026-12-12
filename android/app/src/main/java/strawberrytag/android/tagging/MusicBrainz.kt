@@ -23,13 +23,13 @@ data class MbRelease(
     val label: String,
 )
 
-data class MbTrack(val disc: Int, val position: Int, val title: String, val artist: String, val lengthMs: Long)
+data class MbTrack(val disc: Int, val position: Int, val title: String, val artist: String, val lengthMs: Long, val recordingId: String = "")
 
 data class MbReleaseDetail(val release: MbRelease, val tracks: List<MbTrack>, val discCount: Int)
 
 /**
  * MusicBrainz ohne Anmeldung, gedrosselt auf eine Anfrage pro Sekunde wie am Desktop.
- * Es wird nur gesendet, was man sucht (Interpret, Album), keine Gerätedaten.
+ * Es wird nur gesendet, was man sucht (Interpret, Album oder Titel), keine Gerätedaten.
  * MusicBrainz verlangt im User-Agent eine Kontaktangabe, sonst kommt 503;
  * dafür steht dort die öffentliche Projektadresse.
  */
@@ -86,6 +86,54 @@ object MusicBrainz {
         return (0 until arr.length()).map { parseRelease(arr.getJSONObject(it)) }
     }
 
+    /**
+     * Sucht einzelne Lieder (Aufnahmen). Jede Release, auf der die Aufnahme vorkommt, wird ein eigener
+     * Treffer mit CD- und Titelnummer, damit man die richtige Ausgabe wählen kann.
+     */
+    suspend fun searchRecordings(title: String, artist: String, album: String = ""): List<RecordingMatch> {
+        val q = buildList {
+            if (title.isNotBlank()) add("recording:${quote(title)}")
+            if (artist.isNotBlank()) add("artist:${quote(artist)}")
+            if (album.isNotBlank()) add("release:${quote(album)}")
+        }.joinToString(" AND ")
+        if (title.isBlank()) return emptyList()
+        return parseRecordings(get("$BASE/recording/?query=${enc(q)}&limit=25&fmt=json"))
+    }
+
+    internal fun parseRecordings(json: JSONObject): List<RecordingMatch> {
+        val out = ArrayList<RecordingMatch>()
+        json.optJSONArray("recordings").forEachObject { rec ->
+            val recArtist = credit(rec)
+            val score = rec.optDouble("score", 0.0) / 100
+            rec.optJSONArray("releases").forEachObject { rel ->
+                val media = rel.optJSONArray("media")
+                media.forEachObject { m ->
+                    // Die Suche liefert je Medium nur die passende Spur; "track-offset" ist 0-basiert.
+                    val tr = m.optJSONArray("track")?.optJSONObject(0)
+                    val position = tr?.optString("number")?.toIntOrNull() ?: (m.optInt("track-offset", -1) + 1)
+                    if (position <= 0) return@forEachObject
+                    out += RecordingMatch(
+                        recordingId = rec.optString("id"),
+                        title = tr?.optString("title")?.ifBlank { null } ?: rec.optString("title"),
+                        artist = recArtist,
+                        lengthMs = tr?.optLong("length")?.takeIf { it > 0 } ?: rec.optLong("length"),
+                        releaseId = rel.optString("id"),
+                        releaseTitle = rel.optString("title"),
+                        releaseArtist = credit(rel).ifBlank { recArtist },
+                        date = rel.optString("date"),
+                        country = rel.optString("country"),
+                        disc = m.optInt("position", 1),
+                        discCount = media?.length() ?: 1,
+                        position = position,
+                        trackCount = m.optInt("track-count", rel.optInt("track-count")),
+                        score = score,
+                    )
+                }
+            }
+        }
+        return out
+    }
+
     suspend fun release(id: String): MbReleaseDetail {
         val json = get("$BASE/release/${enc(id)}?inc=recordings+artist-credits+labels&fmt=json")
         val media = json.optJSONArray("media")
@@ -103,6 +151,7 @@ object MusicBrainz {
                     title = tr.optString("title"),
                     artist = credit(tr).ifBlank { credit(json) },
                     lengthMs = tr.optLong("length"),
+                    recordingId = tr.optJSONObject("recording")?.optString("id").orEmpty(),
                 )
             }
         }

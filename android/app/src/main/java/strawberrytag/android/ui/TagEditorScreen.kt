@@ -40,6 +40,8 @@ import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.TextSnippet
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -50,6 +52,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -75,6 +78,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
@@ -88,6 +93,9 @@ import strawberrytag.android.tagging.MbRelease
 import strawberrytag.android.tagging.MbReleaseDetail
 import strawberrytag.android.tagging.Multi
 import strawberrytag.android.tagging.MusicBrainz
+import strawberrytag.android.tagging.MbTrack
+import strawberrytag.android.tagging.RecordingMatch
+import strawberrytag.android.tagging.TrackMatcher
 import strawberrytag.android.tagging.TagActions
 import strawberrytag.android.tagging.TagEditorModel
 import strawberrytag.android.tagging.TagEditorState
@@ -216,7 +224,7 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
                 )
                 Tool.TagToTag -> TagToTagSheet(state, prefs, model) { tool = null }
                 Tool.Actions -> ActionsSheet(state, prefs, model) { tool = null }
-                Tool.MusicBrainz -> MusicBrainzSheet(state, model) { tool = null }
+                Tool.MusicBrainz -> MusicBrainzSheet(state, prefs, model) { tool = null }
             }
         }
     }
@@ -408,62 +416,160 @@ private fun ActionsSheet(state: TagEditorState, prefs: Prefs, model: TagEditorMo
     }
 }
 
+private enum class MbMode(val label: String) { Album("Album"), Song("Lied"), Fingerprint("Fingerabdruck") }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MusicBrainzSheet(state: TagEditorState, model: TagEditorModel, onDone: () -> Unit) {
+private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEditorModel, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
-    var artist by remember { mutableStateOf(state.shared("albumartist").takeUnless { it == Multi.KEEP || it.isBlank() } ?: state.shared("artist").takeUnless { it == Multi.KEEP }.orEmpty()) }
-    var album by remember { mutableStateOf(state.shared("album").takeUnless { it == Multi.KEEP }.orEmpty()) }
+    val single = state.entries.size == 1
+    fun shared(f: String) = state.shared(f).takeUnless { it == Multi.KEEP }.orEmpty()
+    var mode by remember { mutableStateOf(if (single) MbMode.Song else MbMode.Album) }
+    var artist by remember { mutableStateOf(shared("albumartist").ifBlank { shared("artist") }) }
+    var album by remember { mutableStateOf(shared("album")) }
+    var title by remember { mutableStateOf(if (single) shared("title") else "") }
+    var songArtist by remember { mutableStateOf(shared("artist")) }
+    var apiKey by remember { mutableStateOf(prefs.acoustIdKey) }
+    var showKey by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var releases by remember { mutableStateOf<List<MbRelease>>(emptyList()) }
+    var recordings by remember { mutableStateOf<List<RecordingMatch>>(emptyList()) }
     var detail by remember { mutableStateOf<MbReleaseDetail?>(null) }
+    // Bei einem gewählten Lied steht die Position fest, statt sie zu schätzen.
+    var forced by remember { mutableStateOf<Map<Int, MbTrack>>(emptyMap()) }
     var fields by remember { mutableStateOf(setOf("title", "artist", "album", "albumartist", "track", "disc", "year")) }
     var withCover by remember { mutableStateOf(true) }
 
+    fun openRelease(id: String, pick: RecordingMatch? = null) {
+        busy = true; error = null
+        scope.launch {
+            runCatching { MusicBrainz.release(id) }
+                .onSuccess { d ->
+                    val track = if (pick != null && single) {
+                        d.tracks.firstOrNull { it.recordingId == pick.recordingId && it.position == pick.position }
+                            ?: d.tracks.firstOrNull { it.disc == pick.disc && it.position == pick.position }
+                    } else null
+                    forced = track?.let { mapOf(0 to it) }.orEmpty()
+                    detail = d
+                }
+                .onFailure { error = it.message }
+            busy = false
+        }
+    }
+
     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
         Text("MusicBrainz", style = MaterialTheme.typography.titleLarge)
-        Text("Ohne Anmeldung. Gesendet werden nur Interpret und Album.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         val d = detail
         if (d == null) {
-            OutlinedTextField(artist, { artist = it }, Modifier.fillMaxWidth(), label = { Text("Interpret") }, singleLine = true, shape = RoundedCornerShape(14.dp))
-            OutlinedTextField(album, { album = it }, Modifier.fillMaxWidth(), label = { Text("Album") }, singleLine = true, shape = RoundedCornerShape(14.dp))
-            Button(
-                onClick = {
-                    busy = true; error = null
-                    scope.launch {
-                        runCatching { MusicBrainz.searchReleases(artist, album) }
-                            .onSuccess { releases = it }.onFailure { error = it.message }
-                        busy = false
-                    }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                MbMode.entries.forEach { m -> FilterChip(selected = mode == m, onClick = { mode = m; error = null }, label = { Text(m.label) }) }
+            }
+            Text(
+                when (mode) {
+                    MbMode.Album -> "Ohne Anmeldung. Gesendet werden nur Interpret und Album."
+                    MbMode.Song -> "Ohne Anmeldung. Gesendet werden nur Titel und Interpret."
+                    MbMode.Fingerprint -> "Wie am Desktop: Der Fingerabdruck wird auf dem Gerät berechnet. An AcoustID gehen nur Fingerabdruck und Länge."
                 },
-                enabled = !busy, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-            ) { Text("Suchen") }
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            when (mode) {
+                MbMode.Album -> {
+                    OutlinedTextField(artist, { artist = it }, Modifier.fillMaxWidth(), label = { Text("Interpret") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    OutlinedTextField(album, { album = it }, Modifier.fillMaxWidth(), label = { Text("Album") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    Button(
+                        onClick = {
+                            busy = true; error = null
+                            scope.launch {
+                                runCatching { MusicBrainz.searchReleases(artist, album) }
+                                    .onSuccess { releases = it }.onFailure { error = it.message }
+                                busy = false
+                            }
+                        },
+                        enabled = !busy, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    ) { Text("Album suchen") }
+                }
+                MbMode.Song -> {
+                    OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Titel") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    OutlinedTextField(songArtist, { songArtist = it }, Modifier.fillMaxWidth(), label = { Text("Interpret (optional)") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    Button(
+                        onClick = {
+                            busy = true; error = null
+                            scope.launch {
+                                runCatching { MusicBrainz.searchRecordings(title, songArtist) }
+                                    .onSuccess { recordings = it; if (it.isEmpty()) error = "Nichts gefunden" }.onFailure { error = it.message }
+                                busy = false
+                            }
+                        },
+                        enabled = !busy && title.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    ) { Text("Lied suchen") }
+                }
+                MbMode.Fingerprint -> {
+                    OutlinedTextField(
+                        apiKey, { apiKey = it }, Modifier.fillMaxWidth(), label = { Text("AcoustID-API-Schlüssel") }, singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                        trailingIcon = {
+                            IconButton(onClick = { showKey = !showKey }) {
+                                Icon(if (showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (showKey) "Schlüssel verbergen" else "Schlüssel anzeigen")
+                            }
+                        },
+                        supportingText = { Text("Kostenlos unter acoustid.org/new-application. Wird verschlüsselt im Android-Keystore gespeichert und nicht auf andere Geräte übertragen.") },
+                    )
+                    val progress = state.identifying
+                    if (progress == null) {
+                        Button(
+                            onClick = { prefs.acoustIdKey = apiKey; model.identify(apiKey.trim()) },
+                            enabled = apiKey.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                        ) { Text(if (state.acoustId.isEmpty()) "${state.entries.size} Datei(en) erkennen" else "Erneut erkennen (fehlende)") }
+                    } else {
+                        Text("Fingerabdruck ${progress.first} von ${progress.second} …", modifier = Modifier.padding(top = 8.dp))
+                        LinearProgressIndicator(progress = { progress.first.toFloat() / progress.second.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
+                        TextButton(onClick = { model.cancelIdentify() }) { Text("Abbrechen") }
+                    }
+                    state.identifyError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                }
+            }
             if (busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                items(releases, key = { it.id }) { r ->
-                    Column(
-                        Modifier.fillMaxWidth().clickable {
-                            busy = true
-                            scope.launch {
-                                runCatching { MusicBrainz.release(r.id) }.onSuccess { detail = it }.onFailure { error = it.message }
-                                busy = false
-                            }
-                        }.padding(vertical = 8.dp),
-                    ) {
-                        Text("${r.artist} – ${r.title}", fontWeight = FontWeight.SemiBold)
-                        Text(
+                when (mode) {
+                    MbMode.Album -> items(releases, key = { it.id }) { r ->
+                        ResultRow(
+                            "${r.artist} – ${r.title}",
                             listOf(r.date, r.country, r.format, "${r.trackCount} Titel", r.label).filter { it.isNotBlank() }.joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        ) { openRelease(r.id) }
                     }
-                    HorizontalDivider()
+                    MbMode.Song -> items(recordings) { m -> RecordingRow(m) { openRelease(m.releaseId, m) } }
+                    MbMode.Fingerprint -> {
+                        val matches = state.entries.map { state.acoustId[it.song.id].orEmpty() }
+                        if (single) {
+                            // Ein Lied: jede Ausgabe, auf der die erkannte Aufnahme vorkommt.
+                            val list = matches.first().distinctBy { Triple(it.releaseId, it.disc, it.position) }.sortedByDescending { it.score }
+                            items(list) { m -> RecordingRow(m) { openRelease(m.releaseId, m) } }
+                        } else {
+                            val candidates = TrackMatcher.releaseCandidates(matches)
+                            val unknown = state.entries.count { state.acoustId.containsKey(it.song.id) && state.acoustId[it.song.id].isNullOrEmpty() }
+                            if (unknown > 0) item { Text("$unknown Datei(en) ohne Treffer bei AcoustID.", style = MaterialTheme.typography.bodySmall) }
+                            items(candidates, key = { it.match.releaseId }) { c ->
+                                val m = c.match
+                                ResultRow(
+                                    "${m.releaseArtist} – ${m.releaseTitle}",
+                                    listOf("erkannt: ${c.files} von ${state.entries.size}", m.date, m.country, "${m.trackCount} Titel").filter { it.isNotBlank() }.joinToString(" · "),
+                                ) { openRelease(m.releaseId) }
+                            }
+                        }
+                    }
                 }
             }
         } else {
+            val plan = remember(d, forced, state.acoustId) { model.planRelease(d, forced) }
             Text("${d.release.artist} – ${d.release.title}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
-            Text("Zuordnung nach Titelnummer (sonst Reihenfolge). ${state.entries.size} Dateien, ${d.tracks.size} Titel.", style = MaterialTheme.typography.bodySmall)
+            Text(
+                "${plan.size} von ${state.entries.size} Dateien zugeordnet (Fingerabdruck, Länge, Titel, Titelnummer). Nicht zugeordnete bleiben unverändert.",
+                style = MaterialTheme.typography.bodySmall,
+            )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("title", "artist", "album", "albumartist", "track", "disc", "year").forEach { f ->
                     FilterChip(selected = f in fields, onClick = { fields = if (f in fields) fields - f else fields + f }, label = { Text(TagFields.label(f)) })
@@ -473,28 +579,56 @@ private fun MusicBrainzSheet(state: TagEditorState, model: TagEditorModel, onDon
                 Checkbox(withCover, { withCover = it }); Text("Cover einbetten (Cover Art Archive)")
             }
             LazyColumn(Modifier.heightIn(max = 260.dp)) {
-                items(d.tracks) { t ->
-                    Text(
-                        "${if (d.discCount > 1) "${t.disc}." else ""}${t.position}  ${t.title}  ·  ${formatDuration(t.lengthMs)}",
-                        style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 2.dp),
-                    )
+                items(state.entries.size) { i ->
+                    val t = plan[i]
+                    Column(Modifier.padding(vertical = 3.dp)) {
+                        Text(state.entries[i].song.displayName, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (t != null) {
+                            Text(
+                                "→ ${if (d.discCount > 1) "${t.disc}." else ""}${t.position}  ${t.title}  ·  ${formatDuration(t.lengthMs)}",
+                                style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
+                            )
+                        } else {
+                            Text("→ keine sichere Zuordnung", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                        }
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                OutlinedButton(onClick = { detail = null }) { Text("Zurück") }
+                OutlinedButton(onClick = { detail = null; forced = emptyMap() }) { Text("Zurück") }
                 Button(
                     onClick = {
                         busy = true
                         scope.launch {
                             val cover = if (withCover) MusicBrainz.cover(d.release.id) else null
-                            model.applyRelease(d, fields, cover)
+                            model.applyRelease(d, fields, cover, plan)
                             busy = false
                             onDone()
                         }
                     },
-                    enabled = !busy, modifier = Modifier.weight(1f),
+                    enabled = !busy && plan.isNotEmpty(), modifier = Modifier.weight(1f),
                 ) { Text(if (busy) "Lade Cover …" else "In die Tags übernehmen") }
             }
         }
     }
 }
+
+@Composable
+private fun ResultRow(title: String, subtitle: String, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp)) {
+        Text(title, fontWeight = FontWeight.SemiBold)
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    HorizontalDivider()
+}
+
+@Composable
+private fun RecordingRow(m: RecordingMatch, onClick: () -> Unit) = ResultRow(
+    "${m.title} – ${m.artist}",
+    listOf(
+        m.releaseTitle, m.date.take(4), m.country,
+        (if (m.discCount > 1 || m.disc > 1) "CD ${m.disc}, " else "") + "Titel ${m.position}" + (if (m.trackCount > 0) "/${m.trackCount}" else ""),
+        if (m.lengthMs > 0) formatDuration(m.lengthMs) else "",
+    ).filter { it.isNotBlank() }.joinToString(" · "),
+    onClick,
+)

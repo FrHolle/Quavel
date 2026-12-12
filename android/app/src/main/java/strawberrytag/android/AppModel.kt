@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.LibrarySnapshot
 import strawberrytag.android.data.MediaStoreLibrary
+import strawberrytag.android.data.SecretStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.sync.AppSync
@@ -34,6 +35,19 @@ class Prefs(context: Context) {
         val list = (listOf(value) + recent(key, defaults).filter { it != value }).take(10)
         sp.edit { putString("recent_$key", list.joinToString("\n")) }
     }
+
+    private val secrets = SecretStore(context).also { store ->
+        // Vorabversion: Schlüssel lag im Klartext in den Einstellungen.
+        sp.getString("acoustid_key", null)?.let { store.set("acoustid_key", it.trim()); sp.edit { remove("acoustid_key") } }
+    }
+
+    /**
+     * Eigener AcoustID-Anwendungsschlüssel (kostenlos auf acoustid.org), wie in den Desktop-Einstellungen.
+     * Verschlüsselt mit einem Schlüssel aus dem Android-Keystore, nicht in den normalen Einstellungen.
+     */
+    var acoustIdKey: String
+        get() = secrets.get("acoustid_key")
+        set(v) = secrets.set("acoustid_key", v.trim())
 
     var spinningDisc: Boolean
         get() = sp.getBoolean("spinning_disc", false)

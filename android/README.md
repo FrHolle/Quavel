@@ -18,7 +18,7 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 | Mehrfachwerte bei Interpreten (`;`, `feat.`) | Interpreten-Liste teilt Mehrfachwerte auf |
 | Warteschlange als eigenes Blatt | Warteschlange: springen, nach oben schieben, entfernen |
 | synchronisierte Songtexte | LRC aus den Tags oder von LRCLIB, aktuelle Zeile hervorgehoben |
-| kein Internet nötig | Netz nur für MusicBrainz und LRCLIB, nur auf Knopfdruck oder nach Rückfrage |
+| kein Internet nötig | Netz nur für MusicBrainz, AcoustID und LRCLIB, nur auf Knopfdruck oder nach Rückfrage |
 
 Aus dem Desktop-Miniplayer: **rundes Cover, dreht sich wie eine CD**
 (eine Umdrehung in 6 Sekunden, Pause hält an), im Menü des Players.
@@ -67,8 +67,19 @@ Minuten, solange sie läuft. Format: `../docs/sync-format-v1.md`, Code:
 - **Aktionen**: Ersetzen, Regex (`$1`/`\1`), Groß-/Kleinschreibung, Format,
   Feld leeren, Leerzeichen bereinigen. Gleiches JSON-Format wie die
   Aktionsgruppen am Desktop.
-- **MusicBrainz**: Suche nach Interpret + Album, Zuordnung über Titelnummer
-  (sonst Reihenfolge), Felder wählbar, Cover aus dem Cover Art Archive.
+- **MusicBrainz**: Suche nach Interpret + Album oder nach einzelnen Liedern
+  (Titel + Interpret, mit CD- und Titelnummer je Ausgabe). Felder wählbar,
+  Cover aus dem Cover Art Archive.
+- **Fingerabdruck** wie am Desktop: Chromaprint wird auf dem Gerät berechnet
+  (`tagging/Chromaprint.kt`, bitgleich mit libchromaprint getestet), AcoustID
+  nennt Aufnahme, Album und Titelposition. Braucht einen eigenen, kostenlosen
+  AcoustID-Schlüssel (acoustid.org/new-application). Er wird verdeckt angezeigt
+  und mit einem Schlüssel aus dem Android-Keystore verschlüsselt gespeichert
+  (`data/SecretStore.kt`), nicht gesichert und nicht auf ein neues Gerät übertragen.
+- **Zuordnung** von Dateien zu den Titeln eines Albums nach Fingerabdruck,
+  Länge, Titel-Ähnlichkeit und Titelnummer (`tagging/TrackMatcher.kt`);
+  die Vorschau zeigt vor dem Übernehmen, welche Datei welcher Titel wird,
+  unsichere Dateien bleiben unverändert.
 - **Cover** aus der Galerie einbetten oder entfernen; **Songtext** bei
   einzelnen Dateien.
 - **Tag-Werkstatt** (zweiter Reiter): findet Titel ohne Interpret, Album,
@@ -90,7 +101,10 @@ spricht mit keinem Server.
 MusicBrainz bekommt nur die Suchbegriffe und den Programmnamen mit der
 öffentlichen Projektadresse als User-Agent; ohne Kontaktangabe lehnt der
 Dienst Anfragen ab. LRCLIB bekommt Titel, Interpret, Album und Länge des
-Songs, sonst nichts (kein Schlüssel, kein Konto). Beim Gerätewechsel gehen Einstellungen und Hörpositionen
+Songs, sonst nichts (kein Schlüssel, kein Konto). AcoustID bekommt nur auf
+Knopfdruck einen Audio-Fingerabdruck des Liedes (aus den ersten zwei Minuten
+berechnet, nicht das Audio selbst), seine Länge und den selbst eingetragenen
+API-Schlüssel. Beim Gerätewechsel gehen Einstellungen und Hörpositionen
 mit, die Geräte-ID der Hörpositionen nicht.
 
 ## Sicherheit
@@ -100,7 +114,7 @@ mit, die Geräte-ID der Hörpositionen nicht.
   und den laufenden Titel sehen, aber weder die Warteschlange lesen noch Titel
   setzen.
 - „Öffnen mit“ nimmt nur `content://` an, kein `http://` oder `file://`.
-- Netzantworten (MusicBrainz 4 MiB, LRCLIB 1 MiB) und Bilder sind in der Größe begrenzt, LRCLIB nur über
+- Netzantworten (MusicBrainz und AcoustID 4 MiB, LRCLIB 1 MiB) und Bilder sind in der Größe begrenzt, LRCLIB nur über
   HTTPS ohne Weiterleitungen; Cover werden nur als
   echtes JPEG oder PNG übernommen (`data/ImageData.kt`).
 - Werte aus gespeicherten Lesezeichen werden geprüft (Geschwindigkeit 0,25–4).

@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.Song
@@ -36,6 +38,11 @@ data class TagEditorState(
     val message: String? = null,
     /** Vorschau eines Konverters: Datei → geänderte Felder. */
     val preview: List<Pair<String, Map<String, String>>> = emptyList(),
+    /** AcoustID-Treffer je Datei (Song-ID), nach einer Erkennung per Fingerabdruck. */
+    val acoustId: Map<Long, List<RecordingMatch>> = emptyMap(),
+    /** Fortschritt der Erkennung: fertig / gesamt, null wenn keine läuft. */
+    val identifying: Pair<Int, Int>? = null,
+    val identifyError: String? = null,
 ) {
     val modifiedCount: Int get() = entries.count { it.isModified }
 
@@ -67,6 +74,7 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
     var onSaved: (List<Song>) -> Unit = {}
 
     fun open(songs: List<Song>) {
+        identifyJob?.cancel()
         undo.clear(); redo.clear()
         _state.value = TagEditorState(loading = true)
         viewModelScope.launch {
@@ -158,22 +166,75 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
     fun previewGroup(group: TagActions.Group) = previewPerEntry { TagActions.apply(group.actions, it.values) }
     fun runGroup(group: TagActions.Group) = applyPerEntry { TagActions.apply(group.actions, it.values) }
 
+    private var identifyJob: Job? = null
+
     /**
-     * Übernimmt eine MusicBrainz-Release. Zuordnung über Titelnummer (und CD), sonst über die Reihenfolge.
-     * [fields] sind die zu übernehmenden Felder.
+     * Berechnet für alle Dateien den Fingerabdruck und fragt AcoustID, wie die Desktop-Funktion
+     * „Tags automatisch vervollständigen“. Gesendet werden nur Fingerabdruck und Länge.
      */
-    fun applyRelease(detail: MbReleaseDetail, fields: Set<String>, cover: ByteArray?) {
+    fun identify(apiKey: String) {
+        if (identifyJob?.isActive == true) return
         val entries = _state.value.entries
-        val byNumber = entries.all { it.value("track").substringBefore('/').toIntOrNull() != null }
+        _state.update { it.copy(identifying = 0 to entries.size, identifyError = null) }
+        identifyJob = viewModelScope.launch {
+            val found = HashMap(_state.value.acoustId)
+            var error: String? = null
+            for ((i, e) in entries.withIndex()) {
+                if (!found.containsKey(e.song.id)) {
+                    try {
+                        val fp = Fingerprinter.compute(getApplication(), e.song.uri, e.song.durationMs)
+                        found[e.song.id] = if (fp == null) emptyList() else AcoustId.lookup(apiKey, fp)
+                    } catch (c: CancellationException) {
+                        throw c
+                    } catch (t: Throwable) {
+                        val msg = t.message ?: t.javaClass.simpleName
+                        error = msg
+                        // Ein falscher Schlüssel oder fehlendes Netz trifft alle weiteren Dateien genauso;
+                        // eine Datei, die sich nicht dekodieren lässt, nur sich selbst.
+                        if (t is java.io.IOException || msg.startsWith("AcoustID")) break
+                    }
+                }
+                _state.update { it.copy(acoustId = HashMap(found), identifying = (i + 1) to entries.size) }
+            }
+            _state.update { it.copy(identifying = null, identifyError = error) }
+        }
+    }
+
+    fun cancelIdentify() {
+        identifyJob?.cancel()
+        _state.update { it.copy(identifying = null) }
+    }
+
+    private fun fileInfos(entries: List<EditEntry>) = entries.map { e ->
+        TrackMatcher.FileInfo(
+            title = e.value("title"),
+            track = e.value("track").substringBefore('/').trim().toIntOrNull(),
+            disc = e.value("disc").substringBefore('/').trim().toIntOrNull(),
+            durationMs = e.song.durationMs,
+            acoustId = _state.value.acoustId[e.song.id].orEmpty(),
+            fileName = e.value(TagFields.FILENAME),
+        )
+    }
+
+    /** Vorschau der Zuordnung: Index der Datei → Titel. [forced] legt Dateien fest (z. B. ein gewähltes Lied). */
+    fun planRelease(detail: MbReleaseDetail, forced: Map<Int, MbTrack> = emptyMap()): Map<Int, MbTrack> {
+        val entries = _state.value.entries
+        if (forced.isEmpty()) return TrackMatcher.assign(fileInfos(entries), detail)
+        val rest = entries.indices.filter { it !in forced }
+        val freeTracks = detail.tracks.filter { t -> forced.values.none { it.disc == t.disc && it.position == t.position } }
+        val auto = TrackMatcher.assign(rest.map { fileInfos(entries)[it] }, detail.copy(tracks = freeTracks))
+        return forced + auto.mapKeys { rest[it.key] }
+    }
+
+    /**
+     * Übernimmt eine MusicBrainz-Release mit der Zuordnung aus [planRelease]: Fingerabdruck, Länge,
+     * Titel und Titelnummer statt nur Nummer oder Reihenfolge. [fields] sind die zu übernehmenden Felder.
+     */
+    fun applyRelease(detail: MbReleaseDetail, fields: Set<String>, cover: ByteArray?, plan: Map<Int, MbTrack> = planRelease(detail)) {
         val year = detail.release.date.take(4)
         change { list ->
             list.mapIndexed { i, e ->
-                val disc = e.value("disc").substringBefore('/').toIntOrNull() ?: 1
-                val track = if (byNumber) {
-                    val n = e.value("track").substringBefore('/').toInt()
-                    detail.tracks.firstOrNull { it.position == n && (detail.discCount <= 1 || it.disc == disc) }
-                } else detail.tracks.getOrNull(i)
-                if (track == null) return@mapIndexed e
+                val track = plan[i] ?: return@mapIndexed e
                 val v = buildMap {
                     put("title", track.title)
                     put("artist", track.artist)
