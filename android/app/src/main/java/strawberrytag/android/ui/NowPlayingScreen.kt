@@ -90,9 +90,9 @@ import androidx.media3.common.Player
 import kotlinx.coroutines.launch
 import strawberrytag.android.data.Song
 import strawberrytag.android.data.formatDuration
+import strawberrytag.android.lyrics.LyricsPanel
 import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.playback.PlayerState
-import strawberrytag.android.tagging.TagIO
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -176,7 +176,11 @@ fun NowPlayingScreen(
                             uri = uri, data = state.artworkData, playing = state.isPlaying, spinning = spinningDisc,
                             onNext = player::next, onPrevious = player::previous, onTap = { panel = Panel.Lyrics },
                         )
-                        Panel.Lyrics -> LyricsPanel(currentSong, state.positionMs, onTap = { panel = Panel.Cover })
+                        Panel.Lyrics -> LyricsPanel(
+                            song = currentSong, title = state.current?.title.orEmpty(), artist = state.current?.artist.orEmpty(),
+                            album = state.album, durationMs = state.durationMs, positionMs = state.positionMs,
+                            onTap = { panel = Panel.Cover },
+                        )
                     }
                 }
             }
@@ -321,42 +325,6 @@ private fun SwipeCover(
     }
 }
 
-/** Songtext aus den Tags; synchronisierte Lyrics (LRC) laufen mit und zeigen die aktuelle Zeile. */
-@Composable
-private fun LyricsPanel(song: Song?, positionMs: Long, onTap: () -> Unit) {
-    val context = LocalContext.current
-    val lyrics by produceState<String?>(null, song?.id) {
-        value = song?.let { runCatching { TagIO.read(context, it).values["lyrics"] }.getOrNull() }.orEmpty()
-    }
-    val lines = remember(lyrics) { Lrc.parse(lyrics.orEmpty()) }
-    val listState = rememberLazyListState()
-    val current = Lrc.currentLine(lines, positionMs)
-    LaunchedEffect(current) { if (current >= 0) listState.animateScrollToItem((current - 3).coerceAtLeast(0)) }
-
-    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.7f)).clickable(onClick = onTap)) {
-        when {
-            lyrics == null -> Unit
-            lines.isEmpty() -> Text(
-                "Kein Songtext in den Tags.\nÜber „Tags“ lässt er sich eintragen.",
-                Modifier.align(Alignment.Center).padding(24.dp), textAlign = TextAlign.Center,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            else -> LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(20.dp)) {
-                itemsIndexed(lines) { i, line ->
-                    val active = i == current
-                    Text(
-                        line.text.ifBlank { "♪" },
-                        style = if (active) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
-                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                        color = if (active || current < 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.padding(vertical = 6.dp),
-                    )
-                }
-            }
-        }
-    }
-}
-
 @Composable
 fun QueueList(state: PlayerState, player: PlayerConnection) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (state.currentIndex - 2).coerceAtLeast(0))
@@ -384,31 +352,3 @@ fun QueueList(state: PlayerState, player: PlayerConnection) {
 }
 
 private fun Modifier.fillMaxHeightFraction() = this.height(560.dp)
-
-/** Einfacher LRC-Leser: `[mm:ss.xx] Text`, mehrere Zeitmarken pro Zeile erlaubt. */
-object Lrc {
-    data class Line(val timeMs: Long, val text: String)
-    private val tag = Regex("""\[(\d{1,3}):(\d{2})(?:[.:](\d{1,3}))?]""")
-
-    fun parse(text: String): List<Line> {
-        if (text.isBlank()) return emptyList()
-        val timed = ArrayList<Line>()
-        val plain = ArrayList<Line>()
-        for (raw in text.lines()) {
-            val matches = tag.findAll(raw).toList()
-            if (matches.isEmpty()) { if (!raw.trim().matches(Regex("""\[\w+:.*]"""))) plain += Line(-1, raw.trim()); continue }
-            val content = raw.substring(matches.last().range.last + 1).trim()
-            for (m in matches) {
-                val (mm, ss, frac) = m.destructured
-                val fracMs = when (frac.length) { 0 -> 0; 1 -> frac.toInt() * 100; 2 -> frac.toInt() * 10; else -> frac.take(3).toInt() }
-                timed += Line(mm.toLong() * 60_000 + ss.toLong() * 1000 + fracMs, content)
-            }
-        }
-        return if (timed.isNotEmpty()) timed.sortedBy { it.timeMs } else plain
-    }
-
-    fun currentLine(lines: List<Line>, positionMs: Long): Int {
-        if (lines.isEmpty() || lines.first().timeMs < 0) return -1
-        return lines.indexOfLast { it.timeMs <= positionMs }
-    }
-}

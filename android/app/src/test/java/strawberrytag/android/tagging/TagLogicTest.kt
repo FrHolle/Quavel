@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import strawberrytag.android.ui.Lrc
+import strawberrytag.android.lyrics.Lrc
 
 /** Gleiche Fälle wie die GTest-Tests der Desktop-Version, damit beide sich gleich verhalten. */
 class TagLogicTest {

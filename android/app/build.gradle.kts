@@ -71,4 +71,6 @@ dependencies {
     implementation("net.jthink:jaudiotagger:3.0.1")
 
     testImplementation("junit:junit:4.13.2")
+    // org.json steckt in android.jar nur als Attrappe; für die Unit-Tests der LRCLIB-Antworten die echte Bibliothek.
+    testImplementation("org.json:json:20250517")
 }
