@@ -29,8 +29,8 @@ namespace SyncAge {
 
 constexpr int kFileKeySize = 16;
 constexpr int kX25519KeySize = 32;
-// Work factor of new scrypt stanzas (the default of the age tool, 256 MiB) and the highest one accepted when decrypting (1 GiB).
-constexpr int kScryptLogN = 18;
+// Work factor of new scrypt stanzas (64 MiB, so phones can decrypt the key file of the sync folder too) and the highest one accepted when decrypting (1 GiB).
+constexpr int kScryptLogN = 16;
 constexpr int kMaxScryptLogN = 20;
 
 // A new random X25519 identity (secret key).
