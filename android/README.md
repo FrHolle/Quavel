@@ -66,7 +66,19 @@ Kein Konto, keine Telemetrie, keine Werbe- oder Analysebibliotheken.
 Keine Android-Cloud-Sicherung der Einstellungen (`data_extraction_rules.xml`).
 MusicBrainz bekommt nur die Suchbegriffe und den Programmnamen mit der
 öffentlichen Projektadresse als User-Agent; ohne Kontaktangabe lehnt der
-Dienst Anfragen ab.
+Dienst Anfragen ab. Beim Gerätewechsel gehen Einstellungen und Hörpositionen
+mit, die Geräte-ID der Hörpositionen nicht.
+
+## Sicherheit
+
+- Der Wiedergabedienst ist für Systemsteuerung, Sperrbildschirm, Bluetooth und
+  Auto erreichbar. Apps, denen das System nicht vertraut, dürfen nur steuern
+  und den laufenden Titel sehen, aber weder die Warteschlange lesen noch Titel
+  setzen.
+- „Öffnen mit“ nimmt nur `content://` an, kein `http://` oder `file://`.
+- Netzantworten und Bilder sind in der Größe begrenzt, Cover werden nur als
+  echtes JPEG oder PNG übernommen (`data/ImageData.kt`).
+- Werte aus gespeicherten Lesezeichen werden geprüft (Geschwindigkeit 0,25–4).
 
 ## Bauen
 
@@ -77,6 +89,15 @@ Dienst Anfragen ab.
 ```bash
 ./gradlew testDebugUnitTest
 ```
+
+## Versionen
+
+`versionName` in `app/build.gradle.kts`, Git-Tags `android-vX.Y.Z` (getrennt von
+den Desktop-Tags `v1.2.31-tag…`). 0.x.0 für neue Funktionen, 0.x.y für
+Fehlerkorrekturen, `versionCode` je Veröffentlichung +1. Die Version steht auch
+im User-Agent für MusicBrainz. Die Änderungen je Version stehen in
+`../FEATURE-PAPIER.md`, Abschnitt 9. Bisher nur Debug-Builds; ein signierter
+Release-Bau mit R8 steht noch aus.
 
 APK: `app/build/outputs/apk/debug/app-debug.apk`. Braucht JDK 17 und das
 Android-SDK mit Plattform 37 (`local.properties`).

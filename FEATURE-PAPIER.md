@@ -147,6 +147,10 @@ Ablauf nach 90 (Podcast), 180 (Hörspiel), 365 Tagen (Hörbuch), angeheftete nie
 Gespeichert in `hoerpositionen.json` im Datenordner (nicht in der mit Strawberry geteilten Datenbank),
 nur lokal; das Format ist für einen späteren, optionalen Abgleich zwischen Geräten vorbereitet
 (Uhr `<ms>-<zähler>-<geräte-id>`, letzte Änderung gewinnt, unbekannte Felder bleiben erhalten).
+Die Wiedergabegeschwindigkeit eines Lesezeichens wird beim Einlesen auf 0,25–4 begrenzt (NaN und
+Unendlich werden zu 1), auf beiden Seiten gleich, damit eine beschädigte Datei oder ein späterer Abgleich
+die Wiedergabe nicht zum Absturz bringt. Auf Android wird die Geräte-ID beim Gerätewechsel nicht
+mitgenommen, die Lesezeichen schon.
 Konzept: `releases/KONZEPT-hoerpositionen.md`. Umsetzung: `src/resume/`, Einhängepunkt
 `Player::SetPlayOffsetHook()`; Android: `android/…/resume/` (gleiche Schlüssel und Regeln, gleiche
 Testfälle in `tests/src/resume_test.cpp` und `ResumeLogicTest.kt`).
@@ -166,6 +170,11 @@ Testfälle in `tests/src/resume_test.cpp` und `ResumeLogicTest.kt`).
   Last.fm, ListenBrainz, AcoustID, Tidal, Spotify, Genius sind im Release daher nicht nutzbar.
 - Sicherheitsprüfung der Tag-Tabelle vom 2026-12-09 (`releases/sicherheitspruefung-2026-12-09.md`),
   Befunde im Commit `bb0392b65` behoben.
+- Sicherheitsprüfung der Android-App vom 2026-12-12, Befunde im Commit `acde2952a` behoben (ab 0.1.1):
+  Der exportierte Wiedergabedienst gibt Apps, denen das System nicht vertraut, nur Steuerung und den
+  laufenden Titel, keine Warteschlange und kein Setzen von Titeln; „Öffnen mit“ nimmt nur `content://`
+  an; Antworten von MusicBrainz (4 MB) und Cover (10 MB) sind begrenzt, Cover nur als echtes JPEG/PNG;
+  gewählte Bilder höchstens 10 MB und 8192 px Kantenlänge, verkleinert dekodiert.
 
 ### 4.2 Lokalisierung
 Oberfläche der Tag-Tabelle auf Deutsch übersetzt (`src/translations/strawberry_de_DE.ts`), erzeugt über
@@ -276,7 +285,8 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 - Auf einem Pixel 7 Pro (Android 17) getestet: Bibliothek, Player, Tag-Editor, Dateiname → Tag, Aktionen,
   Speichern (MP3, FLAC), Umbenennen, Cover einbetten, synchronisierter Songtext (LRC in `USLT`),
   Warteschlange (springen, verschieben, entfernen), Sleep-Timer, MusicBrainz (Suche, Titelliste,
-  Übernahme mit Cover) und das Widget in allen drei Varianten.
+  Übernahme mit Cover), das Widget in allen drei Varianten und die Hörpositionen (Stelle bleibt nach
+  Musik dazwischen erhalten).
 - Texte stehen direkt im Code (nur Deutsch), noch keine `strings.xml`.
 - Wiedergabelisten, Equalizer, ReplayGain.
 - Hörpositionen: „Weiterhören“-Zeile in der Bibliothek (die Positionen selbst sind seit 0.2.0 drin).
@@ -307,6 +317,18 @@ Tag `android-v0.2.0`.
   Musik läuft; greift auch beim Start über das Widget. Die Geräte-ID wird beim Gerätewechsel nicht mitgenommen.
 - Bibliothek zeigt auch Podcasts und Hörbücher, die Android nicht als Musik einstuft.
 - Abspielgeschwindigkeit aus gespeicherten Lesezeichen wird auf 0,25–4 begrenzt.
+
+### Android 0.1.1
+
+Tag `android-v0.1.1`.
+
+- Sicherheitsprüfung, Befunde behoben (Abschnitt 4.1).
+- Widget: Steuerknöpfe unter Titel und Interpret, Standardgröße 4×2.
+
+### Android 0.1.0
+
+Tag `android-v0.1.0`. Erste Version: Player mit Bibliothek, Warteschlange, Sleep-Timer und
+synchronisierten Songtexten, Tag-Editor mit den Werkzeugen des Desktops, MusicBrainz, Widget in drei Varianten.
 
 ### 1.2.31-tag4.6.0
 
