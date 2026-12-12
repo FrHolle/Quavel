@@ -168,7 +168,33 @@ zwischendurch Musik hört, verliert die Stelle nicht.
 - **Einstellungen** (noch ohne Dialog, in `strawberry.conf`, Gruppe
   `[Hoerpositionen]`): `enabled=false` schaltet die Funktion ab, `genres`
   legt die Liste der Genres fest. `device_id` ist eine zufällige Kennung
-  dieses Rechners für einen späteren Abgleich zwischen Geräten.
+  dieses Rechners für den Abgleich zwischen Geräten.
+
+### Hörpositionen zwischen Geräten abgleichen
+
+Optional, standardmäßig aus: **Einstellungen → Synchronisation**.
+
+- Abgeglichen wird über einen **Ordner**, den ein anderes Programm auf allen
+  Geräten gleich hält: Syncthing, der Nextcloud- oder OpenCloud-Client oder
+  eine NAS-Freigabe. Strawberrytag liest und schreibt nur Dateien in diesem
+  Ordner (Unterordner `Strawberrytag-Sync`) und spricht mit keinem Server.
+- Auf dem ersten Gerät den Ordner wählen und **Sync-Ordner einrichten**, auf
+  den anderen Geräten denselben (abgeglichenen) Ordner wählen und **Diesem
+  Sync-Ordner beitreten**.
+- Jedes Gerät schreibt nur seine eigene Datei, deshalb entstehen keine
+  Konfliktkopien. Es gewinnt die zuletzt gespeicherte Stelle.
+- Abgeglichen wird beim Start, kurz nach Pause oder Stopp, wenn sich der
+  Ordner ändert, alle 5 Minuten und beim Beenden.
+- **Verschlüsselung (optional):** Beim Einrichten „Ende-zu-Ende mit einer
+  Passphrase verschlüsseln“ wählen. Die Dateien sind dann im age-Format
+  verschlüsselt, der Speicher sieht nur Datenmüll. Jedes Gerät braucht beim
+  Beitreten die Passphrase einmal, danach liegt der Schlüssel im
+  Schlüsselbund des Systems (ohne sicheren Schlüsselbund nur bis zum
+  Beenden). **Ohne Passphrase gibt es keine Wiederherstellung.**
+- Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen:
+  dafür den Export der Einstellungen nutzen, Bewertungen in die Tags
+  schreiben lassen und Wiedergabelisten als M3U speichern.
+- Format für andere Programme und die Android-App: `docs/sync-format-v1.md`.
 
 ## Windows
 
