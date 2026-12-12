@@ -351,7 +351,8 @@ bool ParseHeader(const QByteArray &data, Header *header, QString *error) {
     Stanza stanza;
     stanza.args = line.mid(3).split(' ');
     for (const QByteArray &arg : std::as_const(stanza.args)) {
-      if (arg.isEmpty()) {
+      // Arguments are visible ASCII characters only (VCHAR), as the age specification requires.
+      if (arg.isEmpty() || std::any_of(arg.cbegin(), arg.cend(), [](const char c) { return static_cast<uchar>(c) < 33 || static_cast<uchar>(c) > 126; })) {
         if (error) *error = Tr("The encrypted file is damaged.");
         return false;
       }

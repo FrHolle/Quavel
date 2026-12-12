@@ -145,7 +145,8 @@ object Age {
             }
             if (!line.startsWith("-> ")) throw damaged()
             val args = line.substring(3).split(' ')
-            if (args.any { it.isEmpty() }) throw damaged()
+            // Argumente: nur sichtbare ASCII-Zeichen (VCHAR), wie die age-Spezifikation verlangt.
+            if (args.any { arg -> arg.isEmpty() || arg.any { it.code < 33 || it.code > 126 } }) throw damaged()
             val bodyText = StringBuilder()
             while (true) {
                 val bodyLine = nextLine()

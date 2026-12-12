@@ -20,6 +20,7 @@
 #include "gtest_include.h"
 
 #include <QByteArray>
+#include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
 #include <QMap>
@@ -435,5 +436,55 @@ TEST(SyncFolderTest, MergesTwoDevicesLastWriterWins) {
   sync(store_a, clock_a);
   EXPECT_EQ(120000, store_a.Get(record.work).pos_ms);
   EXPECT_EQ(store_a.Get(record.work), store_b.Get(record.work));
+
+}
+
+// The test files of the age project (C2SP/CCTV, without armor and ML-KEM), see tests/data/sync/cctv-age/README.md.
+TEST(SyncAgeTest, CctvVectors) {
+
+  const QDir dir(QStringLiteral(STRAWBERRYTAG_CCTV_AGE_DIR));
+  const QStringList names = dir.entryList(QDir::Files, QDir::Name);
+  ASSERT_GE(names.size(), 90);
+  int successes = 0;
+  for (const QString &name : names) {
+    if (name == u"README.md"_s) continue;
+    QFile file(dir.filePath(name));
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    const QByteArray data = file.readAll();
+    const qsizetype separator = data.indexOf("\n\n");
+    ASSERT_GT(separator, 0) << name.toStdString();
+    QMultiMap<QByteArray, QByteArray> headers;
+    for (const QByteArray &line : data.left(separator).split('\n')) {
+      const qsizetype colon = line.indexOf(": ");
+      headers.insert(line.left(colon), line.mid(colon + 2));
+    }
+    QByteArray body = data.mid(separator + 2);
+    if (headers.value("compressed") == "zlib") {
+      // qUncompress wants the expected size in front; it is only a hint.
+      body = qUncompress(QByteArray("\x00\x10\x00\x00", 4) + body);
+    }
+
+    const QByteArray expect = headers.value("expect");
+    QByteArray plaintext;
+    QString error;
+    bool ok = false;
+    const QList<QByteArray> identities = headers.values("identity");
+    if (identities.isEmpty() && headers.contains("passphrase")) {
+      ok = SyncAge::DecryptWithPassphrase(body, QString::fromUtf8(headers.value("passphrase")), &plaintext, &error);
+    }
+    for (const QByteArray &identity : identities) {
+      ok = SyncAge::DecryptWithIdentity(body, SyncAge::DecodeIdentity(QString::fromLatin1(identity)), &plaintext, &error);
+      if (ok) break;
+    }
+    if (expect == "success") {
+      ++successes;
+      EXPECT_TRUE(ok) << name.toStdString() << ": " << error.toStdString();
+      EXPECT_EQ(headers.value("payload"), QCryptographicHash::hash(plaintext, QCryptographicHash::Sha256).toHex()) << name.toStdString();
+    }
+    else {
+      EXPECT_FALSE(ok) << name.toStdString() << ": accepted, expected " << expect.toStdString();
+    }
+  }
+  EXPECT_GE(successes, 10);
 
 }
