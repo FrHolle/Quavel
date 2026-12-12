@@ -222,6 +222,8 @@ class SyncTest {
         assertEquals(61000L, records[0].posMs)
         assertEquals(1.0, records[0].speed, 0.0)
         assertTrue(records[0].extra.isEmpty())
+        val fast = json.replace("\"speed\":1,", "\"speed\":100,")
+        assertEquals(4.0, SyncFolder.decodeRecords(fast.toByteArray(), devB)[0].speed, 0.0)
     }
 
     @Test fun encryptedFolder() {

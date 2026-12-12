@@ -192,7 +192,8 @@ class SyncFolder(private val dir: SyncDir) {
             track = m["track"] as? String ?: "",
             posMs = (m["pos_ms"] as? Number)?.toLong() ?: 0,
             trackDurMs = (m["track_dur_ms"] as? Number)?.toLong() ?: 0,
-            speed = (m["speed"] as? Number)?.toDouble() ?: 1.0,
+            // Wie ResumeTracker.safeSpeed: ungültige Geschwindigkeiten bringen ExoPlayer zum Absturz.
+            speed = (m["speed"] as? Number)?.toDouble()?.takeIf { it.isFinite() }?.coerceIn(0.25, 4.0) ?: 1.0,
             state = m["state"] as? String ?: ResumeRecord.STATE_IN_PROGRESS,
             pinned = m["pinned"] as? Boolean ?: false,
             t = m["t"] as? String ?: "",
