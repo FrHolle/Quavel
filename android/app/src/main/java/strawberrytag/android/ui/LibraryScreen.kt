@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Style
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -88,6 +89,7 @@ fun LibraryScreen(
     currentMediaId: String?,
     actions: LibraryActions,
     bottomPadding: androidx.compose.ui.unit.Dp,
+    onOpenSync: () -> Unit = {},
 ) {
     var tab by rememberSaveable { mutableStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -115,6 +117,7 @@ fun LibraryScreen(
         } else {
             Row(Modifier.statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Bibliothek", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                IconButton(onClick = onOpenSync) { Icon(Icons.Rounded.Sync, "Hörpositionen abgleichen") }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, "Suchen")
                 }

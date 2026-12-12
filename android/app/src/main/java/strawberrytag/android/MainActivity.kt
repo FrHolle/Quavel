@@ -32,6 +32,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import strawberrytag.android.sync.AppSync
 import strawberrytag.android.ui.App
 import strawberrytag.android.ui.theme.StrawberryTheme
 
@@ -74,6 +75,12 @@ class MainActivity : ComponentActivity() {
         super.onStart()
         if (started && hasAudioPermission()) app.reload()
         started = true
+    }
+
+    /** In den Hintergrund: Hörpositionen gleich abgleichen, falls eingerichtet. */
+    override fun onStop() {
+        super.onStop()
+        AppSync.syncSoon()
     }
 
     override fun onNewIntent(intent: Intent) {

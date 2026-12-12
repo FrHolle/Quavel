@@ -15,6 +15,7 @@ import strawberrytag.android.data.LibrarySnapshot
 import strawberrytag.android.data.MediaStoreLibrary
 import strawberrytag.android.data.Song
 import strawberrytag.android.playback.PlayerConnection
+import strawberrytag.android.sync.AppSync
 import strawberrytag.android.tagging.TagActions
 
 /** Einstellungen, nur auf dem Gerät (keine Cloud-Sicherung, siehe data_extraction_rules.xml). */
@@ -54,6 +55,10 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
     val player = PlayerConnection(app, viewModelScope)
+
+    init {
+        AppSync.start(app)
+    }
 
     fun reload(afterSave: List<Song> = emptyList()) {
         viewModelScope.launch {

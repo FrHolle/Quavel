@@ -194,7 +194,9 @@ Optional, standardmäßig aus: **Einstellungen → Synchronisation**.
 - Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen:
   dafür den Export der Einstellungen nutzen, Bewertungen in die Tags
   schreiben lassen und Wiedergabelisten als M3U speichern.
-- Format für andere Programme und die Android-App: `docs/sync-format-v1.md`.
+- Die Android-App kann denselben Ordner nutzen (Sync-Symbol oben in der
+  Bibliothek), auch verschlüsselt.
+- Format für andere Programme: `docs/sync-format-v1.md`.
 
 ## Windows
 

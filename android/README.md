@@ -41,8 +41,18 @@ Schreibfreigabe von Android; vorhandener Text wird nur nach Rückfrage ersetzt
 
 **Hörpositionen:** Hörbücher, Hörspiele und Podcasts (erkannt über Genre,
 MediaStore oder `.m4b`) merken sich nach mehr als 2 Minuten Hören ihre Stelle,
-auch wenn zwischendurch Musik läuft. Gespeichert nur auf dem Gerät
+auch wenn zwischendurch Musik läuft. Gespeichert auf dem Gerät
 (`hoerpositionen.json`), ohne Cloud-Sicherung.
+
+**Hörpositionen abgleichen (optional, aus):** Über das Sync-Symbol oben in der
+Bibliothek einen Ordner wählen, den Syncthing, der Nextcloud- oder
+OpenCloud-Client auf allen Geräten gleich hält, und dort einen Sync einrichten
+oder einem bestehenden (etwa vom Desktop) beitreten. Optional Ende-zu-Ende mit
+einer Passphrase verschlüsselt (age-Format); der Schlüssel liegt dann mit dem
+Android Keystore geschützt auf dem Gerät. Abgeglichen wird beim Start, kurz
+nach Pause oder Stopp, wenn die App in den Hintergrund geht, und alle 5
+Minuten, solange sie läuft. Format: `../docs/sync-format-v1.md`, Code:
+`app/src/main/java/strawberrytag/android/sync/`.
 
 ## Tagging
 
@@ -75,6 +85,8 @@ Tests in `app/src/test`.
 
 Kein Konto, keine Telemetrie, keine Werbe- oder Analysebibliotheken.
 Keine Android-Cloud-Sicherung der Einstellungen (`data_extraction_rules.xml`).
+Der Abgleich der Hörpositionen schreibt nur in den selbst gewählten Ordner und
+spricht mit keinem Server.
 MusicBrainz bekommt nur die Suchbegriffe und den Programmnamen mit der
 öffentlichen Projektadresse als User-Agent; ohne Kontaktangabe lehnt der
 Dienst Anfragen ab. LRCLIB bekommt Titel, Interpret, Album und Länge des

@@ -3,8 +3,10 @@
 Syncs the resume positions of audiobooks, radio plays and podcasts
 (`src/resume/`, Android `strawberrytag.android.resume`) between devices.
 Nothing else is synced. Desktop and Android must follow this document
-exactly; the desktop implementation is `src/sync/`, its tests are
-`tests/src/sync_test.cpp`.
+exactly. The desktop implementation is `src/sync/` with the tests
+`tests/src/sync_test.cpp`; the Android implementation is
+`android/app/src/main/java/strawberrytag/android/sync/` with the tests
+`android/app/src/test/java/strawberrytag/android/sync/SyncTest.kt`.
 
 ## Transport
 
@@ -102,7 +104,10 @@ changes nothing. Records that the local store would drop anyway (expiry plus
 
 Desktop runs it at start, 10 s after a commit of the resume store (pause,
 stop, leaving a work), 3 s after the folder changed, every 5 minutes, and
-writes the own file when quitting.
+writes the own file when quitting. Android runs it at start, 10 s after a
+commit, when the app goes to the background and every 5 minutes while the
+process lives. Android replaces the own file by truncating and writing it
+(mode "wt"), because not every storage provider can rename over a file.
 
 ## Encryption (optional)
 
@@ -112,15 +117,17 @@ decrypted with the `age` or `rage` tools.
 - Setting up an encrypted folder makes a random X25519 identity. The
   identity file text (`# Strawberrytag sync key` line, then the
   `AGE-SECRET-KEY-1…` line) is encrypted with the passphrase (scrypt
-  recipient, work factor 18) into `keys/group.key.age`. Its public key goes
-  into the manifest.
+  recipient, work factor 16, that is 64 MiB, so phones can do it too) into
+  `keys/group.key.age`. Its public key goes into the manifest.
 - Device files are encrypted to the folder's X25519 recipient.
 - A joining device decrypts `keys/group.key.age` with the passphrase and
   checks that the identity matches `recipient`.
 - The identity is kept in the system keyring (desktop: the credentials
-  manager, service `strawberrytagsync`; Android: Android Keystore). Without
-  a secure keyring it is only kept in memory.
-- Readers accept scrypt work factors up to 20 (1 GiB).
+  manager, service `strawberrytagsync`; Android: encrypted with a key of
+  the Android Keystore in the SharedPreferences `resume_sync`). Without a
+  secure keyring it is only kept in memory.
+- Readers accept scrypt work factors up to 20 (1 GiB); on Android a
+  factor above 16 can fail for lack of memory.
 - The passphrase and the identity are never written anywhere else and never
   synced. There is no recovery without the passphrase.
 
