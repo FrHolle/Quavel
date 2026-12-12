@@ -1,6 +1,6 @@
 # Strawberrytag – Feature-Papier
 
-Stand: 2026-12-12 · Basis: Strawberry 1.2.31 · Letztes Release: 1.2.31-tag4.6.0 (nur Linux-AppImage, unter Windows ist 1.2.31-tag4.3.0 aktuell)
+Stand: 2026-12-13 · Basis: Strawberry 1.2.31 · Letztes Release: 1.2.31-tag4.6.1 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -244,8 +244,8 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 Ursprünglich geplant in sechs PRs (`releases/KONZEPT.md`): Format-Parser, Tabelle, Feld-Panel,
 Konverter, MusicBrainz, Discogs/Cover. Darüber hinaus umgesetzt: erweiterte Tags, Aktionen,
 Export, Titelsuche, Keyring, Portable-Modus, Import aus Strawberry/Clementine, Sicherheitsbehebungen, Moodbar-Farben im Analyzer, Miniplayer, Hörpositionen. Releases: tag1, tag2, tag3,
-tag4.1, tag4.1.0, tag4.1.1 (nur Windows), tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1 und tag4.6.0 (nur Linux) (Release-Notizen in `releases/` liegen für tag1, tag3,
-tag4.1, tag4.1.0, tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1 und tag4.6.0 vor, für tag2 nur das AppImage, für tag4.1.1 nur auf GitHub).
+tag4.1, tag4.1.0, tag4.1.1 (nur Windows), tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0 und tag4.6.1 (Release-Notizen in `releases/` liegen für tag1, tag3,
+tag4.1, tag4.1.0, tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0 und tag4.6.1 vor, für tag2 nur das AppImage, für tag4.1.1 nur auf GitHub).
 
 Upstream-Status (laut `releases/PR-TEXTE.md`): PR 1–9 liegen als Branches `pr/01-…` bis
 `pr/09-…` auf `origin`. Für den Cover-Formate-PR A gibt es keinen eigenen Branch
@@ -261,7 +261,6 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 - Windows-Release auf einem Windows-Rechner testen (Installer und portables ZIP).
 - Entscheiden, welche Teile als einzelne Upstream-PRs eingereicht werden (`releases/PR-TEXTE.md`).
 - Windows-Installer signieren über SignPath Foundation (vorbereitet im Branch `windows-code-signing`, siehe `dist/windows/SIGNING.md`).
-- Windows-Build von tag4.6.0 bei Bedarf per Hand starten (Workflow „Strawberrytag Windows release“, Tag `v1.2.31-tag4.6.0`).
 - Hörpositionen: „Weiterhören“-Liste, Einstellungsseite (Genres, Ordner als Hörwerk markieren, Fristen),
   „Als Hörbuch/Musik behandeln“ pro Album, Rückfrage „Weiter bei …“ (`releases/KONZEPT-hoerpositionen.md`).
 - Optionaler Cloud-Sync nur für Hörpositionen, Verschlüsselung optional (`releases/KONZEPT-cloud-sync.md`,
@@ -314,6 +313,13 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   dann regelmäßig Verbindung zum eigenen Server aufnimmt.
 
 ## 9. Releases
+
+### 1.2.31-tag4.6.1
+
+Release-Notes: `releases/release-notes-1.2.31-tag4.6.1.md`. Linux und Windows.
+
+- Miniplayer: Das runde Cover wird wie auf Android zugeschnitten, es füllt die Scheibe, der Kreis
+  schneidet die Ecken ab (nimmt die Scheibe in der Randfarbe aus tag4.5.1 zurück).
 
 ### Android 0.2.0
 
