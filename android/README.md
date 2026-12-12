@@ -17,8 +17,8 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 | wellige Fortschrittsleiste (Material 3 Expressive) | `WavySeekBar`, schwingt nur während der Wiedergabe |
 | Mehrfachwerte bei Interpreten (`;`, `feat.`) | Interpreten-Liste teilt Mehrfachwerte auf |
 | Warteschlange als eigenes Blatt | Warteschlange: springen, nach oben schieben, entfernen |
-| synchronisierte Songtexte | LRC aus den Tags, aktuelle Zeile hervorgehoben |
-| kein Internet nötig | Netz nur für MusicBrainz, nur auf Knopfdruck |
+| synchronisierte Songtexte | LRC aus den Tags oder von LRCLIB, aktuelle Zeile hervorgehoben |
+| kein Internet nötig | Netz nur für MusicBrainz und LRCLIB, nur auf Knopfdruck |
 
 Aus dem Desktop-Miniplayer: **rundes Cover, dreht sich wie eine CD**
 (eine Umdrehung in 6 Sekunden, Pause hält an), im Menü des Players.
@@ -27,6 +27,15 @@ Aus dem Desktop-Miniplayer: **rundes Cover, dreht sich wie eine CD**
 und transparent (weiße Schrift mit Schatten, auch auf hellen Hintergründen
 lesbar). Cover, Titel, Interpret, Zurück/Abspielen/Weiter darunter; Standardgröße 4×2,
 in der Größe veränderbar. Läuft nichts, öffnet ein Tipp die App.
+
+**Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den
+Tags. Fehlt er, sucht „Bei LRCLIB suchen“ nach Titel, Interpret, Album und Länge
+(erst genauer Abruf, dann Suche; Treffer mit ±5 s Abweichung, synchronisierte
+zuerst, „Anderer Treffer“ blättert). Danach sucht das Panel für folgende Titel
+ohne Songtext selbst, solange es offen ist. „In Tags speichern“ schreibt den
+Treffer in die Datei (ID3 `USLT`, Vorbis/FLAC `LYRICS`, MP4 `©lyr`) mit
+Schreibfreigabe von Android; vorhandener Text wird nur nach Rückfrage ersetzt
+(`lyrics/`).
 
 **Hörpositionen:** Hörbücher, Hörspiele und Podcasts (erkannt über Genre,
 MediaStore oder `.m4b`) merken sich nach mehr als 2 Minuten Hören ihre Stelle,
@@ -66,7 +75,8 @@ Kein Konto, keine Telemetrie, keine Werbe- oder Analysebibliotheken.
 Keine Android-Cloud-Sicherung der Einstellungen (`data_extraction_rules.xml`).
 MusicBrainz bekommt nur die Suchbegriffe und den Programmnamen mit der
 öffentlichen Projektadresse als User-Agent; ohne Kontaktangabe lehnt der
-Dienst Anfragen ab. Beim Gerätewechsel gehen Einstellungen und Hörpositionen
+Dienst Anfragen ab. LRCLIB bekommt Titel, Interpret, Album und Länge des
+Songs, sonst nichts (kein Schlüssel, kein Konto). Beim Gerätewechsel gehen Einstellungen und Hörpositionen
 mit, die Geräte-ID der Hörpositionen nicht.
 
 ## Sicherheit
@@ -76,7 +86,8 @@ mit, die Geräte-ID der Hörpositionen nicht.
   und den laufenden Titel sehen, aber weder die Warteschlange lesen noch Titel
   setzen.
 - „Öffnen mit“ nimmt nur `content://` an, kein `http://` oder `file://`.
-- Netzantworten und Bilder sind in der Größe begrenzt, Cover werden nur als
+- Netzantworten (MusicBrainz 4 MiB, LRCLIB 2 MiB) und Bilder sind in der Größe begrenzt, LRCLIB nur über
+  HTTPS ohne Weiterleitungen; Cover werden nur als
   echtes JPEG oder PNG übernommen (`data/ImageData.kt`).
 - Werte aus gespeicherten Lesezeichen werden geprüft (Geschwindigkeit 0,25–4).
 

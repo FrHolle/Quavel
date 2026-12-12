@@ -287,6 +287,10 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   Warteschlange (springen, verschieben, entfernen), Sleep-Timer, MusicBrainz (Suche, Titelliste,
   Übernahme mit Cover), das Widget in allen drei Varianten und die Hörpositionen (Stelle bleibt nach
   Musik dazwischen erhalten).
+- Songtext von LRCLIB (`android/…/lyrics/`): Suche auf Knopfdruck im Songtext-Panel des Players, erst
+  `/api/get` mit Länge, dann `/api/search`, bester Treffer ±5 s mit synchronisierten zuerst; Anzeige mit
+  hervorgehobener Zeile; „In Tags speichern“ nur auf Wunsch, vorhandener Text nur nach Rückfrage. Ungetestet
+  auf einem Gerät (nur Unit-Tests und Build). Noch nicht in einem Release.
 - Texte stehen direkt im Code (nur Deutsch), noch keine `strings.xml`.
 - Wiedergabelisten, Equalizer, ReplayGain.
 - Hörpositionen: „Weiterhören“-Zeile in der Bibliothek (die Positionen selbst sind seit 0.2.0 drin).
@@ -303,7 +307,7 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   Server-Anbindung; zu klären, ob über Funkwhales Subsonic-kompatible Schnittstelle (dann auch für andere
   Subsonic-Server nutzbar) oder über die Funkwhale-API, und wie Zugangsdaten sicher gespeichert werden.
   Netzzugriff nur optional: Die Berechtigung `INTERNET` steht schon im Manifest (bisher nur für
-  MusicBrainz, das man selbst startet), lässt sich unter Android aber nicht zur Laufzeit abfragen. Deshalb
+  MusicBrainz und LRCLIB, die man selbst startet), lässt sich unter Android aber nicht zur Laufzeit abfragen. Deshalb
   bleibt Funkwhale aus, bis man es in den Einstellungen einschaltet, mit einem Hinweis, dass die App
   dann regelmäßig Verbindung zum eigenen Server aufnimmt.
 
