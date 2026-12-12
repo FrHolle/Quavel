@@ -10237,4 +10237,290 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Kein Songtext</translation>
     </message>
   </context>
+  <context>
+      <name>SyncSettingsPage</name>
+      <message>
+        <source>Choose …</source>
+        <translation>Auswählen …</translation>
+      </message>
+      <message>
+        <source>Encrypt end-to-end with a passphrase</source>
+        <translation>Ende-zu-Ende mit einer Passphrase verschlüsseln</translation>
+      </message>
+      <message>
+        <source>Passphrase:</source>
+        <translation>Passphrase:</translation>
+      </message>
+      <message>
+        <source>Repeat:</source>
+        <translation>Wiederholen:</translation>
+      </message>
+      <message>
+        <source>Sync now</source>
+        <translation>Jetzt synchronisieren</translation>
+      </message>
+      <message>
+        <source>Turn off on this device</source>
+        <translation>Auf diesem Gerät ausschalten</translation>
+      </message>
+      <message>
+        <source>Sync</source>
+        <translation>Synchronisation</translation>
+      </message>
+      <message>
+        <source>Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that Syncthing, a Nextcloud or OpenCloud client or a NAS share keeps the same everywhere. Strawberrytag only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them.</source>
+        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts mit deinen anderen Geräten ab, über einen Ordner, den Syncthing, ein Nextcloud- oder OpenCloud-Client oder eine NAS-Freigabe überall gleich hält. Strawberrytag liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen, dafür gibt es den Export der Einstellungen.</translation>
+      </message>
+      <message>
+        <source>State</source>
+        <translation>Status</translation>
+      </message>
+      <message>
+        <source>Set up</source>
+        <translation>Einrichten</translation>
+      </message>
+      <message>
+        <source>Sync folder:</source>
+        <translation>Sync-Ordner:</translation>
+      </message>
+      <message>
+        <source>Without the passphrase the encrypted positions can't be read anymore, also not by Strawberrytag. The key is kept in the system keyring of each device.</source>
+        <translation>Ohne die Passphrase lassen sich die verschlüsselten Positionen nicht mehr lesen, auch nicht von Strawberrytag. Der Schlüssel liegt auf jedem Gerät im Schlüsselbund des Systems.</translation>
+      </message>
+      <message>
+        <source>Sync folder</source>
+        <translation>Sync-Ordner</translation>
+      </message>
+      <message>
+        <source>Choose a folder that is synced to your other devices, the subfolder %1 is made in it.</source>
+        <translation>Wähle einen Ordner, der mit deinen anderen Geräten abgeglichen wird. Darin wird der Unterordner %1 angelegt.</translation>
+      </message>
+      <message>
+        <source>The folder doesn't exist.</source>
+        <translation>Der Ordner existiert nicht.</translation>
+      </message>
+      <message>
+        <source>Another device already syncs here, encrypted: enter its passphrase.</source>
+        <translation>Hier synchronisiert schon ein anderes Gerät, verschlüsselt: Gib die Passphrase ein.</translation>
+      </message>
+      <message>
+        <source>Another device already syncs here, not encrypted.</source>
+        <translation>Hier synchronisiert schon ein anderes Gerät, unverschlüsselt.</translation>
+      </message>
+      <message>
+        <source>A new sync folder is set up here.</source>
+        <translation>Hier wird ein neuer Sync-Ordner eingerichtet.</translation>
+      </message>
+      <message>
+        <source>Unlock</source>
+        <translation>Entsperren</translation>
+      </message>
+      <message>
+        <source>Join this sync folder</source>
+        <translation>Diesem Sync-Ordner beitreten</translation>
+      </message>
+      <message>
+        <source>Set up the sync folder</source>
+        <translation>Sync-Ordner einrichten</translation>
+      </message>
+      <message>
+        <source>Choose a passphrase with at least %1 characters, for example a few random words.</source>
+        <translation>Wähle eine Passphrase mit mindestens %1 Zeichen, zum Beispiel ein paar zufällige Wörter.</translation>
+      </message>
+      <message>
+        <source>The passphrases are not the same.</source>
+        <translation>Die Passphrasen stimmen nicht überein.</translation>
+      </message>
+      <message>
+        <source>Enter the passphrase of the sync folder.</source>
+        <translation>Gib die Passphrase des Sync-Ordners ein.</translation>
+      </message>
+      <message>
+        <source>Stop syncing the resume positions on this device? The sync folder and the positions on this device are kept.</source>
+        <translation>Den Abgleich der Hörpositionen auf diesem Gerät beenden? Der Sync-Ordner und die Positionen auf diesem Gerät bleiben erhalten.</translation>
+      </message>
+      <message>
+        <source>Sync: %1</source>
+        <translation>Synchronisation: %1</translation>
+      </message>
+      <message>
+        <source>Folder: %1</source>
+        <translation>Ordner: %1</translation>
+      </message>
+      <message>
+        <source>Encrypted end-to-end.</source>
+        <translation>Ende-zu-Ende verschlüsselt.</translation>
+      </message>
+      <message>
+        <source>Not encrypted.</source>
+        <translation>Nicht verschlüsselt.</translation>
+      </message>
+      <message>
+        <source>The key is not in the keyring of this device: enter the passphrase below and press Unlock.</source>
+        <translation>Der Schlüssel liegt nicht im Schlüsselbund dieses Geräts: Gib unten die Passphrase ein und klicke auf Entsperren.</translation>
+      </message>
+      <message>
+        <source>There is no secure keyring: the key is only kept until Strawberrytag quits, the passphrase is asked for again at the next start.</source>
+        <translation>Es gibt keinen sicheren Schlüsselbund: Der Schlüssel wird nur bis zum Beenden von Strawberrytag behalten, beim nächsten Start wird die Passphrase erneut abgefragt.</translation>
+      </message>
+      <message>
+        <source>Error: %1</source>
+        <translation>Fehler: %1</translation>
+      </message>
+      <message numerus="yes">
+        <source>Last synced: %1, %n other device(s).</source>
+        <translation>
+          <numerusform>Zuletzt synchronisiert: %1, %n anderes Gerät.</numerusform>
+          <numerusform>Zuletzt synchronisiert: %1, %n andere Geräte.</numerusform>
+        </translation>
+      </message>
+  </context>
+  <context>
+      <name>ResumeSync</name>
+      <message>
+        <source>Off</source>
+        <translation>Aus</translation>
+      </message>
+      <message>
+        <source>Waiting for the passphrase</source>
+        <translation>Wartet auf die Passphrase</translation>
+      </message>
+      <message>
+        <source>On</source>
+        <translation>An</translation>
+      </message>
+      <message>
+        <source>Syncing …</source>
+        <translation>Synchronisiert …</translation>
+      </message>
+      <message>
+        <source>Error</source>
+        <translation>Fehler</translation>
+      </message>
+      <message>
+        <source>A sync is running, try again in a moment.</source>
+        <translation>Gerade läuft ein Abgleich, versuche es gleich noch einmal.</translation>
+      </message>
+      <message>
+        <source>The saved key doesn't belong to the sync folder anymore. Enter the passphrase again.</source>
+        <translation>Der gespeicherte Schlüssel gehört nicht mehr zum Sync-Ordner. Gib die Passphrase erneut ein.</translation>
+      </message>
+      <message>
+        <source>The folder %1 doesn't exist.</source>
+        <translation>Der Ordner %1 existiert nicht.</translation>
+      </message>
+      <message numerus="yes">
+        <source>Could not read the positions of %n device(s): %1</source>
+        <translation>
+          <numerusform>Die Positionen von %n Gerät konnten nicht gelesen werden: %1</numerusform>
+          <numerusform>Die Positionen von %n Geräten konnten nicht gelesen werden: %1</numerusform>
+        </translation>
+      </message>
+  </context>
+  <context>
+      <name>SyncFolder</name>
+      <message>
+        <source>Could not create the folder %1.</source>
+        <translation>Der Ordner %1 konnte nicht angelegt werden.</translation>
+      </message>
+      <message>
+        <source>Could not write %1: %2</source>
+        <translation>%1 konnte nicht geschrieben werden: %2</translation>
+      </message>
+      <message>
+        <source>Could not read %1: %2</source>
+        <translation>%1 konnte nicht gelesen werden: %2</translation>
+      </message>
+      <message>
+        <source>%1 is too large.</source>
+        <translation>%1 ist zu groß.</translation>
+      </message>
+      <message>
+        <source>The sync folder is damaged: %1 is not a Strawberrytag sync manifest.</source>
+        <translation>Der Sync-Ordner ist beschädigt: %1 ist keine Strawberrytag-Sync-Beschreibung.</translation>
+      </message>
+      <message>
+        <source>The sync folder was set up by a newer version of Strawberrytag. Update Strawberrytag to sync with it.</source>
+        <translation>Der Sync-Ordner wurde von einer neueren Strawberrytag-Version eingerichtet. Aktualisiere Strawberrytag, um damit zu synchronisieren.</translation>
+      </message>
+      <message>
+        <source>The sync folder is damaged: the public key in %1 is invalid.</source>
+        <translation>Der Sync-Ordner ist beschädigt: Der öffentliche Schlüssel in %1 ist ungültig.</translation>
+      </message>
+      <message>
+        <source>The sync folder uses an unknown encryption.</source>
+        <translation>Der Sync-Ordner nutzt eine unbekannte Verschlüsselung.</translation>
+      </message>
+      <message>
+        <source>The folder is already set up for syncing.</source>
+        <translation>Der Ordner ist schon für den Abgleich eingerichtet.</translation>
+      </message>
+      <message>
+        <source>Could not create the key.</source>
+        <translation>Der Schlüssel konnte nicht erzeugt werden.</translation>
+      </message>
+      <message>
+        <source>The key of the sync folder doesn't match its public key.</source>
+        <translation>Der Schlüssel des Sync-Ordners passt nicht zu seinem öffentlichen Schlüssel.</translation>
+      </message>
+      <message>
+        <source>The file of the device is damaged.</source>
+        <translation>Die Datei des Geräts ist beschädigt.</translation>
+      </message>
+      <message>
+        <source>The file of the device belongs to another device.</source>
+        <translation>Die Datei des Geräts gehört zu einem anderen Gerät.</translation>
+      </message>
+      <message>
+        <source>The device id is invalid.</source>
+        <translation>Die Geräte-ID ist ungültig.</translation>
+      </message>
+      <message>
+        <source>Could not encrypt the resume positions.</source>
+        <translation>Die Hörpositionen konnten nicht verschlüsselt werden.</translation>
+      </message>
+  </context>
+  <context>
+      <name>SyncAge</name>
+      <message>
+        <source>The file is not encrypted with age version 1.</source>
+        <translation>Die Datei ist nicht mit age Version 1 verschlüsselt.</translation>
+      </message>
+      <message>
+        <source>The encrypted file is incomplete.</source>
+        <translation>Die verschlüsselte Datei ist unvollständig.</translation>
+      </message>
+      <message>
+        <source>The encrypted file is damaged.</source>
+        <translation>Die verschlüsselte Datei ist beschädigt.</translation>
+      </message>
+      <message>
+        <source>The encrypted file was changed or is damaged.</source>
+        <translation>Die verschlüsselte Datei wurde verändert oder ist beschädigt.</translation>
+      </message>
+      <message>
+        <source>The key is invalid.</source>
+        <translation>Der Schlüssel ist ungültig.</translation>
+      </message>
+      <message>
+        <source>The file is encrypted with a passphrase.</source>
+        <translation>Die Datei ist mit einer Passphrase verschlüsselt.</translation>
+      </message>
+      <message>
+        <source>The file is encrypted with another key.</source>
+        <translation>Die Datei ist mit einem anderen Schlüssel verschlüsselt.</translation>
+      </message>
+      <message>
+        <source>The file is not encrypted with a passphrase.</source>
+        <translation>Die Datei ist nicht mit einer Passphrase verschlüsselt.</translation>
+      </message>
+      <message>
+        <source>The encrypted file needs too much memory to decrypt.</source>
+        <translation>Die verschlüsselte Datei braucht zum Entschlüsseln zu viel Arbeitsspeicher.</translation>
+      </message>
+      <message>
+        <source>The passphrase is wrong.</source>
+        <translation>Die Passphrase ist falsch.</translation>
+      </message>
+  </context>
 </TS>

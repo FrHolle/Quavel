@@ -58,6 +58,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     val stack = remember { mutableStateListOf<Page>() }
     var nowPlaying by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
+    var syncSettings by rememberSaveable { mutableStateOf(false) }
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
     val tagState by tagModel.state.collectAsState()
 
@@ -108,7 +109,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                     )
                                 }
                                 null -> when (t) {
-                                    0 -> LibraryScreen(snapshot, playerState.current?.mediaId, actions, bottomPadding)
+                                    0 -> LibraryScreen(snapshot, playerState.current?.mediaId, actions, bottomPadding, onOpenSync = { syncSettings = true })
                                     else -> TagWorkshopScreen(snapshot, onOpen = { title, g -> stack.add(Page.GroupPage(title, g)) }, bottomPadding)
                                 }
                             }
@@ -141,11 +142,17 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                         TagEditorScreen(tagModel, tagState, app.prefs, onClose = { editing = false })
                     }
                 }
+
+                AnimatedVisibility(syncSettings, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
+                        SyncScreen(onClose = { syncSettings = false })
+                    }
+                }
             }
         }
 
-        BackHandler(enabled = !editing && (nowPlaying || stack.isNotEmpty())) {
-            if (nowPlaying) nowPlaying = false else stack.removeAt(stack.lastIndex)
+        BackHandler(enabled = !editing && (syncSettings || nowPlaying || stack.isNotEmpty())) {
+            if (syncSettings) syncSettings = false else if (nowPlaying) nowPlaying = false else stack.removeAt(stack.lastIndex)
         }
     }
 }

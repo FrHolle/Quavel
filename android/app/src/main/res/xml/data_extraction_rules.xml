@@ -12,5 +12,7 @@
         <include domain="sharedpref" />
         <!-- Die Geräte-ID der Hörpositionen nicht mitnehmen: Das neue Gerät braucht eine eigene. -->
         <exclude domain="sharedpref" path="hoerpositionen.xml" />
+        <!-- Ordnerfreigabe und Keystore-Schlüssel des Sync gelten nur auf diesem Gerät. -->
+        <exclude domain="sharedpref" path="resume_sync.xml" />
     </device-transfer>
 </data-extraction-rules>

@@ -1,0 +1,309 @@
+package strawberrytag.android.sync
+
+import android.content.Context
+import android.content.Intent
+import android.content.SharedPreferences
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import android.util.Log
+import androidx.core.content.edit
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import strawberrytag.android.BuildConfig
+import strawberrytag.android.resume.AppResume
+import strawberrytag.android.resume.ResumeStore
+
+/**
+ * Abgleich der Hörpositionen über einen Sync-Ordner (docs/sync-format-v1.md), standardmäßig aus.
+ * Läuft beim Start, 10 Sekunden nach Pause oder Stopp, alle 5 Minuten, solange die App lebt, und wenn die App
+ * in den Hintergrund geht. Der Schlüssel eines verschlüsselten Ordners liegt mit einem Schlüssel aus dem
+ * Android Keystore verschlüsselt in den SharedPreferences `resume_sync`.
+ */
+object AppSync {
+    enum class Status { OFF, NEEDS_PASSPHRASE, IDLE, SYNCING, ERROR }
+
+    data class State(
+        val status: Status = Status.OFF,
+        val message: String = "",
+        val folderName: String = "",
+        val encrypted: Boolean = false,
+        val lastSyncMs: Long = 0,
+        val keyInMemoryOnly: Boolean = false,
+    )
+
+    /** Was im gewählten Ordner liegt, bevor man ihn einrichtet oder ihm beitritt. */
+    data class Inspection(val exists: Boolean, val encrypted: Boolean, val error: String? = null)
+
+    private const val TAG = "AppSync"
+    private const val PREFS = "resume_sync"
+    private const val KEY_ENABLED = "enabled"
+    private const val KEY_TREE = "tree"
+    private const val KEY_IDENTITY = "identity"
+    private const val KEY_IDENTITY_IV = "identity_iv"
+    private const val KEYSTORE_ALIAS = "strawberrytag_resume_sync"
+    private const val COMMIT_DELAY_MS = 10_000L
+    private const val PERIOD_MS = 5 * 60_000L
+
+    private val _state = MutableStateFlow(State())
+    val state: StateFlow<State> = _state.asStateFlow()
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val mutex = Mutex()
+    private var started = false
+    private var scheduled: Job? = null
+    private lateinit var app: Context
+    private lateinit var prefs: SharedPreferences
+    private lateinit var store: ResumeStore
+    private lateinit var clock: SyncClock
+    @Volatile private var identity: ByteArray? = null
+
+    private val appName get() = "strawberrytag-android/${BuildConfig.VERSION_NAME}"
+
+    /** Einmal je Prozess, aus der Oberfläche und dem Wiedergabedienst; ersetzt die Uhr des Lesezeichen-Speichers. */
+    @Synchronized fun start(context: Context) {
+        if (started) return
+        started = true
+        app = context.applicationContext
+        prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        store = AppResume.store(app)
+        clock = SyncClock(store.deviceId)
+        SyncRun.attachClock(store, clock)
+        scope.launch { store.committed.collect { if (enabled) schedule(COMMIT_DELAY_MS) } }
+        scope.launch {
+            while (true) {
+                delay(PERIOD_MS)
+                if (enabled) runLocked()
+            }
+        }
+        if (enabled) {
+            identity = loadKey()
+            schedule(1_000)
+        } else {
+            _state.value = State()
+        }
+    }
+
+    private val enabled get() = prefs.getBoolean(KEY_ENABLED, false) && prefs.getString(KEY_TREE, null) != null
+
+    private val tree: Uri? get() = prefs.getString(KEY_TREE, null)?.let(Uri::parse)
+
+    /** Bald abgleichen, etwa wenn die App in den Hintergrund geht. */
+    fun syncSoon() {
+        if (started && enabled) schedule(0)
+    }
+
+    private fun schedule(delayMs: Long) {
+        scheduled?.cancel()
+        scheduled = scope.launch {
+            delay(delayMs)
+            runLocked()
+        }
+    }
+
+    private suspend fun runLocked() = mutex.withLock { runSync() }
+
+    private fun folderFor(uri: Uri) = SyncFolder(SafSyncDir(app.contentResolver, uri))
+
+    private fun runSync() {
+        val uri = tree ?: return
+        val base = _state.value.copy(folderName = folderName(uri), keyInMemoryOnly = _state.value.keyInMemoryOnly)
+        _state.value = base.copy(status = Status.SYNCING, message = "")
+        try {
+            val folder = folderFor(uri)
+            folder.open()
+            if (folder.encrypted && !folder.isKeyOfFolder(identity)) {
+                _state.value = base.copy(status = Status.NEEDS_PASSPHRASE, encrypted = true, message = "Bitte die Passphrase des Sync-Ordners eingeben.")
+                return
+            }
+            val result = SyncRun.run(store, clock, folder, identity, appName, ::toOrgJson)
+            if (result.applied > 0) Log.i(TAG, "${result.applied} Hörpositionen übernommen")
+            val notes = buildList {
+                addAll(result.errors)
+                if (result.clockAhead) add("Ein Gerät hat eine Uhr, die mehr als einen Tag vorgeht.")
+            }
+            _state.value = base.copy(status = Status.IDLE, encrypted = folder.encrypted, lastSyncMs = System.currentTimeMillis(), message = notes.joinToString("\n"))
+        } catch (e: SyncException) {
+            _state.value = base.copy(status = Status.ERROR, message = e.message.orEmpty())
+        } catch (e: Exception) {
+            Log.w(TAG, "Sync fehlgeschlagen", e)
+            _state.value = base.copy(status = Status.ERROR, message = "Sync fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}")
+        }
+    }
+
+    /** Liest das Manifest des gewählten Ordners. */
+    suspend fun inspect(context: Context, uri: Uri): Inspection = withContext(Dispatchers.IO) {
+        try {
+            val folder = SyncFolder(SafSyncDir(context.applicationContext.contentResolver, uri))
+            if (!folder.exists()) Inspection(exists = false, encrypted = false)
+            else {
+                folder.open()
+                Inspection(exists = true, encrypted = folder.encrypted)
+            }
+        } catch (e: SyncException) {
+            Inspection(exists = true, encrypted = false, error = e.message)
+        } catch (e: Exception) {
+            Inspection(exists = false, encrypted = false, error = "Der Ordner lässt sich nicht lesen: ${e.message}")
+        }
+    }
+
+    /**
+     * Richtet den Ordner ein (mit Passphrase verschlüsselt) oder tritt ihm bei, dann erster Abgleich.
+     * Gibt eine Fehlermeldung zurück oder null.
+     */
+    suspend fun setup(context: Context, uri: Uri, passphrase: String?): String? = withContext(Dispatchers.IO) {
+        start(context)
+        mutex.withLock {
+            try {
+                app.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                val folder = folderFor(uri)
+                val newIdentity = if (folder.exists()) {
+                    folder.open()
+                    if (folder.encrypted) {
+                        if (passphrase.isNullOrEmpty()) throw SyncException("Dieser Sync-Ordner ist verschlüsselt. Bitte die Passphrase eingeben.")
+                        folder.unlock(passphrase)
+                    } else null
+                } else {
+                    folder.create(passphrase)
+                }
+                val old = tree
+                prefs.edit { putBoolean(KEY_ENABLED, true); putString(KEY_TREE, uri.toString()) }
+                if (old != null && old != uri) releasePermission(old)
+                identity = newIdentity
+                val inMemory = if (newIdentity != null) !saveKey(newIdentity) else { deleteKey(); false }
+                _state.value = State(status = Status.IDLE, folderName = folderName(uri), encrypted = folder.encrypted, keyInMemoryOnly = inMemory)
+                runSync()
+                null
+            } catch (e: SyncException) {
+                e.message
+            } catch (e: Exception) {
+                Log.w(TAG, "Einrichten fehlgeschlagen", e)
+                "Einrichten fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}"
+            }
+        }
+    }
+
+    /** Schlüssel mit der Passphrase entsperren, wenn er auf diesem Gerät fehlt. */
+    suspend fun unlock(passphrase: String): String? = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            val uri = tree ?: return@withLock "Kein Sync-Ordner gewählt."
+            try {
+                val folder = folderFor(uri)
+                folder.open()
+                val newIdentity = folder.unlock(passphrase)
+                identity = newIdentity
+                _state.value = _state.value.copy(keyInMemoryOnly = !saveKey(newIdentity))
+                runSync()
+                null
+            } catch (e: SyncException) {
+                e.message
+            }
+        }
+    }
+
+    suspend fun syncNow() = withContext(Dispatchers.IO) { runLocked() }
+
+    /** Auf diesem Gerät ausschalten; der Ordner und die Dateien der anderen Geräte bleiben. */
+    suspend fun disable() = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            scheduled?.cancel()
+            tree?.let(::releasePermission)
+            prefs.edit { putBoolean(KEY_ENABLED, false); remove(KEY_TREE) }
+            deleteKey()
+            identity = null
+            _state.value = State()
+        }
+    }
+
+    private fun releasePermission(uri: Uri) {
+        try {
+            app.contentResolver.releasePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        } catch (e: SecurityException) {
+        }
+    }
+
+    private fun folderName(uri: Uri): String = try {
+        val doc = DocumentsContract.buildDocumentUriUsingTree(uri, DocumentsContract.getTreeDocumentId(uri))
+        app.contentResolver.query(doc, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        } ?: uri.lastPathSegment.orEmpty()
+    } catch (e: Exception) {
+        uri.lastPathSegment.orEmpty()
+    }
+
+    /** Unbekannte Felder anderer Geräte in org.json-Werte für `hoerpositionen.json`. */
+    private fun toOrgJson(value: Any?): Any? = when (value) {
+        null, SyncJson.JSON_NULL -> JSONObject.NULL
+        is Map<*, *> -> JSONObject().apply { value.forEach { (k, v) -> put(k.toString(), toOrgJson(v)) } }
+        is List<*> -> JSONArray().apply { value.forEach { put(toOrgJson(it)) } }
+        else -> value
+    }
+
+    // Schlüssel im Android Keystore
+
+    private fun keystoreKey(): SecretKey {
+        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (ks.getKey(KEYSTORE_ALIAS, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(KEYSTORE_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setKeySize(256)
+                .build(),
+        )
+        return generator.generateKey()
+    }
+
+    /** false, wenn der Keystore nicht geht; dann bleibt der Schlüssel nur bis zum Ende des Prozesses. */
+    private fun saveKey(identity: ByteArray): Boolean = try {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, keystoreKey()) }
+        val sealed = cipher.doFinal(identity)
+        prefs.edit {
+            putString(KEY_IDENTITY, Base64.encodeToString(sealed, Base64.NO_WRAP))
+            putString(KEY_IDENTITY_IV, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+        }
+        true
+    } catch (e: Exception) {
+        Log.w(TAG, "Schlüssel nicht im Keystore gespeichert", e)
+        prefs.edit { remove(KEY_IDENTITY); remove(KEY_IDENTITY_IV) }
+        false
+    }
+
+    private fun loadKey(): ByteArray? = try {
+        val sealed = prefs.getString(KEY_IDENTITY, null)?.let { Base64.decode(it, Base64.NO_WRAP) }
+        val iv = prefs.getString(KEY_IDENTITY_IV, null)?.let { Base64.decode(it, Base64.NO_WRAP) }
+        if (sealed == null || iv == null) null
+        else Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, keystoreKey(), GCMParameterSpec(128, iv)) }.doFinal(sealed)
+    } catch (e: Exception) {
+        Log.w(TAG, "Schlüssel nicht lesbar", e)
+        null
+    }
+
+    private fun deleteKey() {
+        prefs.edit { remove(KEY_IDENTITY); remove(KEY_IDENTITY_IV) }
+        try {
+            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(KEYSTORE_ALIAS)
+        } catch (e: Exception) {
+        }
+    }
+}

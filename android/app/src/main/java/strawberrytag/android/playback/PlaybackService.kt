@@ -20,6 +20,7 @@ import strawberrytag.android.BuildConfig
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.ResumeTracker
+import strawberrytag.android.sync.AppSync
 import strawberrytag.android.widget.PlayerWidget
 import strawberrytag.android.widget.WidgetState
 
@@ -62,6 +63,8 @@ class PlaybackService : MediaSessionService() {
         })
         // Hörpositionen für Hörbücher und Podcasts; eigener Listener, greift auch beim Start über das Widget.
         resumeTracker = ResumeTracker(player, AppResume.store(this), scope).also { it.attach() }
+        // Abgleich der Hörpositionen mit anderen Geräten, falls eingerichtet.
+        AppSync.start(this)
     }
 
     /** Widget auf den Stand des Players bringen; das Cover wird nur beim Titelwechsel neu geladen. */

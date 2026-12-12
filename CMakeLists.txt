@@ -908,6 +908,12 @@ set(SOURCES
   src/resume/resumestore.cpp
   src/resume/resumemanager.cpp
 
+  src/sync/synchlc.cpp
+  src/sync/syncage.cpp
+  src/sync/syncfolder.cpp
+  src/sync/resumesync.cpp
+  src/sync/syncsettingspage.cpp
+
   src/osd/osdbase.cpp
   src/osd/osdpretty.cpp
 
@@ -1237,6 +1243,9 @@ set(HEADERS
 
   src/resume/resumestore.h
   src/resume/resumemanager.h
+
+  src/sync/resumesync.h
+  src/sync/syncsettingspage.h
 
   src/osd/osdbase.h
   src/osd/osdpretty.h

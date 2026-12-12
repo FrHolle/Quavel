@@ -1,0 +1,490 @@
+/*
+ * Strawberry Music Player
+ * Copyright 2026, Strawberrytag contributors
+ *
+ * Strawberry is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Strawberry is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Strawberry.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "gtest_include.h"
+
+#include <QByteArray>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QMap>
+#include <QString>
+#include <QTemporaryDir>
+
+#include "resume/resumerecord.h"
+#include "resume/resumestore.h"
+#include "sync/synchlc.h"
+#include "sync/syncage.h"
+#include "sync/syncfolder.h"
+
+using namespace Qt::Literals::StringLiterals;
+
+// clazy:excludeall=returning-void-expression
+
+namespace {
+
+const QString kDeviceA = u"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"_s;
+const QString kDeviceB = u"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"_s;
+
+QByteArray Pattern(const int size) {
+  QByteArray data(size, '\0');
+  for (int i = 0; i < size; ++i) data[i] = static_cast<char>((i * 7) & 0xff);
+  return data;
+}
+
+ResumeRecord Record(const QString &work, const qint64 pos_ms, const SyncTimestamp &t) {
+  ResumeRecord record;
+  record.work = work;
+  record.kind = QLatin1String(ResumeRecord::kKindAudiobook);
+  record.track = u"meta:a|b|1|1|c|100"_s;
+  record.pos_ms = pos_ms;
+  record.track_dur_ms = 600000;
+  record.state = QLatin1String(ResumeRecord::kStateInProgress);
+  record.t = t.ToString();
+  return record;
+}
+
+// Vectors made by an independent implementation (Python, cryptography package): tests/data/sync/age-vectors.txt.
+QMap<QString, QStringList> ReadVectors() {
+  QMap<QString, QStringList> vectors;
+  QFile file(u":/sync/age-vectors.txt"_s);
+  if (!file.open(QIODevice::ReadOnly)) return vectors;
+  const QList<QByteArray> lines = file.readAll().split('\n');
+  for (const QByteArray &line : lines) {
+    const QStringList parts = QString::fromLatin1(line).split(u' ');
+    if (parts.size() >= 2) vectors.insert(parts.first() + (parts.size() == 3 ? u' ' + parts[1] : QString()), parts.mid(1));
+  }
+  return vectors;
+}
+
+}  // namespace
+
+TEST(SyncTimestampTest, ParsesAndFormats) {
+
+  const SyncTimestamp t = SyncTimestamp::FromString(u"1765530843123-0003-"_s + kDeviceA);
+  ASSERT_TRUE(t.is_valid());
+  EXPECT_EQ(1765530843123, t.ms());
+  EXPECT_EQ(3, t.counter());
+  EXPECT_EQ(kDeviceA, t.device());
+  EXPECT_EQ(u"1765530843123-0003-"_s + kDeviceA, t.ToString());
+
+  // The local clock of ResumeStore writes the same format, also with more than 4 counter digits.
+  EXPECT_TRUE(SyncTimestamp::FromString(u"0000000000001-12345-"_s + kDeviceA).is_valid());
+
+  EXPECT_FALSE(SyncTimestamp::FromString(u"1765530843123-0003-local"_s).is_valid());
+  EXPECT_FALSE(SyncTimestamp::FromString(u"1765530843123-03-"_s + kDeviceA).is_valid());
+  EXPECT_FALSE(SyncTimestamp::FromString(u"abc-0003-"_s + kDeviceA).is_valid());
+  EXPECT_FALSE(SyncTimestamp::FromString(QString()).is_valid());
+
+}
+
+TEST(SyncTimestampTest, ComparesFieldByField) {
+
+  // Numerically, not as text: 999 < 1000.
+  EXPECT_LT(SyncTimestamp(999, 0, kDeviceB), SyncTimestamp(1000, 0, kDeviceA));
+  EXPECT_LT(SyncTimestamp(1000, 9, kDeviceB), SyncTimestamp(1000, 10, kDeviceA));
+  EXPECT_LT(SyncTimestamp(1000, 1, kDeviceA), SyncTimestamp(1000, 1, kDeviceB));
+  EXPECT_EQ(SyncTimestamp(1000, 1, kDeviceA), SyncTimestamp(1000, 1, kDeviceA));
+  EXPECT_LT(SyncTimestamp(), SyncTimestamp(1, 0, kDeviceA));
+
+  // The same order as ResumeRecord::CompareClock(), which ResumeStore uses for last writer wins.
+  const QString a = SyncTimestamp(999, 5, kDeviceB).ToString();
+  const QString b = SyncTimestamp(1000, 0, kDeviceA).ToString();
+  EXPECT_LT(ResumeRecord::CompareClock(a, b), 0);
+  EXPECT_GT(ResumeRecord::CompareClock(SyncTimestamp(1000, 1, kDeviceB).ToString(), SyncTimestamp(1000, 1, kDeviceA).ToString()), 0);
+
+}
+
+TEST(SyncClockTest, IsMonotonicAndObserves) {
+
+  qint64 wall = 1000000;
+  SyncClock clock(kDeviceA, [&wall]() { return wall; });
+
+  const SyncTimestamp t1 = clock.Now();
+  const SyncTimestamp t2 = clock.Now();
+  EXPECT_LT(t1, t2);
+  EXPECT_EQ(t1.ms(), t2.ms());
+  EXPECT_EQ(1, t2.counter());
+
+  // The wall clock goes back: the clock doesn't.
+  wall = 500000;
+  EXPECT_LT(t2, clock.Now());
+
+  // A timestamp of another device a bit ahead moves the clock past it.
+  const SyncTimestamp remote(wall + 60000, 7, kDeviceB);
+  EXPECT_TRUE(clock.Observe(remote));
+  const SyncTimestamp t3 = clock.Now();
+  EXPECT_GT(t3, remote);
+  EXPECT_EQ(kDeviceA, t3.device());
+
+  // More than a day ahead: not taken over.
+  const SyncTimestamp far(wall + SyncClock::kMaxDriftMs + 1000, 0, kDeviceB);
+  EXPECT_FALSE(clock.Observe(far));
+  EXPECT_LT(clock.Now(), far);
+
+}
+
+TEST(SyncClockTest, MakesDeviceIds) {
+
+  const QString id = SyncClock::NewDeviceId();
+  EXPECT_TRUE(SyncClock::IsValidDeviceId(id));
+  EXPECT_NE(id, SyncClock::NewDeviceId());
+  EXPECT_TRUE(SyncClock::IsValidDeviceId(ResumeStore::NewDeviceId()));
+  EXPECT_FALSE(SyncClock::IsValidDeviceId(u"local"_s));
+  EXPECT_FALSE(SyncClock::IsValidDeviceId(u"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"_s));
+
+}
+
+TEST(SyncAgeTest, EncodesKeysLikeTheAgeTool) {
+
+  const QMap<QString, QStringList> vectors = ReadVectors();
+  ASSERT_TRUE(vectors.contains(u"IDENTITY"_s));
+
+  QByteArray identity;
+  for (int i = 1; i <= 32; ++i) identity.append(static_cast<char>(i));
+  EXPECT_EQ(vectors[u"IDENTITY"_s].first(), SyncAge::EncodeIdentity(identity));
+  EXPECT_EQ(vectors[u"RECIPIENT"_s].first(), SyncAge::EncodeRecipient(SyncAge::RecipientOf(identity)));
+  EXPECT_EQ(identity, SyncAge::DecodeIdentity(vectors[u"IDENTITY"_s].first()));
+  EXPECT_EQ(identity, SyncAge::DecodeIdentity(vectors[u"IDENTITY"_s].first().toLower()));
+
+  // A changed character fails the checksum, mixed case is refused.
+  QString broken = vectors[u"RECIPIENT"_s].first();
+  broken[10] = broken[10] == u'q' ? u'p' : u'q';
+  EXPECT_TRUE(SyncAge::DecodeRecipient(broken).isEmpty());
+  QString mixed = vectors[u"IDENTITY"_s].first();
+  mixed[20] = mixed[20].toLower();
+  EXPECT_TRUE(SyncAge::DecodeIdentity(mixed).isEmpty());
+  EXPECT_TRUE(SyncAge::DecodeIdentity(vectors[u"RECIPIENT"_s].first()).isEmpty());
+
+}
+
+TEST(SyncAgeTest, DecryptsFilesOfAnotherImplementation) {
+
+  const QMap<QString, QStringList> vectors = ReadVectors();
+  const QByteArray identity = SyncAge::DecodeIdentity(vectors[u"IDENTITY"_s].first());
+  ASSERT_FALSE(identity.isEmpty());
+
+  for (const int size : { 0, 5, 1000 }) {
+    const QString key = u"X25519 "_s + QString::number(size);
+    ASSERT_TRUE(vectors.contains(key)) << key.toStdString();
+    const QByteArray ciphertext = QByteArray::fromBase64(vectors[key].last().toLatin1());
+    QByteArray plaintext;
+    QString error;
+    EXPECT_TRUE(SyncAge::DecryptWithIdentity(ciphertext, identity, &plaintext, &error)) << error.toStdString();
+    EXPECT_EQ(Pattern(size), plaintext);
+  }
+
+  const QByteArray scrypt = QByteArray::fromBase64(vectors[u"SCRYPT"_s].first().toLatin1());
+  QByteArray plaintext;
+  QString error;
+  EXPECT_TRUE(SyncAge::DecryptWithPassphrase(scrypt, u"correct horse battery"_s, &plaintext, &error)) << error.toStdString();
+  EXPECT_EQ("Strawberrytag", plaintext);
+  EXPECT_FALSE(SyncAge::DecryptWithPassphrase(scrypt, u"wrong"_s, &plaintext, &error));
+
+}
+
+TEST(SyncAgeTest, RoundTripsAllChunkSizes) {
+
+  const QByteArray identity = SyncAge::NewIdentity();
+  const QByteArray recipient = SyncAge::RecipientOf(identity);
+  ASSERT_EQ(32, recipient.size());
+
+  for (const int size : { 0, 1, 65535, 65536, 65537, 200000 }) {
+    const QByteArray plaintext = Pattern(size);
+    const QByteArray ciphertext = SyncAge::EncryptToRecipient(plaintext, recipient);
+    ASSERT_TRUE(SyncAge::IsAgeFile(ciphertext));
+    QByteArray decrypted;
+    QString error;
+    EXPECT_TRUE(SyncAge::DecryptWithIdentity(ciphertext, identity, &decrypted, &error)) << size << error.toStdString();
+    EXPECT_EQ(plaintext, decrypted) << size;
+  }
+
+  // For the check with the Python implementation, see docs/sync-format-v1.md.
+  const QByteArray dump_dir = qgetenv("STRAWBERRYTAG_SYNC_AGE_DUMP");
+  if (!dump_dir.isEmpty()) {
+    QFile identity_file(QString::fromLocal8Bit(dump_dir) + u"/identity.txt"_s);
+    if (identity_file.open(QIODevice::WriteOnly)) identity_file.write(SyncAge::EncodeIdentity(identity).toLatin1());
+    QFile x25519_file(QString::fromLocal8Bit(dump_dir) + u"/x25519.age"_s);
+    if (x25519_file.open(QIODevice::WriteOnly)) x25519_file.write(SyncAge::EncryptToRecipient(Pattern(200000), recipient));
+    QFile scrypt_file(QString::fromLocal8Bit(dump_dir) + u"/scrypt.age"_s);
+    if (scrypt_file.open(QIODevice::WriteOnly)) scrypt_file.write(SyncAge::EncryptWithPassphrase(Pattern(70000), u"correct horse battery"_s, 10));
+  }
+
+}
+
+TEST(SyncAgeTest, RefusesChangedFilesAndOtherKeys) {
+
+  const QByteArray identity = SyncAge::NewIdentity();
+  const QByteArray ciphertext = SyncAge::EncryptToRecipient(Pattern(100000), SyncAge::RecipientOf(identity));
+  QByteArray plaintext;
+
+  // Another key.
+  EXPECT_FALSE(SyncAge::DecryptWithIdentity(ciphertext, SyncAge::NewIdentity(), &plaintext));
+
+  // A changed byte in the header, in the payload and a cut off file.
+  QByteArray header_changed = ciphertext;
+  header_changed[30] = static_cast<char>(header_changed[30] ^ 1);
+  EXPECT_FALSE(SyncAge::DecryptWithIdentity(header_changed, identity, &plaintext));
+  QByteArray payload_changed = ciphertext;
+  payload_changed[payload_changed.size() - 100] = static_cast<char>(payload_changed[payload_changed.size() - 100] ^ 1);
+  EXPECT_FALSE(SyncAge::DecryptWithIdentity(payload_changed, identity, &plaintext));
+  EXPECT_FALSE(SyncAge::DecryptWithIdentity(ciphertext.left(ciphertext.size() - 16), identity, &plaintext));
+  // Cut at a chunk boundary: the first chunk isn't marked as the last one.
+  const qsizetype payload_start = ciphertext.indexOf("\n--- ") + 5 + 43 + 1 + 16;
+  EXPECT_FALSE(SyncAge::DecryptWithIdentity(ciphertext.left(payload_start + 65536 + 16), identity, &plaintext));
+  // Appended data.
+  EXPECT_FALSE(SyncAge::DecryptWithIdentity(ciphertext + "x", identity, &plaintext));
+
+  // A passphrase file isn't decrypted with an identity, and the other way round.
+  const QByteArray scrypt = SyncAge::EncryptWithPassphrase("x", u"passphrase"_s, 10);
+  EXPECT_FALSE(SyncAge::DecryptWithIdentity(scrypt, identity, &plaintext));
+  EXPECT_FALSE(SyncAge::DecryptWithPassphrase(ciphertext, u"passphrase"_s, &plaintext));
+  // Too much memory.
+  EXPECT_TRUE(SyncAge::EncryptWithPassphrase("x", u"passphrase"_s, SyncAge::kMaxScryptLogN + 1).isEmpty());
+
+}
+
+TEST(SyncFolderTest, SyncsUnencrypted) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+
+  SyncFolder folder_a(dir.path());
+  EXPECT_FALSE(folder_a.Exists());
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder_a.Create(QString(), &identity, &error)) << error.toStdString();
+  EXPECT_TRUE(identity.isEmpty());
+  EXPECT_EQ(SyncFolder::Encryption::None, folder_a.encryption());
+
+  // Device A writes its own records only, records from B in its store are left out.
+  QList<ResumeRecord> records_a;
+  records_a << Record(u"album:x|book 1"_s, 1000, SyncTimestamp(2000, 0, kDeviceA));
+  records_a << Record(u"album:x|book 2"_s, 5000, SyncTimestamp(2100, 0, kDeviceB));
+  bool changed = false;
+  ASSERT_TRUE(folder_a.WriteOwnDevice(kDeviceA, records_a, QByteArray(), u"test"_s, &changed, &error)) << error.toStdString();
+  EXPECT_TRUE(changed);
+  // Unchanged: not written again.
+  ASSERT_TRUE(folder_a.WriteOwnDevice(kDeviceA, records_a, QByteArray(), u"test"_s, &changed, &error));
+  EXPECT_FALSE(changed);
+
+  // Device B joins and reads A.
+  SyncFolder folder_b(dir.path());
+  ASSERT_TRUE(folder_b.Open(&error)) << error.toStdString();
+  const QList<SyncFolder::DeviceRecords> devices = folder_b.ReadOtherDevices(kDeviceB, QByteArray());
+  ASSERT_EQ(1, devices.count());
+  EXPECT_EQ(kDeviceA, devices.first().device_id);
+  EXPECT_TRUE(devices.first().error.isEmpty());
+  ASSERT_EQ(1, devices.first().records.count());
+  EXPECT_EQ(records_a.first(), devices.first().records.first());
+
+  // Folders a sync client makes for conflicts, and a file that claims another device, are ignored.
+  QDir().mkpath(folder_a.root() + u"/devices/"_s + kDeviceA + u".sync-conflict-20261212"_s);
+  QDir().mkpath(folder_a.root() + u"/devices/cccccccccccccccccccccccccccccccc"_s);
+  QFile foreign(folder_a.root() + u"/devices/cccccccccccccccccccccccccccccccc/resume.json"_s);
+  ASSERT_TRUE(foreign.open(QIODevice::WriteOnly));
+  foreign.write(SyncFolder::EncodeRecords(kDeviceA, records_a, u"test"_s));
+  foreign.close();
+  const QList<SyncFolder::DeviceRecords> devices2 = folder_b.ReadOtherDevices(kDeviceB, QByteArray());
+  ASSERT_EQ(2, devices2.count());
+  EXPECT_FALSE(devices2[1].error.isEmpty());
+
+}
+
+TEST(SyncFolderTest, SyncsEncrypted) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+
+  SyncFolder folder_a(dir.path());
+  QString error;
+  QByteArray identity_a;
+  ASSERT_TRUE(folder_a.Create(u"a long passphrase"_s, &identity_a, &error)) << error.toStdString();
+  EXPECT_EQ(SyncFolder::Encryption::Age, folder_a.encryption());
+  EXPECT_TRUE(folder_a.IsKeyOfFolder(identity_a));
+
+  QList<ResumeRecord> records_a;
+  records_a << Record(u"mbalbum:1234"_s, 42000, SyncTimestamp(3000, 1, kDeviceA));
+  bool changed = false;
+  ASSERT_TRUE(folder_a.WriteOwnDevice(kDeviceA, records_a, identity_a, u"test"_s, &changed, &error)) << error.toStdString();
+  EXPECT_TRUE(changed);
+  // Encrypted on disk: no plain text work key in the file.
+  QFile file(folder_a.root() + u"/devices/"_s + kDeviceA + u"/resume.json.age"_s);
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  const QByteArray on_disk = file.readAll();
+  EXPECT_TRUE(SyncAge::IsAgeFile(on_disk));
+  EXPECT_FALSE(on_disk.contains("mbalbum"));
+  // Unchanged is detected through decryption, so the file isn't written again.
+  ASSERT_TRUE(folder_a.WriteOwnDevice(kDeviceA, records_a, identity_a, u"test"_s, &changed, &error));
+  EXPECT_FALSE(changed);
+
+  // Device B: wrong passphrase, then the right one.
+  SyncFolder folder_b(dir.path());
+  ASSERT_TRUE(folder_b.Open(&error));
+  QByteArray identity_b;
+  EXPECT_FALSE(folder_b.Unlock(u"wrong passphrase"_s, &identity_b, &error));
+  ASSERT_TRUE(folder_b.Unlock(u"a long passphrase"_s, &identity_b, &error)) << error.toStdString();
+  EXPECT_EQ(identity_a, identity_b);
+
+  const QList<SyncFolder::DeviceRecords> devices = folder_b.ReadOtherDevices(kDeviceB, identity_b);
+  ASSERT_EQ(1, devices.count());
+  ASSERT_EQ(1, devices.first().records.count());
+  EXPECT_EQ(42000, devices.first().records.first().pos_ms);
+
+  // Without the key the device file can't be read.
+  const QList<SyncFolder::DeviceRecords> no_key = folder_b.ReadOtherDevices(kDeviceB, SyncAge::NewIdentity());
+  ASSERT_EQ(1, no_key.count());
+  EXPECT_FALSE(no_key.first().error.isEmpty());
+  EXPECT_TRUE(no_key.first().records.isEmpty());
+
+  // A second setup in the same folder is refused.
+  SyncFolder folder_c(dir.path());
+  EXPECT_FALSE(folder_c.Create(QString(), nullptr, &error));
+
+}
+
+TEST(SyncFolderTest, RefusesNewerFormats) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  QDir().mkpath(dir.path() + u"/Strawberrytag-Sync"_s);
+  QFile manifest(dir.path() + u"/Strawberrytag-Sync/manifest.json"_s);
+  ASSERT_TRUE(manifest.open(QIODevice::WriteOnly));
+  manifest.write(R"({"format":"strawberrytag-sync","version":2,"min_reader_version":2,"encryption":"none"})");
+  manifest.close();
+  SyncFolder folder(dir.path());
+  QString error;
+  EXPECT_FALSE(folder.Open(&error));
+  EXPECT_FALSE(error.isEmpty());
+
+}
+
+TEST(SyncFolderTest, MergesTwoDevicesLastWriterWins) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  ResumeStore store_a(dir.path() + u"/a.json"_s);
+  ResumeStore store_b(dir.path() + u"/b.json"_s);
+  store_a.SetDeviceId(kDeviceA);
+  store_b.SetDeviceId(kDeviceB);
+  qint64 wall = 1765530000000;
+  SyncClock clock_a(kDeviceA, [&wall]() { return wall; });
+  SyncClock clock_b(kDeviceB, [&wall]() { return wall; });
+  store_a.SetClock([&clock_a]() { return clock_a.Now().ToString(); });
+  store_b.SetClock([&clock_b]() { return clock_b.Now().ToString(); });
+  store_a.SetNow([&wall]() { return wall; });
+  store_b.SetNow([&wall]() { return wall; });
+
+  SyncFolder folder(dir.path());
+  QString error;
+  ASSERT_TRUE(folder.Create(QString(), nullptr, &error));
+
+  auto sync = [&folder](ResumeStore &store, SyncClock &clock) {
+    for (const SyncFolder::DeviceRecords &device : folder.ReadOtherDevices(store.device_id(), QByteArray())) {
+      for (const ResumeRecord &record : device.records) {
+        clock.Observe(SyncTimestamp::FromString(record.t));
+        store.ApplyRemote(record);
+      }
+    }
+    bool changed = false;
+    QString write_error;
+    folder.WriteOwnDevice(store.device_id(), store.Records(), QByteArray(), u"test"_s, &changed, &write_error);
+  };
+
+  ResumeRecord record;
+  record.work = u"album:author|book"_s;
+  record.kind = QLatin1String(ResumeRecord::kKindAudiobook);
+  record.pos_ms = 1000;
+  store_a.SetLocal(record, true);
+  sync(store_a, clock_a);
+  sync(store_b, clock_b);
+  EXPECT_EQ(1000, store_b.Get(record.work).pos_ms);
+
+  // B listens further, A has the older position.
+  wall += 60000;
+  record.pos_ms = 90000;
+  store_b.SetLocal(record, true);
+  sync(store_b, clock_b);
+  sync(store_a, clock_a);
+  EXPECT_EQ(90000, store_a.Get(record.work).pos_ms);
+
+  // A's clock is behind the wall clock of B, its change after seeing B's still wins.
+  wall -= 30000;
+  record.pos_ms = 120000;
+  store_a.SetLocal(record, true);
+  sync(store_a, clock_a);
+  sync(store_b, clock_b);
+  EXPECT_EQ(120000, store_b.Get(record.work).pos_ms);
+  // Syncing again changes nothing on either side.
+  sync(store_b, clock_b);
+  sync(store_a, clock_a);
+  EXPECT_EQ(120000, store_a.Get(record.work).pos_ms);
+  EXPECT_EQ(store_a.Get(record.work), store_b.Get(record.work));
+
+}
+
+// The test files of the age project (C2SP/CCTV, without armor and ML-KEM), see tests/data/sync/cctv-age/README.md.
+TEST(SyncAgeTest, CctvVectors) {
+
+  const QDir dir(QStringLiteral(STRAWBERRYTAG_CCTV_AGE_DIR));
+  const QStringList names = dir.entryList(QDir::Files, QDir::Name);
+  ASSERT_GE(names.size(), 90);
+  int successes = 0;
+  for (const QString &name : names) {
+    if (name == u"README.md"_s) continue;
+    QFile file(dir.filePath(name));
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    const QByteArray data = file.readAll();
+    const qsizetype separator = data.indexOf("\n\n");
+    ASSERT_GT(separator, 0) << name.toStdString();
+    QMultiMap<QByteArray, QByteArray> headers;
+    for (const QByteArray &line : data.left(separator).split('\n')) {
+      const qsizetype colon = line.indexOf(": ");
+      headers.insert(line.left(colon), line.mid(colon + 2));
+    }
+    QByteArray body = data.mid(separator + 2);
+    if (headers.value("compressed") == "zlib") {
+      // qUncompress wants the expected size in front; it is only a hint.
+      body = qUncompress(QByteArray("\x00\x10\x00\x00", 4) + body);
+    }
+
+    const QByteArray expect = headers.value("expect");
+    QByteArray plaintext;
+    QString error;
+    bool ok = false;
+    const QList<QByteArray> identities = headers.values("identity");
+    if (identities.isEmpty() && headers.contains("passphrase")) {
+      ok = SyncAge::DecryptWithPassphrase(body, QString::fromUtf8(headers.value("passphrase")), &plaintext, &error);
+    }
+    for (const QByteArray &identity : identities) {
+      ok = SyncAge::DecryptWithIdentity(body, SyncAge::DecodeIdentity(QString::fromLatin1(identity)), &plaintext, &error);
+      if (ok) break;
+    }
+    if (expect == "success") {
+      ++successes;
+      EXPECT_TRUE(ok) << name.toStdString() << ": " << error.toStdString();
+      EXPECT_EQ(headers.value("payload"), QCryptographicHash::hash(plaintext, QCryptographicHash::Sha256).toHex()) << name.toStdString();
+    }
+    else {
+      EXPECT_FALSE(ok) << name.toStdString() << ": accepted, expected " << expect.toStdString();
+    }
+  }
+  EXPECT_GE(successes, 10);
+
+}

@@ -12,5 +12,6 @@
       <file>audio/strawberry.mp3</file>
       <file>audio/strawberry.m4a</file>
       <file>audio/strawberry.mp4</file>
+      <file>sync/age-vectors.txt</file>
     </qresource>
 </RCC>

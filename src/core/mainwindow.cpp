@@ -110,6 +110,7 @@
 #include "core/settings.h"
 #include "core/player.h"
 #include "resume/resumemanager.h"
+#include "sync/resumesync.h"
 #include "core/appearance.h"
 #include "utilities/envutils.h"
 #include "utilities/filemanagerutils.h"
@@ -515,6 +516,7 @@ MainWindow::MainWindow(Application *app,
   app_->player()->SetEqualizer(equalizer_);
   app_->player()->Init();
   app_->resume_manager()->Init();
+  app_->resume_sync()->Init();
 
   const uint volume = app_->player()->GetVolume();
   ui_->volume->SetValue(volume);
@@ -3438,6 +3440,7 @@ SettingsDialog *MainWindow::CreateSettingsDialog() {
                                                        app_->streaming_services(),
                                                        app_->network(),
                                                        app_->credentials_manager(),
+                                                       app_->resume_sync(),
                                                        appearance_,
 #ifdef HAVE_GLOBALSHORTCUTS
                                                        globalshortcuts_manager_,
