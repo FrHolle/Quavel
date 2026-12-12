@@ -20,6 +20,7 @@ import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import strawberrytag.android.data.Song
+import strawberrytag.android.resume.ResumeTracker
 
 data class QueueEntry(val index: Int, val mediaId: String, val title: String, val artist: String, val uri: Uri?)
 
@@ -183,7 +184,17 @@ fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
             .setReleaseYear(year.takeIf { it > 0 })
             .setIsPlayable(true)
             .setIsBrowsable(false)
-            .setExtras(Bundle().apply { putLong(EXTRA_SONG_ID, id) })
+            .setExtras(
+                Bundle().apply {
+                    putLong(EXTRA_SONG_ID, id)
+                    // Für die Hörpositionen: Erkennung (.m4b, Ordner, MediaStore) und Titel-Schlüssel (mit Länge).
+                    putString(ResumeTracker.EXTRA_DISPLAY_NAME, displayName)
+                    putString(ResumeTracker.EXTRA_RELATIVE_PATH, relativePath)
+                    putLong(ResumeTracker.EXTRA_DURATION_MS, durationMs)
+                    putBoolean(ResumeTracker.EXTRA_IS_PODCAST, isPodcast)
+                    putBoolean(ResumeTracker.EXTRA_IS_AUDIOBOOK, isAudiobook)
+                },
+            )
             .build(),
     )
     .build()

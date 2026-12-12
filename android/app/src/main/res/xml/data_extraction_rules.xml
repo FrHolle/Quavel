@@ -10,5 +10,7 @@
     <device-transfer>
         <include domain="file" />
         <include domain="sharedpref" />
+        <!-- Die Geräte-ID der Hörpositionen nicht mitnehmen: Das neue Gerät braucht eine eigene. -->
+        <exclude domain="sharedpref" path="hoerpositionen.xml" />
     </device-transfer>
 </data-extraction-rules>

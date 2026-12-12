@@ -27,6 +27,9 @@ data class Song(
     val mimeType: String,
     val bitrate: Int,
     val dateAdded: Long,
+    /** Laut MediaStore Podcast bzw. Hörbuch (für Hörpositionen). */
+    val isPodcast: Boolean = false,
+    val isAudiobook: Boolean = false,
 ) {
     /** Interpreten einzeln, wie bei Mehrfachwerten (`;`, `/`, ` feat. `) üblich. */
     val artists: List<String> get() = splitArtists(artist)
@@ -100,11 +103,16 @@ class MediaStoreLibrary(private val context: Context) {
             MediaStore.Audio.Media.MIME_TYPE,
             MediaStore.Audio.Media.BITRATE,
             MediaStore.Audio.Media.DATE_ADDED,
+            MediaStore.Audio.Media.IS_PODCAST,
+            MediaStore.Audio.Media.IS_AUDIOBOOK,
         )
         val result = ArrayList<Song>()
         context.contentResolver.query(
             collection, projection,
-            "${MediaStore.Audio.Media.IS_MUSIC} != 0", null, null,
+            // Auch Podcasts und Hörbücher, die Android nicht als Musik einstuft.
+            "${MediaStore.Audio.Media.IS_MUSIC} != 0 OR ${MediaStore.Audio.Media.IS_PODCAST} != 0 OR " +
+                "${MediaStore.Audio.Media.IS_AUDIOBOOK} != 0",
+            null, null,
         )?.use { c ->
             val idCol = c.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
             fun str(name: String) = c.getString(c.getColumnIndexOrThrow(name)).orEmpty().let { if (it == "<unknown>") "" else it }
@@ -134,6 +142,8 @@ class MediaStoreLibrary(private val context: Context) {
                     mimeType = str(MediaStore.Audio.Media.MIME_TYPE),
                     bitrate = int(MediaStore.Audio.Media.BITRATE),
                     dateAdded = c.getLong(c.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)),
+                    isPodcast = int(MediaStore.Audio.Media.IS_PODCAST) != 0,
+                    isAudiobook = int(MediaStore.Audio.Media.IS_AUDIOBOOK) != 0,
                 )
             }
         }

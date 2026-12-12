@@ -99,7 +99,7 @@ class ResumeTracker(
         ticksSinceSave = 0
 
         val record = store.get(work)
-        player.setPlaybackSpeed((record?.speed ?: 1.0).toFloat())
+        player.setPlaybackSpeed(safeSpeed(record?.speed))
         if (record == null || record.isExpired(now())) return
         val resumeMs = (record.posMs - ResumeRecord.rewindMs(now() - ResumeRecord.clockMs(record.t))).coerceAtLeast(0)
 
@@ -192,6 +192,10 @@ class ResumeTracker(
     } ?: -1
 
     companion object {
+        /** Geschwindigkeit aus Datei oder Sync begrenzen: ExoPlayer lehnt 0, negative Werte und NaN mit einer Ausnahme ab. */
+        fun safeSpeed(speed: Double?): Float =
+            speed?.takeIf { it.isFinite() }?.coerceIn(0.25, 4.0)?.toFloat() ?: 1f
+
         const val MIN_LISTENED_MS = 2L * 60 * 1000
         const val MIN_RESUME_MS = 5_000L
         const val NEAR_END_MS = 30_000L

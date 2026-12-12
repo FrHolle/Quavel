@@ -28,6 +28,11 @@ und transparent (weiße Schrift mit Schatten, auch auf hellen Hintergründen
 lesbar). Cover, Titel, Interpret, Zurück/Abspielen/Weiter darunter; Standardgröße 4×2,
 in der Größe veränderbar. Läuft nichts, öffnet ein Tipp die App.
 
+**Hörpositionen:** Hörbücher, Hörspiele und Podcasts (erkannt über Genre,
+MediaStore oder `.m4b`) merken sich nach mehr als 2 Minuten Hören ihre Stelle,
+auch wenn zwischendurch Musik läuft. Gespeichert nur auf dem Gerät
+(`hoerpositionen.json`), ohne Cloud-Sicherung.
+
 ## Tagging
 
 - **„Tags“** im Vollbild-Player, in der Auswahlleiste der Bibliothek

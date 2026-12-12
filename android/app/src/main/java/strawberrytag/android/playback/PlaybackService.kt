@@ -18,6 +18,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import strawberrytag.android.BuildConfig
 import strawberrytag.android.data.Artwork
+import strawberrytag.android.resume.AppResume
+import strawberrytag.android.resume.ResumeTracker
 import strawberrytag.android.widget.PlayerWidget
 import strawberrytag.android.widget.WidgetState
 
@@ -31,6 +33,7 @@ class PlaybackService : MediaSessionService() {
     private var coverJob: Job? = null
     private var coverUri: Uri? = null
     private var cover: Bitmap? = null
+    private var resumeTracker: ResumeTracker? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -57,6 +60,8 @@ class PlaybackService : MediaSessionService() {
                 ) updateWidget(player)
             }
         })
+        // Hörpositionen für Hörbücher und Podcasts; eigener Listener, greift auch beim Start über das Widget.
+        resumeTracker = ResumeTracker(player, AppResume.store(this), scope).also { it.attach() }
     }
 
     /** Widget auf den Stand des Players bringen; das Cover wird nur beim Titelwechsel neu geladen. */
@@ -98,6 +103,8 @@ class PlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        resumeTracker?.detach()
+        resumeTracker = null
         player = null
         scope.cancel()
         PlayerWidget.update(this, WidgetState())
