@@ -1,7 +1,6 @@
 package strawberrytag.android.sync
 
 import java.io.ByteArrayOutputStream
-import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 import javax.crypto.Cipher
@@ -183,7 +182,7 @@ object Age {
 
     private fun decryptPayload(data: ByteArray, header: Header, fileKey: ByteArray): ByteArray {
         val mac = hmac(hkdf(fileKey, ByteArray(0), "header"), header.macInput)
-        if (!MessageDigest.isEqual(mac, header.mac)) throw SyncException("Die verschlüsselte Datei wurde verändert oder ist beschädigt.")
+        if (!constantTimeEquals(mac, header.mac)) throw SyncException("Die verschlüsselte Datei wurde verändert oder ist beschädigt.")
         if (data.size < header.payloadOffset + NONCE_SIZE + TAG_SIZE) throw SyncException("Die verschlüsselte Datei ist unvollständig.")
         val nonce = data.copyOfRange(header.payloadOffset, header.payloadOffset + NONCE_SIZE)
         val payloadKey = hkdf(fileKey, nonce, "payload")
@@ -214,6 +213,14 @@ object Age {
     }
 
     // Bausteine
+
+    /** Vergleich in konstanter Zeit, damit die Laufzeit nichts über das richtige Prüfzeichen verrät. */
+    internal fun constantTimeEquals(a: ByteArray, b: ByteArray): Boolean {
+        if (a.size != b.size) return false
+        var diff = 0
+        for (i in a.indices) diff = diff or (a[i].toInt() xor b[i].toInt())
+        return diff == 0
+    }
 
     private fun randomBytes(size: Int) = ByteArray(size).also(random::nextBytes)
 
