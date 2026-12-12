@@ -19,7 +19,6 @@
 
 #include "config.h"
 
-#include <cmath>
 #include <utility>
 
 #include <QWidget>
@@ -45,7 +44,6 @@
 #include <QPalette>
 #include <QColor>
 #include <QList>
-#include <QHash>
 #include <QEnterEvent>
 #include <QEvent>
 #include <QTimer>
@@ -103,38 +101,6 @@ class ElidedLabel : public QLabel {
   }
   QString full_text_;
 };
-
-// The most common color at the edge of an image, to fill the disc around the whole cover like a printed bleed.
-// An average would mix for example white side borders with a dark picture to a color which is in neither of them.
-QColor EdgeColor(const QImage &image) {
-
-  const QImage small = image.scaled(32, 32, Qt::IgnoreAspectRatio, Qt::SmoothTransformation).convertToFormat(QImage::Format_ARGB32);
-  // Similar colors are counted together, with 3 bits for each channel, the result is the average of the most common group.
-  QHash<int, QList<QRgb>> groups;
-  for (int y = 0; y < small.height(); ++y) {
-    for (int x = 0; x < small.width(); ++x) {
-      if (x > 0 && y > 0 && x < small.width() - 1 && y < small.height() - 1) continue;
-      const QRgb rgb = small.pixel(x, y);
-      groups[((qRed(rgb) >> 5) << 6) | ((qGreen(rgb) >> 5) << 3) | (qBlue(rgb) >> 5)] << rgb;
-    }
-  }
-  QList<QRgb> common;
-  for (const QList<QRgb> &group : std::as_const(groups)) {
-    if (group.count() > common.count()) common = group;
-  }
-  if (common.isEmpty()) return Qt::black;
-
-  int red = 0, green = 0, blue = 0;
-  for (const QRgb rgb : std::as_const(common)) {
-    red += qRed(rgb);
-    green += qGreen(rgb);
-    blue += qBlue(rgb);
-  }
-  const int count = static_cast<int>(common.count());
-
-  return QColor(red / count, green / count, blue / count);
-
-}
 
 }  // namespace
 
@@ -643,11 +609,11 @@ void MiniPlayer::UpdateCover() {
 
   QPixmap pixmap;
   if (round_cover_ && !cover_.isNull()) {
-    // The whole cover lies on the disc, its corners touch the edge, the rest of the disc has the color of the cover's edge, like a printed bleed.
+    // Like on Android: the cover fills the disc, a non-square cover is cropped to its centered square and the corners are cut off by the circle.
     // It spins while playing.
     const int pixels = static_cast<int>(size * devicePixelRatio());
-    const double scale = pixels / std::hypot(static_cast<double>(cover_.width()), static_cast<double>(cover_.height()));
-    const QImage scaled = cover_.scaled(qMax(1, static_cast<int>(cover_.width() * scale)), qMax(1, static_cast<int>(cover_.height() * scale)), Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+    const int side = qMin(cover_.width(), cover_.height());
+    const QImage square = cover_.copy((cover_.width() - side) / 2, (cover_.height() - side) / 2, side, side).scaled(pixels, pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
     cover_round_ = QPixmap(pixels, pixels);
     cover_round_.fill(Qt::transparent);
     QPainter p(&cover_round_);
@@ -656,8 +622,7 @@ void MiniPlayer::UpdateCover() {
     QPainterPath circle;
     circle.addEllipse(QRectF(0, 0, pixels, pixels));
     p.setClipPath(circle);
-    p.fillRect(QRectF(0, 0, pixels, pixels), EdgeColor(scaled));
-    p.drawImage((pixels - scaled.width()) / 2, (pixels - scaled.height()) / 2, scaled);
+    p.drawImage(0, 0, square);
     p.end();
     DrawRoundCover();
     spin_timer_->start();

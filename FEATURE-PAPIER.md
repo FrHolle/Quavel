@@ -130,9 +130,10 @@ Mausrad = Lautstärke, Doppelklick holt das Hauptfenster zurück. Moodbar-Farben
 Rechtsklick auf den Analyzer zeigt dessen Menü mit allen Analyzern, der Bildrate und „Colors from
 moodbar“, das Miniplayer-Menü oben als Untermenü (vorher fing der Miniplayer den Rechtsklick ab, die
 Analyzer-Auswahl war im Miniplayer nicht erreichbar). Option „Rundes Cover, dreht sich wie eine CD“
-(`[MiniPlayer] round_cover`, Vorgabe aus): das ganze Cover auf einer runden Scheibe mit Mittelloch
-(Diagonale = Durchmesser, nichts abgeschnitten), die Scheibe drumherum in der häufigsten Randfarbe
-des Covers (`EdgeColor()`, wie ein Druck mit Anschnitt); dreht sich während der Wiedergabe in 6 s
+(`[MiniPlayer] round_cover`, Vorgabe aus): runde Scheibe mit Mittelloch, zugeschnitten wie auf
+Android (`ContentScale.Crop` + Kreis): das Cover füllt die Scheibe, ein nicht quadratisches Cover wird
+auf sein mittiges Quadrat beschnitten, der Kreis schneidet die Ecken ab (bis 4.6.0: ganzes Cover mit
+Scheibe in der Randfarbe, `EdgeColor()`, entfernt); dreht sich während der Wiedergabe in 6 s
 einmal, steht bei Pause, springt bei Stopp zurück. Umsetzung:
 `src/widgets/miniplayer.*`, `src/widgets/miniplayerlyrics.*`, `src/constants/miniplayersettings.h`.
 
