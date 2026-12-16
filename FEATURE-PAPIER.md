@@ -221,7 +221,7 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 - Hörpositionen am Desktop: noch keine „Weiterhören“-Liste und kein Einstellungsdialog (nur
   `[Hoerpositionen]` in der Einstellungsdatei), keine Rückfrage vor dem Fortsetzen, keine
   Wiedergabegeschwindigkeit (Strawberry hat keine); Zufallswiedergabe wird für Hörwerke nicht
-  abgeschaltet. Kein Abgleich zwischen Geräten (kommt als optionaler Cloud-Sync, nur für Hörpositionen).
+  abgeschaltet. Der Abgleich zwischen Geräten (seit tag4.7.0) umfasst nur die Hörpositionen.
 - Cover-Formate AVIF und JPEG XL werden nur mitgebaut, wenn `libavif` bzw. `libjxl` beim
   Kompilieren gefunden werden: im Linux-AppImage enthalten, im Windows-Build ab tag4.1.1.
 
@@ -263,8 +263,6 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 - Windows-Installer signieren über SignPath Foundation (vorbereitet im Branch `windows-code-signing`, siehe `dist/windows/SIGNING.md`).
 - Hörpositionen: „Weiterhören“-Liste, Einstellungsseite (Genres, Ordner als Hörwerk markieren, Fristen),
   „Als Hörbuch/Musik behandeln“ pro Album, Rückfrage „Weiter bei …“ (`releases/KONZEPT-hoerpositionen.md`).
-- Optionaler Cloud-Sync nur für Hörpositionen, Verschlüsselung optional (`releases/KONZEPT-cloud-sync.md`,
-  Branch `cloud-sync`), auf Basis von `ResumeStore::Records()/ApplyRemote()/SetClock()`.
 - Eine frei geformte Miniplayer-Oberfläche („Tropfen“) und ein vertikaler Analyzer („Spiegelsäule“)
   wurden gebaut, getestet und wieder verworfen. Vollständige Umsetzung als Patch, Erkenntnisse und
   Screenshots für einen späteren Neuanfang: `releases/idee-freie-miniplayer-form/` und Branch
@@ -298,8 +296,9 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   Wiedergabestand nach Neustart (MediaStore-ID nur dafür, nicht als Werk-Schlüssel).
 - Erweiterte Tags (beliebige Felder), Export CSV/HTML, Discogs.
 - Release-Bau mit R8 (jaudiotagger braucht dafür Keep-Regeln) und Signatur.
-- Cloud-Sync von Einstellungen und Bibliothek: `releases/KONZEPT-cloud-sync.md` (fertig, offene Fragen in
-  Abschnitt 12).
+- Abgleich der Hörpositionen (`android/…/sync/`) und Erkennung per Fingerabdruck (AcoustID): in `master`,
+  Unit-Tests grün, der Abgleich auf einem Gerät noch nicht getestet. Noch nicht in einem Release
+  (vorgesehen für Android 0.3.0).
 - Idee, nicht eingeplant: Transkripte (SRT/WebVTT) als synchronisierter Songtext, zusätzlich `SYLT` lesen,
   Zeile antippen zum Springen. Ohne neue Berechtigung: nur Tags, Import/Export über den
   System-Dateiauswähler, keine Ordnerfreigabe, keine eingebaute Spracherkennung. Hörbücher zweitrangig
@@ -313,6 +312,14 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   dann regelmäßig Verbindung zum eigenen Server aufnimmt.
 
 ## 9. Releases
+
+### 1.2.31-tag4.7.0
+
+Release-Notes: `releases/release-notes-1.2.31-tag4.7.0.md`. Linux und Windows.
+
+- Hörpositionen zwischen Geräten abgleichen, optional und standardmäßig aus: über einen Ordner, den
+  Syncthing, Nextcloud, OpenCloud oder eine NAS-Freigabe gleich hält; auf Wunsch Ende-zu-Ende mit einer
+  Passphrase verschlüsselt (age-Format). Code: `src/sync/`, Format: `docs/sync-format-v1.md`.
 
 ### 1.2.31-tag4.6.1
 
