@@ -35,6 +35,8 @@
 #include <QUndoStack>
 #include <QSortFilterProxyModel>
 #include <QAction>
+#include <QMenu>
+#include <QItemSelectionModel>
 #include <QUrl>
 #include <QLabel>
 #include <QImage>
@@ -64,6 +66,7 @@
 #include "tagreader/tagreaderclient.h"
 #include "tagtable/tagtableeditor.h"
 #include "tagtable/tagtablemodel.h"
+#include "tagtable/tagtablefiltermodel.h"
 #include "tagtable/tagconverterdialog.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -75,6 +78,22 @@ class TagTableEditorTestAccess {
  public:
   static QStringList WriteCover(TagTableEditor &editor, const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file) {
     return editor.WriteCover(rows, image_data, mimetype, embed, save_cover_file);
+  }
+  static QList<int> SelectedOrAllRows(const TagTableEditor &editor) { return editor.SelectedOrAllRows(); }
+  static TagTableFilterModel *Proxy(const TagTableEditor &editor) { return editor.proxy_; }
+  static void ApplyChecks(TagTableEditor &editor) { editor.ApplyChecks(); }
+  static void ShowAllFiles(TagTableEditor &editor) { editor.ShowAllFiles(); }
+  // Opens the menu and clicks on the check, returns the text it had in the menu.
+  static QString ToggleCheck(TagTableEditor &editor, const TagTableFilterModel::Check check) {
+    editor.UpdateChecksMenu();
+    const QList<QAction*> actions = editor.menu_checks_->actions();
+    for (QAction *action : actions) {
+      if (action->data().toInt() != static_cast<int>(check)) continue;
+      const QString text = action->text();
+      action->trigger();
+      return text;
+    }
+    return QString();
   }
 };
 
@@ -270,6 +289,151 @@ TEST_F(TagTableEditorTest, TagToTagKeepsOtherFields) {
 }
 
 // The cover in the tag table can be changed: an image dropped on it is embedded in the selected files, and the embedded cover can be removed.
+using Check = TagTableFilterModel::Check;
+
+TEST(TagTableFilterModelTest, Checks) {
+
+  Song complete;
+  complete.set_url(QUrl::fromLocalFile(u"/music/01 Sexy Boy.mp3"_s));
+  complete.set_title(u"Sexy Boy"_s);
+  complete.set_artist(u"Air"_s);
+  complete.set_album(u"Moon Safari"_s);
+  complete.set_track(1);
+  complete.set_year(1998);
+  complete.set_genre(u"Electronic"_s);
+  complete.set_art_embedded(true);
+
+  Song blank;
+  blank.set_url(QUrl::fromLocalFile(u"/music/some_file.mp3"_s));
+  blank.set_artist(u"  "_s);
+
+  Song underscores(complete);
+  underscores.set_url(QUrl::fromLocalFile(u"/music/Kelly_Watch.mp3"_s));
+  underscores.set_title(u"Kelly_Watch"_s);
+
+  Song with_extension(complete);
+  with_extension.set_url(QUrl::fromLocalFile(u"/music/Talisman.mp3"_s));
+  with_extension.set_title(u"Talisman.mp3"_s);
+
+  Song artist_underscore(complete);
+  artist_underscore.set_artist(u"Air_France"_s);
+
+  TagTableModel model;
+  model.SetSongs(SongList() << complete << blank << underscores << with_extension << artist_underscore);
+
+  const auto found = [&model](const int row) {
+    QList<Check> checks;
+    for (const Check check : TagTableFilterModel::Checks()) {
+      if (TagTableFilterModel::Matches(&model, row, check)) checks << check;
+    }
+    return checks;
+  };
+
+  EXPECT_EQ(found(0), QList<Check>());
+  EXPECT_EQ(found(1), QList<Check>() << Check::NoTitle << Check::NoArtist << Check::NoAlbum << Check::NoTrack << Check::NoYear << Check::NoGenre << Check::NoCover << Check::UnderscoresInFilename);
+  EXPECT_EQ(found(2), QList<Check>() << Check::TitleIsFilename << Check::UnderscoresInTags << Check::UnderscoresInFilename);
+  EXPECT_EQ(found(3), QList<Check>() << Check::TitleIsFilename);
+  EXPECT_EQ(found(4), QList<Check>() << Check::UnderscoresInTags);
+
+  // The edited values are checked, also before they are saved.
+  model.ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"genre"_s, QString()} << TagTableModel::Change{2, u"filename"_s, u"Kelly"_s}, u"test"_s);
+  EXPECT_EQ(found(0), QList<Check>() << Check::NoGenre);
+  EXPECT_EQ(found(2), QList<Check>() << Check::UnderscoresInTags);
+
+}
+
+TEST_F(TagTableEditorTest, ChecksLimitTheTable) {
+
+  SongList songs;
+  for (int i = 0; i < 4; ++i) {
+    songs << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"%1.mp3"_s.arg(i)));
+  }
+  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  TagTableModel *model = Model(&editor);
+  TagTableFilterModel *proxy = TagTableEditorTestAccess::Proxy(editor);
+  QTableView *table = editor.findChild<QTableView*>();
+
+  // The files 1 and 3 have no genre, the other ones have one.
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"genre"_s, u"Pop"_s} << TagTableModel::Change{1, u"genre"_s, QString()} << TagTableModel::Change{2, u"genre"_s, u"Pop"_s} << TagTableModel::Change{3, u"genre"_s, QString()}, u"genre"_s);
+  SaveAndWait(&editor);
+  ASSERT_FALSE(model->HasChanges());
+
+  // The selected file 0 is hidden, so nothing is selected, and the actions use only the shown files.
+  EXPECT_TRUE(TagTableEditorTestAccess::ToggleCheck(editor, Check::NoGenre).endsWith(u"(2)"_s));
+  EXPECT_EQ(proxy->rowCount(), 2);
+  EXPECT_FALSE(table->selectionModel()->hasSelection());
+  EXPECT_EQ(TagTableEditorTestAccess::SelectedOrAllRows(editor), QList<int>() << 1 << 3);
+
+  // Select all only selects the shown files, also when the table is sorted.
+  table->sortByColumn(TagTableModel::Column_Filename, Qt::DescendingOrder);
+  table->selectAll();
+  EXPECT_EQ(TagTableEditorTestAccess::SelectedOrAllRows(editor), QList<int>() << 1 << 3);
+
+  // A corrected file stays in the table, also after saving, until the files are checked again.
+  ASSERT_TRUE(proxy->setData(proxy->mapFromSource(model->index(1, TagTableModel::Column_Genre)), u"Rock"_s));
+  EXPECT_EQ(proxy->rowCount(), 2);
+  EXPECT_EQ(proxy->MatchCount(Check::NoGenre), 1);
+  SaveAndWait(&editor);
+  EXPECT_EQ(proxy->rowCount(), 2);
+  EXPECT_EQ(ReadSong(dir_.filePath(u"1.mp3"_s)).genre(), u"Rock"_s);
+  EXPECT_EQ(ReadSong(dir_.filePath(u"0.mp3"_s)).genre(), u"Pop"_s);
+  TagTableEditorTestAccess::ApplyChecks(editor);
+  EXPECT_EQ(proxy->rowCount(), 1);
+  EXPECT_EQ(TagTableEditorTestAccess::SelectedOrAllRows(editor), QList<int>() << 3);
+
+  // Changes of hidden files are kept and saved too.
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"Hidden"_s}, u"title"_s);
+  ASSERT_FALSE(proxy->IsRowShown(0));
+  SaveAndWait(&editor);
+  EXPECT_FALSE(model->HasChanges());
+  EXPECT_EQ(ReadSong(dir_.filePath(u"0.mp3"_s)).title(), u"Hidden"_s);
+
+  // Several checks show the files found by any of them.
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{2, u"artist"_s, u"A_B"_s}, u"artist"_s);
+  TagTableEditorTestAccess::ToggleCheck(editor, Check::UnderscoresInTags);
+  EXPECT_TRUE(proxy->IsRowShown(2));
+  EXPECT_TRUE(proxy->IsRowShown(3));
+  EXPECT_EQ(proxy->rowCount(), 2);
+
+  // Showing all files keeps the selection.
+  TagTableEditorTestAccess::ShowAllFiles(editor);
+  EXPECT_EQ(proxy->rowCount(), 4);
+  EXPECT_EQ(TagTableEditorTestAccess::SelectedOrAllRows(editor), QList<int>() << 3);
+
+  // Other files are opened without the checks.
+  TagTableEditorTestAccess::ToggleCheck(editor, Check::NoGenre);
+  model->undo_stack()->undo();
+  ASSERT_FALSE(model->HasChanges());
+  ASSERT_TRUE(editor.SetSongs(SongList() << songs.first()));
+  EXPECT_FALSE(proxy->is_filtered());
+  EXPECT_EQ(proxy->rowCount(), 1);
+
+}
+
+TEST_F(TagTableEditorTest, CheckManyFiles) {
+
+  // Every second file is found, which is the slowest case for the table.
+  SongList songs;
+  for (int i = 0; i < 2000; ++i) {
+    Song song;
+    song.set_url(QUrl::fromLocalFile(u"/music/%1.mp3"_s.arg(i)));
+    if (i % 2 == 0) song.set_genre(u"Pop"_s);
+    songs << song;
+  }
+  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  Model(&editor)->SetSongs(songs);
+  TagTableFilterModel *proxy = TagTableEditorTestAccess::Proxy(editor);
+  editor.findChild<QTableView*>()->selectAll();
+
+  TagTableEditorTestAccess::ToggleCheck(editor, Check::NoGenre);
+  EXPECT_EQ(proxy->rowCount(), 1000);
+  EXPECT_EQ(TagTableEditorTestAccess::SelectedOrAllRows(editor).count(), 1000);
+  TagTableEditorTestAccess::ShowAllFiles(editor);
+  EXPECT_EQ(proxy->rowCount(), 2000);
+
+}
+
 TEST_F(TagTableEditorTest, CoverCanBeDroppedAndRemoved) {
 
   const QString file = CopyResource(u":/audio/strawberry.ogg"_s, u"song.ogg"_s);

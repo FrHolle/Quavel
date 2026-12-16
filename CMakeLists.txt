@@ -894,6 +894,7 @@ set(SOURCES
 
   src/tagtable/tagformatparser.cpp
   src/tagtable/tagtablemodel.cpp
+  src/tagtable/tagtablefiltermodel.cpp
   src/tagtable/tagtableeditor.cpp
   src/tagtable/tagconverterdialog.cpp
   src/tagtable/extendedtagsdialog.cpp
@@ -1234,6 +1235,7 @@ set(HEADERS
   src/songeditor/lyricseditor.h
 
   src/tagtable/tagtablemodel.h
+  src/tagtable/tagtablefiltermodel.h
   src/tagtable/tagtableeditor.h
   src/tagtable/tagconverterdialog.h
   src/tagtable/extendedtagsdialog.h
