@@ -99,7 +99,7 @@ TagConverterDialog::TagConverterDialog(const Mode mode, TagTableModel *model, co
 
   if (mode_ == Mode::TagToFilename) {
     combobox_characters_ = new QComboBox(this);
-    combobox_characters_->addItem(tr("Similar characters (： ？ ／)"), static_cast<int>(TagFormatParser::FilenameCharacters::Similar));
+    combobox_characters_->addItem(tr("Similar characters (꞉ ？ ∕)"), static_cast<int>(TagFormatParser::FilenameCharacters::Similar));
     combobox_characters_->addItem(tr("Simple characters (- instead of : and /, ? is dropped)"), static_cast<int>(TagFormatParser::FilenameCharacters::Ascii));
     combobox_characters_->addItem(tr("Underscores (_)"), static_cast<int>(TagFormatParser::FilenameCharacters::Underscore));
     combobox_characters_->setCurrentIndex(combobox_characters_->findData(static_cast<int>(TagFormatParser::LoadFilenameCharacters())));
