@@ -80,6 +80,7 @@
 #include "utilities/coveroptions.h"
 
 #include "deleteconfirmationanswer.h"
+#include "fakekeyring.h"
 
 using namespace Qt::Literals::StringLiterals;
 using std::make_shared;
@@ -166,6 +167,8 @@ class SongEditorTest : public ::testing::Test {
   QThread *tagreader_client_thread_ = nullptr;
   SharedPtr<TagReaderClient> tagreader_client_;
   SharedPtr<LyricsProviders> lyrics_providers_;
+  FakeKeyring keyring_;
+  SharedPtr<CredentialsManager> credentials_manager_ = make_shared<FakeCredentialsManager>(&keyring_);
   SharedPtr<TaskManager> task_manager_;
   SharedPtr<Database> database_;
   SharedPtr<CollectionBackend> collection_backend_;
@@ -225,7 +228,7 @@ TEST_F(SongEditorTest, TagEditorSavesTagsAndLyrics) {
   ASSERT_TRUE(song.IsEditable());
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
 
   // The summary, tags, lyrics and synchronized lyrics tabs.
   QTabWidget *tab_widget = editor.findChild<QTabWidget*>(u"tab_widget"_s);
@@ -270,7 +273,7 @@ TEST_F(SongEditorTest, TagEditorAppliesFetchedTagsToAllRowsWithSong) {
   ASSERT_TRUE(song.IsEditable());
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
 
   // The same song is in two rows, like a song which is twice in a playlist.
   ASSERT_TRUE(editor.SetSongs(SongList() << song << song));
@@ -347,7 +350,7 @@ TEST_F(SongEditorTest, TagEditorEmbedsDroppedCover) {
   ASSERT_TRUE(song.art_embedded());
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   ASSERT_TRUE(editor.SetSongs(SongList() << song));
   ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 1; }));
 
@@ -406,7 +409,7 @@ TEST_F(SongEditorTest, TagEditorKeepsCoverFileWhenSavingTags) {
   ASSERT_EQ(previous_art_manual, song.art_manual());
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   ASSERT_TRUE(editor.SetSongs(SongList() << song));
   ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 1; }));
 
@@ -468,7 +471,7 @@ TEST_F(SongEditorTest, TagEditorShowsHintWhenNewCoverIsHidden) {
   ASSERT_TRUE(song.art_embedded());
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   // The order of the covers is loaded from the settings when the editor is shown, the hint is on the tags tab, which may not be the current tab, so only whether it is hidden is checked.
   editor.show();
   ASSERT_TRUE(editor.SetSongs(SongList() << song));
@@ -551,7 +554,7 @@ TEST_F(SongEditorTest, TagEditorKeepsCoverWhenDroppedCoverCantBeSaved) {
   for (const bool embedded : {true, false}) {
     SCOPED_TRACE(embedded ? "Embedded cover" : "Cover file");
 
-    TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+    TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
     ASSERT_TRUE(editor.SetSongs(SongList() << song));
     ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 1; }));
 
@@ -666,7 +669,7 @@ TEST_F(SongEditorTest, CompleteLyricsOnlyForMissingLyrics) {
 TEST_F(SongEditorTest, TagEditorCoverAreaKeepsSizeWhenWider) {
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   editor.show();
 
   QTabWidget *tab_widget = editor.findChild<QTabWidget*>(u"tab_widget"_s);
@@ -903,7 +906,7 @@ TEST_F(SongEditorTest, TagEditorAsksBeforeDeletingCoverOutsideCache) {
 
   // The cover files are kept when canceling, and deleted when saving after confirming.
   for (const QDialogButtonBox::StandardButton button : {QDialogButtonBox::Cancel, QDialogButtonBox::Yes}) {
-    TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+    TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
     ASSERT_TRUE(editor.SetSongs(songs));
     ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 2; }));
 
@@ -973,7 +976,7 @@ TEST_F(SongEditorTest, TagEditorKeepsCoverFileCreatedOrChangedAfterAsking) {
   song.set_art_manual(QUrl::fromLocalFile(created_cover_filename));
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   ASSERT_TRUE(editor.SetSongs(SongList() << song));
   ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 1; }));
 
@@ -1031,7 +1034,7 @@ TEST_F(SongEditorTest, TagEditorDoesNotDeleteCoverWhenSongsReplacedWhileAsking) 
   }
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   ASSERT_TRUE(editor.SetSongs(SongList() << songs.value(0)));
   ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 1; }));
 
@@ -1080,7 +1083,7 @@ TEST_F(SongEditorTest, TagEditorDeletesCoverOfAskedSongs) {
   }
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   ASSERT_TRUE(editor.SetSongs(songs));
   ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 2; }));
 
@@ -1150,7 +1153,7 @@ TEST_F(SongEditorTest, TagEditorKeepsSharedCoverFileWhenCoverFileChangedAfterAsk
   unchanged_song.set_art_manual(QUrl::fromLocalFile(shared_cover_filename));
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   ASSERT_TRUE(editor.SetSongs(SongList() << changed_song << unchanged_song));
   ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 2; }));
 
@@ -1218,7 +1221,7 @@ TEST_F(SongEditorTest, TagEditorDeletesEmbeddedCoverOfOtherSongsOfAlbum) {
   selected_song.set_art_manual(QUrl::fromLocalFile(cover_filename));
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   ASSERT_TRUE(editor.SetSongs(SongList() << selected_song << embedded_song));
   ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 2; }));
 
@@ -1285,7 +1288,7 @@ TEST_F(SongEditorTest, TagEditorKeepsNewCoverSavedToDeletedCoverFile) {
   deleted_cover_song.set_art_manual(QUrl::fromLocalFile(cover_filename));
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   ASSERT_TRUE(editor.SetSongs(SongList() << new_cover_song << deleted_cover_song));
   ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 2; }));
 
@@ -1372,7 +1375,7 @@ TEST_F(SongEditorTest, TagEditorKeepsCoverFileWhichCantBeDeleted) {
   }
 
   SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
   ASSERT_TRUE(editor.SetSongs(SongList() << song));
   ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 1; }));
 
@@ -1438,7 +1441,7 @@ TEST_F(SongEditorTest, TagEditorEmbedsCoverFileDeletedForAnotherAlbum) {
     deleted_cover_song.set_art_manual(QUrl::fromLocalFile(shared_cover_filename));
 
     SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagreader_client_);
-    TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>());
+    TagEditor editor(make_shared<NetworkAccessManager>(), tagreader_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
     ASSERT_TRUE(editor.SetSongs(SongList() << embedded_cover_song << deleted_cover_song));
     ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 2; }));
 
