@@ -131,3 +131,13 @@ TEST(TagFormatParserTest, SanitizeFilename) {
   EXPECT_EQ(TagFormatParser::SanitizeFilename(u"Concerto"_s), u"Concerto"_s);
   EXPECT_LE(TagFormatParser::SanitizeFilename(QString(300, u'\u00E4')).toUtf8().size(), 240);
 }
+
+TEST(TagFormatParserTest, SanitizeFilenameCharacters) {
+  using TagFormatParser::FilenameCharacters;
+  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"AC/DC: Back?"_s, FilenameCharacters::Similar), u"AC\uFF0FDC\uFF1A Back\uFF1F"_s);
+  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"AC/DC: Back?"_s, FilenameCharacters::Ascii), u"AC-DC - Back"_s);
+  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"At 12:30 \"Live\""_s, FilenameCharacters::Ascii), u"At 12-30 'Live'"_s);
+  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"AC/DC: Back?"_s, FilenameCharacters::Underscore), u"AC_DC_ Back_"_s);
+  // The reserved names are handled for every replacement.
+  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"CON?"_s, FilenameCharacters::Ascii), u"_CON"_s);
+}

@@ -23,6 +23,8 @@
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
 
+#include "core/settings.h"
+
 using namespace Qt::Literals::StringLiterals;
 
 namespace TagFormatParser {
@@ -193,16 +195,47 @@ char16_t FullwidthCharacter(const char16_t c) {
   }
 }
 
+constexpr char kSettingsGroup[] = "TagTableConverter";
+constexpr char kFilenameCharacters[] = "filename_characters";
+
 }  // namespace
 
-QString SanitizeFilename(const QString &filename) {
+FilenameCharacters LoadFilenameCharacters() {
+
+  Settings s;
+  s.beginGroup(QLatin1String(kSettingsGroup));
+  const QString value = s.value(QLatin1String(kFilenameCharacters)).toString();
+  s.endGroup();
+  if (value == "ascii"_L1) return FilenameCharacters::Ascii;
+  if (value == "underscore"_L1) return FilenameCharacters::Underscore;
+  return FilenameCharacters::Similar;
+
+}
+
+void SaveFilenameCharacters(const FilenameCharacters characters) {
+
+  QString value;
+  switch (characters) {
+    case FilenameCharacters::Similar: value = u"similar"_s; break;
+    case FilenameCharacters::Ascii: value = u"ascii"_s; break;
+    case FilenameCharacters::Underscore: value = u"underscore"_s; break;
+  }
+  Settings s;
+  s.beginGroup(QLatin1String(kSettingsGroup));
+  s.setValue(QLatin1String(kFilenameCharacters), value);
+  s.endGroup();
+
+}
+
+QString SanitizeFilename(const QString &filename, const FilenameCharacters characters) {
 
   // The maximum length of a file name on most filesystems, in bytes, the extension is added to it.
   constexpr qsizetype kMaxBaseNameBytes = 240;
 
   QString result;
   result.reserve(filename.size());
-  for (const QChar c : filename) {
+  for (qsizetype i = 0; i < filename.size(); ++i) {
+    const QChar c = filename.at(i);
     // Control and format characters, like the right-to-left override U+202E which makes a name look like it had another extension, and line and paragraph separators.
     // The zero width joiner and non-joiner are kept, they are needed in some scripts and emoji.
     const QChar::Category category = c.category();
@@ -210,9 +243,26 @@ QString SanitizeFilename(const QString &filename) {
     if (category == QChar::Other_Control || format || category == QChar::Separator_Line || category == QChar::Separator_Paragraph) {
       result += u'_';
     }
+    else if (u"/\\:*?\"<>|"_s.contains(c)) {
+      // Path separators and characters which are not allowed on Windows filesystems.
+      switch (characters) {
+        case FilenameCharacters::Similar:
+          result += QChar(FullwidthCharacter(c.unicode()));
+          break;
+        case FilenameCharacters::Ascii:
+          if (c == u'/' || c == u'\\') result += u'-';
+          else if (c == u'"') result += u'\'';
+          // "Title: Subtitle" becomes "Title - Subtitle", but "12:30" becomes "12-30".
+          else if (c == u':') result += i > 0 && !filename.at(i - 1).isSpace() && i + 1 < filename.size() && filename.at(i + 1).isSpace() ? u" -"_s : u"-"_s;
+          // The other characters are dropped.
+          break;
+        case FilenameCharacters::Underscore:
+          result += u'_';
+          break;
+      }
+    }
     else {
-      // Path separators and characters which are not allowed on Windows filesystems are replaced, the others are kept.
-      result += QChar(FullwidthCharacter(c.unicode()));
+      result += c;
     }
   }
   result = result.trimmed();

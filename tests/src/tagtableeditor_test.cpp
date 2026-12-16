@@ -211,12 +211,21 @@ TEST_F(TagTableEditorTest, TagToFilenameReplacesCharacters) {
   model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"Live: Who?"_s}, u"test"_s);
 
   TagConverterDialog converter(TagConverterDialog::Mode::TagToFilename, model, QList<int>() << 0);
-  QComboBox *pattern = converter.findChild<QComboBox*>();
-  ASSERT_NE(pattern, nullptr);
-  pattern->setEditText(u"%title%"_s);
+  const QList<QComboBox*> comboboxes = converter.findChildren<QComboBox*>();
+  ASSERT_EQ(comboboxes.count(), 2);
+  comboboxes.at(0)->setEditText(u"%title%"_s);
+  // The similar characters are the default.
+  EXPECT_EQ(comboboxes.at(1)->currentIndex(), 0);
+  const QStringList expected = QStringList() << u"Live\uFF1A Who\uFF1F"_s << u"Live - Who"_s << u"Live_ Who_"_s;
+  ASSERT_EQ(comboboxes.at(1)->count(), expected.count());
+  for (int i = 0; i < expected.count(); ++i) {
+    comboboxes.at(1)->setCurrentIndex(i);
+    const QList<TagTableModel::Change> preview = converter.Changes();
+    ASSERT_EQ(preview.count(), 1);
+    EXPECT_EQ(preview.first().value, expected.at(i));
+  }
+  comboboxes.at(1)->setCurrentIndex(0);
   const QList<TagTableModel::Change> changes = converter.Changes();
-  ASSERT_EQ(changes.count(), 1);
-  EXPECT_EQ(changes.first().value, u"Live\uFF1A Who\uFF1F"_s);
 
   // The file is really renamed to this name.
   model->ApplyChanges(changes, u"rename"_s);

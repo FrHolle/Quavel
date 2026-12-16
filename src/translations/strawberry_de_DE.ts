@@ -8608,6 +8608,26 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>%track2%, %track3% und %track4% werden zwei-, drei- bzw. vierstellig mit führenden Nullen ausgegeben, %disc2% zweistellig, %% ist ein Prozentzeichen.</translation>
     </message>
     <message>
+      <source>Similar characters (： ？ ／)</source>
+      <translation>Ähnliche Zeichen (： ？ ／)</translation>
+    </message>
+    <message>
+      <source>Simple characters (- instead of : and /, ? is dropped)</source>
+      <translation>Einfache Zeichen (- statt : und /, ? entfällt)</translation>
+    </message>
+    <message>
+      <source>Underscores (_)</source>
+      <translation>Unterstriche (_)</translation>
+    </message>
+    <message>
+      <source>Replace special characters with:</source>
+      <translation>Sonderzeichen ersetzen durch:</translation>
+    </message>
+    <message>
+      <source>Older car radios and simple MP3 players may not display the similar characters, use the simple characters for them. The selection is also used for file names edited in the tag table.</source>
+      <translation>Ältere Autoradios und einfache MP3-Player können die ähnlichen Zeichen evtl. nicht anzeigen, dafür gibt es die einfachen Zeichen. Die Auswahl gilt auch für Dateinamen, die in der Tag-Tabelle bearbeitet werden.</translation>
+    </message>
+    <message>
       <source>Old</source>
       <translation>Alt</translation>
     </message>

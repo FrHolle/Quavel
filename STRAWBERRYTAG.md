@@ -27,8 +27,10 @@ Rechtsklick in der Bibliothek oder Playlist → **Edit in tag table...**
   `%track2%`/`%disc2%` sind zweistellig, `%track3%` und `%track4%` drei- bzw.
   vierstellig (z. B. für lange Hörbücher). Umbenannt wird beim Speichern.
   Zeichen, die unter Windows und Android in Dateinamen nicht erlaubt sind,
-  werden durch ähnlich aussehende ersetzt (`AC／DC： Back？`), auch bei direkt
-  bearbeiteten Dateinamen und bei Aktionen.
+  werden durch ähnlich aussehende ersetzt (`AC／DC： Back？`). Ältere
+  Autoradios und einfache MP3-Player können diese evtl. nicht anzeigen; dafür
+  lassen sich im Dialog einfache Zeichen (`AC-DC - Back`) oder Unterstriche
+  wählen. Die Auswahl gilt auch für direkt bearbeitete Dateinamen und Aktionen.
 - **Tag - Tag** (Alt+3): Zielfeld + Formatstring, z. B. `%title% (%year%)`.
 - Zuletzt verwendete Formatstrings werden gemerkt.
 
