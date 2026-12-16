@@ -94,8 +94,8 @@ DE = {
   'Placeholders: %1': 'Platzhalter: %1',
   '%dummy% ignores a part of the file name, "/" matches directories like %artist%/%album%/%title%.':
     '%dummy% überspringt einen Teil des Dateinamens, "/" greift auf Ordner zu, z. B. %artist%/%album%/%title%.',
-  '%track2% and %disc2% are zero-padded to two digits, %% is a percent sign.':
-    '%track2% und %disc2% werden zweistellig mit führender Null ausgegeben, %% ist ein Prozentzeichen.',
+  '%track2%, %track3% and %track4% are zero-padded to two, three or four digits, %disc2% to two digits, %% is a percent sign.':
+    '%track2%, %track3% und %track4% werden zwei-, drei- bzw. vierstellig mit führenden Nullen ausgegeben, %disc2% zweistellig, %% ist ein Prozentzeichen.',
   'Old': 'Alt',
   'New': 'Neu',
   '(no match)': '(keine Übereinstimmung)',

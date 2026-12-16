@@ -221,6 +221,9 @@ TEST_F(TagTableEditorTest, TagToTagKeepsOtherFields) {
   EXPECT_EQ(album.value(), u"Album"_s);
   model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"track"_s, u"7"_s}, u"track"_s);
   EXPECT_EQ(TagConverterDialog::FormatValue(model, 0, u"track2"_s).value_or(u"x"_s), u"07"_s);
+  EXPECT_EQ(TagConverterDialog::FormatValue(model, 0, u"track3"_s).value_or(u"x"_s), u"007"_s);
+  EXPECT_EQ(TagConverterDialog::FormatValue(model, 0, u"track4"_s).value_or(u"x"_s), u"0007"_s);
+  EXPECT_FALSE(TagConverterDialog::FormatValue(model, 0, u"track5"_s).has_value());
 
   SaveAndWait(&editor);
 

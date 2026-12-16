@@ -62,8 +62,8 @@ Minuten, solange sie läuft. Format: `../docs/sync-format-v1.md`, Code:
 - **Feld-Panel** wie in der Tag-Tabelle: unterschiedliche Werte stehen als
   `<keep>`, `<blank>` leert ein Feld; geänderte Felder sind rot mit `*`.
 - **Dateiname → Tag**, **Tag → Dateiname**, **Tag → Tag** mit Vorschau,
-  `%dummy%`, Ordnerebenen mit `/`, `%track2%`/`%disc2%`; zuletzt benutzte
-  Muster werden gemerkt.
+  `%dummy%`, Ordnerebenen mit `/`, `%track2%`/`%disc2%` zweistellig,
+  `%track3%`/`%track4%` drei-/vierstellig; zuletzt benutzte Muster werden gemerkt.
 - **Aktionen**: Ersetzen, Regex (`$1`/`\1`), Groß-/Kleinschreibung, Format,
   Feld leeren, Leerzeichen bereinigen. Gleiches JSON-Format wie die
   Aktionsgruppen am Desktop.

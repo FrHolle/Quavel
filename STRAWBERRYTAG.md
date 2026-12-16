@@ -24,7 +24,8 @@ Rechtsklick in der Bibliothek oder Playlist → **Edit in tag table...**
   `%dummy%` überspringt Teile, `/` greift auf Ordner zu
   (`%artist%/%album%/%track% %title%`).
 - **Tag - Filename** (Alt+2): z. B. `%track2% - %artist% - %title%`;
-  `%track2%`/`%disc2%` sind zweistellig. Umbenannt wird beim Speichern.
+  `%track2%`/`%disc2%` sind zweistellig, `%track3%` und `%track4%` drei- bzw.
+  vierstellig (z. B. für lange Hörbücher). Umbenannt wird beim Speichern.
 - **Tag - Tag** (Alt+3): Zielfeld + Formatstring, z. B. `%title% (%year%)`.
 - Zuletzt verwendete Formatstrings werden gemerkt.
 
