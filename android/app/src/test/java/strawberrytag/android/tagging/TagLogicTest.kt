@@ -1,9 +1,11 @@
 package strawberrytag.android.tagging
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import strawberrytag.android.data.titleIsFilename
 import strawberrytag.android.lyrics.Lrc
 
 /** Gleiche Fälle wie die GTest-Tests der Desktop-Version, damit beide sich gleich verhalten. */
@@ -79,6 +81,12 @@ class TagLogicTest {
         assertEquals("A feat. B", result["artist"])
         assertEquals("Song [01]", result["title"])
         assertTrue("album" !in result)
+    }
+
+    @Test fun titleIsFilenameIgnoresCase() {
+        assertTrue(titleIsFilename("Ärzte Live", "ÄRZTE live.MP3"))
+        assertTrue(titleIsFilename("ärzte live.mp3", "ÄRZTE live.MP3"))
+        assertFalse(titleIsFilename("Arzte Live", "ÄRZTE live.MP3"))
     }
 
     @Test fun parsesLrc() {

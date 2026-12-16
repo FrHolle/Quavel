@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
 import strawberrytag.android.data.Song
+import strawberrytag.android.data.titleIsFilename
 
 private data class Check(val title: String, val hint: String, val icon: ImageVector, val match: (Song) -> Boolean)
 
@@ -49,7 +50,7 @@ private val checks = listOf(
     Check("Ohne Jahr", "Erscheinungsjahr fehlt", Icons.Rounded.CalendarMonth) { it.year <= 0 },
     Check("Ohne Genre", "Genre fehlt", Icons.Rounded.Style) { it.genre.isBlank() },
     Check("Titel = Dateiname", "Kein Titel-Tag, nur der Dateiname", Icons.Rounded.Title) {
-        it.title == it.displayName || it.title == it.fileBaseName
+        titleIsFilename(it.title, it.displayName)
     },
     Check("Unterstriche im Titel", "z. B. aus alten Downloads", Icons.Rounded.TextFields) { '_' in it.title || '_' in it.artist },
 )

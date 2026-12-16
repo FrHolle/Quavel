@@ -85,7 +85,7 @@ Minuten, solange sie läuft. Format: `../docs/sync-format-v1.md`, Code:
 - **Cover** aus der Galerie einbetten oder entfernen; **Songtext** bei
   einzelnen Dateien.
 - **Tag-Werkstatt** (zweiter Reiter): findet Titel ohne Interpret, Album,
-  Titelnummer, Jahr, Genre, mit Dateiname als Titel oder Unterstrichen.
+  Titelnummer, Jahr, Genre, mit Dateiname als Titel (Schreibweise egal) oder Unterstrichen.
 - Rückgängig/Wiederherstellen bis zum Speichern. Gespeichert werden nur
   geänderte Felder; Android fragt einmal pro Speichern nach der
   Schreibfreigabe für die Dateien.

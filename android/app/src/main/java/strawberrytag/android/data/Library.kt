@@ -57,6 +57,10 @@ private val artistSeparators = Regex("""\s*(;|\s/\s|\s+feat\.?\s+|\s+ft\.?\s+|\s
 fun splitArtists(value: String): List<String> =
     value.split(artistSeparators).map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(value) }
 
+/** Ob der Titel nur der Dateiname ist, mit oder ohne Endung; Groß- und Kleinschreibung spielt keine Rolle. */
+fun titleIsFilename(title: String, displayName: String): Boolean =
+    title.equals(displayName, ignoreCase = true) || title.equals(displayName.substringBeforeLast('.'), ignoreCase = true)
+
 /** Liest die Musik aus dem MediaStore. Nichts verlässt das Gerät. */
 class MediaStoreLibrary(private val context: Context) {
 
