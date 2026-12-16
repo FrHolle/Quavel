@@ -1143,7 +1143,7 @@ void TagTableEditor::EditCoverAndDetails() {
   if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before editing the cover. Save them now?"))) return;
 
   if (!tag_editor_) {
-    tag_editor_.reset(new TagEditor(network_, tagreader_client_, collection_backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, this));
+    tag_editor_.reset(new TagEditor(network_, tagreader_client_, collection_backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this));
     QObject::connect(&*tag_editor_, &TagEditor::Error, this, &TagTableEditor::Error);
     QObject::connect(&*tag_editor_, &TagEditor::accepted, this, &TagTableEditor::SubEditorAccepted);
   }

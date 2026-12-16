@@ -158,6 +158,7 @@ TagEditor::TagEditor(const SharedPtr<NetworkAccessManager> network,
                      const SharedPtr<CoverProviders> cover_providers,
                      const SharedPtr<LyricsProviders> lyrics_providers,
                      const SharedPtr<StreamingServices> streaming_services,
+                     const SharedPtr<CredentialsManager> credentials_manager,
                      QWidget *parent)
     : SongEditor(tagreader_client, collection_backend, lyrics_providers, parent),
       ui_(new Ui_TagEditor),
@@ -166,7 +167,7 @@ TagEditor::TagEditor(const SharedPtr<NetworkAccessManager> network,
       cover_providers_(cover_providers),
       album_cover_choice_controller_(new AlbumCoverChoiceController(this)),
 #ifdef HAVE_TAGFETCHER
-      tag_fetcher_(new TagFetcher(network, this)),
+      tag_fetcher_(new TagFetcher(network, credentials_manager, this)),
       results_dialog_(new TrackSelectionDialog(tagreader_client, this)),
 #endif
       cover_menu_(new QMenu(this)),
@@ -174,6 +175,10 @@ TagEditor::TagEditor(const SharedPtr<NetworkAccessManager> network,
       summary_cover_art_id_(0),
       tags_cover_art_id_(0),
       cover_art_is_set_(false) {
+
+#ifndef HAVE_TAGFETCHER
+  Q_UNUSED(credentials_manager)
+#endif
 
   QObject::connect(&*albumcover_loader_, &AlbumCoverLoader::AlbumCoverLoaded, this, &TagEditor::AlbumCoverLoaded);
 

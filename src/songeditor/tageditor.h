@@ -52,6 +52,7 @@ class CurrentAlbumCoverLoader;
 class CoverProviders;
 class LyricsProviders;
 class StreamingServices;
+class CredentialsManager;
 class AlbumCoverChoiceController;
 class Ui_TagEditor;
 #ifdef HAVE_TAGFETCHER
@@ -72,6 +73,7 @@ class TagEditor : public SongEditor {
                      const SharedPtr<CoverProviders> cover_providers,
                      const SharedPtr<LyricsProviders> lyrics_providers,
                      const SharedPtr<StreamingServices> streaming_services,
+                     const SharedPtr<CredentialsManager> credentials_manager,
                      QWidget *parent = nullptr);
 
   ~TagEditor() override;

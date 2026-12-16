@@ -50,7 +50,10 @@
 #include "core/settings.h"
 #include "constants/timeconstants.h"
 #include "constants/acoustidsettings.h"
+#include "credentialsmanager/credentialsmanager.h"
+#include "credentialsmanager/credentialsresult.h"
 
+#include "acoustidapikey.h"
 #include "acoustidclient.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -69,18 +72,6 @@ QString CompiledApiKey() {
 #endif
 }
 
-QString ApiKey() {
-
-  Settings s;
-  s.beginGroup(QLatin1String(AcoustidSettings::kSettingsGroup));
-  const bool use_custom_api_key = !AcoustidClient::HasCompiledApiKey() || s.value(AcoustidSettings::kUseCustomApiKey, false).toBool();
-  const QString api_key = use_custom_api_key ? s.value(AcoustidSettings::kApiKey).toString() : CompiledApiKey();
-  s.endGroup();
-
-  return api_key;
-
-}
-
 }  // namespace
 
 bool AcoustidClient::HasCompiledApiKey() {
@@ -91,11 +82,13 @@ bool AcoustidClient::HasCompiledApiKey() {
 #endif
 }
 
-AcoustidClient::AcoustidClient(SharedPtr<NetworkAccessManager> network, QObject *parent)
+AcoustidClient::AcoustidClient(SharedPtr<NetworkAccessManager> network, const SharedPtr<CredentialsManager> credentials_manager, QObject *parent)
     : QObject(parent),
       network_(network),
+      credentials_manager_(credentials_manager),
       timeouts_(new NetworkTimeouts(kDefaultTimeout, this)),
-      timer_flush_requests_(new QTimer(this)) {
+      timer_flush_requests_(new QTimer(this)),
+      plain_text_api_key_moved_(false) {
 
   timer_flush_requests_->setInterval(kRequestsDelay);
   timer_flush_requests_->setSingleShot(true);
@@ -113,30 +106,20 @@ void AcoustidClient::SetTimeout(const int msec) { timeouts_->SetTimeout(msec); }
 
 bool AcoustidClient::Start(const int id, const QString &fingerprint, const int duration_msec, QString &error) {
 
-  const QString api_key = ApiKey();
-  if (api_key.isEmpty()) {
-    error = tr("Missing AcoustID API key");
+  if (api_key_.isEmpty() && api_key_error_.isEmpty() && !read_api_key_reply_) {
+    LoadApiKey();
+  }
+  if (!api_key_error_.isEmpty()) {
+    error = api_key_error_;
     return false;
   }
 
-  using Param = QPair<QString, QString>;
-  using ParamList = QList<Param>;
-
   const qint64 duration_secs = qMax(1LL, duration_msec / kMsecPerSec);
-
-  const ParamList params = ParamList() << Param(u"format"_s, u"json"_s)
-                                       << Param(u"client"_s, api_key)
-                                       << Param(u"duration"_s, QString::number(duration_secs))
-                                       << Param(u"meta"_s, u"recordingids+sources"_s)
-                                       << Param(u"fingerprint"_s, fingerprint);
-
-  QUrlQuery url_query;
-  url_query.setQueryItems(params);
   qLog(Debug) << "AcoustID request ID" << id << "duration(s)" << duration_secs << "fingerprint length" << fingerprint.size();
 
   // A request with the same ID replaces the previous one.
   Cancel(id);
-  pending_requests_.enqueue(PendingRequest{id, url_query.toString(QUrl::FullyEncoded).toUtf8()});
+  pending_requests_.enqueue(PendingRequest{id, fingerprint, duration_secs});
 
   // The timer is active for the delay after the last request was sent.
   if (!timer_flush_requests_->isActive()) {
@@ -147,17 +130,82 @@ bool AcoustidClient::Start(const int id, const QString &fingerprint, const int d
 
 }
 
+void AcoustidClient::LoadApiKey() {
+
+  Settings s;
+  s.beginGroup(QLatin1String(AcoustidSettings::kSettingsGroup));
+  const bool use_custom_api_key = !HasCompiledApiKey() || s.value(AcoustidSettings::kUseCustomApiKey, false).toBool();
+  s.endGroup();
+
+  api_key_ = use_custom_api_key ? AcoustidApiKey::PlainTextApiKey() : CompiledApiKey();
+
+  if (use_custom_api_key && credentials_manager_) {
+    if (api_key_.isEmpty()) {
+      read_api_key_reply_ = credentials_manager_->ReadPasswordAsync(QLatin1String(AcoustidApiKey::kCredentialsService));
+      QObject::connect(&*read_api_key_reply_, &CredentialsReply::Finished, this, &AcoustidClient::ApiKeyRead);
+      return;
+    }
+    if (!plain_text_api_key_moved_) {
+      plain_text_api_key_moved_ = true;
+      AcoustidApiKey::Save(credentials_manager_, api_key_);
+    }
+  }
+
+  if (api_key_.isEmpty()) api_key_error_ = tr("Missing AcoustID API key");
+
+}
+
+void AcoustidClient::ApiKeyRead() {
+
+  if (!read_api_key_reply_ || sender() != &*read_api_key_reply_) return;
+
+  const CredentialsResult result = read_api_key_reply_->result();
+  read_api_key_reply_.reset();
+
+  if (result.success()) api_key_ = result.password.trimmed();
+
+  if (api_key_.isEmpty()) {
+    api_key_error_ = result.status == CredentialsResult::Status::Error ? tr("The AcoustID API key could not be read from the keyring: %1").arg(result.error) : tr("Missing AcoustID API key");
+    qLog(Error) << api_key_error_;
+    // The requests can be cancelled when one is finished.
+    const QString error = api_key_error_;
+    while (!pending_requests_.isEmpty()) {
+      const int id = pending_requests_.dequeue().id;
+      Q_EMIT Finished(id, QStringList(), error);
+    }
+    return;
+  }
+
+  if (!timer_flush_requests_->isActive()) {
+    FlushRequests();
+  }
+
+}
+
 void AcoustidClient::FlushRequests() {
 
-  if (pending_requests_.isEmpty()) return;
+  // The requests are sent when the API key is read.
+  if (pending_requests_.isEmpty() || api_key_.isEmpty()) return;
 
   const PendingRequest pending_request = pending_requests_.dequeue();
   const int id = pending_request.id;
 
+  using Param = QPair<QString, QString>;
+  using ParamList = QList<Param>;
+
+  const ParamList params = ParamList() << Param(u"format"_s, u"json"_s)
+                                       << Param(u"client"_s, api_key_)
+                                       << Param(u"duration"_s, QString::number(pending_request.duration_secs))
+                                       << Param(u"meta"_s, u"recordingids+sources"_s)
+                                       << Param(u"fingerprint"_s, pending_request.fingerprint);
+
+  QUrlQuery url_query;
+  url_query.setQueryItems(params);
+
   QNetworkRequest network_request(QUrl(QString::fromLatin1(kUrl)));
   network_request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
   network_request.setHeader(QNetworkRequest::ContentTypeHeader, u"application/x-www-form-urlencoded"_s);
-  QNetworkReply *reply = network_->post(network_request, pending_request.data);
+  QNetworkReply *reply = network_->post(network_request, url_query.toString(QUrl::FullyEncoded).toUtf8());
   QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, id]() { RequestFinished(reply, id); });
   requests_[id] = reply;
 
@@ -185,6 +233,14 @@ void AcoustidClient::CancelAll() {
 
   // The timer is kept active, so a new request is still sent after the delay.
   pending_requests_.clear();
+
+  // The API key is loaded again for the next request, since it can be changed in the settings.
+  if (read_api_key_reply_) {
+    QObject::disconnect(&*read_api_key_reply_, nullptr, this, nullptr);
+    read_api_key_reply_.reset();
+  }
+  api_key_.clear();
+  api_key_error_.clear();
 
   const QList<QNetworkReply*> replies = requests_.values();
   requests_.clear();

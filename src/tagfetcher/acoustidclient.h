@@ -27,16 +27,17 @@
 #include <QObject>
 #include <QMap>
 #include <QQueue>
-#include <QByteArray>
 #include <QString>
 #include <QStringList>
 
 #include "includes/shared_ptr.h"
+#include "credentialsmanager/credentialsreply.h"
 
 class QNetworkReply;
 class QTimer;
 class NetworkAccessManager;
 class NetworkTimeouts;
+class CredentialsManager;
 
 class AcoustidClient : public QObject {
   Q_OBJECT
@@ -48,7 +49,8 @@ class AcoustidClient : public QObject {
   // IDs are provided by the caller when a request is started and included in the Finished signal - they have no meaning to AcoustidClient.
 
  public:
-  explicit AcoustidClient(SharedPtr<NetworkAccessManager> network, QObject *parent = nullptr);
+  // The custom API key is read from the keyring with the credentials manager.
+  explicit AcoustidClient(SharedPtr<NetworkAccessManager> network, const SharedPtr<CredentialsManager> credentials_manager, QObject *parent = nullptr);
   ~AcoustidClient() override;
 
   // Was an API key compiled in (i.e. was ACOUSTID_API_KEY defined)? Used by AcoustidSettingsPage to decide whether to show the "use custom API key" checkbox.
@@ -60,6 +62,8 @@ class AcoustidClient : public QObject {
   // Starts a request and returns immediately.  Finished() will be emitted later with the same ID.
   // AcoustID allows 3 requests per second, so the requests are queued and sent one at a time with a delay.
   // Returns false (and sets error) without starting anything if no AcoustID API key is configured.
+  // The custom API key is read from the keyring when the first request is started, the requests wait for it, and finish with an error if there is none.
+  // It's kept until CancelAll() is called.
   bool Start(const int id, const QString &fingerprint, const int duration_msec, QString &error);
 
   // Cancels the request with the given ID.  Finished() will never be emitted for that ID.  Does nothing if there is no request with the given ID.
@@ -74,17 +78,26 @@ class AcoustidClient : public QObject {
  private Q_SLOTS:
   void FlushRequests();
   void RequestFinished(QNetworkReply *reply, const int id);
+  void ApiKeyRead();
 
  private:
+  void LoadApiKey();
+
   SharedPtr<NetworkAccessManager> network_;
+  const SharedPtr<CredentialsManager> credentials_manager_;
   NetworkTimeouts *timeouts_;
   struct PendingRequest {
     int id;
-    QByteArray data;
+    QString fingerprint;
+    qint64 duration_secs;
   };
   QQueue<PendingRequest> pending_requests_;
   QTimer *timer_flush_requests_;
   QMap<int, QNetworkReply*> requests_;
+  QString api_key_;
+  QString api_key_error_;  // Why there is no API key, so the keyring is not asked again for each song.
+  CredentialsReplyPtr read_api_key_reply_;
+  bool plain_text_api_key_moved_;  // Moving the API key to the keyring is only tried once.
 };
 
 #endif  // ACOUSTIDCLIENT_H

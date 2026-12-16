@@ -35,13 +35,14 @@
 
 class NetworkAccessManager;
 class AcoustidClient;
+class CredentialsManager;
 
 // High level interface to Fingerprinter, AcoustidClient and MusicBrainzClient
 class TagFetcher : public QObject {
   Q_OBJECT
 
  public:
-  explicit TagFetcher(SharedPtr<NetworkAccessManager> network, QObject *parent = nullptr);
+  explicit TagFetcher(SharedPtr<NetworkAccessManager> network, const SharedPtr<CredentialsManager> credentials_manager, QObject *parent = nullptr);
 
   void StartFetch(const SongList &songs);
 

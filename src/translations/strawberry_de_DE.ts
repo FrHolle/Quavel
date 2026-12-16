@@ -81,6 +81,10 @@
       <source>Missing AcoustID API key</source>
       <translation type="unfinished">Missing AcoustID API key</translation>
     </message>
+    <message>
+      <source>The AcoustID API key could not be read from the keyring: %1</source>
+      <translation>Der AcoustID-API-Schlüssel konnte nicht aus dem Schlüsselbund gelesen werden: %1</translation>
+    </message>
   </context>
   <context>
     <name>AcoustidSettingsPage</name>
@@ -103,6 +107,26 @@
     <message>
       <source>API key</source>
       <translation type="unfinished">API key</translation>
+    </message>
+    <message>
+      <source>The API key could not be read from the keyring</source>
+      <translation>Der API-Schlüssel konnte nicht aus dem Schlüsselbund gelesen werden</translation>
+    </message>
+    <message>
+      <source>Failed to save API key</source>
+      <translation>API-Schlüssel konnte nicht gespeichert werden</translation>
+    </message>
+    <message>
+      <source>The AcoustID API key could not be saved in the keyring: %1</source>
+      <translation>Der AcoustID-API-Schlüssel konnte nicht im Schlüsselbund gespeichert werden: %1</translation>
+    </message>
+    <message>
+      <source>The API key is stored in the system keyring.</source>
+      <translation>Der API-Schlüssel wird im Schlüsselbund des Systems gespeichert.</translation>
+    </message>
+    <message>
+      <source>No system keyring is used, the API key is stored obfuscated in the settings file, not securely.</source>
+      <translation>Es wird kein Schlüsselbund des Systems verwendet, der API-Schlüssel wird nur verschleiert in der Einstellungsdatei gespeichert, nicht sicher.</translation>
     </message>
   </context>
   <context>
