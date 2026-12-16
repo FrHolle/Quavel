@@ -3472,7 +3472,7 @@ void MainWindow::OpenSettingsDialogAtPage(const SettingsDialog::Page page) {
 
 TagEditor *MainWindow::CreateTagEditor() {
 
-  TagEditor *tag_editor = new TagEditor(app_->network(), app_->tagreader_client(), app_->collection_backend(), app_->albumcover_loader(), app_->current_albumcover_loader(), app_->cover_providers(), app_->lyrics_providers(), app_->streaming_services());
+  TagEditor *tag_editor = new TagEditor(app_->network(), app_->tagreader_client(), app_->collection_backend(), app_->albumcover_loader(), app_->current_albumcover_loader(), app_->cover_providers(), app_->lyrics_providers(), app_->streaming_services(), app_->credentials_manager());
   QObject::connect(tag_editor, &TagEditor::accepted, this, &MainWindow::TagEditorAccepted);
   QObject::connect(tag_editor, &TagEditor::Error, this, &MainWindow::ShowErrorDialog);
   // The songs set while the dialog was loading or saving were set now, they are from the playlist they were set from.
@@ -3695,7 +3695,7 @@ void MainWindow::AutoCompleteTags() {
 
   // Create the tag fetching stuff if it hasn't been already
   if (!tag_fetcher_) {
-    tag_fetcher_ = make_unique<TagFetcher>(app_->network());
+    tag_fetcher_ = make_unique<TagFetcher>(app_->network(), app_->credentials_manager());
     track_selection_dialog_ = make_unique<TrackSelectionDialog>(app_->tagreader_client());
     track_selection_dialog_->set_save_on_close(true);
 

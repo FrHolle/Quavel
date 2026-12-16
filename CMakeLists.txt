@@ -1548,12 +1548,14 @@ endif()
 
 if(HAVE_TAGFETCHER)
   list(APPEND SOURCES
+    src/tagfetcher/acoustidapikey.cpp
     src/tagfetcher/acoustidclient.cpp
     src/tagfetcher/musicbrainzclient.cpp
     src/tagfetcher/tagfetcher.cpp
     src/settings/acoustidsettingspage.cpp
   )
   list(APPEND HEADERS
+    src/tagfetcher/acoustidapikey.h
     src/tagfetcher/acoustidclient.h
     src/tagfetcher/musicbrainzclient.h
     src/tagfetcher/tagfetcher.h

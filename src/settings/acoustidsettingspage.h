@@ -22,23 +22,49 @@
 
 #include "config.h"
 
+#include <QString>
+
+#include "includes/shared_ptr.h"
+#include "credentialsmanager/credentialsreply.h"
 #include "settings/settingspage.h"
 
+class QShowEvent;
 class SettingsDialog;
+class CredentialsManager;
 class Ui_AcoustidSettingsPage;
 
 class AcoustidSettingsPage : public SettingsPage {
   Q_OBJECT
 
  public:
-  explicit AcoustidSettingsPage(SettingsDialog *dialog, QWidget *parent = nullptr);
+  explicit AcoustidSettingsPage(SettingsDialog *dialog, const SharedPtr<CredentialsManager> credentials_manager, QWidget *parent = nullptr);
   ~AcoustidSettingsPage() override;
 
   void Load() override;
   void Save() override;
+  bool IsChanged() const override;
+
+ protected:
+  void showEvent(QShowEvent *e) override;
+
+ private Q_SLOTS:
+  void ApiKeyRead();
+  void ApiKeySaved();
 
  private:
+  void LoadApiKey();
+  void SaveApiKey(const QString &api_key);
+  bool BackendChanged() const;
+  void UpdateToolTip();
+
   Ui_AcoustidSettingsPage *ui_;
+  const SharedPtr<CredentialsManager> credentials_manager_;
+  CredentialsReplyPtr read_reply_;
+  CredentialsReplyPtr save_reply_;
+  bool api_key_requested_;  // The API key was loaded, or is being read, it's only loaded when the page is shown, since reading it can show a keyring password prompt.
+  QString loaded_api_key_;  // The API key which was read, or written last.
+  QString loaded_backend_;  // The credentials backend it was read from or written to, see CredentialsManager::BackendSelection().
+  bool save_failed_;  // Writing the API key failed, it's written again on the next save.
 };
 
 #endif  // ACOUSTIDSETTINGSPAGE_H

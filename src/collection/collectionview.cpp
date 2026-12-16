@@ -289,7 +289,7 @@ void CollectionView::Organize() {
 void CollectionView::EditTracks() {
 
   if (!tag_editor_) {
-    tag_editor_ = make_unique<TagEditor>(network_, tagreader_client_, backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, this);
+    tag_editor_ = make_unique<TagEditor>(network_, tagreader_client_, backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this);
     QObject::connect(&*tag_editor_, &TagEditor::Error, this, &CollectionView::EditTagError);
   }
   const SongList songs = GetSelectedSongs();

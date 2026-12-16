@@ -46,10 +46,10 @@ constexpr int kMinimumAcoustidFingerprintLength = 16;
 
 using namespace Qt::StringLiterals;
 
-TagFetcher::TagFetcher(SharedPtr<NetworkAccessManager> network, QObject *parent)
+TagFetcher::TagFetcher(SharedPtr<NetworkAccessManager> network, const SharedPtr<CredentialsManager> credentials_manager, QObject *parent)
     : QObject(parent),
       fingerprint_watcher_(nullptr),
-      acoustid_client_(new AcoustidClient(network, this)),
+      acoustid_client_(new AcoustidClient(network, credentials_manager, this)),
       musicbrainz_client_(new MusicBrainzClient(network, this)) {
 
   QObject::connect(acoustid_client_, &AcoustidClient::Finished, this, &TagFetcher::PuidsFound);
