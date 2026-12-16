@@ -12,13 +12,17 @@ android {
         // Android 11: Schreibzugriff auf fremde Musikdateien über MediaStore.createWriteRequest.
         minSdk = 30
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.3.0"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            // Vorerst dieselbe Signatur wie die bisherigen Debug-APKs, damit Updates darüber installierbar bleiben.
+            // Herausgegeben wird der Release-Build: Im Debug-Build dauert die Schlüsselableitung (scrypt) für den Sync-Ordner Minuten statt Sekunden,
+            // und die App-Daten wären über adb auslesbar.
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 

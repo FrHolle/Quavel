@@ -289,16 +289,18 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   (danach auf Rückfrage auch für die nächsten Titel, solange das Panel offen ist), erst
   `/api/get` mit Länge, dann `/api/search`, bester Treffer ±5 s mit synchronisierten zuerst; Anzeige mit
   hervorgehobener Zeile; „In Tags speichern“ nur auf Wunsch, vorhandener Text nur nach Rückfrage. Ungetestet
-  auf einem Gerät (nur Unit-Tests und Build). Noch nicht in einem Release.
+  auf einem Gerät (nur Unit-Tests und Build).
 - Texte stehen direkt im Code (nur Deutsch), noch keine `strings.xml`.
 - Wiedergabelisten, Equalizer, ReplayGain.
 - Hörpositionen: „Weiterhören“-Zeile in der Bibliothek (die Positionen selbst sind seit 0.2.0 drin).
   Wiedergabestand nach Neustart (MediaStore-ID nur dafür, nicht als Werk-Schlüssel).
 - Erweiterte Tags (beliebige Felder), Export CSV/HTML, Discogs.
-- Release-Bau mit R8 (jaudiotagger braucht dafür Keep-Regeln) und Signatur.
-- Abgleich der Hörpositionen (`android/…/sync/`) und Erkennung per Fingerabdruck (AcoustID): in `master`,
-  Unit-Tests grün, der Abgleich auf einem Gerät noch nicht getestet. Noch nicht in einem Release
-  (vorgesehen für Android 0.3.0).
+- R8 im Release-Bau (jaudiotagger braucht dafür Keep-Regeln) und ein eigener Signaturschlüssel statt des
+  Debug-Schlüssels (der Wechsel verlangt eine Neuinstallation).
+- Abgleich der Hörpositionen (`android/…/sync/`) auf dem Pixel getestet: verschlüsselten Ordner einrichten,
+  mit einer unabhängigen age-Umsetzung (Python) entschlüsselt, Eintrag eines zweiten Geräts übernommen,
+  Wiedergabe steigt an dessen Stelle ein. Erkennung per Fingerabdruck (AcoustID): nur Unit-Tests.
+- Sonderzeichen in Dateinamen ersetzt die App noch durch Unterstriche, der Desktop seit tag4.7.0 durch ähnliche Zeichen.
 - Idee, nicht eingeplant: Transkripte (SRT/WebVTT) als synchronisierter Songtext, zusätzlich `SYLT` lesen,
   Zeile antippen zum Springen. Ohne neue Berechtigung: nur Tags, Import/Export über den
   System-Dateiauswähler, keine Ordnerfreigabe, keine eingebaute Spracherkennung. Hörbücher zweitrangig
@@ -320,6 +322,22 @@ Release-Notes: `releases/release-notes-1.2.31-tag4.7.0.md`. Linux und Windows.
 - Hörpositionen zwischen Geräten abgleichen, optional und standardmäßig aus: über einen Ordner, den
   Syncthing, Nextcloud, OpenCloud oder eine NAS-Freigabe gleich hält; auf Wunsch Ende-zu-Ende mit einer
   Passphrase verschlüsselt (age-Format). Code: `src/sync/`, Format: `docs/sync-format-v1.md`.
+- Konverter: Platzhalter `%track3%` und `%track4%` (drei- und vierstellig).
+- Sonderzeichen in Dateinamen werden durch ähnlich aussehende ersetzt (`AC∕DC꞉ Back？`), wählbar sind auch
+  einfache Zeichen oder Unterstriche.
+- Konverter: Dateinamen ohne Ordner und unbekannte Platzhalter werden richtig behandelt.
+- AcoustID-Schlüssel wird in den Einstellungen verdeckt angezeigt.
+
+### Android 0.3.0
+
+Tag `android-v0.3.0`.
+
+- Hörpositionen mit dem Desktop und anderen Geräten abgleichen, optional, auf Wunsch Ende-zu-Ende verschlüsselt.
+- Songtexte bei LRCLIB suchen und in die Tags speichern.
+- Lieder am Fingerabdruck erkennen (AcoustID, eigener Schlüssel) oder einzeln bei MusicBrainz suchen; Dateien
+  werden den Titeln eines Albums nach Fingerabdruck, Länge, Titel und Nummer zugeordnet.
+- Platzhalter `%track3%` und `%track4%`.
+- Herausgegeben wird der Release-Build statt des Debug-Builds (schneller, App-Daten nicht über adb auslesbar).
 
 ### 1.2.31-tag4.6.1
 

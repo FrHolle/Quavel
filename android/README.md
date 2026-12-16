@@ -122,7 +122,7 @@ mit, die Geräte-ID der Hörpositionen nicht.
 ## Bauen
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleRelease
 ```
 
 ```bash
@@ -135,15 +135,19 @@ mit, die Geräte-ID der Hörpositionen nicht.
 den Desktop-Tags `v1.2.31-tag…`). 0.x.0 für neue Funktionen, 0.x.y für
 Fehlerkorrekturen, `versionCode` je Veröffentlichung +1. Die Version steht auch
 im User-Agent für MusicBrainz. Die Änderungen je Version stehen in
-`../FEATURE-PAPIER.md`, Abschnitt 9. Bisher nur Debug-Builds; ein signierter
-Release-Bau mit R8 steht noch aus.
+`../FEATURE-PAPIER.md`, Abschnitt 9. Herausgegeben wird seit 0.3.0 der
+Release-Build: Im Debug-Build dauert die Schlüsselableitung für einen
+verschlüsselten Sync-Ordner Minuten statt etwa 5 Sekunden, und die App-Daten
+wären über adb auslesbar. Signiert ist er vorerst mit dem Debug-Schlüssel, damit
+er sich über die älteren Versionen installieren lässt; ein eigener
+Signaturschlüssel und R8 stehen noch aus.
 
-APK: `app/build/outputs/apk/debug/app-debug.apk`. Braucht JDK 17 und das
+APK: `app/build/outputs/apk/release/app-release.apk`. Braucht JDK 17 und das
 Android-SDK mit Plattform 37 (`local.properties`).
 
 Liegt der Projektordner in einem Cloud-Ordner, lassen sich die Build-Ausgaben
 mit `build.dir=/pfad/außerhalb` in `local.properties` dorthin verlegen; die APK
-liegt dann unter `<build.dir>/app/outputs/apk/debug/`.
+liegt dann unter `<build.dir>/app/outputs/apk/release/`.
 
 Hinweis: Die Compose-BOM steht auf `2026.09.00`, weil neuere Versionen
 compileSdk 37.1 verlangen, installiert ist 37.0.
