@@ -48,9 +48,22 @@ std::optional<QMap<QString, QString>> ParseFilename(const QString &pattern, cons
 // "%%" is a literal "%", unknown or unclosed placeholders are kept as they are.
 QString Format(const QString &format, const std::function<std::optional<QString>(const QString &field)> &value);
 
+// How the characters / \ : * ? " < > | which are not allowed on Windows filesystems are replaced in file names.
+enum class FilenameCharacters {
+  // Look-alike fullwidth characters like "：" and "？", the name keeps its look, like in rclone.
+  Similar,
+  // Plain ASCII, like "AC-DC - Back" for "AC/DC: Back?", for old devices and car radios without the fullwidth characters.
+  Ascii,
+  // An underscore for each character.
+  Underscore,
+};
+
+// The replacement which is selected in the converter, it is used for all file names of the tag table.
+FilenameCharacters LoadFilenameCharacters();
+void SaveFilenameCharacters(const FilenameCharacters characters);
+
 // Replaces the characters which are not allowed in file names on common filesystems.
-// The characters / \ : * ? " < > | are replaced by their fullwidth look-alikes like "：" and "？", like in rclone, so the name keeps its look.
-QString SanitizeFilename(const QString &filename);
+QString SanitizeFilename(const QString &filename, const FilenameCharacters characters = FilenameCharacters::Similar);
 
 }  // namespace TagFormatParser
 

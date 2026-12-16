@@ -47,6 +47,7 @@ TagConverterDialog::TagConverterDialog(const Mode mode, TagTableModel *model, co
       rows_(rows),
       combobox_pattern_(new QComboBox(this)),
       combobox_target_(nullptr),
+      combobox_characters_(nullptr),
       label_status_(new QLabel(this)),
       preview_(new QTreeWidget(this)),
       button_box_(new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this)) {
@@ -96,6 +97,18 @@ TagConverterDialog::TagConverterDialog(const Mode mode, TagTableModel *model, co
   combobox_pattern_->setCurrentIndex(0);
   form->addRow(tr("Format string:"), combobox_pattern_);
 
+  if (mode_ == Mode::TagToFilename) {
+    combobox_characters_ = new QComboBox(this);
+    combobox_characters_->addItem(tr("Similar characters (： ？ ／)"), static_cast<int>(TagFormatParser::FilenameCharacters::Similar));
+    combobox_characters_->addItem(tr("Simple characters (- instead of : and /, ? is dropped)"), static_cast<int>(TagFormatParser::FilenameCharacters::Ascii));
+    combobox_characters_->addItem(tr("Underscores (_)"), static_cast<int>(TagFormatParser::FilenameCharacters::Underscore));
+    combobox_characters_->setCurrentIndex(combobox_characters_->findData(static_cast<int>(TagFormatParser::LoadFilenameCharacters())));
+    form->addRow(tr("Replace special characters with:"), combobox_characters_);
+    QLabel *label_characters = new QLabel(tr("Older car radios and simple MP3 players may not display the similar characters, use the simple characters for them. The selection is also used for file names edited in the tag table."), this);
+    label_characters->setWordWrap(true);
+    layout->addWidget(label_characters);
+  }
+
   QStringList placeholders;
   for (const QString &field : TagTableModel::FormatFields()) {
     placeholders << u'%' + field + u'%';
@@ -128,6 +141,9 @@ TagConverterDialog::TagConverterDialog(const Mode mode, TagTableModel *model, co
   if (combobox_target_) {
     QObject::connect(combobox_target_, &QComboBox::currentIndexChanged, this, &TagConverterDialog::UpdatePreview);
   }
+  if (combobox_characters_) {
+    QObject::connect(combobox_characters_, &QComboBox::currentIndexChanged, this, &TagConverterDialog::UpdatePreview);
+  }
 
   UpdatePreview();
 
@@ -150,6 +166,10 @@ QString TagConverterDialog::Pattern() const {
 
 QString TagConverterDialog::TargetField() const {
   return combobox_target_ ? combobox_target_->currentData().toString() : QString();
+}
+
+TagFormatParser::FilenameCharacters TagConverterDialog::FilenameCharacters() const {
+  return combobox_characters_ ? static_cast<TagFormatParser::FilenameCharacters>(combobox_characters_->currentData().toInt()) : TagFormatParser::LoadFilenameCharacters();
 }
 
 std::optional<QString> TagConverterDialog::FormatValue(const TagTableModel *model, const int row, const QString &field) {
@@ -182,7 +202,7 @@ QList<TagTableModel::Change> TagConverterDialog::Changes() const {
         break;
       }
       case Mode::TagToFilename:{
-        const QString name = TagFormatParser::SanitizeFilename(TagFormatParser::Format(pattern, [this, row](const QString &field) { return FormatValue(model_, row, field); }));
+        const QString name = TagFormatParser::SanitizeFilename(TagFormatParser::Format(pattern, [this, row](const QString &field) { return FormatValue(model_, row, field); }), FilenameCharacters());
         if (!name.isEmpty()) changes << TagTableModel::Change{row, u"filename"_s, name};
         break;
       }
@@ -258,6 +278,7 @@ void TagConverterDialog::accept() {
   s.setValue(SettingsKey(), history);
   if (combobox_target_) s.setValue(SettingsKey() + u"_target"_s, TargetField());
   s.endGroup();
+  if (combobox_characters_) TagFormatParser::SaveFilenameCharacters(FilenameCharacters());
 
   QDialog::accept();
 

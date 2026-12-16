@@ -252,7 +252,7 @@ QList<TagTableModel::Change> Apply(const QList<Action> &actions, const TagTableM
         }
         // A file name can't be empty.
         if (field == "filename"_L1 && new_value.trimmed().isEmpty()) continue;
-        if (field == "filename"_L1) new_value = TagFormatParser::SanitizeFilename(new_value);
+        if (field == "filename"_L1) new_value = TagFormatParser::SanitizeFilename(new_value, TagFormatParser::LoadFilenameCharacters());
         values.insert(field, new_value);
       }
     }

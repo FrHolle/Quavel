@@ -338,7 +338,7 @@ void TagTableModel::ApplyChanges(const QList<Change> &changes, const QString &de
     QString new_value = change.value;
     if (change.field == "filename"_L1) {
       // The file is renamed within its directory when saving, so a name must not contain a path like "../x".
-      new_value = TagFormatParser::SanitizeFilename(new_value);
+      new_value = TagFormatParser::SanitizeFilename(new_value, TagFormatParser::LoadFilenameCharacters());
       if (new_value.isEmpty()) continue;
     }
     const QString old_value = Value(change.row, change.field);

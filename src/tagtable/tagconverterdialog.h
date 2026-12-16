@@ -26,6 +26,7 @@
 #include <QList>
 #include <QString>
 
+#include "tagformatparser.h"
 #include "tagtablemodel.h"
 
 class QComboBox;
@@ -61,6 +62,7 @@ class TagConverterDialog : public QDialog {
   QString SettingsKey() const;
   QString Pattern() const;
   QString TargetField() const;
+  TagFormatParser::FilenameCharacters FilenameCharacters() const;
 
   const Mode mode_;
   TagTableModel *model_;
@@ -68,6 +70,7 @@ class TagConverterDialog : public QDialog {
 
   QComboBox *combobox_pattern_;
   QComboBox *combobox_target_;
+  QComboBox *combobox_characters_;
   QLabel *label_status_;
   QTreeWidget *preview_;
   QDialogButtonBox *button_box_;
