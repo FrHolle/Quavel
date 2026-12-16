@@ -19,7 +19,7 @@ Rechtsklick in der Bibliothek oder Playlist → **Edit in tag table...**
 - Cover-Vorschau des eingebetteten Covers.
 - **Incomplete tags** über der Tabelle zeigt nur Dateien mit Lücken: ohne
   Titel, Interpret, Album, Titelnummer, Jahr, Genre oder eingebettetes Cover,
-  Titel = Dateiname, Unterstriche im Titel/Interpreten oder im Dateinamen,
+  Titel = Dateiname (Groß- und Kleinschreibung egal), Unterstriche im Titel/Interpreten oder im Dateinamen,
   jeweils mit Trefferzahl. Mehrere Prüfungen lassen sich kombinieren (eine
   muss zutreffen). Bearbeitete Dateien bleiben stehen, bis **Check again**
   gedrückt wird. Ohne Markierung wirken Konverter und Aktionen nur auf die
@@ -100,6 +100,15 @@ UTF-8 mit BOM für Excel/LibreOffice) oder als HTML-Tabelle.
   `-DENABLE_AVIF=ON/OFF` und `-DENABLE_JXL=ON/OFF` lassen sie sich ein- oder
   ausschalten. Im Linux-AppImage und ab 1.2.31-tag4.1.1 auch im
   Windows-Installer und im portablen ZIP sind beide enthalten.
+
+## Suche: Groß- und Kleinschreibung
+
+Beim Suchen und Filtern spielt die Schreibweise keine Rolle, auch nicht bei
+Umlauten und anderen Schriften: „ärzte“ findet „Die Ärzte“. Das gilt für
+Bibliothek, Playlist, Cover-Manager, die Zuordnung der Online-Tag-Quellen und
+intelligente Playlists (auch beim Dateipfad). Akzente zählen weiterhin,
+„arzte“ findet „Ärzte“ nicht. Nur die Aktionen „Ersetzen“ und „Regex“ können
+die Schreibweise auf Wunsch beachten.
 
 ## Miniplayer
 

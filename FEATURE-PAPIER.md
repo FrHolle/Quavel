@@ -1,6 +1,6 @@
 # Strawberrytag – Feature-Papier
 
-Stand: 2026-12-13 · Basis: Strawberry 1.2.31 · Letztes Release: 1.2.31-tag4.6.1 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-16 · Basis: Strawberry 1.2.31 · Letztes Release: 1.2.31-tag4.7.1 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -244,8 +244,8 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 Ursprünglich geplant in sechs PRs (`releases/KONZEPT.md`): Format-Parser, Tabelle, Feld-Panel,
 Konverter, MusicBrainz, Discogs/Cover. Darüber hinaus umgesetzt: erweiterte Tags, Aktionen,
 Export, Titelsuche, Keyring, Portable-Modus, Import aus Strawberry/Clementine, Sicherheitsbehebungen, Moodbar-Farben im Analyzer, Miniplayer, Hörpositionen. Releases: tag1, tag2, tag3,
-tag4.1, tag4.1.0, tag4.1.1 (nur Windows), tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0 und tag4.6.1 (Release-Notizen in `releases/` liegen für tag1, tag3,
-tag4.1, tag4.1.0, tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0 und tag4.6.1 vor, für tag2 nur das AppImage, für tag4.1.1 nur auf GitHub).
+tag4.1, tag4.1.0, tag4.1.1 (nur Windows), tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0, tag4.6.1, tag4.7.0 und tag4.7.1 (Release-Notizen in `releases/` liegen für tag1, tag3,
+tag4.1, tag4.1.0, tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0, tag4.6.1, tag4.7.0 und tag4.7.1 vor, für tag2 nur das AppImage, für tag4.1.1 nur auf GitHub).
 
 Upstream-Status (laut `releases/PR-TEXTE.md`): PR 1–9 liegen als Branches `pr/01-…` bis
 `pr/09-…` auf `origin`. Für den Cover-Formate-PR A gibt es keinen eigenen Branch
@@ -313,6 +313,18 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   dann regelmäßig Verbindung zum eigenen Server aufnimmt.
 
 ## 9. Releases
+
+### 1.2.31-tag4.7.1
+
+Release-Notes: `releases/release-notes-1.2.31-tag4.7.1.md`. Linux und Windows.
+
+- Intelligente Playlists beachten die Groß- und Kleinschreibung auch bei Umlauten und anderen Nicht-ASCII-Zeichen
+  nicht mehr, auch beim Dateipfad. SQLite vergleicht mit `LIKE` und `NOCASE` nur ASCII so, deshalb jetzt `REGEXP`
+  des Qt-Treibers.
+- Tag-Tabelle: „Titel = Dateiname“ findet auch Titel in anderer Schreibweise.
+- Cover-Suche bei Discogs verwirft keine Treffer mehr, die nur anders geschrieben sind.
+- Suchtexte mit `İ` werden in Bibliothek, Playlist und Cover-Manager gefunden.
+- Android (noch ohne neue Version): „Titel = Dateiname“ in der Tag-Werkstatt ebenso.
 
 ### 1.2.31-tag4.7.0
 
