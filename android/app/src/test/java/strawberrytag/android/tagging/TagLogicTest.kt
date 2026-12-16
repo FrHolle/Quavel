@@ -35,6 +35,8 @@ class TagLogicTest {
         val f = TagFormat.format("%artist% - %title% 100%% %unknown%") { values[it] }
         assertEquals("A - T 100% %unknown%", f)
         assertEquals("03 T", TagFormat.format("%track2% %title%") { TagFields.formatValue(it, values) })
+        assertEquals("003 T", TagFormat.format("%track3% %title%") { TagFields.formatValue(it, values) })
+        assertEquals("0003 T", TagFormat.format("%track4% %title%") { TagFields.formatValue(it, values) })
     }
 
     @Test fun sanitizesFilenames() {

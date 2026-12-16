@@ -35,12 +35,17 @@ object TagFields {
         else -> field
     }
 
-    /** Zusätzliche Platzhalter für Formatstrings, z. B. `%track2%` zweistellig. */
+    /** Zusätzliche Platzhalter für Formatstrings, z. B. `%track2%` zweistellig, `%track4%` vierstellig. */
     fun formatValue(field: String, values: Map<String, String>): String? = when (field) {
-        "track2" -> values["track"]?.toIntOrNull()?.let { "%02d".format(it) } ?: values["track"]
-        "disc2" -> values["disc"]?.toIntOrNull()?.let { "%02d".format(it) } ?: values["disc"]
+        "track2" -> padded(values["track"], 2)
+        "track3" -> padded(values["track"], 3)
+        "track4" -> padded(values["track"], 4)
+        "disc2" -> padded(values["disc"], 2)
         else -> values[field]
     }
+
+    private fun padded(value: String?, digits: Int): String? =
+        value?.toIntOrNull()?.let { "%0${digits}d".format(it) } ?: value
 }
 
 /** Werte für die Platzhalter beim Mehrfachbearbeiten. */

@@ -105,7 +105,7 @@ TagConverterDialog::TagConverterDialog(const Mode mode, TagTableModel *model, co
     help += u"<br>"_s + tr("%dummy% ignores a part of the file name, \"/\" matches directories like %artist%/%album%/%title%.");
   }
   else {
-    help += u"<br>"_s + tr("%track2% and %disc2% are zero-padded to two digits, %% is a percent sign.");
+    help += u"<br>"_s + tr("%track2%, %track3% and %track4% are zero-padded to two, three or four digits, %disc2% to two digits, %% is a percent sign.");
   }
   QLabel *label_help = new QLabel(help.toHtmlEscaped().replace(u"&lt;br&gt;"_s, u"<br>"_s), this);
   label_help->setWordWrap(true);
@@ -154,9 +154,9 @@ QString TagConverterDialog::TargetField() const {
 
 std::optional<QString> TagConverterDialog::FormatValue(const TagTableModel *model, const int row, const QString &field) {
 
-  if (field == "track2"_L1 || field == "disc2"_L1) {
-    const QString value = model->Value(row, field.left(field.length() - 1));
-    return value.isEmpty() ? QString() : value.rightJustified(2, u'0');
+  if (field == "track2"_L1 || field == "track3"_L1 || field == "track4"_L1 || field == "disc2"_L1) {
+    const QString value = model->Value(row, field.chopped(1));
+    return value.isEmpty() ? QString() : value.rightJustified(field.back().digitValue(), u'0');
   }
   if (!TagTableModel::FormatFields().contains(field)) return std::nullopt;
   return model->Value(row, field);

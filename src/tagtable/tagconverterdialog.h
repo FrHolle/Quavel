@@ -49,7 +49,7 @@ class TagConverterDialog : public QDialog {
   // The changes for the rows with the current pattern, the values which don't change are left out.
   QList<TagTableModel::Change> Changes() const;
 
-  // The value of a format field for a row, with the extra fields %track2% and %disc2% which are zero-padded to two digits.
+  // The value of a format field for a row, with the extra fields %track2%, %track3%, %track4% and %disc2% which are zero-padded to the number of digits in the name.
   static std::optional<QString> FormatValue(const TagTableModel *model, const int row, const QString &field);
 
   void accept() override;

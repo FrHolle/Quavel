@@ -8604,8 +8604,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>%dummy% überspringt einen Teil des Dateinamens, &quot;/&quot; greift auf Ordner zu, z. B. %artist%/%album%/%title%.</translation>
     </message>
     <message>
-      <source>%track2% and %disc2% are zero-padded to two digits, %% is a percent sign.</source>
-      <translation>%track2% und %disc2% werden zweistellig mit führender Null ausgegeben, %% ist ein Prozentzeichen.</translation>
+      <source>%track2%, %track3% and %track4% are zero-padded to two, three or four digits, %disc2% to two digits, %% is a percent sign.</source>
+      <translation>%track2%, %track3% und %track4% werden zwei-, drei- bzw. vierstellig mit führenden Nullen ausgegeben, %disc2% zweistellig, %% ist ein Prozentzeichen.</translation>
     </message>
     <message>
       <source>Old</source>

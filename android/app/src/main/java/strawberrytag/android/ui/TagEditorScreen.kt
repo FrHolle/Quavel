@@ -219,7 +219,7 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
                 Tool.TagToFilename -> ConverterSheet(
                     "Tag → Dateiname", "Format", "tag_to_filename",
                     listOf("%track2% - %artist% - %title%", "%artist% - %title%", "%track2% %title%"),
-                    "%track2% und %disc2% sind zweistellig. Umbenannt wird beim Speichern, die Datei bleibt im Ordner.", state, prefs,
+                    "%track2% und %disc2% sind zweistellig, %track3% drei- und %track4% vierstellig. Umbenannt wird beim Speichern, die Datei bleibt im Ordner.", state, prefs,
                     onPreview = model::previewTagToFilename, onApply = { model.applyTagToFilename(it); tool = null },
                 )
                 Tool.TagToTag -> TagToTagSheet(state, prefs, model) { tool = null }
