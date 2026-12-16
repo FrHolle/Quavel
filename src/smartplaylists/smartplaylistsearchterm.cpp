@@ -29,6 +29,7 @@
 #include <QString>
 #include <QUrl>
 #include <QStringList>
+#include <QRegularExpression>
 
 #include "core/song.h"
 #include "smartplaylistsearchterm.h"
@@ -101,6 +102,42 @@ QList<int> FiletypesMatching(const SmartPlaylistSearchTerm::Operator op, const Q
   }
 
   return filetypes;
+
+}
+
+// Returns a regular expression for a part of a percent encoded URL.
+// Non ASCII characters are encoded as bytes, where the case can't be ignored by the regular expression, so they're replaced by the encoded lower and upper case characters.
+QString EncodedUrlPattern(const QString &encoded_url) {
+
+  static const QRegularExpression regex_encoded(u"(?:%[89A-Fa-f][0-9A-Fa-f])+"_s);
+
+  QString pattern;
+  qsizetype pos = 0;
+  QRegularExpressionMatchIterator it = regex_encoded.globalMatch(encoded_url);
+  while (it.hasNext()) {
+    const QRegularExpressionMatch match = it.next();
+    pattern += QRegularExpression::escape(encoded_url.mid(pos, match.capturedStart() - pos));
+    pos = match.capturedEnd();
+    const QByteArray encoded = match.captured().toLatin1();
+    const QString text = QUrl::fromPercentEncoding(encoded);
+    if (text.toUtf8() != QByteArray::fromPercentEncoding(encoded)) {
+      // Not valid UTF-8.
+      pattern += QRegularExpression::escape(match.captured());
+      continue;
+    }
+    const QList<uint> characters = text.toUcs4();
+    for (const uint character : characters) {
+      QStringList variants;
+      for (const char32_t variant : { static_cast<char32_t>(character), static_cast<char32_t>(QChar::toLower(character)), static_cast<char32_t>(QChar::toUpper(character)) }) {
+        const QString encoded_variant = QRegularExpression::escape(QString::fromLatin1(QUrl::toPercentEncoding(QString::fromUcs4(&variant, 1))));
+        if (!variants.contains(encoded_variant)) variants << encoded_variant;
+      }
+      pattern += "(?:"_L1 + variants.join(u'|') + u')';
+    }
+  }
+  pattern += QRegularExpression::escape(encoded_url.mid(pos));
+
+  return pattern;
 
 }
 
@@ -226,33 +263,35 @@ QString SmartPlaylistSearchTerm::ToSql(QVariantList &bound_values) const {
     value_expr = u"CAST ((? + 0.05) * 10 AS INTEGER)"_s;
   }
 
-  // "%" and "_" in the value are wildcards for LIKE, escape them so they only match themselves.
-  const auto like_value = [&value]() {
-    QString like = value.toString();
-    like.replace(u'\\', u"\\\\"_s).replace(u'%', u"\\%"_s).replace(u'_', u"\\_"_s);
-    return like;
+  // Text is compared with regular expressions, since LIKE and COLLATE NOCASE only ignore the case of ASCII characters.
+  // REGEXP is provided by the Qt driver, it's enabled when the database is opened.
+  const auto text_pattern = [this, &value](const QString &prefix, const QString &suffix) {
+    const QString text = value.toString();
+    return QString("(?i)"_L1 + prefix + (field_ == Field::Filepath ? EncodedUrlPattern(text) : QRegularExpression::escape(text)) + suffix);
   };
-  const QString like_escape = u" ESCAPE '\\'"_s;
+  // The Qt driver handles NULL like an empty text, but nothing is known about it, so it doesn't match, like with other operators.
+  const QString not_regexp = QString(u"("_s + col + " IS NOT NULL AND "_L1 + col + " NOT REGEXP ?)"_L1);
 
   switch (operator_) {
     case Operator::Contains:
-      bound_values.append(QString(u"%"_s + like_value() + u"%"_s));
-      return col + " LIKE "_L1 + value_expr + like_escape;
+      bound_values.append(text_pattern(QString(), QString()));
+      return col + " REGEXP ?"_L1;
     case Operator::NotContains:
-      bound_values.append(QString(u"%"_s + like_value() + u"%"_s));
-      return col + " NOT LIKE "_L1 + value_expr + like_escape;
+      bound_values.append(text_pattern(QString(), QString()));
+      return not_regexp;
     case Operator::StartsWith:
-      bound_values.append(QString(like_value() + u"%"_s));
-      return col + " LIKE "_L1 + value_expr + like_escape;
+      bound_values.append(text_pattern(u"\\A"_s, QString()));
+      return col + " REGEXP ?"_L1;
     case Operator::EndsWith:
-      bound_values.append(QString(u"%"_s + like_value()));
-      return col + " LIKE "_L1 + value_expr + like_escape;
+      bound_values.append(text_pattern(QString(), u"\\z"_s));
+      return col + " REGEXP ?"_L1;
     case Operator::Equals:
-      bound_values.append(value);
       // Text is compared case insensitive, like the other text operators.
-      if (type == Type::Text) {
-        return col + " = "_L1 + value_expr + " COLLATE NOCASE"_L1;
+      if (type == Type::Text && field_ != Field::Filetype) {
+        bound_values.append(text_pattern(u"\\A"_s, u"\\z"_s));
+        return col + " REGEXP ?"_L1;
       }
+      bound_values.append(value);
       return col + " = "_L1 + value_expr;
     case Operator::GreaterThan:
       bound_values.append(value);
@@ -271,10 +310,11 @@ QString SmartPlaylistSearchTerm::ToSql(QVariantList &bound_values) const {
       // Consider the time range before the first date but after the second one
       return "("_L1 + col + " < DATETIME('now', ?, 'localtime') AND "_L1 + col + " > DATETIME('now', ?, 'localtime'))"_L1;
     case Operator::NotEquals:
-      bound_values.append(value);
-      if (type == Type::Text) {
-        return col + " <> "_L1 + value_expr + " COLLATE NOCASE"_L1;
+      if (type == Type::Text && field_ != Field::Filetype) {
+        bound_values.append(text_pattern(u"\\A"_s, u"\\z"_s));
+        return not_regexp;
       }
+      bound_values.append(value);
       return col + " <> "_L1 + value_expr;
     case Operator::Empty:
       return col + " = ''"_L1;

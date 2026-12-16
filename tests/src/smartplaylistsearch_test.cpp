@@ -135,7 +135,7 @@ TEST(SmartPlaylistSearchTest, SettingsRoundTrip) {
 
   QVariantList bound_values;
   const QString sql = loaded.ToSql(u"songs"_s, bound_values);
-  EXPECT_TRUE(sql.contains("genre = ? COLLATE NOCASE"_L1)) << "sql was: " << sql.toStdString();
+  EXPECT_TRUE(sql.contains("genre REGEXP ?"_L1)) << "sql was: " << sql.toStdString();
 
 }
 
@@ -145,6 +145,7 @@ QStringList MatchingSongs(const SmartPlaylistSearchTerm &term, const QList<QPair
   QStringList matching;
   {
     QSqlDatabase db = QSqlDatabase::addDatabase(u"QSQLITE"_s, u"smartplaylistsearchterm_test"_s);
+    db.setConnectOptions(u"QSQLITE_ENABLE_REGEXP"_s);
     db.setDatabaseName(u":memory:"_s);
     if (!db.open()) return QStringList() << u"Could not open database"_s;
 
@@ -189,6 +190,24 @@ TEST(SmartPlaylistSearchTermTest, FilepathNotEqualsExcludesThePath) {
 
   EXPECT_EQ(QStringList() << u"/music/a b.flac"_s, MatchingSongs(SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::Filepath, SmartPlaylistSearchTerm::Operator::Equals, u"/music/a b.flac"_s), kSongs));
   EXPECT_EQ(QStringList() << u"/music/b.mpc"_s << u"/music/c.ogg"_s << u"/music/d.mp3"_s << u"/music/e.it"_s << u"/music/f.dat"_s, MatchingSongs(SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::Filepath, SmartPlaylistSearchTerm::Operator::NotEquals, u"/music/a b.flac"_s), kSongs));
+
+}
+
+// Regression test: the paths are stored percent encoded, where the case of non ASCII characters was not ignored.
+TEST(SmartPlaylistSearchTermTest, FilepathIgnoresCase) {
+
+  const QList<QPair<QString, Song::FileType>> songs = QList<QPair<QString, Song::FileType>>() << qMakePair(u"/music/Die Ärzte/Élan 1.flac"_s, Song::FileType::FLAC)
+                                                                                              << qMakePair(u"/music/Die Orzte/b.flac"_s, Song::FileType::FLAC);
+  const QStringList first = QStringList() << songs[0].first;
+  const QStringList second = QStringList() << songs[1].first;
+
+  EXPECT_EQ(first, MatchingSongs(SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::Filepath, SmartPlaylistSearchTerm::Operator::Contains, u"die ärzte/élan"_s), songs));
+  EXPECT_EQ(first, MatchingSongs(SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::Filepath, SmartPlaylistSearchTerm::Operator::Contains, u"ÄRZTE"_s), songs));
+  EXPECT_EQ(second, MatchingSongs(SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::Filepath, SmartPlaylistSearchTerm::Operator::NotContains, u"ärzte"_s), songs));
+  EXPECT_EQ(first, MatchingSongs(SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::Filepath, SmartPlaylistSearchTerm::Operator::StartsWith, u"/Music/die ärz"_s), songs));
+  EXPECT_EQ(first, MatchingSongs(SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::Filepath, SmartPlaylistSearchTerm::Operator::EndsWith, u"élan 1.FLAC"_s), songs));
+  EXPECT_EQ(first, MatchingSongs(SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::Filepath, SmartPlaylistSearchTerm::Operator::Equals, u"/music/die ärzte/élan 1.flac"_s), songs));
+  EXPECT_TRUE(MatchingSongs(SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::Filepath, SmartPlaylistSearchTerm::Operator::Contains, u"arzte"_s), songs).isEmpty());
 
 }
 

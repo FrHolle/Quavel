@@ -335,6 +335,17 @@ TEST(TagTableFilterModelTest, Checks) {
   EXPECT_EQ(found(3), QList<Check>() << Check::TitleIsFilename);
   EXPECT_EQ(found(4), QList<Check>() << Check::UnderscoresInTags);
 
+  // The case doesn't matter when the title is compared with the file name.
+  Song different_case(complete);
+  different_case.set_url(QUrl::fromLocalFile(u"/music/ÄRZTE live.MP3"_s));
+  different_case.set_title(u"Ärzte Live"_s);
+  Song different_case_with_extension(different_case);
+  different_case_with_extension.set_title(u"ärzte live.mp3"_s);
+  TagTableModel case_model;
+  case_model.SetSongs(SongList() << different_case << different_case_with_extension);
+  EXPECT_TRUE(TagTableFilterModel::Matches(&case_model, 0, Check::TitleIsFilename));
+  EXPECT_TRUE(TagTableFilterModel::Matches(&case_model, 1, Check::TitleIsFilename));
+
   // The edited values are checked, also before they are saved.
   model.ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"genre"_s, QString()} << TagTableModel::Change{2, u"filename"_s, u"Kelly"_s}, u"test"_s);
   EXPECT_EQ(found(0), QList<Check>() << Check::NoGenre);

@@ -37,6 +37,8 @@
 #include "core/networkaccessmanager.h"
 #include "constants/discogssettings.h"
 #include "constants/opentidalsettings.h"
+#include "covermanager/coverprovider.h"
+#include "covermanager/albumcoverfetcher.h"
 #include "covermanager/discogscoverprovider.h"
 #include "covermanager/musicbrainzcoverprovider.h"
 #include "covermanager/opentidalcoverprovider.h"
@@ -193,6 +195,31 @@ TEST(CoverProviderCancelTest, DiscogsCanceledReleasesAreNotSent) {
   ASSERT_EQ(2, queries.count()) << network->Paths().join(u", "_s).toStdString();
   EXPECT_TRUE(queries.last().contains(u"next artist"_s)) << queries.last().toStdString();
   EXPECT_EQ(0, spy.count());
+
+}
+
+// Regression test: the artist and album of a release were compared case sensitive, so its covers were not found when both were written differently.
+TEST(CoverProviderCancelTest, DiscogsReleaseIgnoresCase) {
+
+  SetCustomApiCredentials(u"Discogs"_s, QLatin1String(DiscogsSettings::kUseCustomApiCredentials), QLatin1String(DiscogsSettings::kClientId), QLatin1String(DiscogsSettings::kClientSecret));
+
+  SharedPtr<ControlledNetworkAccessManager> network = make_shared<ControlledNetworkAccessManager>();
+  DiscogsCoverProvider provider(network);
+  CoverProviderSearchResults results;
+  QObject::connect(&provider, &CoverProvider::SearchResults, &provider, [&results](const int id, const CoverProviderSearchResults &search_results) {
+    Q_UNUSED(id)
+    results << search_results;
+  });
+
+  ASSERT_TRUE(provider.StartSearch(u"die ärzte"_s, u"geräusch"_s, QString(), 1));
+  ASSERT_TRUE(network->WaitForRequests(1));
+  network->FinishReply(0, R"({"results": [{"id": 101, "title": "Die Ärzte - Geräusch", "resource_url": "https://api.discogs.com/masters/101"}]})");
+  ASSERT_TRUE(network->WaitForRequests(2));
+  network->FinishReply(1, R"({"artists": [{"name": "Guest"}, {"name": "Die Ärzte"}], "title": "Geräusch", "images": [{"type": "primary", "resource_url": "https://i.discogs.com/cover.jpg", "width": 600, "height": 600}]})");
+
+  ASSERT_EQ(1, results.count());
+  EXPECT_EQ(u"Die Ärzte"_s, results.first().artist);
+  EXPECT_EQ(u"Geräusch"_s, results.first().album);
 
 }
 

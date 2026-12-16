@@ -543,7 +543,7 @@ void AlbumCoverManager::AlbumCoverLoaded(const quint64 id, const AlbumCoverLoade
 
 void AlbumCoverManager::UpdateFilter() {
 
-  const QString filter = ui_->filter->text().toLower();
+  const QString filter = ui_->filter->text();
   const bool hide_with_covers = filter_without_covers_->isChecked();
   const bool hide_without_covers = filter_with_covers_->isChecked();
 

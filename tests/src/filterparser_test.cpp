@@ -200,4 +200,34 @@ TEST(FilterParserTest, UnknownLength) {
 
 }
 
+TEST(FilterParserTest, TextIgnoresCase) {
+
+  const Song song = SongWithTitle(u"Die Ärzte Élan МОСКВА"_s);
+  const QStringList filters = QStringList() << u"ärzte"_s << u"ÄRZTE"_s << u"élan"_s << u"Москва"_s << u"title:ärzte"_s << u"TITLE:\"die ärzte\""_s << u"title:=\"DIE ÄRZTE élan москва\""_s;
+  for (const QString &filter : filters) {
+    EXPECT_TRUE(Accepts(filter, song)) << filter.toStdString();
+  }
+  EXPECT_FALSE(Accepts(u"-ärzte"_s, song));
+  EXPECT_FALSE(Accepts(u"title:!=\"die ärzte élan москва\""_s, song));
+
+}
+
+// Regression test: the search text was converted to lower case, where "İ" becomes two characters, so not even the same text was found.
+TEST(FilterParserTest, TextWhichChangesLengthInLowerCase) {
+
+  EXPECT_TRUE(Accepts(u"İstanbul"_s, SongWithTitle(u"İstanbul"_s)));
+  EXPECT_TRUE(Accepts(u"title:=İSTANBUL"_s, SongWithTitle(u"İstanbul"_s)));
+
+}
+
+TEST(FilterParserTest, RatingIgnoresCase) {
+
+  Song song;
+  song.set_rating(0.6F);
+  EXPECT_TRUE(Accepts(u"rating:>f0.5"_s, song));
+  EXPECT_TRUE(Accepts(u"rating:>F0.5"_s, song));
+  EXPECT_FALSE(Accepts(u"rating:>0.7F"_s, song));
+
+}
+
 }  // namespace

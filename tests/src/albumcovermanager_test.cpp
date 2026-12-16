@@ -71,6 +71,7 @@
 #include "covermanager/coverproviders.h"
 #include "covermanager/albumcovermanager.h"
 #include "streaming/streamingservices.h"
+#include "widgets/searchfield.h"
 
 #include "deleteconfirmationanswer.h"
 
@@ -189,6 +190,7 @@ class AlbumCoverManagerTest : public ::testing::Test {
 
   void ShowAlbumsWithCovers() { cover_manager_->filter_with_covers_->setChecked(true); }
   void UpdateFilter() { cover_manager_->UpdateFilter(); }
+  void SetFilterText(const QString &text) { cover_manager_->findChild<SearchField*>(u"filter"_s)->setText(text); }
   QString AlbumsWithoutCover() const { return cover_manager_->findChild<QLabel*>(u"without_cover"_s)->text(); }
 
   // Returns a cover with the image data set, like the covers loaded from a file, downloaded or found by searching, the image data is what's embedded.
@@ -404,6 +406,23 @@ TEST_F(AlbumCoverManagerTest, RemovingCoverWhileThumbnailIsLoadingUpdatesFilter)
   SetContextMenuItems(QList<QListWidgetItem*>() << deleted_album_item);
   DeleteCover();
   EXPECT_TRUE(deleted_album_item->isHidden());
+
+}
+
+TEST_F(AlbumCoverManagerTest, FilterIgnoresCase) {
+
+  AlbumItem *album_item = AddAlbum();
+  album_item->setText(u"Die Ärzte - İstanbul"_s);
+
+  const QStringList texts = QStringList() << u"ärzte"_s << u"DIE ÄRZTE"_s << u"İstanbul"_s;
+  for (const QString &text : texts) {
+    SetFilterText(text);
+    UpdateFilter();
+    EXPECT_FALSE(album_item->isHidden()) << text.toStdString();
+  }
+  SetFilterText(u"other"_s);
+  UpdateFilter();
+  EXPECT_TRUE(album_item->isHidden());
 
 }
 

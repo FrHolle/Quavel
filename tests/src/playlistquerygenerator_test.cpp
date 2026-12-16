@@ -194,6 +194,39 @@ TEST_F(PlaylistQueryGeneratorTest, TextEqualsIsExactAndCaseInsensitive) {
 
 }
 
+// Regression test: LIKE and COLLATE NOCASE of SQLite only ignore the case of ASCII characters.
+TEST_F(PlaylistQueryGeneratorTest, TextTermsIgnoreCaseOfNonAsciiCharacters) {
+
+  AddSongs(QStringList() << u"Die Ärzte"_s << u"Élan"_s << u"МОСКВА"_s);
+
+  EXPECT_EQ(QStringList() << u"Die Ärzte"_s, TitlesMatching(SmartPlaylistSearchTerm::Operator::Contains, u"ärzte"_s));
+  EXPECT_EQ(QStringList() << u"Die Ärzte"_s, TitlesMatching(SmartPlaylistSearchTerm::Operator::Contains, u"ÄRZTE"_s));
+  EXPECT_EQ(QStringList() << u"Die Ärzte"_s, TitlesMatching(SmartPlaylistSearchTerm::Operator::EndsWith, u" ärzte"_s));
+  EXPECT_EQ(QStringList() << u"Die Ärzte"_s, TitlesMatching(SmartPlaylistSearchTerm::Operator::Equals, u"die ärzte"_s));
+  EXPECT_EQ(QStringList() << u"Élan"_s, TitlesMatching(SmartPlaylistSearchTerm::Operator::StartsWith, u"él"_s));
+  EXPECT_EQ(QStringList() << u"МОСКВА"_s, TitlesMatching(SmartPlaylistSearchTerm::Operator::Equals, u"Москва"_s));
+
+  EXPECT_FALSE(TitlesMatching(SmartPlaylistSearchTerm::Operator::NotContains, u"ärzte"_s).contains(u"Die Ärzte"_s));
+  EXPECT_TRUE(TitlesMatching(SmartPlaylistSearchTerm::Operator::NotContains, u"ärzte"_s).contains(u"Élan"_s));
+  EXPECT_FALSE(TitlesMatching(SmartPlaylistSearchTerm::Operator::NotEquals, u"élan"_s).contains(u"Élan"_s));
+
+  // Only the case is ignored, not the accents, and the start and the end still count.
+  EXPECT_TRUE(TitlesMatching(SmartPlaylistSearchTerm::Operator::Contains, u"arzte"_s).isEmpty());
+  EXPECT_TRUE(TitlesMatching(SmartPlaylistSearchTerm::Operator::Equals, u"ärzte"_s).isEmpty());
+  EXPECT_TRUE(TitlesMatching(SmartPlaylistSearchTerm::Operator::StartsWith, u"ärzte"_s).isEmpty());
+
+}
+
+TEST_F(PlaylistQueryGeneratorTest, TextTermsMatchRegularExpressionCharactersLiterally) {
+
+  AddSongs(QStringList() << u"a.b*c (live) [x]"_s << u"axbbc"_s);
+
+  EXPECT_EQ(QStringList() << u"a.b*c (live) [x]"_s, TitlesMatching(SmartPlaylistSearchTerm::Operator::StartsWith, u"A.B*C"_s));
+  EXPECT_EQ(QStringList() << u"a.b*c (live) [x]"_s, TitlesMatching(SmartPlaylistSearchTerm::Operator::Contains, u"(LIVE) ["_s));
+  EXPECT_TRUE(TitlesMatching(SmartPlaylistSearchTerm::Operator::Contains, u"^a"_s).isEmpty());
+
+}
+
 TEST(PlaylistQueryGeneratorConcurrentTest, ConcurrentRandomDynamicDoesNotRepeatSongs) {
 
   // A database file instead of a memory database, since every thread has its own connection, and a memory database is not shared between connections.

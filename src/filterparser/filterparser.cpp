@@ -371,7 +371,8 @@ FilterTree *FilterParser::parseSearchTerm() {
     }
   }
 
-  value = buf_.toLower();
+  // The comparators ignore the case, the value is not converted to lower case, since that can change the number of characters, so the same text doesn't match anymore.
+  value = buf_;
   buf_.clear();
 
   return createSearchTermTreeNode(column, prefix, value);

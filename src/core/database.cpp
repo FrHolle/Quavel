@@ -157,7 +157,8 @@ QSqlDatabase Database::Connect() {
   if (db.isOpen()) {
     return db;
   }
-  db.setConnectOptions(QStringLiteral("QSQLITE_BUSY_TIMEOUT=%1").arg(kBusyTimeoutMsec));
+  // The search terms of smart playlists use REGEXP.
+  db.setConnectOptions(QStringLiteral("QSQLITE_BUSY_TIMEOUT=%1;QSQLITE_ENABLE_REGEXP").arg(kBusyTimeoutMsec));
   // qLog(Debug) << "Opened database with connection id" << connection_id;
 
   if (injected_database_name_.isNull()) {

@@ -88,7 +88,7 @@ bool TagTableFilterModel::Matches(const TagTableModel *model, const int row, con
     case Check::TitleIsFilename:{
       const QString title = model->Value(row, u"title"_s);
       const QString basename = model->Value(row, u"filename"_s);
-      return !title.isEmpty() && (title == basename || title == basename + u'.' + model->Value(row, u"extension"_s));
+      return !title.isEmpty() && (title.compare(basename, Qt::CaseInsensitive) == 0 || title.compare(QString(basename + u'.' + model->Value(row, u"extension"_s)), Qt::CaseInsensitive) == 0);
     }
     case Check::UnderscoresInTags: return model->Value(row, u"title"_s).contains(u'_') || model->Value(row, u"artist"_s).contains(u'_');
     case Check::UnderscoresInFilename: return model->Value(row, u"filename"_s).contains(u'_');
