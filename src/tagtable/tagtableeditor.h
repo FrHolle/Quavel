@@ -33,10 +33,11 @@
 #include "tagconverterdialog.h"
 
 class QTableView;
-class QSortFilterProxyModel;
 class QComboBox;
 class QLabel;
 class QToolBar;
+class QToolButton;
+class QMenu;
 class QAction;
 class QCloseEvent;
 class QMimeData;
@@ -55,6 +56,7 @@ class CredentialsManager;
 class TagEditor;
 class LyricsEditor;
 class TagTableModel;
+class TagTableFilterModel;
 
 // A Mp3tag-like editor: the songs are shown in a table with one row per file, the tags can be edited in the cells,
 // or for all selected files at once in the field panel, where different values are shown as <keep>.
@@ -124,6 +126,9 @@ class TagTableEditor : public QDialog {
   void EditLyrics();
   void EditCoverAndDetails();
   void UpdateStatus();
+  // Shows the checks with the number of files found by them in the menu.
+  void UpdateChecksMenu();
+  void ShowAllFiles();
   void SubEditorAccepted();
   void ShowCoverMenu(const QPoint &pos);
   void LoadCoverFromFile();
@@ -134,7 +139,10 @@ class TagTableEditor : public QDialog {
 
  private:
   QList<int> SelectedRows() const;
+  // All rows are the shown ones, files hidden by the checks are never changed by an action.
   QList<int> SelectedOrAllRows() const;
+  // Limits the table to the files found by the checks selected in the menu, keeping the selection of the files which are still shown.
+  void ApplyChecks();
   // The selected or all rows in the order they are shown, and the visible columns in their shown order, for the export.
   QList<int> RowsInViewOrder() const;
   QList<int> VisibleColumns() const;
@@ -165,18 +173,24 @@ class TagTableEditor : public QDialog {
   const SharedPtr<CredentialsManager> credentials_manager_;
 
   TagTableModel *model_;
-  QSortFilterProxyModel *proxy_;
+  TagTableFilterModel *proxy_;
   QTableView *table_;
   QToolBar *toolbar_;
   QAction *action_save_;
   QAction *action_undo_;
   QAction *action_redo_;
+  QMenu *menu_checks_;
+  QToolButton *button_checks_;
+  QToolButton *button_check_again_;
+  QToolButton *button_show_all_;
+  QLabel *label_checks_;
   QMap<QString, QComboBox*> field_combos_;
   QStringList field_panel_dirty_;
   QLabel *label_cover_;
   QLabel *label_cover_info_;
   QLabel *label_status_;
   bool updating_field_panel_;
+  bool updating_checks_;
 
   ScopedPtr<TagEditor> tag_editor_;
   ScopedPtr<LyricsEditor> lyrics_editor_;

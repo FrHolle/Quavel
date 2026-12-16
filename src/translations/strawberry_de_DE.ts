@@ -8944,6 +8944,37 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>%1 is not an image file which can be used, it must be a regular file of at most %2 MB.</source>
       <translation>%1 ist keine verwendbare Bilddatei, es muss eine normale Datei mit höchstens %2 MB sein.</translation>
     </message>
+    <message>
+      <source>Incomplete tags</source>
+      <translation>Lückenhafte Tags</translation>
+    </message>
+    <message>
+      <source>Shows only the files found by at least one of the selected checks.</source>
+      <translation>Zeigt nur die Dateien, auf die mindestens eine der gewählten Prüfungen zutrifft.</translation>
+    </message>
+    <message>
+      <source>Show all files</source>
+      <translation>Alle Dateien anzeigen</translation>
+    </message>
+    <message>
+      <source>Check again</source>
+      <translation>Erneut prüfen</translation>
+    </message>
+    <message>
+      <source>Edited files stay in the table until the files are checked again.</source>
+      <translation>Bearbeitete Dateien bleiben in der Tabelle, bis erneut geprüft wird.</translation>
+    </message>
+    <message>
+      <source>%1 of %2 files shown: %3</source>
+      <translation>%1 von %2 Dateien angezeigt: %3</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n of them not shown</source>
+      <translation>
+        <numerusform>%n davon nicht angezeigt</numerusform>
+        <numerusform>%n davon nicht angezeigt</numerusform>
+      </translation>
+    </message>
   </context>
   <context>
     <name>TagTableModel</name>
@@ -10522,5 +10553,56 @@ Möchten Sie wirklich fortfahren?</translation>
         <source>The passphrase is wrong.</source>
         <translation>Die Passphrase ist falsch.</translation>
       </message>
+  </context>
+  <context>
+    <name>TagTableFilterModel</name>
+    <message>
+      <source>Without title</source>
+      <translation>Ohne Titel</translation>
+    </message>
+    <message>
+      <source>Without artist</source>
+      <translation>Ohne Interpret</translation>
+    </message>
+    <message>
+      <source>Without album</source>
+      <translation>Ohne Album</translation>
+    </message>
+    <message>
+      <source>Without track number</source>
+      <translation>Ohne Titelnummer</translation>
+    </message>
+    <message>
+      <source>Without year</source>
+      <translation>Ohne Jahr</translation>
+    </message>
+    <message>
+      <source>Without genre</source>
+      <translation>Ohne Genre</translation>
+    </message>
+    <message>
+      <source>Without embedded cover</source>
+      <translation>Ohne eingebettetes Cover</translation>
+    </message>
+    <message>
+      <source>Title is the file name</source>
+      <translation>Titel = Dateiname</translation>
+    </message>
+    <message>
+      <source>Underscores in title or artist</source>
+      <translation>Unterstriche im Titel oder Interpreten</translation>
+    </message>
+    <message>
+      <source>Underscores in file name</source>
+      <translation>Unterstriche im Dateinamen</translation>
+    </message>
+    <message>
+      <source>Cover files in the album folder are not taken into account.</source>
+      <translation>Cover-Dateien im Albumordner werden nicht berücksichtigt.</translation>
+    </message>
+    <message>
+      <source>Underscores can be intended, for example as replacement for characters which are not allowed in file names.</source>
+      <translation>Unterstriche können gewollt sein, zum Beispiel als Ersatz für Zeichen, die in Dateinamen nicht erlaubt sind.</translation>
+    </message>
   </context>
 </TS>

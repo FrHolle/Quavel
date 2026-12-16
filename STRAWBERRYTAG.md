@@ -17,6 +17,13 @@ Rechtsklick in der Bibliothek oder Playlist → **Edit in tag table...**
   bleiben unverändert. Rückgängig/Wiederherstellen (Strg+Z / Strg+Umschalt+Z)
   bis zum Speichern.
 - Cover-Vorschau des eingebetteten Covers.
+- **Incomplete tags** über der Tabelle zeigt nur Dateien mit Lücken: ohne
+  Titel, Interpret, Album, Titelnummer, Jahr, Genre oder eingebettetes Cover,
+  Titel = Dateiname, Unterstriche im Titel/Interpreten oder im Dateinamen,
+  jeweils mit Trefferzahl. Mehrere Prüfungen lassen sich kombinieren (eine
+  muss zutreffen). Bearbeitete Dateien bleiben stehen, bis **Check again**
+  gedrückt wird. Ohne Markierung wirken Konverter und Aktionen nur auf die
+  angezeigten Dateien, **Save** schreibt alle geänderten.
 
 ## Konverter (mit Vorschau)
 

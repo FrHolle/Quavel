@@ -12,7 +12,7 @@ from html import escape
 TS_FILE = 'src/translations/strawberry_de_DE.ts'
 
 # The contexts of the Strawberrytag code, all their strings are added.
-OWN_CONTEXTS = {'PlayerImporter', 'ImportDialog', 'ClementineSmartPlaylist', 'SettingsTransfer', 'TagTableModel', 'TagTableEditor', 'TagConverterDialog', 'ExtendedTagsDialog', 'TagSourceDialog', 'TagSourceSearch', 'TagActions', 'TagActionEditDialog', 'TagActionsDialog', 'MiniPlayer', 'MiniPlayerLyrics'}
+OWN_CONTEXTS = {'PlayerImporter', 'ImportDialog', 'ClementineSmartPlaylist', 'SettingsTransfer', 'TagTableModel', 'TagTableEditor', 'TagTableFilterModel', 'TagConverterDialog', 'ExtendedTagsDialog', 'TagSourceDialog', 'TagSourceSearch', 'TagActions', 'TagActionEditDialog', 'TagActionsDialog', 'MiniPlayer', 'MiniPlayerLyrics'}
 # Strings of Strawberrytag in shared contexts.
 SHARED_STRINGS = {
   'QObject': {'<keep>', '<blank>',
@@ -288,6 +288,7 @@ DE = {
 DE_NUMERUS = {
   'Edit %n file(s)': ('%n Datei bearbeiten', '%n Dateien bearbeiten'),
   '%n file(s)': ('%n Datei', '%n Dateien'),
+  '%n of them not shown': ('%n davon nicht angezeigt', '%n davon nicht angezeigt'),
   '%n selected': ('%n ausgewählt', '%n ausgewählt'),
   '%n modified, not saved yet': ('%n geändert, noch nicht gespeichert', '%n geändert, noch nicht gespeichert'),
   'Apply to %n file(s)': ('Auf %n Datei anwenden', 'Auf %n Dateien anwenden'),
@@ -295,6 +296,28 @@ DE_NUMERUS = {
   'Check the action groups to run on %n file(s).': ('Die Aktionsgruppen anhaken, die auf %n Datei ausgeführt werden sollen.', 'Die Aktionsgruppen anhaken, die auf %n Dateien ausgeführt werden sollen.'),
 }
 
+
+# Checks for incomplete tags in the tag table
+DE.update({
+  'Incomplete tags': 'Lückenhafte Tags',
+  'Shows only the files found by at least one of the selected checks.': 'Zeigt nur die Dateien, auf die mindestens eine der gewählten Prüfungen zutrifft.',
+  'Show all files': 'Alle Dateien anzeigen',
+  'Check again': 'Erneut prüfen',
+  'Edited files stay in the table until the files are checked again.': 'Bearbeitete Dateien bleiben in der Tabelle, bis erneut geprüft wird.',
+  '%1 of %2 files shown: %3': '%1 von %2 Dateien angezeigt: %3',
+  'Without title': 'Ohne Titel',
+  'Without artist': 'Ohne Interpret',
+  'Without album': 'Ohne Album',
+  'Without track number': 'Ohne Titelnummer',
+  'Without year': 'Ohne Jahr',
+  'Without genre': 'Ohne Genre',
+  'Without embedded cover': 'Ohne eingebettetes Cover',
+  'Cover files in the album folder are not taken into account.': 'Cover-Dateien im Albumordner werden nicht berücksichtigt.',
+  'Title is the file name': 'Titel = Dateiname',
+  'Underscores in title or artist': 'Unterstriche im Titel oder Interpreten',
+  'Underscores in file name': 'Unterstriche im Dateinamen',
+  'Underscores can be intended, for example as replacement for characters which are not allowed in file names.': 'Unterstriche können gewollt sein, zum Beispiel als Ersatz für Zeichen, die in Dateinamen nicht erlaubt sind.',
+})
 
 # Import from Strawberry / Clementine and the settings export, import and reset, from Akousma.
 DE.update({

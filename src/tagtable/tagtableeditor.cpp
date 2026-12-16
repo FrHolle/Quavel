@@ -29,8 +29,8 @@
 #include <QScrollArea>
 #include <QTableView>
 #include <QHeaderView>
-#include <QSortFilterProxyModel>
 #include <QItemSelectionModel>
+#include <QItemSelection>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QLabel>
@@ -79,6 +79,7 @@
 #include "songeditor/tageditor.h"
 #include "songeditor/lyricseditor.h"
 #include "tagtablemodel.h"
+#include "tagtablefiltermodel.h"
 #include "plaintextmessagebox.h"
 #include "tagconverterdialog.h"
 #include "extendedtagsdialog.h"
@@ -124,16 +125,22 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       streaming_services_(streaming_services),
       credentials_manager_(credentials_manager),
       model_(new TagTableModel(this)),
-      proxy_(new QSortFilterProxyModel(this)),
+      proxy_(new TagTableFilterModel(model_, this)),
       table_(new QTableView(this)),
       toolbar_(new QToolBar(this)),
       action_save_(nullptr),
       action_undo_(nullptr),
       action_redo_(nullptr),
+      menu_checks_(new QMenu(this)),
+      button_checks_(new QToolButton(this)),
+      button_check_again_(new QToolButton(this)),
+      button_show_all_(new QToolButton(this)),
+      label_checks_(new QLabel(this)),
       label_cover_(new QLabel(this)),
       label_cover_info_(new QLabel(this)),
       label_status_(new QLabel(this)),
       updating_field_panel_(false),
+      updating_checks_(false),
       save_pending_(0) {
 
   setWindowTitle(tr("Tag table"));
@@ -298,7 +305,6 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   scroll->setMinimumWidth(300);
 
   // Table
-  proxy_->setSourceModel(model_);
   proxy_->setSortRole(Qt::EditRole);
   proxy_->setSortCaseSensitivity(Qt::CaseInsensitive);
   table_->setModel(proxy_);
@@ -313,9 +319,44 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   table_->horizontalHeader()->setSectionsMovable(true);
   table_->horizontalHeader()->setStretchLastSection(true);
 
+  // Checks for incomplete tags, above the table
+  const QList<TagTableFilterModel::Check> checks = TagTableFilterModel::Checks();
+  for (const TagTableFilterModel::Check check : checks) {
+    QAction *action = menu_checks_->addAction(TagTableFilterModel::CheckTitle(check), this, &TagTableEditor::ApplyChecks);
+    action->setCheckable(true);
+    action->setData(static_cast<int>(check));
+    action->setToolTip(TagTableFilterModel::CheckToolTip(check));
+  }
+  menu_checks_->setToolTipsVisible(true);
+  QObject::connect(menu_checks_, &QMenu::aboutToShow, this, &TagTableEditor::UpdateChecksMenu);
+  button_checks_->setText(tr("Incomplete tags"));
+  button_checks_->setToolTip(tr("Shows only the files found by at least one of the selected checks."));
+  button_checks_->setIcon(IconLoader::Load(u"edit-find"_s));
+  button_checks_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  button_checks_->setPopupMode(QToolButton::InstantPopup);
+  button_checks_->setMenu(menu_checks_);
+  button_show_all_->setText(tr("Show all files"));
+  QObject::connect(button_show_all_, &QToolButton::clicked, this, &TagTableEditor::ShowAllFiles);
+  button_check_again_->setText(tr("Check again"));
+  button_check_again_->setToolTip(tr("Edited files stay in the table until the files are checked again."));
+  QObject::connect(button_check_again_, &QToolButton::clicked, this, &TagTableEditor::ApplyChecks);
+  label_checks_->setTextFormat(Qt::PlainText);
+  label_checks_->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+
+  QWidget *table_panel = new QWidget(this);
+  QVBoxLayout *table_layout = new QVBoxLayout(table_panel);
+  table_layout->setContentsMargins(0, 0, 0, 0);
+  QHBoxLayout *checks_layout = new QHBoxLayout;
+  checks_layout->addWidget(button_checks_);
+  checks_layout->addWidget(label_checks_, 1);
+  checks_layout->addWidget(button_check_again_);
+  checks_layout->addWidget(button_show_all_);
+  table_layout->addLayout(checks_layout);
+  table_layout->addWidget(table_, 1);
+
   QSplitter *splitter = new QSplitter(Qt::Horizontal, this);
   splitter->addWidget(scroll);
-  splitter->addWidget(table_);
+  splitter->addWidget(table_panel);
   splitter->setStretchFactor(0, 0);
   splitter->setStretchFactor(1, 1);
   splitter->setObjectName(u"splitter"_s);
@@ -387,6 +428,8 @@ bool TagTableEditor::SetSongs(const SongList &songs) {
     supported << ReloadSong(song);
   }
 
+  // The checks were selected for the previous files.
+  ShowAllFiles();
   model_->SetSongs(supported);
   table_->resizeColumnsToContents();
   for (int column = 0; column < TagTableModel::ColumnCount; ++column) {
@@ -440,13 +483,75 @@ QList<int> TagTableEditor::SelectedOrAllRows() const {
 
   QList<int> rows = SelectedRows();
   if (rows.isEmpty()) {
-    for (int row = 0; row < model_->rowCount(); ++row) rows << row;
+    for (int row = 0; row < model_->rowCount(); ++row) {
+      if (proxy_->IsRowShown(row)) rows << row;
+    }
   }
   return rows;
 
 }
 
+void TagTableEditor::UpdateChecksMenu() {
+
+  const QList<QAction*> actions = menu_checks_->actions();
+  for (QAction *action : actions) {
+    const TagTableFilterModel::Check check = static_cast<TagTableFilterModel::Check>(action->data().toInt());
+    const int count = proxy_->MatchCount(check);
+    action->setText(u"%1 (%2)"_s.arg(TagTableFilterModel::CheckTitle(check)).arg(count));
+    // A selected check can always be deselected, also when all files it found were corrected.
+    action->setEnabled(count > 0 || action->isChecked());
+  }
+
+}
+
+void TagTableEditor::ShowAllFiles() {
+
+  const QList<QAction*> actions = menu_checks_->actions();
+  for (QAction *action : actions) action->setChecked(false);
+  ApplyChecks();
+
+}
+
+void TagTableEditor::ApplyChecks() {
+
+  QList<TagTableFilterModel::Check> checks;
+  const QList<QAction*> actions = menu_checks_->actions();
+  for (const QAction *action : actions) {
+    if (action->isChecked()) checks << static_cast<TagTableFilterModel::Check>(action->data().toInt());
+  }
+
+  if (!checks.isEmpty() || proxy_->is_filtered()) {
+    const QList<int> rows = SelectedRows();
+    // The selection is restored at once, otherwise the field panel and the cover would be updated for every removed range of rows.
+    updating_checks_ = true;
+    table_->clearSelection();
+    proxy_->SetChecks(checks);
+    QList<int> proxy_rows;
+    for (const int row : rows) {
+      const QModelIndex idx = proxy_->mapFromSource(model_->index(row, 0));
+      if (idx.isValid()) proxy_rows << idx.row();
+    }
+    std::sort(proxy_rows.begin(), proxy_rows.end());
+    // Adjacent rows are selected as one range, so it's also fast when many files are selected.
+    QItemSelection selection;
+    for (int first = 0; first < proxy_rows.count();) {
+      int last = first;
+      while (last + 1 < proxy_rows.count() && proxy_rows.at(last + 1) == proxy_rows.at(last) + 1) ++last;
+      selection.select(proxy_->index(proxy_rows.at(first), 0), proxy_->index(proxy_rows.at(last), 0));
+      first = last + 1;
+    }
+    table_->selectionModel()->select(selection, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    updating_checks_ = false;
+    SelectionChanged();
+  }
+
+  UpdateStatus();
+
+}
+
 void TagTableEditor::SelectionChanged() {
+
+  if (updating_checks_) return;
 
   const QList<int> rows = SelectedRows();
 
@@ -552,10 +657,30 @@ void TagTableEditor::UpdateCoverPreview(const QList<int> &rows) {
 void TagTableEditor::UpdateStatus() {
 
   const int modified = model_->ModifiedCount();
+  int hidden_modified = 0;
+  if (proxy_->is_filtered()) {
+    if (modified > 0) {
+      for (int row = 0; row < model_->rowCount(); ++row) {
+        if (!proxy_->IsRowShown(row) && model_->IsModified(row)) ++hidden_modified;
+      }
+    }
+    QStringList titles;
+    const QList<TagTableFilterModel::Check> checks = proxy_->checks();
+    for (const TagTableFilterModel::Check check : checks) titles << TagTableFilterModel::CheckTitle(check);
+    label_checks_->setText(tr("%1 of %2 files shown: %3").arg(proxy_->rowCount()).arg(model_->rowCount()).arg(titles.join(u", "_s)));
+  }
+  else {
+    label_checks_->clear();
+  }
+  button_check_again_->setVisible(proxy_->is_filtered());
+  button_show_all_->setVisible(proxy_->is_filtered());
+
   QString status = tr("%n file(s)", "", model_->rowCount());
   const int selected = static_cast<int>(table_->selectionModel()->selectedRows().count());
   if (selected > 0) status += u", "_s + tr("%n selected", "", selected);
   if (modified > 0) status += u", "_s + tr("%n modified, not saved yet", "", modified);
+  // Saving writes all modified files, also the ones which are not shown.
+  if (hidden_modified > 0) status += u", "_s + tr("%n of them not shown", "", hidden_modified);
   label_status_->setText(status);
   action_save_->setEnabled(modified > 0 && save_pending_ == 0);
   setWindowTitle(modified > 0 ? tr("Tag table") + u" *"_s : tr("Tag table"));
@@ -1192,6 +1317,7 @@ void TagTableEditor::Reload() {
   QList<int> rows;
   for (int row = 0; row < model_->rowCount(); ++row) rows << row;
   ReloadRows(rows);
+  ApplyChecks();
 
 }
 
