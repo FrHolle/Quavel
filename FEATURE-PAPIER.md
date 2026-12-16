@@ -213,7 +213,7 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 - Keine Skriptsprache wie bei Mp3tag; nur die festen Aktionstypen aus 3.4.
 - Keine Playlist-Erzeugung aus der Tag-Tabelle, keine Ordnerbaum-Ansicht ohne Bibliothek.
 - Tag → Filename benennt nur im selben Ordner um; Verschieben bleibt Sache von „Organisieren“.
-- Fingerabdruck-Suche (AcoustID) im Release ohne API-Key nicht nutzbar.
+- Fingerabdruck-Suche (AcoustID) im Release nur mit einem eigenen API-Key nutzbar (Einstellungen → AcoustID).
 - Windows-Build nicht signiert (SmartScreen-Warnung). tag4.1.0 bietet beim Start Strawberry als Update an („Diese Version überspringen“).
 - Portable: eigene Bibliothek, keine Übernahme der installierten Bibliothek.
 - Ohne Schlüsselbund speichert der Dialog den Discogs-Token verschleiert (Base64) in der
@@ -300,7 +300,6 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 - Abgleich der Hörpositionen (`android/…/sync/`) auf dem Pixel getestet: verschlüsselten Ordner einrichten,
   mit einer unabhängigen age-Umsetzung (Python) entschlüsselt, Eintrag eines zweiten Geräts übernommen,
   Wiedergabe steigt an dessen Stelle ein. Erkennung per Fingerabdruck (AcoustID): nur Unit-Tests.
-- Sonderzeichen in Dateinamen ersetzt die App noch durch Unterstriche, der Desktop seit tag4.7.0 durch ähnliche Zeichen.
 - Idee, nicht eingeplant: Transkripte (SRT/WebVTT) als synchronisierter Songtext, zusätzlich `SYLT` lesen,
   Zeile antippen zum Springen. Ohne neue Berechtigung: nur Tags, Import/Export über den
   System-Dateiauswähler, keine Ordnerfreigabe, keine eingebaute Spracherkennung. Hörbücher zweitrangig
@@ -326,7 +325,10 @@ Release-Notes: `releases/release-notes-1.2.31-tag4.7.0.md`. Linux und Windows.
 - Sonderzeichen in Dateinamen werden durch ähnlich aussehende ersetzt (`AC∕DC꞉ Back？`), wählbar sind auch
   einfache Zeichen oder Unterstriche.
 - Konverter: Dateinamen ohne Ordner und unbekannte Platzhalter werden richtig behandelt.
-- AcoustID-Schlüssel wird in den Einstellungen verdeckt angezeigt.
+- Tag-Tabelle: Menü „Lückenhafte Tags“ zeigt nur Dateien ohne Titel, Interpret, Album, Titelnummer, Jahr, Genre
+  oder Cover, mit dem Dateinamen als Titel oder mit Unterstrichen.
+- Der eigene AcoustID-Schlüssel wird verdeckt angezeigt und liegt im Schlüsselbund statt im Klartext in
+  `strawberry.conf`; ein vorhandener wird beim ersten Gebrauch übernommen.
 
 ### Android 0.3.0
 
@@ -336,7 +338,8 @@ Tag `android-v0.3.0`.
 - Songtexte bei LRCLIB suchen und in die Tags speichern.
 - Lieder am Fingerabdruck erkennen (AcoustID, eigener Schlüssel) oder einzeln bei MusicBrainz suchen; Dateien
   werden den Titeln eines Albums nach Fingerabdruck, Länge, Titel und Nummer zugeordnet.
-- Platzhalter `%track3%` und `%track4%`.
+- Platzhalter `%track3%` und `%track4%`; Sonderzeichen in Dateinamen werden wie am Desktop durch ähnliche
+  Zeichen ersetzt, wählbar sind auch einfache Zeichen oder Unterstriche.
 - Herausgegeben wird der Release-Build statt des Debug-Builds (schneller, App-Daten nicht über adb auslesbar).
 
 ### 1.2.31-tag4.6.1
