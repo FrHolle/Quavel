@@ -49,6 +49,7 @@ std::optional<QMap<QString, QString>> ParseFilename(const QString &pattern, cons
 QString Format(const QString &format, const std::function<std::optional<QString>(const QString &field)> &value);
 
 // Replaces the characters which are not allowed in file names on common filesystems.
+// The characters / \ : * ? " < > | are replaced by their fullwidth look-alikes like "：" and "？", like in rclone, so the name keeps its look.
 QString SanitizeFilename(const QString &filename);
 
 }  // namespace TagFormatParser

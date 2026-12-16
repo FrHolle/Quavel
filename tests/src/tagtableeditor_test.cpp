@@ -192,12 +192,36 @@ TEST_F(TagTableEditorTest, FilenameCantLeaveTheDirectory) {
   model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"filename"_s, u".."_s}, u"rename"_s);
   EXPECT_FALSE(model->HasChanges());
   model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"filename"_s, u"../escaped"_s}, u"rename"_s);
-  EXPECT_EQ(model->Value(0, u"filename"_s), u".._escaped"_s);
+  EXPECT_EQ(model->Value(0, u"filename"_s), u"..\uFF0Fescaped"_s);
 
   SaveAndWait(&editor);
 
-  EXPECT_TRUE(QFile::exists(dir_.filePath(u".._escaped.mp3"_s)));
+  EXPECT_TRUE(QFile::exists(dir_.filePath(u"..\uFF0Fescaped.mp3"_s)));
   EXPECT_FALSE(QFile::exists(QFileInfo(dir_.path()).dir().filePath(u"escaped.mp3"_s)));
+
+}
+
+TEST_F(TagTableEditorTest, TagToFilenameReplacesCharacters) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+
+  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  TagTableModel *model = Model(&editor);
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"Live: Who?"_s}, u"test"_s);
+
+  TagConverterDialog converter(TagConverterDialog::Mode::TagToFilename, model, QList<int>() << 0);
+  QComboBox *pattern = converter.findChild<QComboBox*>();
+  ASSERT_NE(pattern, nullptr);
+  pattern->setEditText(u"%title%"_s);
+  const QList<TagTableModel::Change> changes = converter.Changes();
+  ASSERT_EQ(changes.count(), 1);
+  EXPECT_EQ(changes.first().value, u"Live\uFF1A Who\uFF1F"_s);
+
+  // The file is really renamed to this name.
+  model->ApplyChanges(changes, u"rename"_s);
+  SaveAndWait(&editor);
+  EXPECT_TRUE(QFile::exists(dir_.filePath(u"Live\uFF1A Who\uFF1F.mp3"_s)));
 
 }
 

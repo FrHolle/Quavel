@@ -175,6 +175,26 @@ QString Format(const QString &format, const std::function<std::optional<QString>
 
 }
 
+namespace {
+
+// The fullwidth look-alike of a character which is not allowed in file names, like "？" for "?".
+char16_t FullwidthCharacter(const char16_t c) {
+  switch (c) {
+    case '/': return 0xFF0F;
+    case '\\': return 0xFF3C;
+    case '*': return 0xFF0A;
+    case '"': return 0xFF02;
+    case '<': return 0xFF1C;
+    case '>': return 0xFF1E;
+    case '|': return 0xFF5C;
+    case ':': return 0xFF1A;
+    case '?': return 0xFF1F;
+    default: return c;
+  }
+}
+
+}  // namespace
+
 QString SanitizeFilename(const QString &filename) {
 
   // The maximum length of a file name on most filesystems, in bytes, the extension is added to it.
@@ -183,16 +203,16 @@ QString SanitizeFilename(const QString &filename) {
   QString result;
   result.reserve(filename.size());
   for (const QChar c : filename) {
-    // Path separators and characters which are not allowed on Windows filesystems.
     // Control and format characters, like the right-to-left override U+202E which makes a name look like it had another extension, and line and paragraph separators.
     // The zero width joiner and non-joiner are kept, they are needed in some scripts and emoji.
     const QChar::Category category = c.category();
     const bool format = category == QChar::Other_Format && c != QChar(0x200C) && c != QChar(0x200D);
-    if (u"/\\:*?\"<>|"_s.contains(c) || category == QChar::Other_Control || format || category == QChar::Separator_Line || category == QChar::Separator_Paragraph) {
+    if (category == QChar::Other_Control || format || category == QChar::Separator_Line || category == QChar::Separator_Paragraph) {
       result += u'_';
     }
     else {
-      result += c;
+      // Path separators and characters which are not allowed on Windows filesystems are replaced, the others are kept.
+      result += QChar(FullwidthCharacter(c.unicode()));
     }
   }
   result = result.trimmed();
