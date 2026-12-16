@@ -50,9 +50,9 @@ QString Format(const QString &format, const std::function<std::optional<QString>
 
 // How the characters / \ : * ? " < > | which are not allowed on Windows filesystems are replaced in file names.
 enum class FilenameCharacters {
-  // Look-alike fullwidth characters like "：" and "？", the name keeps its look, like in rclone.
+  // Look-alike characters like "꞉" and "？", the name keeps its look, like "AC∕DC꞉ Back？" for "AC/DC: Back?".
   Similar,
-  // Plain ASCII, like "AC-DC - Back" for "AC/DC: Back?", for old devices and car radios without the fullwidth characters.
+  // Plain ASCII, like "AC-DC - Back" for "AC/DC: Back?", for old devices and car radios which can't display the similar characters.
   Ascii,
   // An underscore for each character.
   Underscore,

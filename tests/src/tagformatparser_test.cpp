@@ -104,11 +104,11 @@ TEST(TagFormatParserTest, Format) {
 }
 
 TEST(TagFormatParserTest, SanitizeFilename) {
-  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"AC/DC: Back?"_s), u"AC\uFF0FDC\uFF1A Back\uFF1F"_s);
-  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"\\*\"<>|"_s), u"\uFF3C\uFF0A\uFF02\uFF1C\uFF1E\uFF5C"_s);
+  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"AC/DC: Back?"_s), u"AC\u2215DC\uA789 Back\uFF1F"_s);
+  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"\\*\"<>|"_s), u"\u2216\u2217\u2033\u2039\u203A\u2223"_s);
   EXPECT_EQ(TagFormatParser::SanitizeFilename(u"Name. "_s), u"Name"_s);
   EXPECT_TRUE(TagFormatParser::SanitizeFilename(u".."_s).isEmpty());
-  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"../x"_s), u"..\uFF0Fx"_s);
+  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"../x"_s), u"..\u2215x"_s);
   // A right-to-left override would make the name look like it had another extension.
   EXPECT_EQ(TagFormatParser::SanitizeFilename(u"abc\u202Egpj"_s), u"abc_gpj"_s);
   EXPECT_EQ(TagFormatParser::SanitizeFilename(u"a\u2028b\u007Fc\tc"_s), u"a_b_c_c"_s);
@@ -122,7 +122,7 @@ TEST(TagFormatParserTest, SanitizeFilename) {
 
 TEST(TagFormatParserTest, SanitizeFilenameCharacters) {
   using TagFormatParser::FilenameCharacters;
-  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"AC/DC: Back?"_s, FilenameCharacters::Similar), u"AC\uFF0FDC\uFF1A Back\uFF1F"_s);
+  EXPECT_EQ(TagFormatParser::SanitizeFilename(u"AC/DC: Back?"_s, FilenameCharacters::Similar), u"AC\u2215DC\uA789 Back\uFF1F"_s);
   EXPECT_EQ(TagFormatParser::SanitizeFilename(u"AC/DC: Back?"_s, FilenameCharacters::Ascii), u"AC-DC - Back"_s);
   EXPECT_EQ(TagFormatParser::SanitizeFilename(u"At 12:30 \"Live\""_s, FilenameCharacters::Ascii), u"At 12-30 'Live'"_s);
   EXPECT_EQ(TagFormatParser::SanitizeFilename(u"AC/DC: Back?"_s, FilenameCharacters::Underscore), u"AC_DC_ Back_"_s);

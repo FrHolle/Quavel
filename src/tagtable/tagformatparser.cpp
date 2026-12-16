@@ -170,17 +170,17 @@ QString Format(const QString &format, const std::function<std::optional<QString>
 
 namespace {
 
-// The fullwidth look-alike of a character which is not allowed in file names, like "？" for "?".
-char16_t FullwidthCharacter(const char16_t c) {
+// The narrow look-alike of a character which is not allowed in file names, like "꞉" for ":". There is no good narrow one for "?", so it is the fullwidth "？".
+char16_t SimilarCharacter(const char16_t c) {
   switch (c) {
-    case '/': return 0xFF0F;
-    case '\\': return 0xFF3C;
-    case '*': return 0xFF0A;
-    case '"': return 0xFF02;
-    case '<': return 0xFF1C;
-    case '>': return 0xFF1E;
-    case '|': return 0xFF5C;
-    case ':': return 0xFF1A;
+    case '/': return 0x2215;
+    case '\\': return 0x2216;
+    case '*': return 0x2217;
+    case '"': return 0x2033;
+    case '<': return 0x2039;
+    case '>': return 0x203A;
+    case '|': return 0x2223;
+    case ':': return 0xA789;
     case '?': return 0xFF1F;
     default: return c;
   }
@@ -238,7 +238,7 @@ QString SanitizeFilename(const QString &filename, const FilenameCharacters chara
       // Path separators and characters which are not allowed on Windows filesystems.
       switch (characters) {
         case FilenameCharacters::Similar:
-          result += QChar(FullwidthCharacter(c.unicode()));
+          result += QChar(SimilarCharacter(c.unicode()));
           break;
         case FilenameCharacters::Ascii:
           if (c == u'/' || c == u'\\') result += u'-';

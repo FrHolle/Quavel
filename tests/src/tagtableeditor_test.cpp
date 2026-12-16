@@ -192,11 +192,11 @@ TEST_F(TagTableEditorTest, FilenameCantLeaveTheDirectory) {
   model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"filename"_s, u".."_s}, u"rename"_s);
   EXPECT_FALSE(model->HasChanges());
   model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"filename"_s, u"../escaped"_s}, u"rename"_s);
-  EXPECT_EQ(model->Value(0, u"filename"_s), u"..\uFF0Fescaped"_s);
+  EXPECT_EQ(model->Value(0, u"filename"_s), u"..\u2215escaped"_s);
 
   SaveAndWait(&editor);
 
-  EXPECT_TRUE(QFile::exists(dir_.filePath(u"..\uFF0Fescaped.mp3"_s)));
+  EXPECT_TRUE(QFile::exists(dir_.filePath(u"..\u2215escaped.mp3"_s)));
   EXPECT_FALSE(QFile::exists(QFileInfo(dir_.path()).dir().filePath(u"escaped.mp3"_s)));
 
 }
@@ -216,7 +216,7 @@ TEST_F(TagTableEditorTest, TagToFilenameReplacesCharacters) {
   comboboxes.at(0)->setEditText(u"%title%"_s);
   // The similar characters are the default.
   EXPECT_EQ(comboboxes.at(1)->currentIndex(), 0);
-  const QStringList expected = QStringList() << u"Live\uFF1A Who\uFF1F"_s << u"Live - Who"_s << u"Live_ Who_"_s;
+  const QStringList expected = QStringList() << u"Live\uA789 Who\uFF1F"_s << u"Live - Who"_s << u"Live_ Who_"_s;
   ASSERT_EQ(comboboxes.at(1)->count(), expected.count());
   for (int i = 0; i < expected.count(); ++i) {
     comboboxes.at(1)->setCurrentIndex(i);
@@ -230,7 +230,7 @@ TEST_F(TagTableEditorTest, TagToFilenameReplacesCharacters) {
   // The file is really renamed to this name.
   model->ApplyChanges(changes, u"rename"_s);
   SaveAndWait(&editor);
-  EXPECT_TRUE(QFile::exists(dir_.filePath(u"Live\uFF1A Who\uFF1F.mp3"_s)));
+  EXPECT_TRUE(QFile::exists(dir_.filePath(u"Live\uA789 Who\uFF1F.mp3"_s)));
 
 }
 

@@ -8608,8 +8608,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>%track2%, %track3% und %track4% werden zwei-, drei- bzw. vierstellig mit führenden Nullen ausgegeben, %disc2% zweistellig, %% ist ein Prozentzeichen.</translation>
     </message>
     <message>
-      <source>Similar characters (： ？ ／)</source>
-      <translation>Ähnliche Zeichen (： ？ ／)</translation>
+      <source>Similar characters (꞉ ？ ∕)</source>
+      <translation>Ähnliche Zeichen (꞉ ？ ∕)</translation>
     </message>
     <message>
       <source>Simple characters (- instead of : and /, ? is dropped)</source>

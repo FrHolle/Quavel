@@ -96,7 +96,7 @@ DE = {
     '%dummy% überspringt einen Teil des Dateinamens, "/" greift auf Ordner zu, z. B. %artist%/%album%/%title%.',
   '%track2%, %track3% and %track4% are zero-padded to two, three or four digits, %disc2% to two digits, %% is a percent sign.':
     '%track2%, %track3% und %track4% werden zwei-, drei- bzw. vierstellig mit führenden Nullen ausgegeben, %disc2% zweistellig, %% ist ein Prozentzeichen.',
-  'Similar characters (： ？ ／)': 'Ähnliche Zeichen (： ？ ／)',
+  'Similar characters (꞉ ？ ∕)': 'Ähnliche Zeichen (꞉ ？ ∕)',
   'Simple characters (- instead of : and /, ? is dropped)': 'Einfache Zeichen (- statt : und /, ? entfällt)',
   'Underscores (_)': 'Unterstriche (_)',
   'Replace special characters with:': 'Sonderzeichen ersetzen durch:',
