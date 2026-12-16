@@ -78,16 +78,46 @@ object TagFormat {
         return out.toString()
     }
 
+    /** Wie `/ \ : * ? " < > |` in Dateinamen ersetzt werden, gleiche Auswahl wie am Desktop. */
+    enum class FilenameCharacters(val key: String) {
+        /** Ähnlich aussehende Zeichen, `AC/DC: Back?` wird zu `AC∕DC꞉ Back？`. */
+        Similar("similar"),
+        /** Einfache Zeichen für ältere Geräte, `AC/DC: Back?` wird zu `AC-DC - Back`. */
+        Ascii("ascii"),
+        /** Ein Unterstrich je Zeichen. */
+        Underscore("underscore");
+
+        companion object {
+            fun fromKey(key: String?) = entries.firstOrNull { it.key == key } ?: Similar
+        }
+    }
+
+    private const val FORBIDDEN = "/\\:*?\"<>|"
+    /** Schmale Doppelgänger in der Reihenfolge von [FORBIDDEN]; für `?` gibt es keinen guten schmalen. */
+    private const val SIMILAR = "\u2215\u2216\uA789\u2217\uFF1F\u2033\u2039\u203A\u2223"
+
+    private fun replaceForbidden(name: String, i: Int, characters: FilenameCharacters): String = when (characters) {
+        FilenameCharacters.Similar -> SIMILAR[FORBIDDEN.indexOf(name[i])].toString()
+        FilenameCharacters.Underscore -> "_"
+        FilenameCharacters.Ascii -> when (name[i]) {
+            '/', '\\' -> "-"
+            '"' -> "'"
+            // "Titel: Untertitel" wird "Titel - Untertitel", aber "12:30" wird "12-30".
+            ':' -> if (i > 0 && !name[i - 1].isWhitespace() && i + 1 < name.length && name[i + 1].isWhitespace()) " -" else "-"
+            else -> ""
+        }
+    }
+
     /** Ersetzt Zeichen, die in Dateinamen auf üblichen Dateisystemen nicht erlaubt sind. */
-    fun sanitizeFilename(name: String): String {
+    fun sanitizeFilename(name: String, characters: FilenameCharacters = FilenameCharacters.Similar): String {
         val maxBytes = 240
         val sb = StringBuilder(name.length)
-        for (ch in name) {
+        for ((i, ch) in name.withIndex()) {
             val type = Character.getType(ch)
             val format = type == Character.FORMAT.toInt() && ch != '‌' && ch != '‍'
-            val bad = ch in "/\\:*?\"<>|" || type == Character.CONTROL.toInt() || format ||
+            val bad = type == Character.CONTROL.toInt() || format ||
                 type == Character.LINE_SEPARATOR.toInt() || type == Character.PARAGRAPH_SEPARATOR.toInt()
-            sb.append(if (bad) '_' else ch)
+            if (ch in FORBIDDEN) sb.append(replaceForbidden(name, i, characters)) else sb.append(if (bad) '_' else ch)
         }
         var result = sb.toString().trim().trimEnd('.', ' ')
         if (result.isEmpty()) return result

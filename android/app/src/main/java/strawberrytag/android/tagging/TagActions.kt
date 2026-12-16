@@ -106,7 +106,10 @@ object TagActions {
      * Wendet die Aktionen nacheinander auf die Werte einer Datei an; jede Aktion sieht die Änderungen der vorigen.
      * Gibt nur geänderte Felder zurück.
      */
-    fun apply(actions: List<Action>, values: Map<String, String>): Map<String, String> {
+    fun apply(
+        actions: List<Action>, values: Map<String, String>,
+        characters: TagFormat.FilenameCharacters = TagFormat.FilenameCharacters.Similar,
+    ): Map<String, String> {
         val current = values.toMutableMap()
         for (action in actions) {
             val fields = if (action.field.isEmpty()) TagFields.text else listOf(action.field)
@@ -129,7 +132,7 @@ object TagActions {
                 }
                 if (field == TagFields.FILENAME) {
                     if (new.isBlank()) continue
-                    new = TagFormat.sanitizeFilename(new)
+                    new = TagFormat.sanitizeFilename(new, characters)
                 }
                 current[field] = new
             }
