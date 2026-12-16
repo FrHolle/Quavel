@@ -8136,6 +8136,14 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Couldn&apos;t find a muxer for %1, check you have the correct GStreamer plugins installed</source>
       <translation>Es konnte kein Multiplexer für %1 gefunden werden. Prüfen Sie ob die erforderlichen GStreamer-Erweiterungen installiert sind.</translation>
     </message>
+    <message>
+      <source>Could not copy all tags to %1: %2</source>
+      <translation>Es konnten nicht alle Tags nach %1 kopiert werden: %2</translation>
+    </message>
+    <message>
+      <source>These fields can&apos;t be saved in %1: %2</source>
+      <translation>Diese Felder können in %1 nicht gespeichert werden: %2</translation>
+    </message>
   </context>
   <context>
     <name>TranscoderOptionsAAC</name>

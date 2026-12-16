@@ -101,6 +101,24 @@ UTF-8 mit BOM für Excel/LibreOffice) oder als HTML-Tabelle.
   ausschalten. Im Linux-AppImage und ab 1.2.31-tag4.1.1 auch im
   Windows-Installer und im portablen ZIP sind beide enthalten.
 
+## Opus: Tags, Lyrics und Konvertierung
+
+- **Konvertieren nach Opus** übernimmt alle Textfelder der Quelldatei (auch
+  Texter, Dirigent, BPM, mehrfache Werte und eigene Felder), Bewertung und
+  Wiedergabezähler sowie alle Bilder mit Bildtyp und Beschreibung (Front- und
+  Backcover, Booklet-Seiten usw.). M4A kennt keine Bildtypen: das erste Bild
+  wird Frontcover, weitere werden „Andere“. Angaben zur Kodierung der
+  Quelldatei (`ENCODER`, `iTunSMPB` usw.) werden weggelassen.
+- **Lyrics:** Synchronisierte Lyrics (auch aus SYLT oder einer LRC-Datei)
+  stehen als LRC-Text in `LYRICS`, einfache Lyrics dann in `UNSYNCEDLYRICS`.
+  Gibt es nur einfache Lyrics, stehen sie bei Opus in `LYRICS`, weil manche
+  Player nur dieses Feld lesen.
+- **ReplayGain** wird in `R128_TRACK_GAIN`/`R128_ALBUM_GAIN` umgerechnet
+  (RFC 7845, −23 statt −18 LUFS). `REPLAYGAIN_*` samt Spitzenwerten entfällt
+  bei Opus. Die ReplayGain-Wiedergabe wertet die R128-Felder aus.
+- Beim Speichern einzelner Tags bleiben bei Opus, Ogg Vorbis und FLAC
+  mehrfache Werte und das volle Datum unveränderter Felder erhalten.
+
 ## Miniplayer
 
 **Werkzeuge → Miniplayer** (Strg+Umschalt+M) blendet das Hauptfenster aus

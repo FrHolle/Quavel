@@ -30,6 +30,7 @@
 #include <optional>
 #include <algorithm>
 #include <utility>
+#include <vector>
 #include <sys/stat.h>
 
 #include <taglib/taglib.h>
@@ -112,6 +113,8 @@
 #include "core/filewriteguard.h"
 #include "utilities/lrcutils.h"
 #include "utilities/imageutils.h"
+#include "utilities/mimeutils.h"
+#include "utilities/replaygainutils.h"
 #include "constants/timeconstants.h"
 
 #include "albumcovertagdata.h"
@@ -204,6 +207,7 @@ constexpr char kVorbisComment_MusicBrainz_DiscId[] = "MUSICBRAINZ_DISCID";
 constexpr char kVorbisComment_MusicBrainz_ReleaseGroupId[] = "MUSICBRAINZ_RELEASEGROUPID";
 constexpr char kVorbisComment_MusicBrainz_WorkId[] = "MUSICBRAINZ_WORKID";
 constexpr char kVorbisComment_R128_Track_Gain[] = "R128_TRACK_GAIN";
+constexpr char kVorbisComment_R128_Album_Gain[] = "R128_ALBUM_GAIN";
 
 constexpr char kMP4_AlbumArtist[] = "aART";
 constexpr char kMP4_Composer[] = "\251wrt";
@@ -321,6 +325,147 @@ TagLib::List<TagLib::FLAC::Picture*> CopyOtherPictures(const TagLib::List<TagLib
 
 bool IsCoverPicture(const TagLib::ID3v2::AttachedPictureFrame::Type type) {
   return type == TagLib::ID3v2::AttachedPictureFrame::FrontCover || type == TagLib::ID3v2::AttachedPictureFrame::Other;
+}
+
+using PictureList = std::vector<std::unique_ptr<TagLib::FLAC::Picture>>;
+
+void AddPicture(PictureList &pictures, const TagLib::FLAC::Picture::Type type, const TagLib::String &mimetype, const TagLib::String &description, const TagLib::ByteVector &data) {
+
+  if (data.isEmpty()) return;
+
+  std::unique_ptr<TagLib::FLAC::Picture> picture = make_unique<TagLib::FLAC::Picture>();
+  picture->setType(type);
+  picture->setDescription(description);
+  picture->setData(data);
+  // The MIME type "-->" is a link to the picture instead of the picture.
+  // Other MIME types are detected, since some formats don't have one, and taggers write wrong ones like "image/jpg" or "PNG".
+  TagLib::String picture_mimetype = mimetype;
+  if (mimetype != "-->") {
+    const QString detected_mimetype = Utilities::MimeTypeFromData(QByteArray(data.data(), static_cast<qsizetype>(data.size())));
+    if (detected_mimetype.startsWith("image/"_L1)) {
+      picture_mimetype = TagReaderTagLib::QStringToTagLibString(detected_mimetype);
+    }
+  }
+  picture->setMimeType(picture_mimetype);
+  pictures.push_back(std::move(picture));
+
+}
+
+void AddPictures(PictureList &pictures, const TagLib::List<TagLib::FLAC::Picture*> &flac_pictures) {
+
+  for (const TagLib::FLAC::Picture *flac_picture : flac_pictures) {
+    const TagLib::ByteVector data = flac_picture->render();
+    // FLAC files can have the same picture both as a picture block and in the Vorbis comment.
+    if (std::any_of(pictures.begin(), pictures.end(), [&data](const std::unique_ptr<TagLib::FLAC::Picture> &picture) { return picture->render() == data; })) continue;
+    pictures.push_back(make_unique<TagLib::FLAC::Picture>(data));
+  }
+
+}
+
+void AddPictures(PictureList &pictures, const TagLib::ID3v2::Tag *tag) {
+
+  if (!tag) return;
+
+  const TagLib::ID3v2::FrameList frames = tag->frameList(kID3v2_CoverArt);
+  for (const TagLib::ID3v2::Frame *frame : frames) {
+    if (const TagLib::ID3v2::AttachedPictureFrame *picture = dynamic_cast<const TagLib::ID3v2::AttachedPictureFrame*>(frame)) {
+      // The picture types of FLAC are those of ID3v2.
+      AddPicture(pictures, static_cast<TagLib::FLAC::Picture::Type>(picture->type()), picture->mimeType(), picture->description(), picture->picture());
+    }
+  }
+
+}
+
+void AddPictures(PictureList &pictures, const TagLib::APE::Tag *tag) {
+
+  if (!tag) return;
+
+  // The names of the picture items, in the order of the FLAC picture types.
+  static const QStringList kPictureItems = {
+    u"OTHER"_s, u"PNG ICON"_s, u"ICON"_s, u"FRONT"_s, u"BACK"_s, u"LEAFLET"_s, u"MEDIA"_s, u"LEAD ARTIST"_s, u"ARTIST"_s, u"CONDUCTOR"_s, u"BAND"_s,
+    u"COMPOSER"_s, u"LYRICIST"_s, u"RECORDING LOCATION"_s, u"DURING RECORDING"_s, u"DURING PERFORMANCE"_s, u"VIDEO CAPTURE"_s, u"FISH"_s, u"ILLUSTRATION"_s, u"BAND LOGOTYPE"_s, u"PUBLISHER LOGOTYPE"_s
+  };
+
+  const TagLib::APE::ItemListMap &items = tag->itemListMap();
+  for (TagLib::APE::ItemListMap::ConstIterator it = items.begin(); it != items.end(); ++it) {
+    const QString key = TagReaderTagLib::TagLibStringToQString(it->first).toUpper();
+    if (!key.startsWith("COVER ART ("_L1) || !key.endsWith(u')') || it->second.type() != TagLib::APE::Item::Binary) continue;
+    const qsizetype type = std::max(static_cast<qsizetype>(0), kPictureItems.indexOf(key.mid(11).chopped(1)));
+    // The data is the filename or description, followed by a null character and the picture.
+    const TagLib::ByteVector data = it->second.binaryData();
+    const int separator = data.find('\0');
+    if (separator == -1) continue;
+    AddPicture(pictures, static_cast<TagLib::FLAC::Picture::Type>(type), TagLib::String(), TagLib::String(data.mid(0, static_cast<uint>(separator)), TagLib::String::UTF8), data.mid(static_cast<uint>(separator) + 1));
+  }
+
+}
+
+// Returns copies of all embedded pictures of the file as FLAC pictures, with their types and descriptions.
+PictureList ReadPictures(TagLib::File *file) {
+
+  PictureList pictures;
+
+  if (TagLib::FLAC::File *file_flac = dynamic_cast<TagLib::FLAC::File*>(file)) {
+    AddPictures(pictures, file_flac->pictureList());
+    if (file_flac->hasXiphComment()) AddPictures(pictures, file_flac->xiphComment()->pictureList());
+    if (pictures.empty() && file_flac->hasID3v2Tag()) AddPictures(pictures, file_flac->ID3v2Tag());
+  }
+  else if (TagLib::Ogg::XiphComment *vorbis_comment = dynamic_cast<TagLib::Ogg::XiphComment*>(file->tag())) {
+    AddPictures(pictures, vorbis_comment->pictureList());
+  }
+  else if (TagLib::MPEG::File *file_mpeg = dynamic_cast<TagLib::MPEG::File*>(file)) {
+    if (file_mpeg->hasID3v2Tag()) AddPictures(pictures, file_mpeg->ID3v2Tag());
+    if (pictures.empty() && file_mpeg->hasAPETag()) AddPictures(pictures, file_mpeg->APETag());
+  }
+  else if (TagLib::RIFF::WAV::File *file_wav = dynamic_cast<TagLib::RIFF::WAV::File*>(file)) {
+    if (file_wav->hasID3v2Tag()) AddPictures(pictures, file_wav->ID3v2Tag());
+  }
+  else if (TagLib::RIFF::AIFF::File *file_aiff = dynamic_cast<TagLib::RIFF::AIFF::File*>(file)) {
+    if (file_aiff->hasID3v2Tag()) AddPictures(pictures, file_aiff->tag());
+  }
+  else if (TagLib::WavPack::File *file_wavpack = dynamic_cast<TagLib::WavPack::File*>(file)) {
+    if (file_wavpack->hasAPETag()) AddPictures(pictures, file_wavpack->APETag());
+  }
+  else if (TagLib::APE::File *file_ape = dynamic_cast<TagLib::APE::File*>(file)) {
+    if (file_ape->hasAPETag()) AddPictures(pictures, file_ape->APETag());
+  }
+  else if (TagLib::MPC::File *file_mpc = dynamic_cast<TagLib::MPC::File*>(file)) {
+    if (file_mpc->hasAPETag()) AddPictures(pictures, file_mpc->APETag());
+  }
+  else if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(file)) {
+    if (file_mp4->tag() && file_mp4->tag()->contains(kMP4_CoverArt)) {
+      // MP4 doesn't have picture types, the first picture is the cover.
+      const TagLib::MP4::CoverArtList covers = file_mp4->tag()->item(kMP4_CoverArt).toCoverArtList();
+      for (const TagLib::MP4::CoverArt &cover : covers) {
+        AddPicture(pictures, pictures.empty() ? TagLib::FLAC::Picture::FrontCover : TagLib::FLAC::Picture::Other, TagLib::String(), TagLib::String(), cover.data());
+      }
+    }
+  }
+  else if (TagLib::ASF::File *file_asf = dynamic_cast<TagLib::ASF::File*>(file)) {
+    if (file_asf->tag() && file_asf->tag()->attributeListMap().contains("WM/Picture")) {
+      const TagLib::ASF::AttributeList attributes = file_asf->tag()->attributeListMap()["WM/Picture"];
+      for (const TagLib::ASF::Attribute &attribute : attributes) {
+        const TagLib::ASF::Picture picture = attribute.toPicture();
+        if (!picture.isValid()) continue;
+        AddPicture(pictures, static_cast<TagLib::FLAC::Picture::Type>(picture.type()), picture.mimeType(), picture.description(), picture.picture());
+      }
+    }
+  }
+
+  return pictures;
+
+}
+
+// Splits a number with a total, like "3/12", into the two fields which are used in Vorbis comments.
+void SplitNumberTotal(QMap<QString, QStringList> &properties, const QString &number_key, const QString &total_key) {
+
+  const QString value = properties.value(number_key).value(0);
+  const QString total = NumberTotal(value);
+  if (total.isEmpty()) return;
+
+  properties[number_key] = QStringList() << value.left(value.indexOf(u'/')).trimmed();
+  if (!properties.contains(total_key)) properties.insert(total_key, QStringList() << total);
+
 }
 
 }  // namespace
@@ -1304,7 +1449,22 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
 
   // The track number with the total, which Tag::setTrack() removes, the total is written again with the track number for the tags which have it.
   QString previous_track;
+  TagLib::Ogg::FieldListMap previous_fields;
+  Song previous_song;
   if (save_tags) {
+    TagLib::FLAC::File *file_flac = dynamic_cast<TagLib::FLAC::File*>(fileref->file());
+    if (const TagLib::Ogg::XiphComment *vorbis_comment = file_flac ? file_flac->xiphComment() : dynamic_cast<TagLib::Ogg::XiphComment*>(fileref->file()->tag())) {
+      previous_fields = vorbis_comment->fieldListMap();
+      QString disc;
+      QString compilation;
+      previous_song.set_title(vorbis_comment->title());
+      previous_song.set_artist(vorbis_comment->artist());
+      previous_song.set_album(vorbis_comment->album());
+      previous_song.set_genre(vorbis_comment->genre());
+      previous_song.set_year(static_cast<int>(vorbis_comment->year()));
+      previous_song.set_comment(vorbis_comment->comment());
+      ParseVorbisComments(previous_fields, &disc, &compilation, &previous_song);
+    }
     // FileRef::tag() can return nullptr for files that open but have no tag container.
     if (TagLib::Tag *tag = fileref->tag()) {
       // The properties of the file, not of the tag, which with TagLib 1 is not format aware for the tag of FileRef and only has the track number without the total.
@@ -1327,8 +1487,11 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
     is_flac = true;
     TagLib::Ogg::XiphComment *vorbis_comment = file_flac->xiphComment(true);
     if (vorbis_comment) {
-      if (save_tags && !SetVorbisComments(vorbis_comment, song, previous_track)) {
-        return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
+      if (save_tags) {
+        if (!SetVorbisComments(vorbis_comment, song, previous_track, false)) {
+          return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
+        }
+        RestoreUnchangedVorbisComments(vorbis_comment, previous_fields, previous_song, song);
       }
       if (save_playcount) {
         SetPlaycount(vorbis_comment, song.playcount());
@@ -1493,8 +1656,12 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
   if (!is_flac) {
     if (TagLib::Ogg::XiphComment *vorbis_comment = dynamic_cast<TagLib::Ogg::XiphComment*>(fileref->file()->tag())) {
       if (vorbis_comment) {
-        if (save_tags && !SetVorbisComments(vorbis_comment, song, previous_track)) {
-          return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
+        if (save_tags) {
+          const bool opus = dynamic_cast<TagLib::Ogg::Opus::File*>(fileref->file());
+          if (!SetVorbisComments(vorbis_comment, song, previous_track, opus)) {
+            return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
+          }
+          RestoreUnchangedVorbisComments(vorbis_comment, previous_fields, previous_song, song);
         }
         if (save_playcount) {
           SetPlaycount(vorbis_comment, song.playcount());
@@ -1776,7 +1943,7 @@ std::optional<TagLib::ID3v2::SynchronizedLyricsFrame::SynchedTextList> TagReader
 
 }
 
-bool TagReaderTagLib::SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const Song &song, const QString &previous_track) const {
+bool TagReaderTagLib::SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const Song &song, const QString &previous_track, const bool opus) const {
 
   const TagLib::Ogg::FieldListMap fields = vorbis_comment->fieldListMap();
   const QString previous_disc = fields.contains(kVorbisComment_Disc) && !fields[kVorbisComment_Disc].isEmpty() ? TagLibStringToQString(fields[kVorbisComment_Disc].front()) : QString();
@@ -1801,9 +1968,9 @@ bool TagReaderTagLib::SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment
 
   // Lyrics stored elsewhere, in the database only or in an LRC file next to the media file, are not written to the tags.
   if (WriteLyricsToTags(song.lyrics_storage_type())) {
-    SetLyrics(vorbis_comment, song.lyrics());
+    SetLyrics(vorbis_comment, song.lyrics(), opus);
   }
-  if (WriteLyricsToTags(song.synced_lyrics_storage_type()) && !SetSyncedLyrics(vorbis_comment, song.synced_lyrics())) {
+  if (WriteLyricsToTags(song.synced_lyrics_storage_type()) && !SetSyncedLyrics(vorbis_comment, song.synced_lyrics(), opus)) {
     return false;
   }
   if (!song.musicbrainz_recording_id().isEmpty()) {
@@ -1811,6 +1978,37 @@ bool TagReaderTagLib::SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment
   }
 
   return true;
+
+}
+
+void TagReaderTagLib::RestoreUnchangedVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const TagLib::Ogg::FieldListMap &previous_fields, const Song &previous_song, const Song &song) const {
+
+  const auto restore = [vorbis_comment, &previous_fields](const char *key, const bool unchanged) {
+    if (!unchanged || !previous_fields.contains(key)) return;
+    vorbis_comment->removeFields(key);
+    for (const TagLib::String &value : previous_fields[key]) {
+      vorbis_comment->addField(key, value, false);
+    }
+  };
+
+  restore("TITLE", song.title() == previous_song.title());
+  restore("ARTIST", song.artist() == previous_song.artist());
+  restore("ALBUM", song.album() == previous_song.album());
+  restore("GENRE", song.genre() == previous_song.genre());
+  restore("DATE", std::max(0, song.year()) == std::max(0, previous_song.year()));
+  restore("COMMENT", song.comment() == previous_song.comment());
+  restore("DESCRIPTION", song.comment() == previous_song.comment());
+  restore(kVorbisComment_AlbumArtist1, song.albumartist() == previous_song.albumartist());
+  restore(kVorbisComment_AlbumArtistSort, song.albumartistsort() == previous_song.albumartistsort());
+  restore(kVorbisComment_AlbumSort, song.albumsort() == previous_song.albumsort());
+  restore(kVorbisComment_ArtistSort, song.artistsort() == previous_song.artistsort());
+  restore(kVorbisComment_TitleSort, song.titlesort() == previous_song.titlesort());
+  restore(kVorbisComment_Composer, song.composer() == previous_song.composer());
+  restore(kVorbisComment_ComposerSort, song.composersort() == previous_song.composersort());
+  restore(kVorbisComment_Performer, song.performer() == previous_song.performer());
+  restore(kVorbisComment_PerformerSort, song.performersort() == previous_song.performersort());
+  restore(kVorbisComment_Grouping1, song.grouping() == previous_song.grouping());
+  restore(kVorbisComment_MusicBrainz_TackId, song.musicbrainz_recording_id() == previous_song.musicbrainz_recording_id());
 
 }
 
@@ -2581,7 +2779,17 @@ TagReaderResult TagReaderTagLib::SaveSongRating(const QString &filename, const f
 
 }
 
-void TagReaderTagLib::SetLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &lyrics) const {
+void TagReaderTagLib::SetLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &lyrics, const bool opus) const {
+
+  // Lyrics which are valid LRC would be read back from LYRICS as synchronized lyrics.
+  if (opus && !lyrics.isEmpty() && !IsSyncedLyrics(lyrics) && (!vorbis_comment->contains(kVorbisComment_Lyrics) || HasPlainLyrics(vorbis_comment, kVorbisComment_Lyrics))) {
+    vorbis_comment->addField(kVorbisComment_Lyrics, QStringToTagLibString(lyrics), true);
+    vorbis_comment->removeFields(kVorbisComment_UnsyncedLyrics);
+    if (HasPlainLyrics(vorbis_comment, kVorbisComment_SyncedLyrics)) {
+      vorbis_comment->removeFields(kVorbisComment_SyncedLyrics);
+    }
+    return;
+  }
 
   vorbis_comment->addField(kVorbisComment_UnsyncedLyrics, QStringToTagLibString(lyrics), true);
 
@@ -2613,7 +2821,7 @@ void TagReaderTagLib::SetLyrics(TagLib::ASF::Tag *tag, const QString &lyrics) co
 
 }
 
-bool TagReaderTagLib::SetSyncedLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &synced_lyrics) const {
+bool TagReaderTagLib::SetSyncedLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &synced_lyrics, const bool opus) const {
 
   // LYRICS which is not valid LRC is read back as plain lyrics, so do not save it.
   const std::optional<Utilities::LRCLines> lrc_lines = Utilities::ParseLRC(synced_lyrics);
@@ -2632,6 +2840,12 @@ bool TagReaderTagLib::SetSyncedLyrics(TagLib::Ogg::XiphComment *vorbis_comment, 
   vorbis_comment->removeFields(kVorbisComment_SyncedLyrics);
   // LRC without lines, such as only whitespace, clears the synchronized lyrics.
   vorbis_comment->addField(kVorbisComment_Lyrics, lrc_lines->isEmpty() ? TagLib::String() : QStringToTagLibString(synced_lyrics), true);
+
+  // LYRICS is free for the plain lyrics.
+  if (opus && lrc_lines->isEmpty() && vorbis_comment->contains(kVorbisComment_UnsyncedLyrics)) {
+    const QString lyrics = TagLibStringToQString(vorbis_comment->fieldListMap()[kVorbisComment_UnsyncedLyrics].front());
+    SetLyrics(vorbis_comment, lyrics, opus);
+  }
 
   return true;
 
@@ -2691,12 +2905,12 @@ TagReaderResult TagReaderTagLib::SaveLyricsToFile(const QString &filename, const
   if (TagLib::FLAC::File *flac_file = dynamic_cast<TagLib::FLAC::File*>(fileref->file())) {
     if (TagLib::Ogg::XiphComment *vorbis_comment = flac_file->xiphComment(true)) {
       if (synced) {
-        if (!SetSyncedLyrics(vorbis_comment, lyrics)) {
+        if (!SetSyncedLyrics(vorbis_comment, lyrics, false)) {
           return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
         }
       }
       else {
-        SetLyrics(vorbis_comment, lyrics);
+        SetLyrics(vorbis_comment, lyrics, false);
       }
     }
   }
@@ -2719,13 +2933,14 @@ TagReaderResult TagReaderTagLib::SaveLyricsToFile(const QString &filename, const
     }
   }
   else if (TagLib::Ogg::XiphComment *vorbis_comment = dynamic_cast<TagLib::Ogg::XiphComment*>(fileref->file()->tag())) {
+    const bool opus = dynamic_cast<TagLib::Ogg::Opus::File*>(fileref->file());
     if (synced) {
-      if (!SetSyncedLyrics(vorbis_comment, lyrics)) {
+      if (!SetSyncedLyrics(vorbis_comment, lyrics, opus)) {
         return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
       }
     }
     else {
-      SetLyrics(vorbis_comment, lyrics);
+      SetLyrics(vorbis_comment, lyrics, opus);
     }
   }
   else if (TagLib::MPEG::File *mpeg_file = dynamic_cast<TagLib::MPEG::File*>(fileref->file())) {
@@ -2884,6 +3099,185 @@ TagReaderResult TagReaderTagLib::WriteProperties(const QString &filename, const 
   }
 
   return success ? TagReaderResult::ErrorCode::Success : TagReaderResult::ErrorCode::FileSaveError;
+
+}
+
+TagReaderResult TagReaderTagLib::CopyTagsToOpus(const QString &input, const QString &output, QStringList *unsupported_keys) const {
+
+  if (unsupported_keys) unsupported_keys->clear();
+
+  // Read everything from the input, and close it.
+  Song song;
+  const TagReaderResult song_result = ReadFile(input, &song);
+  if (!song_result.success()) return song_result;
+
+  QMap<QString, QStringList> properties;
+  const TagReaderResult properties_result = ReadProperties(input, &properties);
+  if (!properties_result.success()) return properties_result;
+
+  PictureList pictures;
+  {
+    ScopedPtr<TagLib::IOStream> stream(factory_->GetReadOnlyStream(input));
+    ScopedPtr<TagLib::FileRef> fileref(factory_->GetFileRef(&*stream));
+    if (!fileref || fileref->isNull() || !fileref->file()) {
+      qLog(Error) << "TagLib could not open file" << input;
+      return TagReaderResult::ErrorCode::FileOpenError;
+    }
+    pictures = ReadPictures(fileref->file());
+    // TagLib 1 only reads the MP4 freeform items it knows as properties, the others, like ReplayGain and own fields of other taggers, are added here.
+    if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(fileref->file())) {
+      const TagLib::StringList unsupported = file_mp4->properties().unsupportedData();
+      for (const TagLib::String &name : unsupported) {
+        const QString item_name = TagLibStringToQString(name);
+        if (!item_name.startsWith("----:com.apple.iTunes:"_L1) || !file_mp4->tag()) continue;
+        const QString key = item_name.mid(22).toUpper();
+        if (key.isEmpty() || properties.contains(key)) continue;
+        QStringList values;
+        for (const TagLib::String &value : file_mp4->tag()->item(name).toStringList()) {
+          values << TagLibStringToQString(value);
+        }
+        if (!values.isEmpty()) properties.insert(key, values);
+      }
+    }
+  }
+
+  // These describe the encoding of the input, the gapless information would be wrong for the output.
+  static const QStringList kEncodingKeys = { u"ENCODER"_s, u"ENCODER_OPTIONS"_s, u"ENCODING"_s, u"ITUNSMPB"_s, u"ITUNNORM"_s, u"COMMENT:ITUNSMPB"_s, u"COMMENT:ITUNNORM"_s, u"COMMENT:ITUNPGAP"_s };
+  for (const QString &key : kEncodingKeys) {
+    properties.remove(key);
+  }
+
+  // The lyrics are saved separately, other lyrics, like a translation in ID3v2, are kept.
+  for (const char *field : {kVorbisComment_Lyrics, kVorbisComment_UnsyncedLyrics, kVorbisComment_SyncedLyrics}) {
+    properties.remove(QLatin1String(field));
+  }
+  properties.removeIf([&song](const QMap<QString, QStringList>::iterator it) { return it.key().startsWith("LYRICS:"_L1) && it.value() == QStringList(song.lyrics()); });
+
+  // TagLib reads the musician credits of ID3v2 as a field for each instrument, Vorbis comments have the instrument after the name.
+  const QStringList keys = properties.keys();
+  for (const QString &key : keys) {
+    if (!key.startsWith("PERFORMER:"_L1)) continue;
+    const QString instrument = key.mid(10).toLower();
+    const QStringList performers = properties.take(key);
+    for (const QString &performer : performers) {
+      properties[QLatin1String(kVorbisComment_Performer)] << (instrument.isEmpty() ? performer : u"%1 (%2)"_s.arg(performer, instrument));
+    }
+  }
+
+  // ID3v2 has the grouping in the frame which TagLib 1 reads as the work.
+  const QLatin1String grouping_key(kVorbisComment_Grouping1);
+  if (!song.grouping().isEmpty() && !properties.contains(grouping_key) && properties.value(u"WORK"_s) == QStringList(song.grouping())) {
+    properties.insert(grouping_key, properties.take(u"WORK"_s));
+  }
+
+  SplitNumberTotal(properties, QLatin1String(kVorbisComment_Track), u"TRACKTOTAL"_s);
+  SplitNumberTotal(properties, QLatin1String(kVorbisComment_Disc), u"DISCTOTAL"_s);
+
+  // Fields which are read from other frames, items or attributes than the ones TagLib knows.
+  const auto add_missing = [&properties](const char *key, const QString &value) {
+    if (!value.isEmpty() && !properties.contains(QLatin1String(key))) properties.insert(QLatin1String(key), QStringList() << value);
+  };
+  add_missing(kVorbisComment_AlbumArtist1, song.albumartist());
+  add_missing(kVorbisComment_Composer, song.composer());
+  add_missing(kVorbisComment_Performer, song.performer());
+  add_missing(kVorbisComment_Grouping1, song.grouping());
+  add_missing(kVorbisComment_Disc, song.disc() > 0 ? QString::number(song.disc()) : QString());
+  add_missing(kVorbisComment_OriginalYear1, song.originalyear() > 0 ? QString::number(song.originalyear()) : QString());
+  add_missing(kVorbisComment_BPM, song.bpm() > 0 ? QString::number(song.bpm()) : QString());
+  add_missing(kVorbisComment_Mood, song.mood());
+  add_missing(kVorbisComment_Initial_Key, song.initial_key());
+  add_missing(kVorbisComment_AcoustId, song.acoustid_id());
+  add_missing(kVorbisComment_AcoustId_Fingerprint, song.acoustid_fingerprint());
+  add_missing(kVorbisComment_MusicBrainz_AlbumArtistId, song.musicbrainz_album_artist_id());
+  add_missing(kVorbisComment_MusicBrainz_ArtistId, song.musicbrainz_artist_id());
+  add_missing(kVorbisComment_MusicBrainz_OriginalArtistId, song.musicbrainz_original_artist_id());
+  add_missing(kVorbisComment_MusicBrainz_AlbumId, song.musicbrainz_album_id());
+  add_missing(kVorbisComment_MusicBrainz_OriginalAlbumId, song.musicbrainz_original_album_id());
+  add_missing(kVorbisComment_MusicBrainz_TackId, song.musicbrainz_recording_id());
+  add_missing(kVorbisComment_MusicBrainz_ReleaseTrackId, song.musicbrainz_track_id());
+  add_missing(kVorbisComment_MusicBrainz_DiscId, song.musicbrainz_disc_id());
+  add_missing(kVorbisComment_MusicBrainz_ReleaseGroupId, song.musicbrainz_release_group_id());
+  add_missing(kVorbisComment_MusicBrainz_WorkId, song.musicbrainz_work_id());
+  add_missing(kVorbisComment_FMPS_Playcount, song.playcount() > 0 ? QString::number(song.playcount()) : QString());
+  add_missing(kVorbisComment_FMPS_Rating, song.rating() > 0 ? QString::number(song.rating()) : QString());
+
+  // RFC 7845 has its own gain tags for Opus, with another reference loudness, and Opus files should not have ReplayGain tags.
+  // There are no tags for the peaks, since peaks are different for each decoder of a lossy codec.
+  const QString reference_loudness = properties.value(u"REPLAYGAIN_REFERENCE_LOUDNESS"_s).value(0);
+  const auto convert_gain = [&properties, &reference_loudness](const char *r128_key, const QString &replaygain_key) {
+    std::optional<int> gain = Utilities::ParseR128Gain(properties.value(QLatin1String(r128_key)).value(0));
+    if (!gain) gain = Utilities::ReplayGainToR128Gain(properties.value(replaygain_key).value(0), reference_loudness);
+    properties.remove(QLatin1String(r128_key));
+    if (gain) properties.insert(QLatin1String(r128_key), QStringList() << QString::number(*gain));
+  };
+  convert_gain(kVorbisComment_R128_Track_Gain, u"REPLAYGAIN_TRACK_GAIN"_s);
+  convert_gain(kVorbisComment_R128_Album_Gain, u"REPLAYGAIN_ALBUM_GAIN"_s);
+  properties.removeIf([](const QMap<QString, QStringList>::iterator it) { return it.key().startsWith("REPLAYGAIN_"_L1); });
+
+  // Write to the output.
+  FileWriteGuard write_guard(output);
+  if (!write_guard.Init()) {
+    return TagReaderResult::ErrorCode::FileOpenError;
+  }
+
+  ScopedPtr<TagLib::IOStream> stream(factory_->GetReadWriteStream(write_guard.working_filename()));
+  ScopedPtr<TagLib::FileRef> fileref(factory_->GetFileRef(&*stream));
+  if (!fileref || fileref->isNull() || !fileref->file()) {
+    qLog(Error) << "TagLib could not open file" << write_guard.working_filename();
+    return TagReaderResult::ErrorCode::FileOpenError;
+  }
+
+  TagLib::Ogg::Opus::File *file_opus = dynamic_cast<TagLib::Ogg::Opus::File*>(fileref->file());
+  if (!file_opus || !file_opus->tag()) {
+    return TagReaderResult::ErrorCode::Unsupported;
+  }
+  TagLib::Ogg::XiphComment *vorbis_comment = file_opus->tag();
+
+  // The fields which GStreamer wrote are kept when the input doesn't have them, except the ReplayGain it copied without converting it, and the lyrics.
+  TagLib::PropertyMap map = vorbis_comment->properties();
+  TagLib::StringList removed_keys;
+  for (TagLib::PropertyMap::ConstIterator it = map.begin(); it != map.end(); ++it) {
+    const QString key = TagLibStringToQString(it->first).toUpper();
+    if (key.startsWith("REPLAYGAIN_"_L1) || key == QLatin1String(kVorbisComment_Lyrics) || key == QLatin1String(kVorbisComment_UnsyncedLyrics) || key == QLatin1String(kVorbisComment_SyncedLyrics)) {
+      removed_keys.append(it->first);
+    }
+  }
+  for (const TagLib::String &key : removed_keys) {
+    map.erase(key);
+  }
+  for (QMap<QString, QStringList>::const_iterator it = properties.constBegin(); it != properties.constEnd(); ++it) {
+    TagLib::StringList values;
+    for (const QString &value : it.value()) {
+      if (!value.isEmpty()) values.append(QStringToTagLibString(value));
+    }
+    if (values.isEmpty()) continue;
+    map.replace(QStringToTagLibString(it.key()), values);
+  }
+
+  const TagLib::PropertyMap rejected = vorbis_comment->setProperties(map);
+  if (unsupported_keys) {
+    for (TagLib::PropertyMap::ConstIterator it = rejected.begin(); it != rejected.end(); ++it) {
+      *unsupported_keys << TagLibStringToQString(it->first);
+    }
+  }
+
+  // GStreamer only copies one picture, without its description.
+  if (!pictures.empty()) {
+    vorbis_comment->removeAllPictures();
+    for (std::unique_ptr<TagLib::FLAC::Picture> &picture : pictures) {
+      vorbis_comment->addPicture(picture.release());
+    }
+  }
+
+  const bool success = SaveFile(&*fileref);
+  fileref.reset();
+  stream.reset();
+  if (!success || !write_guard.Commit()) {
+    qLog(Error) << "Failed to save the tags to" << output;
+    return TagReaderResult::ErrorCode::FileSaveError;
+  }
+
+  return TagReaderResult::ErrorCode::Success;
 
 }
 

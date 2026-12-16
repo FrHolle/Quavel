@@ -95,6 +95,11 @@ class TagReaderTagLib : public TagReaderBase {
   // Embedded pictures and frames which can't be represented as text are kept.
   // Returns the keys which the tag format doesn't support in unsupported_keys.
   TagReaderResult WriteProperties(const QString &filename, const QMap<QString, QStringList> &properties, QStringList *unsupported_keys = nullptr) const;
+  // Copies all text tags, the rating, the playcount and all embedded pictures with their types from the input to an Opus file.
+  // ReplayGain is converted to the R128 gain tags of Opus, the audio of the Opus file must have the same loudness as the input.
+  // Lyrics are not copied, fields describing the encoding of the input are left out.
+  // Returns the keys which can't be stored in unsupported_keys.
+  TagReaderResult CopyTagsToOpus(const QString &input, const QString &output, QStringList *unsupported_keys = nullptr) const;
 
  private:
   static Song::FileType GuessFileType(TagLib::FileRef *fileref);
@@ -116,6 +121,9 @@ class TagReaderTagLib : public TagReaderBase {
   void SetUnsyncLyricsFrame(const QString &value, TagLib::ID3v2::Tag *tag) const;
   bool SetSyncLyricsFrame(const QString &value, TagLib::ID3v2::Tag *tag) const;
 
+  // Restores the fields which the song didn't change, since the song only has the first or the joined value of fields with multiple values, and only the year of the date.
+  void RestoreUnchangedVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const TagLib::Ogg::FieldListMap &previous_fields, const Song &previous_song, const Song &song) const;
+
   static bool WriteLyricsToTags(const Song::StorageType storage_type);
   static void SetLyricsFromTag(Song *song, const QString &lyrics);
   static void SetSyncedLyricsFromTag(Song *song, const QString &synced_lyrics);
@@ -125,7 +133,7 @@ class TagReaderTagLib : public TagReaderBase {
   static QString SynchedTextToLRC(const TagLib::ID3v2::SynchronizedLyricsFrame::SynchedTextList &synched_text);
   static std::optional<TagLib::ID3v2::SynchronizedLyricsFrame::SynchedTextList> LRCToSynchedText(const QString &lrc);
 
-  bool SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const Song &song, const QString &previous_track) const;
+  bool SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const Song &song, const QString &previous_track, const bool opus) const;
   void SetAPETag(TagLib::APE::Tag *tag, const Song &song, const QString &previous_track) const;
   void SetASFTag(TagLib::ASF::Tag *tag, const Song &song) const;
   void SetAsfAttribute(TagLib::ASF::Tag *tag, const char *attribute, const QString &value) const;
@@ -148,11 +156,12 @@ class TagReaderTagLib : public TagReaderBase {
   void SetRating(TagLib::MP4::Tag *tag, const float rating) const;
   void SetRating(TagLib::ASF::Tag *tag, const float rating) const;
 
-  void SetLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &lyrics) const;
+  // For Opus, plain lyrics are saved in LYRICS, which more players read than UNSYNCEDLYRICS, unless LYRICS has synchronized lyrics.
+  void SetLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &lyrics, const bool opus) const;
   void SetLyrics(TagLib::APE::Tag *tag, const QString &lyrics) const;
   void SetLyrics(TagLib::MP4::Tag *tag, const QString &lyrics) const;
   void SetLyrics(TagLib::ASF::Tag *tag, const QString &lyrics) const;
-  bool SetSyncedLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &synced_lyrics) const;
+  bool SetSyncedLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &synced_lyrics, const bool opus) const;
   void SetSyncedLyrics(TagLib::APE::Tag *tag, const QString &synced_lyrics) const;
   TagReaderResult SaveLyricsToFile(const QString &filename, const QString &lyrics, const bool synced) const;
 

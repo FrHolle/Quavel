@@ -24,6 +24,8 @@
 
 #include <string>
 #include <functional>
+#include <initializer_list>
+#include <utility>
 
 #include <QFile>
 #include <QImage>
@@ -63,6 +65,7 @@
 #include <taglib/attachedpictureframe.h>
 #include <taglib/flacpicture.h>
 #include <taglib/vorbisfile.h>
+#include <taglib/opusfile.h>
 #ifdef HAVE_TAGLIB_DSFFILE
 #  include <taglib/dsffile.h>
 #endif
@@ -2831,6 +2834,119 @@ TEST_F(TagReaderTest, TestFLACAudioFileSavingSyncedLyricsKeepsPlainLyricsFromLyr
   const Song song = ReadSongFromFile(r.fileName());
   EXPECT_EQ(u"[00:01.00]Line one"_s, song.synced_lyrics());
   EXPECT_EQ(u"new lyrics"_s, song.lyrics());
+
+}
+
+namespace {
+
+void SetOpusFields(const QString &filename, const std::initializer_list<std::pair<const char*, const char*>> fields) {
+
+  TagLib::Ogg::Opus::File file(TagLibFileName(filename).data());
+  ASSERT_TRUE(file.isValid());
+  for (const auto &[key, value] : fields) file.tag()->removeFields(key);
+  for (const auto &[key, value] : fields) file.tag()->addField(key, TagLib::String(value, TagLib::String::UTF8), false);
+  ASSERT_TRUE(file.save());
+
+}
+
+TagLib::Ogg::FieldListMap OpusFields(const QString &filename) {
+
+  TagLib::Ogg::Opus::File file(TagLibFileName(filename).data());
+  return file.isValid() ? file.tag()->fieldListMap() : TagLib::Ogg::FieldListMap();
+
+}
+
+}  // namespace
+
+// Regression test: saving one tag replaced fields with multiple values by one value, and the date by the year.
+TEST_F(TagReaderTest, TestOpusAudioFileSavingOneTagKeepsOtherTags) {
+
+  TemporaryResource r(u":/audio/strawberry.opus"_s);
+  SetOpusFields(r.fileName(), { { "ARTIST", "Artist 1" }, { "ARTIST", "Artist 2" }, { "GENRE", "Rock" }, { "GENRE", "Pop" }, { "COMPOSER", "Composer 1" }, { "COMPOSER", "Composer 2" }, { "PERFORMER", "Performer 1" }, { "PERFORMER", "Performer 2" }, { "DATE", "2020-05-17" }, { "CONDUCTOR", "Conductor" }, { "LYRICIST", "Lyricist" }, { "BPM", "128" }, { "R128_TRACK_GAIN", "-573" }, { "MY FIELD", "Value 1" }, { "MY FIELD", "Value 2" } });
+  {
+    TagLib::Ogg::Opus::File file(TagLibFileName(r.fileName()).data());
+    file.tag()->removeAllPictures();
+    for (const TagLib::FLAC::Picture::Type type : { TagLib::FLAC::Picture::FrontCover, TagLib::FLAC::Picture::BackCover, TagLib::FLAC::Picture::LeafletPage, TagLib::FLAC::Picture::LeafletPage }) {
+      TagLib::FLAC::Picture *picture = new TagLib::FLAC::Picture();
+      picture->setType(type);
+      picture->setMimeType("image/png");
+      picture->setData("data");
+      file.tag()->addPicture(picture);
+    }
+    ASSERT_TRUE(file.save());
+  }
+  TagLib::Ogg::FieldListMap expected = OpusFields(r.fileName());
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_title(u"New title"_s);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  const TagLib::Ogg::FieldListMap fields = OpusFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("New title"), fields["TITLE"]);
+  for (const char *key : { "ARTIST", "GENRE", "COMPOSER", "PERFORMER", "DATE", "CONDUCTOR", "LYRICIST", "BPM", "R128_TRACK_GAIN", "MY FIELD" }) {
+    EXPECT_EQ(expected[key], fields[key]) << key;
+  }
+  TagLib::Ogg::Opus::File file(TagLibFileName(r.fileName()).data());
+  ASSERT_EQ(4U, file.tag()->pictureList().size());
+  EXPECT_EQ(TagLib::FLAC::Picture::BackCover, file.tag()->pictureList()[1]->type());
+  EXPECT_EQ(TagLib::FLAC::Picture::LeafletPage, file.tag()->pictureList()[3]->type());
+
+}
+
+// A field which was changed is replaced, also when it had multiple values.
+TEST_F(TagReaderTest, TestOpusAudioFileSavingChangedTagReplacesAllValues) {
+
+  TemporaryResource r(u":/audio/strawberry.opus"_s);
+  SetOpusFields(r.fileName(), { { "ARTIST", "Artist 1" }, { "ARTIST", "Artist 2" }, { "COMPOSER", "Composer 1" }, { "COMPOSER", "Composer 2" }, { "DATE", "2020-05-17" } });
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_artist(u"New artist"_s);
+  song.set_composer(QString());
+  song.set_year(2021);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  const TagLib::Ogg::FieldListMap fields = OpusFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("New artist"), fields["ARTIST"]);
+  EXPECT_FALSE(fields.contains("COMPOSER"));
+  EXPECT_EQ(TagLib::StringList("2021"), fields["DATE"]);
+
+}
+
+// Most players read LYRICS, so plain lyrics of Opus files are only saved in UNSYNCEDLYRICS when LYRICS has the synchronized lyrics.
+TEST_F(TagReaderTest, TestOpusAudioFileLyricsFields) {
+
+  TemporaryResource r(u":/audio/strawberry.opus"_s);
+  SetOpusFields(r.fileName(), { { "UNSYNCEDLYRICS", "old lyrics" }, { "LYRICS", "" } });
+
+  EXPECT_TRUE(SaveLyricsToFile(u"plain lyrics"_s, r.fileName()).success());
+  TagLib::Ogg::FieldListMap fields = OpusFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["LYRICS"]);
+  EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
+  EXPECT_EQ(u"plain lyrics"_s, ReadSongFromFile(r.fileName()).lyrics());
+
+  EXPECT_TRUE(SaveSyncedLyricsToFile(u"[00:01.00]Line one"_s, r.fileName()).success());
+  fields = OpusFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("[00:01.00]Line one"), fields["LYRICS"]);
+  EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["UNSYNCEDLYRICS"]);
+
+  // Saving other tags keeps both.
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_title(u"New title"_s);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+  fields = OpusFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("[00:01.00]Line one"), fields["LYRICS"]);
+  EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["UNSYNCEDLYRICS"]);
+
+  // LYRICS is free again.
+  EXPECT_TRUE(SaveSyncedLyricsToFile(QString(), r.fileName()).success());
+  fields = OpusFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["LYRICS"]);
+  EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
+
+  EXPECT_TRUE(SaveLyricsToFile(QString(), r.fileName()).success());
+  fields = OpusFields(r.fileName());
+  EXPECT_FALSE(fields.contains("LYRICS"));
+  EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
 
 }
 
