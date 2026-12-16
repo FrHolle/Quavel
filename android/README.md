@@ -64,6 +64,8 @@ Minuten, solange sie läuft. Format: `../docs/sync-format-v1.md`, Code:
 - **Dateiname → Tag**, **Tag → Dateiname**, **Tag → Tag** mit Vorschau,
   `%dummy%`, Ordnerebenen mit `/`, `%track2%`/`%disc2%` zweistellig,
   `%track3%`/`%track4%` drei-/vierstellig; zuletzt benutzte Muster werden gemerkt.
+  Sonderzeichen in Dateinamen werden wie am Desktop durch ähnlich aussehende
+  ersetzt (`AC∕DC꞉ Back？`), wählbar sind auch einfache Zeichen und Unterstriche.
 - **Aktionen**: Ersetzen, Regex (`$1`/`\1`), Groß-/Kleinschreibung, Format,
   Feld leeren, Leerzeichen bereinigen. Gleiches JSON-Format wie die
   Aktionsgruppen am Desktop.

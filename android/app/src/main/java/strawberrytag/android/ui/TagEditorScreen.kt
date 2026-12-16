@@ -25,9 +25,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Redo
 import androidx.compose.material.icons.automirrored.rounded.Undo
@@ -98,6 +100,7 @@ import strawberrytag.android.tagging.RecordingMatch
 import strawberrytag.android.tagging.TrackMatcher
 import strawberrytag.android.tagging.TagActions
 import strawberrytag.android.tagging.TagEditorModel
+import strawberrytag.android.tagging.TagFormat
 import strawberrytag.android.tagging.TagEditorState
 import strawberrytag.android.tagging.TagFields
 
@@ -110,6 +113,7 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
     var tool by remember { mutableStateOf<Tool?>(null) }
     var confirmClose by remember { mutableStateOf(false) }
     val single = state.entries.size == 1
+    LaunchedEffect(Unit) { model.filenameCharacters = prefs.filenameCharacters }
 
     val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) {
         if (it.resultCode == Activity.RESULT_OK) model.save()
@@ -216,12 +220,23 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
                     "%dummy% überspringt Teile, / greift auf Ordner zu.", state, prefs,
                     onPreview = model::previewFilenameToTag, onApply = { model.applyFilenameToTag(it); tool = null },
                 )
-                Tool.TagToFilename -> ConverterSheet(
-                    "Tag → Dateiname", "Format", "tag_to_filename",
-                    listOf("%track2% - %artist% - %title%", "%artist% - %title%", "%track2% %title%"),
-                    "%track2% und %disc2% sind zweistellig, %track3% drei- und %track4% vierstellig. Umbenannt wird beim Speichern, die Datei bleibt im Ordner.", state, prefs,
-                    onPreview = model::previewTagToFilename, onApply = { model.applyTagToFilename(it); tool = null },
-                )
+                Tool.TagToFilename -> {
+                    var characters by remember { mutableStateOf(prefs.filenameCharacters) }
+                    ConverterSheet(
+                        "Tag → Dateiname", "Format", "tag_to_filename",
+                        listOf("%track2% - %artist% - %title%", "%artist% - %title%", "%track2% %title%"),
+                        "%track2% und %disc2% sind zweistellig, %track3% drei- und %track4% vierstellig. Umbenannt wird beim Speichern, die Datei bleibt im Ordner.", state, prefs,
+                        previewKey = characters,
+                        options = { FilenameCharactersChoice(characters) { characters = it } },
+                        onPreview = { model.previewTagToFilename(it, characters) },
+                        onApply = {
+                            prefs.filenameCharacters = characters
+                            model.filenameCharacters = characters
+                            model.applyTagToFilename(it, characters)
+                            tool = null
+                        },
+                    )
+                }
                 Tool.TagToTag -> TagToTagSheet(state, prefs, model) { tool = null }
                 Tool.Actions -> ActionsSheet(state, prefs, model) { tool = null }
                 Tool.MusicBrainz -> MusicBrainzSheet(state, prefs, model) { tool = null }
@@ -323,12 +338,13 @@ private fun FieldEditor(field: String, shared: String, modified: Boolean, multi:
 private fun ConverterSheet(
     title: String, label: String, key: String, defaults: List<String>, hint: String,
     state: TagEditorState, prefs: Prefs,
+    previewKey: Any? = null, options: @Composable () -> Unit = {},
     onPreview: (String) -> Unit, onApply: (String) -> Unit,
 ) {
     val recent = remember { prefs.recent(key, defaults) }
     var pattern by remember { mutableStateOf(recent.first()) }
-    LaunchedEffect(pattern) { onPreview(pattern) }
-    Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
+    LaunchedEffect(pattern, previewKey) { onPreview(pattern) }
+    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
         Text(title, style = MaterialTheme.typography.titleLarge)
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(pattern, { pattern = it }, Modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, shape = RoundedCornerShape(14.dp))
@@ -336,6 +352,7 @@ private fun ConverterSheet(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             recent.forEach { r -> FilterChip(selected = r == pattern, onClick = { pattern = r }, label = { Text(r, maxLines = 1) }) }
         }
+        options()
         PreviewList(state)
         Button(
             onClick = { prefs.remember(key, pattern, defaults); onApply(pattern) },
@@ -343,6 +360,27 @@ private fun ConverterSheet(
             modifier = Modifier.fillMaxWidth(),
         ) { Text("Übernehmen (${state.preview.count { it.second.isNotEmpty() }} Dateien)") }
     }
+}
+
+/** Auswahl, wie in Dateinamen nicht erlaubte Zeichen ersetzt werden, wie im Konverter am Desktop. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun FilenameCharactersChoice(selected: TagFormat.FilenameCharacters, onSelect: (TagFormat.FilenameCharacters) -> Unit) {
+    Text("Sonderzeichen ersetzen durch", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        TagFormat.FilenameCharacters.entries.forEach { c ->
+            val label = when (c) {
+                TagFormat.FilenameCharacters.Similar -> "Ähnliche (\uA789 \uFF1F \u2215)"
+                TagFormat.FilenameCharacters.Ascii -> "Einfache (-)"
+                TagFormat.FilenameCharacters.Underscore -> "Unterstriche (_)"
+            }
+            FilterChip(selected = c == selected, onClick = { onSelect(c) }, label = { Text(label) })
+        }
+    }
+    Text(
+        "Ältere Autoradios und einfache MP3-Player können die ähnlichen Zeichen evtl. nicht anzeigen, dafür gibt es die einfachen. Gilt auch für direkt bearbeitete Dateinamen und Aktionen.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
 }
 
 @Composable

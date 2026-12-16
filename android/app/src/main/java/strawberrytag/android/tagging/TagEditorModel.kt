@@ -70,6 +70,9 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
     private val undo = ArrayDeque<List<EditEntry>>()
     private val redo = ArrayDeque<List<EditEntry>>()
 
+    /** Ersatz für Sonderzeichen bei direkt bearbeiteten Dateinamen und Aktionen, gemerkt in den Einstellungen. */
+    var filenameCharacters = TagFormat.FilenameCharacters.Similar
+
     /** Wird nach dem Speichern mit den geschriebenen Titeln aufgerufen. */
     var onSaved: (List<Song>) -> Unit = {}
 
@@ -143,10 +146,10 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
     }
 
     // Konverter: Tag → Dateiname (Alt+2).
-    private fun tagToFilename(format: String): (EditEntry) -> Map<String, String>? = { e ->
+    private fun tagToFilename(format: String, characters: TagFormat.FilenameCharacters): (EditEntry) -> Map<String, String>? = { e ->
         // Fehlt ein Feld des Formats, wird die Datei nicht umbenannt (sonst entstehen Namen wie "-  -").
         val missing = TagFormat.placeholders(format).any { it != TagFormat.DUMMY && TagFields.formatValue(it, e.values).isNullOrBlank() }
-        val name = TagFormat.sanitizeFilename(TagFormat.format(format) { TagFields.formatValue(it, e.values) })
+        val name = TagFormat.sanitizeFilename(TagFormat.format(format) { TagFields.formatValue(it, e.values) }, characters)
         if (missing || name.none { it.isLetterOrDigit() }) null else mapOf(TagFields.FILENAME to name)
     }
 
@@ -157,14 +160,14 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
 
     fun previewFilenameToTag(p: String) = previewPerEntry(filenameToTag(p))
     fun applyFilenameToTag(p: String) = applyPerEntry(filenameToTag(p))
-    fun previewTagToFilename(f: String) = previewPerEntry(tagToFilename(f))
-    fun applyTagToFilename(f: String) = applyPerEntry(tagToFilename(f))
+    fun previewTagToFilename(f: String, c: TagFormat.FilenameCharacters) = previewPerEntry(tagToFilename(f, c))
+    fun applyTagToFilename(f: String, c: TagFormat.FilenameCharacters) = applyPerEntry(tagToFilename(f, c))
     fun previewTagToTag(t: String, f: String) = previewPerEntry(tagToTag(t, f))
     fun applyTagToTag(t: String, f: String) = applyPerEntry(tagToTag(t, f))
     fun clearPreview() = _state.update { it.copy(preview = emptyList()) }
 
-    fun previewGroup(group: TagActions.Group) = previewPerEntry { TagActions.apply(group.actions, it.values) }
-    fun runGroup(group: TagActions.Group) = applyPerEntry { TagActions.apply(group.actions, it.values) }
+    fun previewGroup(group: TagActions.Group) = previewPerEntry { TagActions.apply(group.actions, it.values, filenameCharacters) }
+    fun runGroup(group: TagActions.Group) = applyPerEntry { TagActions.apply(group.actions, it.values, filenameCharacters) }
 
     private var identifyJob: Job? = null
 
@@ -266,7 +269,7 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
             val failed = ArrayList<String>()
             val saved = ArrayList<Song>()
             for (e in modified) {
-                runCatching { TagIO.write(getApplication(), e.song, e.changes, e.coverChange) }
+                runCatching { TagIO.write(getApplication(), e.song, e.changes, e.coverChange, filenameCharacters) }
                     .onSuccess { saved += e.song; Artwork.invalidate(e.song.uri) }
                     .onFailure { failed += "${e.song.displayName}: ${it.message}" }
             }

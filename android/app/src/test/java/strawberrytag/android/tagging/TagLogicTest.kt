@@ -40,9 +40,28 @@ class TagLogicTest {
     }
 
     @Test fun sanitizesFilenames() {
-        assertEquals("AC_DC _ Live_", TagFormat.sanitizeFilename("AC/DC : Live?"))
+        assertEquals("AC\u2215DC\uA789 Back\uFF1F", TagFormat.sanitizeFilename("AC/DC: Back?"))
+        assertEquals("\u2216\u2217\u2033\u2039\u203A\u2223", TagFormat.sanitizeFilename("\\*\"<>|"))
+        assertEquals("..\u2215x", TagFormat.sanitizeFilename("../x"))
+        assertEquals("a_b", TagFormat.sanitizeFilename("a\tb"))
         assertEquals("_CON", TagFormat.sanitizeFilename("CON"))
         assertEquals("name", TagFormat.sanitizeFilename("name. . "))
+    }
+
+    @Test fun replacesFilenameCharactersAsSelected() {
+        val ascii = TagFormat.FilenameCharacters.Ascii
+        val underscore = TagFormat.FilenameCharacters.Underscore
+        assertEquals("AC-DC - Back", TagFormat.sanitizeFilename("AC/DC: Back?", ascii))
+        assertEquals("At 12-30 'Live'", TagFormat.sanitizeFilename("At 12:30 \"Live\"", ascii))
+        assertEquals("_CON", TagFormat.sanitizeFilename("CON?", ascii))
+        assertEquals("AC_DC_ Back_", TagFormat.sanitizeFilename("AC/DC: Back?", underscore))
+        assertEquals(TagFormat.FilenameCharacters.Similar, TagFormat.FilenameCharacters.fromKey(null))
+        TagFormat.FilenameCharacters.entries.forEach { assertEquals(it, TagFormat.FilenameCharacters.fromKey(it.key)) }
+
+        val rename = listOf(TagActions.Action(TagActions.Type.Format, TagFields.FILENAME, format = "%title%"))
+        val values = mapOf("title" to "Live: Who?", TagFields.FILENAME to "a")
+        assertEquals("Live\uA789 Who\uFF1F", TagActions.apply(rename, values)[TagFields.FILENAME])
+        assertEquals("Live - Who", TagActions.apply(rename, values, ascii)[TagFields.FILENAME])
     }
 
     @Test fun changesCase() {

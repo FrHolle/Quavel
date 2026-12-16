@@ -18,6 +18,7 @@ import strawberrytag.android.data.Song
 import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.tagging.TagActions
+import strawberrytag.android.tagging.TagFormat
 
 /** Einstellungen, nur auf dem Gerät (keine Cloud-Sicherung, siehe data_extraction_rules.xml). */
 class Prefs(context: Context) {
@@ -26,6 +27,11 @@ class Prefs(context: Context) {
     var actionGroups: List<TagActions.Group>
         get() = sp.getString("action_groups", null)?.let(TagActions::groupsFromJson) ?: TagActions.defaultGroups()
         set(value) = sp.edit { putString("action_groups", TagActions.groupsToJson(value)) }
+
+    /** Ersatz für Zeichen, die in Dateinamen nicht erlaubt sind. */
+    var filenameCharacters: TagFormat.FilenameCharacters
+        get() = TagFormat.FilenameCharacters.fromKey(sp.getString("filename_characters", null))
+        set(value) = sp.edit { putString("filename_characters", value.key) }
 
     fun recent(key: String, defaults: List<String>): List<String> =
         sp.getString("recent_$key", null)?.split('\n')?.filter { it.isNotBlank() } ?: defaults

@@ -93,6 +93,7 @@ object TagIO {
         song: Song,
         changes: Map<String, String>,
         cover: CoverChange = CoverChange.Keep,
+        characters: TagFormat.FilenameCharacters = TagFormat.FilenameCharacters.Similar,
     ) = withContext(Dispatchers.IO) {
         val tagChanges = changes.filterKeys { it in keys }
         if (tagChanges.isNotEmpty() || cover != CoverChange.Keep) {
@@ -128,7 +129,7 @@ object TagIO {
             }
         }
 
-        val newBase = changes[TagFields.FILENAME]?.let(TagFormat::sanitizeFilename)
+        val newBase = changes[TagFields.FILENAME]?.let { TagFormat.sanitizeFilename(it, characters) }
         var displayName = song.displayName
         if (!newBase.isNullOrBlank() && newBase != song.fileBaseName) {
             displayName = if (song.fileExtension.isNotEmpty()) "$newBase.${song.fileExtension}" else newBase
