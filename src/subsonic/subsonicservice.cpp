@@ -322,12 +322,14 @@ void SubsonicService::SendPingWithCredentials(QUrl url, const QString &username,
     url_query.addQueryItem(QString::fromLatin1(QUrl::toPercentEncoding(param.first)), QString::fromLatin1(QUrl::toPercentEncoding(param.second)));
   }
 
+  // The test uses getMusicFolders instead of ping, since some servers, like Funkwhale, answer ping without a username with ok.
+  // getMusicFolders is part of every Subsonic API version and always needs valid credentials.
   if (!redirect) {
     if (!url.path().isEmpty() && url.path().right(1) == u'/') {
-      url.setPath(url.path() + "rest/ping.view"_L1);
+      url.setPath(url.path() + "rest/getMusicFolders.view"_L1);
     }
     else {
-      url.setPath(url.path() + "/rest/ping.view"_L1);
+      url.setPath(url.path() + "/rest/getMusicFolders.view"_L1);
     }
   }
 

@@ -90,6 +90,16 @@
         </property>
        </widget>
       </item>
+      <item row="3" column="0" colspan="2">
+       <widget class="QLabel" name="label_funkwhale">
+        <property name="text">
+         <string>Funkwhale: Use the Subsonic API password from the settings of your Funkwhale account, not your account password.</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
