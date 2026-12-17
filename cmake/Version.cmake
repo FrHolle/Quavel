@@ -43,6 +43,9 @@ endif()
 
 if(GIT_REVISION)
 
+  # Release tags can start with "v", Debian only allows versions which start with a digit.
+  string(REGEX REPLACE "^v([0-9])" "\\1" GIT_REVISION "${GIT_REVISION}")
+
   string(REGEX REPLACE "^(.+)-([0-9]+)-(g[a-f0-9]+)$" "\\1;\\2;\\3" GIT_PARTS ${GIT_REVISION})
 
   if(NOT GIT_PARTS)
