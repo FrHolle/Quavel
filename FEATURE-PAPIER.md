@@ -298,9 +298,15 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   weil es für sie kaum Transkripte gibt. Kleines Extra, keine Priorität: `releases/KONZEPT-transkript-lyrics.md`.
 - Idee, nicht eingeplant: eine minimierte Anzeige in der Taskleiste, als weitere Stufe neben dem
   Miniplayer (Abschnitt 3.11), etwa mit Titel, Wiedergabeknöpfen oder Mini-Analyzer.
-- Geplant: Funkwhale-Unterstützung. Vorher prüfen, wie weit Funkwhales
-  Subsonic-kompatible Schnittstelle schon mit der vorhandenen Subsonic-Anbindung (`src/subsonic/`)
-  funktioniert, bevor eine eigene Anbindung über die Funkwhale-API gebaut wird.
+- Funkwhale über seine Subsonic-Schnittstelle mit der vorhandenen Subsonic-Anbindung (`src/subsonic/`): Funkwhale
+  setzt alle genutzten Endpunkte um (`getAlbumList2` mit `alphabeticalByName`, `getAlbum`, `getCoverArt`, `stream`,
+  `scrobble`) und nimmt die Token-Anmeldung an. Anmelden mit dem eigenen „Subsonic API password“ aus den
+  Funkwhale-Einstellungen, nicht mit dem Kontopasswort. Das Passwort liegt im Schlüsselbund (Credentials-Manager).
+  Mit einem echten Konto noch nicht durchgespielt (Prüfskript `funkwhale-pruefen.py` außerhalb des Repos).
+- Der Test-Knopf fragt `getMusicFolders` statt `ping` ab: Funkwhale beantwortet `ping` ohne Benutzernamen mit „ok“.
+- Cover-Adressen des Servers enthalten Token und Salt (bei „Hex“ das Passwort); sie werden nicht mehr in der
+  Bibliothek gespeichert. Ohne „Cover herunterladen“ fehlt das Server-Cover dann, die übrigen Cover-Quellen greifen.
+  Alte Einträge verschwinden beim nächsten Neuladen der Subsonic-Bibliothek.
 
 ### Android (`android/`)
 
@@ -328,13 +334,16 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   Zeile antippen zum Springen. Ohne neue Berechtigung: nur Tags, Import/Export über den
   System-Dateiauswähler, keine Ordnerfreigabe, keine eingebaute Spracherkennung. Hörbücher zweitrangig
   (kaum Transkripte vorhanden). Konzept: `releases/KONZEPT-transkript-lyrics.md`.
-- Geplant: Funkwhale-Unterstützung (Bibliothek streamen). Die App hat bisher keine
-  Server-Anbindung; zu klären, ob über Funkwhales Subsonic-kompatible Schnittstelle (dann auch für andere
-  Subsonic-Server nutzbar) oder über die Funkwhale-API, und wie Zugangsdaten sicher gespeichert werden.
-  Netzzugriff nur optional: Die Berechtigung `INTERNET` steht schon im Manifest (bisher nur für
-  MusicBrainz und LRCLIB, die man selbst startet), lässt sich unter Android aber nicht zur Laufzeit abfragen. Deshalb
-  bleibt Funkwhale aus, bis man es in den Einstellungen einschaltet, mit einem Hinweis, dass die App
-  dann regelmäßig Verbindung zum eigenen Server aufnimmt.
+- Eigener Server (`android/…/server/`): Subsonic-API, damit Funkwhale, Navidrome, Gonic usw. gehen. Aus, bis man es
+  über das Server-Symbol in der Bibliothek einrichtet; dann gibt es den Bereich „Server“ (Alben, Suche über `search3`,
+  Album öffnen und abspielen). Sicherheit: nur HTTPS (auch per `network_security_config.xml` für die ganze App, nur
+  System-Zertifikate), keine Weiterleitungen bei API-Abfragen, Token-Anmeldung mit neuem Salt je Anfrage. Adresse,
+  Benutzer und Passwort nur im `SecretStore` (Android-Keystore), nicht gesichert, nicht übertragen; das gespeicherte
+  Passwort wird nie angezeigt, gilt nur für denselben Server und Benutzer, Bildschirmfotos auf der Seite gesperrt,
+  Autofill für Passwortmanager. Warteschlange, Widget und Medien-Sitzung kennen nur `strawberrytag-server://`-Adressen
+  ohne Anmeldung; die Stream-Adresse entsteht erst im Player (`ResolvingDataSource`), gemeldete Adressen ohne Anfrage.
+  Cover nur im Speicher. Titel vom Server lassen sich nicht taggen. Gegen den Funkwhale-Quellcode und eine öffentliche
+  Instanz geprüft (ohne Konto); auf dem Pixel installiert, Anmeldung mit eigenem Konto noch nicht durchgespielt.
 
 ### Konzepte für 5.0.0 (Punkte 2 und 3, noch kein Code)
 
@@ -359,13 +368,10 @@ Beschreibung in 3.1, 3.2 und 3.6.
 
 **Punkt 3: Server und Auto**
 
-- *Funkwhale bzw. Subsonic (Android):* Zuerst prüfen, ob der Funkwhale-Server über seine
-  Subsonic-kompatible Schnittstelle mit dem bestehenden Desktop-Code (`src/subsonic/`) läuft. Erst
-  danach entscheiden, ob Android eine eigene Anbindung braucht. Streaming nur, wenn es in den
-  Einstellungen eingeschaltet ist; Zugangsdaten verschlüsselt im Gerät. Der Netzzugriff ist optional
-  (siehe Abschnitt 8, Android).
-- *Desktop-Prüfung:* Mit einem Funkwhale-Testserver wird festgehalten, was funktioniert (Anmeldung,
-  Bibliothek, Cover, Streaming) und was fehlt. Das Ergebnis steht in dieser Datei, nicht im Code.
+- *Funkwhale bzw. Subsonic (Android):* Umgesetzt über die Subsonic-Schnittstelle (siehe Abschnitt 8, Android).
+  Offen: Test mit eigenem Konto, Hörpositionen und Scrobbeln für Server-Titel, Interpreten-Ansicht.
+- *Desktop-Prüfung:* Gegen Funkwhales Quellcode und eine öffentliche Instanz geprüft (siehe Abschnitt 8); der Test
+  mit einem echten Konto steht noch aus.
 - *Android Auto:* Ein Player mit Android-Auto-Unterstützung über den Android-Auto-Launcher. Der
   Analyzer wird im Auto ruhig gehalten: niedrigere Bildrate, kein Rainbow, keine Katze, keine
   Songtexte. Ob das überhaupt zulässig und sinnvoll ist, klärt eine Prüfung der Android-Auto-

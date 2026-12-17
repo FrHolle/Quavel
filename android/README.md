@@ -18,7 +18,7 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 | Mehrfachwerte bei Interpreten (`;`, `feat.`) | Interpreten-Liste teilt Mehrfachwerte auf |
 | Warteschlange als eigenes Blatt | Warteschlange: springen, nach oben schieben, entfernen |
 | synchronisierte Songtexte | LRC aus den Tags oder von LRCLIB, aktuelle Zeile hervorgehoben |
-| kein Internet nötig | Netz nur für MusicBrainz, AcoustID und LRCLIB, nur auf Knopfdruck oder nach Rückfrage |
+| kein Internet nötig | Netz nur für MusicBrainz, AcoustID und LRCLIB, nur auf Knopfdruck oder nach Rückfrage, und für den eigenen Server, wenn eingeschaltet |
 
 Aus dem Desktop-Miniplayer: **rundes Cover, dreht sich wie eine CD**
 (eine Umdrehung in 6 Sekunden, Pause hält an), im Menü des Players.
@@ -53,6 +53,15 @@ Android Keystore geschützt auf dem Gerät. Abgeglichen wird beim Start, kurz
 nach Pause oder Stopp, wenn die App in den Hintergrund geht, und alle 5
 Minuten, solange sie läuft. Format: `../docs/sync-format-v1.md`, Code:
 `app/src/main/java/strawberrytag/android/sync/`.
+
+**Eigener Server (optional, aus):** Über das Server-Symbol oben in der Bibliothek
+einen Server mit Subsonic-Schnittstelle einrichten (Funkwhale, Navidrome, Gonic …).
+Bei Funkwhale das eigene „Subsonic API password“ aus den Einstellungen nehmen,
+nicht das Kontopasswort. Danach gibt es den Bereich „Server“ mit Alben und Suche.
+Nur HTTPS; gesendet wird je Anfrage ein neuer Einmal-Token, nie das Passwort.
+Adresse, Benutzer und Passwort liegen mit dem Android Keystore verschlüsselt auf
+dem Gerät, ohne Sicherung; Warteschlange, Widget und Sperrbildschirm sehen nur
+Adressen ohne Anmeldung. Code: `app/src/main/java/strawberrytag/android/server/`.
 
 ## Tagging
 
