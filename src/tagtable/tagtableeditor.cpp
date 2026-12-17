@@ -502,6 +502,8 @@ QStringList TagTableEditor::AudioFilesInFolder(const QString &directory, const b
 
   // Sorted like in a file manager, "2 Title" before "10 Title", the files of a directory before its subdirectories.
   QCollator collator;
+  // The collator of the C locale ignores the numeric mode.
+  if (collator.locale().language() == QLocale::C) collator.setLocale(QLocale(QLocale::English));
   collator.setNumericMode(true);
   collator.setCaseSensitivity(Qt::CaseInsensitive);
   std::sort(filenames.begin(), filenames.end(), [&collator](const QString &a, const QString &b) {
