@@ -703,12 +703,12 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <translation type="unfinished">Reset to default</translation>
     </message>
     <message>
-      <source>You might need to restart Strawberry for this setting to fully apply</source>
-      <translation type="unfinished">You might need to restart Strawberry for this setting to fully apply</translation>
+      <source>You might need to restart Tonwerk for this setting to fully apply</source>
+      <translation type="unfinished">You might need to restart Tonwerk for this setting to fully apply</translation>
     </message>
     <message>
-      <source>You need to restart Strawberry for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Strawberry for this setting to take affect</translation>
+      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
     </message>
     <message>
       <source>System icons</source>
@@ -898,8 +898,8 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <translation>Ausblenden bei Pause / Einblenden beim Fortsetzen</translation>
     </message>
     <message>
-      <source>You need to restart Strawberry for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Strawberry for this setting to take affect</translation>
+      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
     </message>
     <message>
       <source>Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</source>
@@ -981,8 +981,8 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <translation>Standardeinstellungen des Systems benutzen</translation>
     </message>
     <message>
-      <source>You will need to restart Strawberry if you change the language.</source>
-      <translation>Sie müssen Strawberry nach dem Ändern der Sprache neu starten.</translation>
+      <source>You will need to restart Tonwerk if you change the language.</source>
+      <translation>Sie müssen Tonwerk nach dem Ändern der Sprache neu starten.</translation>
     </message>
     <message>
       <source>Using the menu to add a song will...</source>
@@ -1073,8 +1073,8 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <translation>Alle Einstellungen auf Standard zurücksetzen …</translation>
     </message>
     <message>
-      <source>Export saves all settings to a file, without passwords and logins. Import and reset only work in a portable copy of Strawberrytag, they back up the current settings first and restart it; the collection, playlists, album covers and saved passwords are not changed.</source>
-      <translation>Der Export speichert alle Einstellungen ohne Passwörter und Anmeldungen in eine Datei. Import und Zurücksetzen funktionieren nur in einer portablen Kopie von Strawberrytag, sie sichern vorher die aktuellen Einstellungen und starten neu; Sammlung, Wiedergabelisten, Album-Cover und gespeicherte Passwörter bleiben unverändert.</translation>
+      <source>Export saves all settings to a file, without passwords and logins. Import and reset only work in a portable copy of Tonwerk, they back up the current settings first and restart it; the collection, playlists, album covers and saved passwords are not changed.</source>
+      <translation>Der Export speichert alle Einstellungen ohne Passwörter und Anmeldungen in eine Datei. Import und Zurücksetzen funktionieren nur in einer portablen Kopie von Tonwerk, sie sichern vorher die aktuellen Einstellungen und starten neu; Sammlung, Wiedergabelisten, Album-Cover und gespeicherte Passwörter bleiben unverändert.</translation>
     </message>
   </context>
   <context>
@@ -1319,7 +1319,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <translation>Automatisches Aktualisieren</translation>
     </message>
     <message>
-      <source>Update the collection when Strawberry starts</source>
+      <source>Update the collection when Tonwerk starts</source>
       <translation>Bibliothek beim Programmstart aktualisieren</translation>
     </message>
     <message>
@@ -1351,9 +1351,9 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <translation>Bevorzugte Dateinamen für Titelbilder (durch Komma getrennt):</translation>
     </message>
     <message>
-      <source>When looking for album art Strawberry will first look for picture files that contain one of these words.
+      <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
-      <translation>Auf der Suche nach Titelbildern wird Strawberry zuerst nach Bilddateien suchen, die eines dieser Wörter enthalten.
+      <translation>Auf der Suche nach Titelbildern wird Tonwerk zuerst nach Bilddateien suchen, die eines dieser Wörter enthalten.
 Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewählt.</translation>
     </message>
     <message>
@@ -2168,24 +2168,24 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Gerät verbinden</translation>
     </message>
     <message>
-      <source>This is the first time you have connected this device.  Strawberry will now scan the device to find music files - this may take some time.</source>
-      <translation>Dieses Gerät wurde zum ersten Mal verbunden. Strawberry wird es nun nach Musikdateien durchsuchen – das kann einige Zeit dauern.</translation>
+      <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
+      <translation>Dieses Gerät wurde zum ersten Mal verbunden. Tonwerk wird es nun nach Musikdateien durchsuchen – das kann einige Zeit dauern.</translation>
     </message>
     <message>
       <source>This device will not work properly</source>
       <translation>Dieses Gerät wird nicht ordnungsgemäß funktionieren</translation>
     </message>
     <message>
-      <source>This is an MTP device, but you compiled Strawberry without libmtp support.</source>
-      <translation>Dies ist ein MTP-Gerät, aber Strawberry wurde ohne Unterstützung für libmtp kompiliert.</translation>
+      <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
+      <translation>Dies ist ein MTP-Gerät, aber Tonwerk wurde ohne Unterstützung für libmtp kompiliert.</translation>
     </message>
     <message>
       <source>If you continue, this device will work slowly and songs copied to it may not work.</source>
       <translation>Wenn Sie fortfahren, wird das Gerät langsam arbeiten und kopierte Titel könnten nicht abspielbar sein.</translation>
     </message>
     <message>
-      <source>This is an iPod, but you compiled Strawberry without libgpod support.</source>
-      <translation>Dies ist ein iPod, aber Strawberry wurde ohne Unterstützung für libgpod kompiliert.</translation>
+      <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
+      <translation>Dies ist ein iPod, aber Tonwerk wurde ohne Unterstützung für libgpod kompiliert.</translation>
     </message>
     <message>
       <source>This type of device is not supported: %1</source>
@@ -2231,8 +2231,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Dieses Gerät unterstützt die folgenden Dateiformate:</translation>
     </message>
     <message>
-      <source>Strawberry can automatically convert the music you copy to this device into a format that it can play.</source>
-      <translation>Strawberry kann die Musik, die Sie auf dieses Gerät kopieren, automatisch in ein Format umwandeln, welches das Gerät wiedergeben kann.</translation>
+      <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
+      <translation>Tonwerk kann die Musik, die Sie auf dieses Gerät kopieren, automatisch in ein Format umwandeln, welches das Gerät wiedergeben kann.</translation>
     </message>
     <message>
       <source>Do not convert any music</source>
@@ -2251,8 +2251,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Bevorzugtes Format</translation>
     </message>
     <message>
-      <source>This device must be connected and opened before Strawberry can see what file formats it supports.</source>
-      <translation>Dieses Gerät muss verbunden und geöffnet sein, bevor Strawberry feststellen kann, welche Dateiformate es unterstützt.</translation>
+      <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
+      <translation>Dieses Gerät muss verbunden und geöffnet sein, bevor Tonwerk feststellen kann, welche Dateiformate es unterstützt.</translation>
     </message>
     <message>
       <source>Open device</source>
@@ -2306,8 +2306,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Vom Gerät löschen …</translation>
     </message>
     <message>
-      <source>Forgetting a device will remove it from this list and Strawberry will have to rescan all the songs again next time you connect it.</source>
-      <translation>Das Vergessen eines Geräts wird es aus dieser Liste entfernen und Strawberry wird beim nächsten Verbinden alle Titel erneut erfassen müssen.</translation>
+      <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
+      <translation>Das Vergessen eines Geräts wird es aus dieser Liste entfernen und Tonwerk wird beim nächsten Verbinden alle Titel erneut erfassen müssen.</translation>
     </message>
     <message>
       <source>Delete files</source>
@@ -2925,8 +2925,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
   <context>
     <name>ErrorDialog</name>
     <message>
-      <source>Strawberry Error</source>
-      <translation>Strawberry-Fehler</translation>
+      <source>Tonwerk Error</source>
+      <translation>Tonwerk-Fehler</translation>
     </message>
   </context>
   <context>
@@ -3244,8 +3244,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Verwenden Sie X11-Verknüpfungen, sofern verfügbar</translation>
     </message>
     <message>
-      <source>You need to launch System Preferences and allow Strawberry to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Strawberry.</source>
-      <translation>Sie müssen die Systemeinstellungen öffnen und &quot;&lt;span style=&quot; font-style:italic;&quot;&gt;Zugriff für Hilfsgeräte aktivieren&lt;/span&gt;&quot; in »Bedienhilfen« aktivieren, um Strawberrys Tastenkürzel zu benutzen.</translation>
+      <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
+      <translation>Sie müssen die Systemeinstellungen öffnen und &quot;&lt;span style=&quot; font-style:italic;&quot;&gt;Zugriff für Hilfsgeräte aktivieren&lt;/span&gt;&quot; in »Bedienhilfen« aktivieren, um Tonwerks Tastenkürzel zu benutzen.</translation>
     </message>
     <message>
       <source>Action</source>
@@ -3583,8 +3583,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Die Tags der markierten Songs der Playlist in einer Tabelle bearbeiten, oder aller Songs, wenn keine markiert sind</translation>
     </message>
     <message>
-      <source>Strawberry Music Player</source>
-      <translation>Strawberry Musik-Player</translation>
+      <source>Tonwerk</source>
+      <translation>Tonwerk</translation>
     </message>
     <message>
       <source>MenuPopupToolButton</source>
@@ -4083,8 +4083,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Keiner der gewählten Titel war zum Kopieren auf ein Gerät geeignet.</translation>
     </message>
     <message>
-      <source>The version of Strawberry you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
-      <translation>Die Strawberry-Version, auf die Sie gerade aktualisiert haben, erfordert eine komplette Aktualisierung Ihrer Bibliothek, damit die folgenden neuen Funktionen genutzt werden können:</translation>
+      <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+      <translation>Die Tonwerk-Version, auf die Sie gerade aktualisiert haben, erfordert eine komplette Aktualisierung Ihrer Bibliothek, damit die folgenden neuen Funktionen genutzt werden können:</translation>
     </message>
     <message>
       <source>Would you like to run a full rescan right now?</source>
@@ -4283,8 +4283,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Benachrichtigungen</translation>
     </message>
     <message>
-      <source>Strawberry can show a message when the track changes.</source>
-      <translation>Strawberry kann Benachrichtigungen beim Titelwechsel anzeigen</translation>
+      <source>Tonwerk can show a message when the track changes.</source>
+      <translation>Tonwerk kann Benachrichtigungen beim Titelwechsel anzeigen</translation>
     </message>
     <message>
       <source>Notification type</source>
@@ -6050,12 +6050,12 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>%1 Einstellungen aus %2 importiert.</translation>
     </message>
     <message>
-      <source>These connection settings were not imported, the current ones were kept: %1. Import the file in Strawberrytag to review and accept them.</source>
-      <translation>Diese Verbindungseinstellungen wurden nicht importiert, die aktuellen wurden behalten: %1. Die Datei in Strawberrytag importieren, um sie zu prüfen und zu übernehmen.</translation>
+      <source>These connection settings were not imported, the current ones were kept: %1. Import the file in Tonwerk to review and accept them.</source>
+      <translation>Diese Verbindungseinstellungen wurden nicht importiert, die aktuellen wurden behalten: %1. Die Datei in Tonwerk importieren, um sie zu prüfen und zu übernehmen.</translation>
     </message>
     <message>
-      <source>These parts of the file are unknown to this version of Strawberrytag and were not imported: %1</source>
-      <translation>Diese Teile der Datei kennt diese Version von Strawberrytag nicht, sie wurden nicht importiert: %1</translation>
+      <source>These parts of the file are unknown to this version of Tonwerk and were not imported: %1</source>
+      <translation>Diese Teile der Datei kennt diese Version von Tonwerk nicht, sie wurden nicht importiert: %1</translation>
     </message>
     <message>
       <source>The previous settings were backed up to %1.</source>
@@ -6066,8 +6066,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Import-Optionen</translation>
     </message>
     <message>
-      <source>Import from strawberry, clementine or auto before starting, Strawberrytag must not be running</source>
-      <translation>Vor dem Start aus strawberry, clementine oder auto importieren, Strawberrytag darf nicht laufen</translation>
+      <source>Import from strawberry, clementine or auto before starting, Tonwerk must not be running</source>
+      <translation>Vor dem Start aus strawberry, clementine oder auto importieren, Tonwerk darf nicht laufen</translation>
     </message>
     <message>
       <source>Comma separated list of settings, collection, covers or all (the default)</source>
@@ -6086,12 +6086,12 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Einstellungen ohne Passwörter und Anmeldungen in eine Datei exportieren und beenden</translation>
     </message>
     <message>
-      <source>Back up the settings, replace them with an exported file and exit, Strawberrytag must not be running</source>
-      <translation>Die Einstellungen sichern, durch eine exportierte Datei ersetzen und beenden, Strawberrytag darf nicht laufen</translation>
+      <source>Back up the settings, replace them with an exported file and exit, Tonwerk must not be running</source>
+      <translation>Die Einstellungen sichern, durch eine exportierte Datei ersetzen und beenden, Tonwerk darf nicht laufen</translation>
     </message>
     <message>
-      <source>Back up the settings, reset them to the defaults and exit, Strawberrytag must not be running</source>
-      <translation>Die Einstellungen sichern, auf die Standardwerte zurücksetzen und beenden, Strawberrytag darf nicht laufen</translation>
+      <source>Back up the settings, reset them to the defaults and exit, Tonwerk must not be running</source>
+      <translation>Die Einstellungen sichern, auf die Standardwerte zurücksetzen und beenden, Tonwerk darf nicht laufen</translation>
     </message>
   </context>
   <context>
@@ -7889,12 +7889,12 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Abgebrochen.</translation>
     </message>
     <message>
-      <source>Received a %1 encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
     <message>
-      <source>Received an encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received an encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
   </context>
   <context>
@@ -7904,8 +7904,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Schlagwortsammler</translation>
     </message>
     <message>
-      <source>Strawberry was unable to find results for this file</source>
-      <translation>Strawberry konnte keine Ergebnisse für diese Datei finden.</translation>
+      <source>Tonwerk was unable to find results for this file</source>
+      <translation>Tonwerk konnte keine Ergebnisse für diese Datei finden.</translation>
     </message>
     <message>
       <source>Select best possible match</source>
@@ -9807,20 +9807,20 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die intelligente Wiedergabeliste „%1“ konnte nicht gelesen werden.</translation>
     </message>
     <message>
-      <source>Smart playlist &quot;%1&quot;: dropped the condition &quot;%2&quot;, Strawberrytag has no %3 field.</source>
-      <translation>Intelligente Wiedergabeliste „%1“: Bedingung „%2“ entfernt, Strawberrytag hat kein Feld %3.</translation>
+      <source>Smart playlist &quot;%1&quot;: dropped the condition &quot;%2&quot;, Tonwerk has no %3 field.</source>
+      <translation>Intelligente Wiedergabeliste „%1“: Bedingung „%2“ entfernt, Tonwerk hat kein Feld %3.</translation>
     </message>
     <message>
-      <source>Smart playlist &quot;%1&quot;: dropped the condition &quot;%2&quot;, Strawberrytag doesn&apos;t support this comparison for %3.</source>
-      <translation>Intelligente Wiedergabeliste „%1“: Bedingung „%2“ entfernt, Strawberrytag unterstützt diesen Vergleich für %3 nicht.</translation>
+      <source>Smart playlist &quot;%1&quot;: dropped the condition &quot;%2&quot;, Tonwerk doesn&apos;t support this comparison for %3.</source>
+      <translation>Intelligente Wiedergabeliste „%1“: Bedingung „%2“ entfernt, Tonwerk unterstützt diesen Vergleich für %3 nicht.</translation>
     </message>
     <message>
-      <source>Smart playlist &quot;%1&quot; was not imported: none of its conditions exist in Strawberrytag.</source>
-      <translation>Intelligente Wiedergabeliste „%1“ wurde nicht importiert: keine ihrer Bedingungen gibt es in Strawberrytag.</translation>
+      <source>Smart playlist &quot;%1&quot; was not imported: none of its conditions exist in Tonwerk.</source>
+      <translation>Intelligente Wiedergabeliste „%1“ wurde nicht importiert: keine ihrer Bedingungen gibt es in Tonwerk.</translation>
     </message>
     <message>
-      <source>Smart playlist &quot;%1&quot;: sorted by %2 instead of %3, Strawberrytag has no %3 field.</source>
-      <translation>Intelligente Wiedergabeliste „%1“: nach %2 statt %3 sortiert, Strawberrytag hat kein Feld %3.</translation>
+      <source>Smart playlist &quot;%1&quot;: sorted by %2 instead of %3, Tonwerk has no %3 field.</source>
+      <translation>Intelligente Wiedergabeliste „%1“: nach %2 statt %3 sortiert, Tonwerk hat kein Feld %3.</translation>
     </message>
   </context>
   <context>
@@ -9842,12 +9842,12 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Aus Strawberry / Clementine importieren</translation>
     </message>
     <message>
-      <source>Welcome to this portable copy of Strawberrytag. It found the settings and music collection of an installed music player on this computer. Do you want to import them into the portable copy?</source>
-      <translation>Willkommen in dieser portablen Kopie von Strawberrytag. Sie hat die Einstellungen und die Musiksammlung eines installierten Musikspielers auf diesem Computer gefunden. Sollen sie in die portable Kopie importiert werden?</translation>
+      <source>Welcome to this portable copy of Tonwerk. It found the settings and music collection of an installed music player on this computer. Do you want to import them into the portable copy?</source>
+      <translation>Willkommen in dieser portablen Kopie von Tonwerk. Sie hat die Einstellungen und die Musiksammlung eines installierten Musikspielers auf diesem Computer gefunden. Sollen sie in die portable Kopie importiert werden?</translation>
     </message>
     <message>
-      <source>This portable copy of Strawberrytag can copy the settings, the music collection and the album covers of an installed Strawberry, Strawberrytag or Clementine on this computer into its portable folder. Passwords and logins are not copied.</source>
-      <translation>Diese portable Kopie von Strawberrytag kann die Einstellungen, die Musiksammlung und die Album-Cover eines installierten Strawberry, Strawberrytag oder Clementine auf diesem Computer in ihren portablen Ordner kopieren. Passwörter und Anmeldungen werden nicht kopiert.</translation>
+      <source>This portable copy of Tonwerk can copy the settings, the music collection and the album covers of an installed Strawberry, Tonwerk or Clementine on this computer into its portable folder. Passwords and logins are not copied.</source>
+      <translation>Diese portable Kopie von Tonwerk kann die Einstellungen, die Musiksammlung und die Album-Cover eines installierten Strawberry, Tonwerk oder Clementine auf diesem Computer in ihren portablen Ordner kopieren. Passwörter und Anmeldungen werden nicht kopiert.</translation>
     </message>
     <message>
       <source>Import &amp;from:</source>
@@ -9870,12 +9870,12 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Keine Installation von Strawberry oder Clementine gefunden</translation>
     </message>
     <message>
-      <source>The selected parts replace Strawberrytag&apos;s current settings and collection. They are backed up to %1 first.</source>
-      <translation>Die ausgewählten Teile ersetzen die aktuellen Einstellungen und die Sammlung von Strawberrytag. Diese werden vorher nach %1 gesichert.</translation>
+      <source>The selected parts replace Tonwerk&apos;s current settings and collection. They are backed up to %1 first.</source>
+      <translation>Die ausgewählten Teile ersetzen die aktuellen Einstellungen und die Sammlung von Tonwerk. Diese werden vorher nach %1 gesichert.</translation>
     </message>
     <message>
-      <source>Strawberrytag restarts to do the import.</source>
-      <translation>Strawberrytag startet für den Import neu.</translation>
+      <source>Tonwerk restarts to do the import.</source>
+      <translation>Tonwerk startet für den Import neu.</translation>
     </message>
     <message>
       <source>Settings: %1</source>
@@ -9898,8 +9898,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>&amp;Bibliothek (Titel, Wiedergabezähler, Bewertungen und Wiedergabelisten)</translation>
     </message>
     <message>
-      <source>Strawberrytag has to restart to import from %1. Restart Strawberrytag now?</source>
-      <translation>Strawberrytag muss für den Import aus %1 neu starten. Strawberrytag jetzt neu starten?</translation>
+      <source>Tonwerk has to restart to import from %1. Restart Tonwerk now?</source>
+      <translation>Tonwerk muss für den Import aus %1 neu starten. Tonwerk jetzt neu starten?</translation>
     </message>
     <message>
       <source>&amp;Restart now</source>
@@ -9910,8 +9910,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>&amp;Später</translation>
     </message>
     <message>
-      <source>The import from %1 is done the next time Strawberrytag starts.</source>
-      <translation>Der Import aus %1 erfolgt beim nächsten Start von Strawberrytag.</translation>
+      <source>The import from %1 is done the next time Tonwerk starts.</source>
+      <translation>Der Import aus %1 erfolgt beim nächsten Start von Tonwerk.</translation>
     </message>
     <message>
       <source>The import from %1 is finished.</source>
@@ -9941,16 +9941,16 @@ Möchten Sie wirklich fortfahren?</translation>
   <context>
     <name>PlayerImporter</name>
     <message>
-      <source>Importing from Strawberry or Clementine only works in a portable copy of Strawberrytag, with a folder named &quot;%1&quot; next to the program. An installed Strawberrytag uses the same settings and collection as Strawberry.</source>
-      <translation>Der Import aus Strawberry oder Clementine funktioniert nur in einer portablen Kopie von Strawberrytag, mit einem Ordner „%1“ neben dem Programm. Ein installiertes Strawberrytag nutzt dieselben Einstellungen und dieselbe Sammlung wie Strawberry.</translation>
+      <source>Importing from Strawberry or Clementine only works in a portable copy of Tonwerk, with a folder named &quot;%1&quot; next to the program. An installed Tonwerk uses the same settings and collection as Strawberry.</source>
+      <translation>Der Import aus Strawberry oder Clementine funktioniert nur in einer portablen Kopie von Tonwerk, mit einem Ordner „%1“ neben dem Programm. Ein installiertes Tonwerk nutzt dieselben Einstellungen und dieselbe Sammlung wie Strawberry.</translation>
     </message>
     <message>
-      <source>The settings of %1 are the settings of this Strawberrytag (%2), nothing was imported.</source>
-      <translation>Die Einstellungen von %1 sind die Einstellungen dieses Strawberrytag (%2), es wurde nichts importiert.</translation>
+      <source>The settings of %1 are the settings of this Tonwerk (%2), nothing was imported.</source>
+      <translation>Die Einstellungen von %1 sind die Einstellungen dieses Tonwerk (%2), es wurde nichts importiert.</translation>
     </message>
     <message>
-      <source>%1 reads from %2, which is or contains this Strawberrytag&apos;s %3, nothing was imported.</source>
-      <translation>%1 liest aus %2, das gleich %3 dieses Strawberrytag ist oder es enthält, es wurde nichts importiert.</translation>
+      <source>%1 reads from %2, which is or contains this Tonwerk&apos;s %3, nothing was imported.</source>
+      <translation>%1 liest aus %2, das gleich %3 dieses Tonwerk ist oder es enthält, es wurde nichts importiert.</translation>
     </message>
     <message>
       <source>Could not create the backup directory %1.</source>
@@ -9969,24 +9969,24 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Aus %1 gibt es nichts zu importieren.</translation>
     </message>
     <message>
-      <source>The previous Strawberrytag settings and collection were backed up to %1.</source>
-      <translation>Die bisherigen Einstellungen und die Sammlung von Strawberrytag wurden nach %1 gesichert.</translation>
+      <source>The previous Tonwerk settings and collection were backed up to %1.</source>
+      <translation>Die bisherigen Einstellungen und die Sammlung von Tonwerk wurden nach %1 gesichert.</translation>
     </message>
     <message>
       <source>Could not read the Strawberry settings from %1.</source>
       <translation>Die Strawberry-Einstellungen aus %1 konnten nicht gelesen werden.</translation>
     </message>
     <message>
-      <source>Could not write the Strawberrytag settings to %1.</source>
-      <translation>Die Strawberrytag-Einstellungen konnten nicht nach %1 geschrieben werden.</translation>
+      <source>Could not write the Tonwerk settings to %1.</source>
+      <translation>Die Tonwerk-Einstellungen konnten nicht nach %1 geschrieben werden.</translation>
     </message>
     <message>
       <source>Imported %1 settings from %2, including the smart playlists and the settings of the streaming services.</source>
       <translation>%1 Einstellungen aus %2 importiert, einschließlich der intelligenten Wiedergabelisten und der Einstellungen der Streaming-Dienste.</translation>
     </message>
     <message>
-      <source>Changed %1 paths in the settings from Strawberry&apos;s directories to Strawberrytag&apos;s.</source>
-      <translation>%1 Pfade in den Einstellungen von den Ordnern von Strawberry auf die von Strawberrytag geändert.</translation>
+      <source>Changed %1 paths in the settings from Strawberry&apos;s directories to Tonwerk&apos;s.</source>
+      <translation>%1 Pfade in den Einstellungen von den Ordnern von Strawberry auf die von Tonwerk geändert.</translation>
     </message>
     <message>
       <source>%1 saved passwords and login tokens in the settings (%2): passwords are not imported, log in again.</source>
@@ -10009,8 +10009,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>%1 Einstellungen aus %2 importiert.</translation>
     </message>
     <message>
-      <source>Clementine settings without an equivalent in Strawberrytag: appearance, equalizer, transcoder, global search and the other settings listed in the documentation.</source>
-      <translation>Clementine-Einstellungen ohne Entsprechung in Strawberrytag: Erscheinungsbild, Equalizer, Umwandler, globale Suche und die übrigen in der Dokumentation genannten Einstellungen.</translation>
+      <source>Clementine settings without an equivalent in Tonwerk: appearance, equalizer, transcoder, global search and the other settings listed in the documentation.</source>
+      <translation>Clementine-Einstellungen ohne Entsprechung in Tonwerk: Erscheinungsbild, Equalizer, Umwandler, globale Suche und die übrigen in der Dokumentation genannten Einstellungen.</translation>
     </message>
     <message>
       <source>Subsonic: imported the server and the user name.</source>
@@ -10033,8 +10033,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Plex-Anmeldung: Anmelde-Tokens werden nicht importiert, bitte in den Plex-Einstellungen erneut anmelden.</translation>
     </message>
     <message>
-      <source>Clementine services Strawberrytag doesn&apos;t have: %1. Their accounts, settings and libraries are not imported.</source>
-      <translation>Clementine-Dienste, die Strawberrytag nicht hat: %1. Deren Konten, Einstellungen und Bibliotheken werden nicht importiert.</translation>
+      <source>Clementine services Tonwerk doesn&apos;t have: %1. Their accounts, settings and libraries are not imported.</source>
+      <translation>Clementine-Dienste, die Tonwerk nicht hat: %1. Deren Konten, Einstellungen und Bibliotheken werden nicht importiert.</translation>
     </message>
     <message>
       <source>Imported %1 smart playlists.</source>
@@ -10069,8 +10069,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>%1 ist keine Sammlungsdatenbank von Strawberry.</translation>
     </message>
     <message>
-      <source>The Strawberry collection database has schema version %1, which is newer than the version %2 this Strawberrytag supports. Update Strawberrytag and import again.</source>
-      <translation>Die Sammlungsdatenbank von Strawberry hat die Schemaversion %1, die neuer ist als die von diesem Strawberrytag unterstützte Version %2. Bitte Strawberrytag aktualisieren und erneut importieren.</translation>
+      <source>The Strawberry collection database has schema version %1, which is newer than the version %2 this Tonwerk supports. Update Tonwerk and import again.</source>
+      <translation>Die Sammlungsdatenbank von Strawberry hat die Schemaversion %1, die neuer ist als die von diesem Tonwerk unterstützte Version %2. Bitte Tonwerk aktualisieren und erneut importieren.</translation>
     </message>
     <message>
       <source>Could not copy the Strawberry collection database %1.</source>
@@ -10093,8 +10093,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Strawberry-Sammlung mit %1 Titeln und %2 Wiedergabelisten importiert, einschließlich Wiedergabezählern, Bewertungen und der Sammlungsordner.</translation>
     </message>
     <message>
-      <source>Pointed %1 album covers in the collection to Strawberrytag&apos;s cover cache.</source>
-      <translation>%1 Album-Cover in der Sammlung auf den Cover-Zwischenspeicher von Strawberrytag umgestellt.</translation>
+      <source>Pointed %1 album covers in the collection to Tonwerk&apos;s cover cache.</source>
+      <translation>%1 Album-Cover in der Sammlung auf den Cover-Zwischenspeicher von Tonwerk umgestellt.</translation>
     </message>
     <message>
       <source>The dynamic smart playlist of the playlist &quot;%1&quot;, it is imported as a normal playlist.</source>
@@ -10105,8 +10105,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Wiedergabeliste wird als normale Wiedergabeliste importiert.</translation>
     </message>
     <message>
-      <source>Converted %1 Subsonic playlist entries to Strawberrytag&apos;s Subsonic addresses.</source>
-      <translation>%1 Subsonic-Einträge in Wiedergabelisten auf die Subsonic-Adressen von Strawberrytag umgestellt.</translation>
+      <source>Converted %1 Subsonic playlist entries to Tonwerk&apos;s Subsonic addresses.</source>
+      <translation>%1 Subsonic-Einträge in Wiedergabelisten auf die Subsonic-Adressen von Tonwerk umgestellt.</translation>
     </message>
     <message>
       <source>%1 is not a Clementine collection database.</source>
@@ -10121,8 +10121,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Einträge von Internetradio-Streams und Podcast-Folgen mit einfachen Webadressen als Streams behalten: %1.</translation>
     </message>
     <message>
-      <source>Playlist entries from internet services Strawberrytag can&apos;t play or with different addresses (re-add them from Strawberrytag&apos;s own Plex, SomaFM or Radio-Browser views where they exist): %1.</source>
-      <translation>Einträge von Internetdiensten, die Strawberrytag nicht abspielen kann oder die andere Adressen haben (wo vorhanden, über die Plex-, SomaFM- oder Radio-Browser-Ansicht von Strawberrytag neu hinzufügen): %1.</translation>
+      <source>Playlist entries from internet services Tonwerk can&apos;t play or with different addresses (re-add them from Tonwerk&apos;s own Plex, SomaFM or Radio-Browser views where they exist): %1.</source>
+      <translation>Einträge von Internetdiensten, die Tonwerk nicht abspielen kann oder die andere Adressen haben (wo vorhanden, über die Plex-, SomaFM- oder Radio-Browser-Ansicht von Tonwerk neu hinzufügen): %1.</translation>
     </message>
     <message>
       <source>Could not open the Clementine collection database %1: %2</source>
@@ -10172,8 +10172,8 @@ Möchten Sie wirklich fortfahren?</translation>
   <context>
     <name>SettingsTransfer</name>
     <message>
-      <source>Importing and resetting all settings only works in a portable copy of Strawberrytag, with a folder named &quot;%1&quot; next to the program. An installed Strawberrytag uses the same settings as Strawberry. Exporting the settings works everywhere.</source>
-      <translation>Import und Zurücksetzen aller Einstellungen funktionieren nur in einer portablen Kopie von Strawberrytag, mit einem Ordner „%1“ neben dem Programm. Ein installiertes Strawberrytag nutzt dieselben Einstellungen wie Strawberry. Der Export der Einstellungen funktioniert überall.</translation>
+      <source>Importing and resetting all settings only works in a portable copy of Tonwerk, with a folder named &quot;%1&quot; next to the program. An installed Tonwerk uses the same settings as Strawberry. Exporting the settings works everywhere.</source>
+      <translation>Import und Zurücksetzen aller Einstellungen funktionieren nur in einer portablen Kopie von Tonwerk, mit einem Ordner „%1“ neben dem Programm. Ein installiertes Tonwerk nutzt dieselben Einstellungen wie Strawberry. Der Export der Einstellungen funktioniert überall.</translation>
     </message>
     <message>
       <source>(not set)</source>
@@ -10220,12 +10220,12 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>%1 konnte nicht gelesen werden.</translation>
     </message>
     <message>
-      <source>%1 is not a Strawberrytag settings export.</source>
-      <translation>%1 ist kein Einstellungsexport von Strawberrytag.</translation>
+      <source>%1 is not a Tonwerk settings export.</source>
+      <translation>%1 ist kein Einstellungsexport von Tonwerk.</translation>
     </message>
     <message>
-      <source>%1 was exported by a newer Strawberrytag, it can&apos;t be imported.</source>
-      <translation>%1 wurde von einem neueren Strawberrytag exportiert und kann nicht importiert werden.</translation>
+      <source>%1 was exported by a newer Tonwerk, it can&apos;t be imported.</source>
+      <translation>%1 wurde von einem neueren Tonwerk exportiert und kann nicht importiert werden.</translation>
     </message>
     <message>
       <source>Could not write the settings.</source>
@@ -10252,8 +10252,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Diese Verbindungseinstellungen wurden nicht importiert, die aktuellen wurden behalten: %1</translation>
     </message>
     <message>
-      <source>These parts of the file are unknown to this version of Strawberrytag and were not imported: %1</source>
-      <translation>Diese Teile der Datei kennt diese Version von Strawberrytag nicht, sie wurden nicht importiert: %1</translation>
+      <source>These parts of the file are unknown to this version of Tonwerk and were not imported: %1</source>
+      <translation>Diese Teile der Datei kennt diese Version von Tonwerk nicht, sie wurden nicht importiert: %1</translation>
     </message>
     <message>
       <source>The previous settings were backed up to %1.</source>
@@ -10264,8 +10264,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Einstellungen wurden nicht geändert.</translation>
     </message>
     <message>
-      <source>Strawberrytag has to restart for this. Restart Strawberrytag now?</source>
-      <translation>Strawberrytag muss dafür neu starten. Strawberrytag jetzt neu starten?</translation>
+      <source>Tonwerk has to restart for this. Restart Tonwerk now?</source>
+      <translation>Tonwerk muss dafür neu starten. Tonwerk jetzt neu starten?</translation>
     </message>
     <message>
       <source>&amp;Restart now</source>
@@ -10276,16 +10276,16 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>&amp;Später</translation>
     </message>
     <message>
-      <source>This is done the next time Strawberrytag starts.</source>
-      <translation>Das erfolgt beim nächsten Start von Strawberrytag.</translation>
+      <source>This is done the next time Tonwerk starts.</source>
+      <translation>Das erfolgt beim nächsten Start von Tonwerk.</translation>
     </message>
     <message>
       <source>Export settings</source>
       <translation>Einstellungen exportieren</translation>
     </message>
     <message>
-      <source>Strawberrytag settings (*.ini)</source>
-      <translation>Strawberrytag-Einstellungen (*.ini)</translation>
+      <source>Tonwerk settings (*.ini)</source>
+      <translation>Tonwerk-Einstellungen (*.ini)</translation>
     </message>
     <message>
       <source>%1 settings were exported to %2.</source>
@@ -10296,20 +10296,20 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Passwörter und Anmeldungen sind nicht in der Datei, sie bleiben im Schlüsselbund und in dieser Installation.</translation>
     </message>
     <message>
-      <source>Replace the current settings with the settings in %1 (exported from Strawberrytag %2)?</source>
-      <translation>Die aktuellen Einstellungen durch die Einstellungen in %1 ersetzen (exportiert aus Strawberrytag %2)?</translation>
+      <source>Replace the current settings with the settings in %1 (exported from Tonwerk %2)?</source>
+      <translation>Die aktuellen Einstellungen durch die Einstellungen in %1 ersetzen (exportiert aus Tonwerk %2)?</translation>
     </message>
     <message>
       <source>The current settings are backed up first. The collection, playlists, album covers and saved passwords are not changed.</source>
       <translation>Die aktuellen Einstellungen werden vorher gesichert. Sammlung, Wiedergabelisten, Album-Cover und gespeicherte Passwörter bleiben unverändert.</translation>
     </message>
     <message>
-      <source>These parts of the file are unknown to this version of Strawberrytag and are not imported: %1</source>
-      <translation>Diese Teile der Datei kennt diese Version von Strawberrytag nicht, sie werden nicht importiert: %1</translation>
+      <source>These parts of the file are unknown to this version of Tonwerk and are not imported: %1</source>
+      <translation>Diese Teile der Datei kennt diese Version von Tonwerk nicht, sie werden nicht importiert: %1</translation>
     </message>
     <message>
-      <source>The file changes how Strawberrytag connects to servers and logs in.</source>
-      <translation>Die Datei ändert, wie sich Strawberrytag mit Servern verbindet und anmeldet.</translation>
+      <source>The file changes how Tonwerk connects to servers and logs in.</source>
+      <translation>Die Datei ändert, wie sich Tonwerk mit Servern verbindet und anmeldet.</translation>
     </message>
     <message>
       <source>Your saved passwords and logins would be sent to the servers in the file. Only import these changes if you trust the file and know the servers:</source>
@@ -10328,16 +10328,16 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Verbindungseinstellungen auch &amp;importieren</translation>
     </message>
     <message>
-      <source>The settings are imported when Strawberrytag starts again.</source>
-      <translation>Die Einstellungen werden beim nächsten Start von Strawberrytag importiert.</translation>
+      <source>The settings are imported when Tonwerk starts again.</source>
+      <translation>Die Einstellungen werden beim nächsten Start von Tonwerk importiert.</translation>
     </message>
     <message>
       <source>Reset all settings to the defaults?</source>
       <translation>Alle Einstellungen auf die Standardwerte zurücksetzen?</translation>
     </message>
     <message>
-      <source>All settings, including the layout, are set back to Strawberrytag&apos;s defaults. The current settings are backed up first.</source>
-      <translation>Alle Einstellungen, auch die Anordnung, werden auf die Standardwerte von Strawberrytag zurückgesetzt. Die aktuellen Einstellungen werden vorher gesichert.</translation>
+      <source>All settings, including the layout, are set back to Tonwerk&apos;s defaults. The current settings are backed up first.</source>
+      <translation>Alle Einstellungen, auch die Anordnung, werden auf die Standardwerte von Tonwerk zurückgesetzt. Die aktuellen Einstellungen werden vorher gesichert.</translation>
     </message>
     <message>
       <source>The collection, playlists, smart playlists, album covers and saved passwords and logins are not changed.</source>
@@ -10356,8 +10356,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Ihre aktuellen Einstellungen wurden nach %1 exportiert.</translation>
     </message>
     <message>
-      <source>The settings are reset when Strawberrytag starts again.</source>
-      <translation>Die Einstellungen werden beim nächsten Start von Strawberrytag zurückgesetzt.</translation>
+      <source>The settings are reset when Tonwerk starts again.</source>
+      <translation>Die Einstellungen werden beim nächsten Start von Tonwerk zurückgesetzt.</translation>
     </message>
   </context>
   <context>
@@ -10501,8 +10501,8 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>Synchronisation</translation>
       </message>
       <message>
-        <source>Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that Syncthing, a Nextcloud or OpenCloud client or a NAS share keeps the same everywhere. Strawberrytag only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them.</source>
-        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts mit deinen anderen Geräten ab, über einen Ordner, den Syncthing, ein Nextcloud- oder OpenCloud-Client oder eine NAS-Freigabe überall gleich hält. Strawberrytag liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen, dafür gibt es den Export der Einstellungen.</translation>
+        <source>Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that Syncthing, a Nextcloud or OpenCloud client or a NAS share keeps the same everywhere. Tonwerk only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them.</source>
+        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts mit deinen anderen Geräten ab, über einen Ordner, den Syncthing, ein Nextcloud- oder OpenCloud-Client oder eine NAS-Freigabe überall gleich hält. Tonwerk liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen, dafür gibt es den Export der Einstellungen.</translation>
       </message>
       <message>
         <source>State</source>
@@ -10517,8 +10517,8 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>Sync-Ordner:</translation>
       </message>
       <message>
-        <source>Without the passphrase the encrypted positions can't be read anymore, also not by Strawberrytag. The key is kept in the system keyring of each device.</source>
-        <translation>Ohne die Passphrase lassen sich die verschlüsselten Positionen nicht mehr lesen, auch nicht von Strawberrytag. Der Schlüssel liegt auf jedem Gerät im Schlüsselbund des Systems.</translation>
+        <source>Without the passphrase the encrypted positions can't be read anymore, also not by Tonwerk. The key is kept in the system keyring of each device.</source>
+        <translation>Ohne die Passphrase lassen sich die verschlüsselten Positionen nicht mehr lesen, auch nicht von Tonwerk. Der Schlüssel liegt auf jedem Gerät im Schlüsselbund des Systems.</translation>
       </message>
       <message>
         <source>Sync folder</source>
@@ -10593,8 +10593,8 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>Der Schlüssel liegt nicht im Schlüsselbund dieses Geräts: Gib unten die Passphrase ein und klicke auf Entsperren.</translation>
       </message>
       <message>
-        <source>There is no secure keyring: the key is only kept until Strawberrytag quits, the passphrase is asked for again at the next start.</source>
-        <translation>Es gibt keinen sicheren Schlüsselbund: Der Schlüssel wird nur bis zum Beenden von Strawberrytag behalten, beim nächsten Start wird die Passphrase erneut abgefragt.</translation>
+        <source>There is no secure keyring: the key is only kept until Tonwerk quits, the passphrase is asked for again at the next start.</source>
+        <translation>Es gibt keinen sicheren Schlüsselbund: Der Schlüssel wird nur bis zum Beenden von Tonwerk behalten, beim nächsten Start wird die Passphrase erneut abgefragt.</translation>
       </message>
       <message>
         <source>Error: %1</source>
@@ -10669,12 +10669,12 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>%1 ist zu groß.</translation>
       </message>
       <message>
-        <source>The sync folder is damaged: %1 is not a Strawberrytag sync manifest.</source>
-        <translation>Der Sync-Ordner ist beschädigt: %1 ist keine Strawberrytag-Sync-Beschreibung.</translation>
+        <source>The sync folder is damaged: %1 is not a Tonwerk sync manifest.</source>
+        <translation>Der Sync-Ordner ist beschädigt: %1 ist keine Tonwerk-Sync-Beschreibung.</translation>
       </message>
       <message>
-        <source>The sync folder was set up by a newer version of Strawberrytag. Update Strawberrytag to sync with it.</source>
-        <translation>Der Sync-Ordner wurde von einer neueren Strawberrytag-Version eingerichtet. Aktualisiere Strawberrytag, um damit zu synchronisieren.</translation>
+        <source>The sync folder was set up by a newer version of Tonwerk. Update Tonwerk to sync with it.</source>
+        <translation>Der Sync-Ordner wurde von einer neueren Tonwerk-Version eingerichtet. Aktualisiere Tonwerk, um damit zu synchronisieren.</translation>
       </message>
       <message>
         <source>The sync folder is damaged: the public key in %1 is invalid.</source>
@@ -10845,7 +10845,7 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Standardvorlagen wiederherstellen</translation>
     </message>
     <message>
-      <source>Adds the templates which come with Strawberrytag again, the own templates are kept.</source>
+      <source>Adds the templates which come with Tonwerk again, the own templates are kept.</source>
       <translation>Fügt die mitgelieferten Vorlagen wieder hinzu, eigene Vorlagen bleiben erhalten.</translation>
     </message>
     <message>

@@ -140,7 +140,7 @@
       <item>
        <widget class="QLabel" name="label_language">
         <property name="text">
-         <string>You will need to restart Strawberry if you change the language.</string>
+         <string>You will need to restart Tonwerk if you change the language.</string>
         </property>
        </widget>
       </item>
@@ -471,7 +471,7 @@
       <item>
        <widget class="QLabel" name="label_settings_transfer">
         <property name="text">
-         <string>Export saves all settings to a file, without passwords and logins. Import and reset only work in a portable copy of Strawberrytag, they back up the current settings first and restart it; the collection, playlists, album covers and saved passwords are not changed.</string>
+         <string>Export saves all settings to a file, without passwords and logins. Import and reset only work in a portable copy of Tonwerk, they back up the current settings first and restart it; the collection, playlists, album covers and saved passwords are not changed.</string>
         </property>
         <property name="wordWrap">
          <bool>true</bool>

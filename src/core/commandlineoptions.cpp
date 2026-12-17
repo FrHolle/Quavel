@@ -295,13 +295,13 @@ bool CommandlineOptions::Parse() {
                      QObject::tr("Print out version information"),
                      QObject::tr("Create fingerprint"),
                      QObject::tr("Import options"),
-                     QObject::tr("Import from strawberry, clementine or auto before starting, Strawberrytag must not be running"),
+                     QObject::tr("Import from strawberry, clementine or auto before starting, Tonwerk must not be running"),
                      QObject::tr("Comma separated list of settings, collection, covers or all (the default)"),
                      QObject::tr("Import without asking and exit, for installers"),
                      QObject::tr("Settings options"),
                      QObject::tr("Export the settings to a file, without passwords and logins, and exit"),
-                     QObject::tr("Back up the settings, replace them with an exported file and exit, Strawberrytag must not be running"),
-                     QObject::tr("Back up the settings, reset them to the defaults and exit, Strawberrytag must not be running")
+                     QObject::tr("Back up the settings, replace them with an exported file and exit, Tonwerk must not be running"),
+                     QObject::tr("Back up the settings, reset them to the defaults and exit, Tonwerk must not be running")
                      );
 
         std::cout << translated_help_text.toLocal8Bit().constData();

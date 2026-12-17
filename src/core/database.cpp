@@ -338,7 +338,7 @@ void Database::SetStartupError(const QSqlDatabase &db, const QString &error) {
 
   // The first error is the cause, the errors after it are caused by it.
   if (startup_error_.isEmpty()) {
-    startup_error_ = tr("Strawberry can't use the database %1.").arg(QDir::toNativeSeparators(db.databaseName())) + u"\n\n"_s + error;
+    startup_error_ = tr("Tonwerk can't use the database %1.").arg(QDir::toNativeSeparators(db.databaseName())) + u"\n\n"_s + error;
   }
 
 }

@@ -630,12 +630,12 @@
       <translation>Visszaállítás alapértelmezettre</translation>
     </message>
     <message>
-      <source>You might need to restart Strawberry for this setting to fully apply</source>
-      <translation>Lehet hogy újra kell indítani a Strawberry-t ennek a beállításnak az életbe léptetéséhez</translation>
+      <source>You might need to restart Tonwerk for this setting to fully apply</source>
+      <translation>Lehet hogy újra kell indítani a Tonwerk-t ennek a beállításnak az életbe léptetéséhez</translation>
     </message>
     <message>
-      <source>You need to restart Strawberry for this setting to take affect</source>
-      <translation>Újra kell indítani a Strawberry-t ennek a beállításnak az életbe léptetéséhez</translation>
+      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <translation>Újra kell indítani a Tonwerk-t ennek a beállításnak az életbe léptetéséhez</translation>
     </message>
     <message>
       <source>System icons</source>
@@ -825,8 +825,8 @@
       <translation>Áttűnés a szünet megnyomásakor és a folytatáskor</translation>
     </message>
     <message>
-      <source>You need to restart Strawberry for this setting to take affect</source>
-      <translation>Újra kell indítani a Strawberry-t ennek a beállításnak az életbe léptetéséhez</translation>
+      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <translation>Újra kell indítani a Tonwerk-t ennek a beállításnak az életbe léptetéséhez</translation>
     </message>
     <message>
       <source>Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</source>
@@ -908,8 +908,8 @@
       <translation>Rendszer alapértelmezésének használata</translation>
     </message>
     <message>
-      <source>You will need to restart Strawberry if you change the language.</source>
-      <translation>A nyelv megváltoztatásához újra kell indítani a Strawberryt.</translation>
+      <source>You will need to restart Tonwerk if you change the language.</source>
+      <translation>A nyelv megváltoztatásához újra kell indítani a Tonwerkt.</translation>
     </message>
     <message>
       <source>Using the menu to add a song will...</source>
@@ -1226,8 +1226,8 @@
       <translation>Automatikus frissítés</translation>
     </message>
     <message>
-      <source>Update the collection when Strawberry starts</source>
-      <translation>Gyűjtemény frissítése a Strawberry indításakor</translation>
+      <source>Update the collection when Tonwerk starts</source>
+      <translation>Gyűjtemény frissítése a Tonwerk indításakor</translation>
     </message>
     <message>
       <source>Monitor the collection for changes</source>
@@ -1258,9 +1258,9 @@
       <translation>Előnyben részesített albumborító-fájlnevek (vesszővel elválasztva)</translation>
     </message>
     <message>
-      <source>When looking for album art Strawberry will first look for picture files that contain one of these words.
+      <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
-      <translation>Amikor a Strawberry albumborítót keres, először azokat a fájlokat ellenőrzi, melyek neve tartalmazza az alábbi szavakat.
+      <translation>Amikor a Tonwerk albumborítót keres, először azokat a fájlokat ellenőrzi, melyek neve tartalmazza az alábbi szavakat.
 Ha nincs egyezés, akkor a legnagyobb képet veszi a könyvtárból.</translation>
     </message>
     <message>
@@ -2051,24 +2051,24 @@ Ha nincs egyezés, akkor a legnagyobb képet veszi a könyvtárból.</translatio
       <translation>Eszköz csatlakoztatása</translation>
     </message>
     <message>
-      <source>This is the first time you have connected this device.  Strawberry will now scan the device to find music files - this may take some time.</source>
-      <translation>Ez az első alkalom, hogy csatlakoztatta ezt az eszközt. A Strawberry átvizsgálja zenefájlokat keresve, ez eltarthat egy ideig.</translation>
+      <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
+      <translation>Ez az első alkalom, hogy csatlakoztatta ezt az eszközt. A Tonwerk átvizsgálja zenefájlokat keresve, ez eltarthat egy ideig.</translation>
     </message>
     <message>
       <source>This device will not work properly</source>
       <translation>Az eszköz nem fog megfelelően működni</translation>
     </message>
     <message>
-      <source>This is an MTP device, but you compiled Strawberry without libmtp support.</source>
-      <translation>Ez egy MTP-eszköz, de a Strawberry libmtp támogatás nélkül lett lefordítva.</translation>
+      <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
+      <translation>Ez egy MTP-eszköz, de a Tonwerk libmtp támogatás nélkül lett lefordítva.</translation>
     </message>
     <message>
       <source>If you continue, this device will work slowly and songs copied to it may not work.</source>
       <translation>Ha folytatja, az eszköz lassan fog működni és a rá másolt számok használhatatlanok lehetnek.</translation>
     </message>
     <message>
-      <source>This is an iPod, but you compiled Strawberry without libgpod support.</source>
-      <translation>Ez egy iPod, de a Strawberry libgpod támogatás nélkül lett lefordítva.</translation>
+      <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
+      <translation>Ez egy iPod, de a Tonwerk libgpod támogatás nélkül lett lefordítva.</translation>
     </message>
     <message>
       <source>This type of device is not supported: %1</source>
@@ -2114,8 +2114,8 @@ Ha nincs egyezés, akkor a legnagyobb képet veszi a könyvtárból.</translatio
       <translation>Ez az eszköz az alábbi fájlformátumokat támogatja:</translation>
     </message>
     <message>
-      <source>Strawberry can automatically convert the music you copy to this device into a format that it can play.</source>
-      <translation>A Strawberry automatikusan az eszköz által is támogatott formátumba tudja alakítani a számokat másolás előtt.</translation>
+      <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
+      <translation>A Tonwerk automatikusan az eszköz által is támogatott formátumba tudja alakítani a számokat másolás előtt.</translation>
     </message>
     <message>
       <source>Do not convert any music</source>
@@ -2134,8 +2134,8 @@ Ha nincs egyezés, akkor a legnagyobb képet veszi a könyvtárból.</translatio
       <translation>Előnyben részesített formátum</translation>
     </message>
     <message>
-      <source>This device must be connected and opened before Strawberry can see what file formats it supports.</source>
-      <translation>A Strawberry csak az eszköz csatlakoztatása és megnyitása után képes megállapítani, hogy az milyen fájlformátumokat támogat.</translation>
+      <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
+      <translation>A Tonwerk csak az eszköz csatlakoztatása és megnyitása után képes megállapítani, hogy az milyen fájlformátumokat támogat.</translation>
     </message>
     <message>
       <source>Open device</source>
@@ -2189,8 +2189,8 @@ Ha nincs egyezés, akkor a legnagyobb képet veszi a könyvtárból.</translatio
       <translation>Törlés az eszközről…</translation>
     </message>
     <message>
-      <source>Forgetting a device will remove it from this list and Strawberry will have to rescan all the songs again next time you connect it.</source>
-      <translation>Egy eszköz elfelejtésekor a Strawberry törli erről a listáról, és újra be kell olvasnia róla minden számot, ha legközelebb csatlakoztatja.</translation>
+      <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
+      <translation>Egy eszköz elfelejtésekor a Tonwerk törli erről a listáról, és újra be kell olvasnia róla minden számot, ha legközelebb csatlakoztatja.</translation>
     </message>
     <message>
       <source>Delete files</source>
@@ -2768,8 +2768,8 @@ Ha nincs egyezés, akkor a legnagyobb képet veszi a könyvtárból.</translatio
   <context>
     <name>ErrorDialog</name>
     <message>
-      <source>Strawberry Error</source>
-      <translation>Strawberry hiba</translation>
+      <source>Tonwerk Error</source>
+      <translation>Tonwerk hiba</translation>
     </message>
   </context>
   <context>
@@ -3087,8 +3087,8 @@ Ha nincs egyezés, akkor a legnagyobb képet veszi a könyvtárból.</translatio
       <translation>X11 gyorsbillentyűk használata, ha elérhető</translation>
     </message>
     <message>
-      <source>You need to launch System Preferences and allow Strawberry to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Strawberry.</source>
-      <translation>A Rendszerbeállításokban engedélyeznie kell a „&lt;span style=&quot;font-style:italic&quot;&gt;számítógép irányítása&lt;/span&gt;” beállítást a globális gyorsbillentyűk használatához a Strawberryben.</translation>
+      <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
+      <translation>A Rendszerbeállításokban engedélyeznie kell a „&lt;span style=&quot;font-style:italic&quot;&gt;számítógép irányítása&lt;/span&gt;” beállítást a globális gyorsbillentyűk használatához a Tonwerkben.</translation>
     </message>
     <message>
       <source>Action</source>
@@ -3418,8 +3418,8 @@ Ha nincs egyezés, akkor a legnagyobb képet veszi a könyvtárból.</translatio
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Strawberry Music Player</source>
-      <translation>Strawberry zenelejátszó</translation>
+      <source>Tonwerk</source>
+      <translation>Tonwerk</translation>
     </message>
     <message>
       <source>MenuPopupToolButton</source>
@@ -3918,8 +3918,8 @@ Ha nincs egyezés, akkor a legnagyobb képet veszi a könyvtárból.</translatio
       <translation>Egy kiválasztott szám sem alkalmas az eszközre való másoláshoz</translation>
     </message>
     <message>
-      <source>The version of Strawberry you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
-      <translation>A Strawberry most frissült verziójának szüksége van a teljes gyűjtemény újraolvasására az alább sorolt új funkciók használatához:</translation>
+      <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+      <translation>A Tonwerk most frissült verziójának szüksége van a teljes gyűjtemény újraolvasására az alább sorolt új funkciók használatához:</translation>
     </message>
     <message>
       <source>Would you like to run a full rescan right now?</source>
@@ -4082,8 +4082,8 @@ Ha nincs egyezés, akkor a legnagyobb képet veszi a könyvtárból.</translatio
       <translation>Értesítések</translation>
     </message>
     <message>
-      <source>Strawberry can show a message when the track changes.</source>
-      <translation>A Strawberry felbukkanó üzenetben tudja jelezni, ha számot vált.</translation>
+      <source>Tonwerk can show a message when the track changes.</source>
+      <translation>A Tonwerk felbukkanó üzenetben tudja jelezni, ha számot vált.</translation>
     </message>
     <message>
       <source>Notification type</source>
@@ -7621,12 +7621,12 @@ másodpercnél hosszabbak, illetve legalább a felükig vagy 4 percig vannak lej
       <translation>Megszakítva.</translation>
     </message>
     <message>
-      <source>Received a %1 encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
     <message>
-      <source>Received an encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received an encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
   </context>
   <context>
@@ -7636,8 +7636,8 @@ másodpercnél hosszabbak, illetve legalább a felükig vagy 4 percig vannak lej
       <translation>Címkeletöltő</translation>
     </message>
     <message>
-      <source>Strawberry was unable to find results for this file</source>
-      <translation>A Strawberry nem talált semmit ehhez a fájlhoz</translation>
+      <source>Tonwerk was unable to find results for this file</source>
+      <translation>A Tonwerk nem talált semmit ehhez a fájlhoz</translation>
     </message>
     <message>
       <source>Select best possible match</source>

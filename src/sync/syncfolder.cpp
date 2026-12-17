@@ -116,11 +116,11 @@ bool SyncFolder::Open(QString *error) {
   const QJsonDocument document = QJsonDocument::fromJson(data, &parse_error);
   const QJsonObject manifest = document.object();
   if (parse_error.error != QJsonParseError::NoError || !document.isObject() || manifest["format"_L1].toString() != QLatin1String(kManifestFormat)) {
-    if (error) *error = Tr("The sync folder is damaged: %1 is not a Strawberrytag sync manifest.").arg(ManifestFile());
+    if (error) *error = Tr("The sync folder is damaged: %1 is not a Tonwerk sync manifest.").arg(ManifestFile());
     return false;
   }
   if (manifest["min_reader_version"_L1].toInt(1) > kFormatVersion) {
-    if (error) *error = Tr("The sync folder was set up by a newer version of Strawberrytag. Update Strawberrytag to sync with it.");
+    if (error) *error = Tr("The sync folder was set up by a newer version of Tonwerk. Update Tonwerk to sync with it.");
     return false;
   }
 

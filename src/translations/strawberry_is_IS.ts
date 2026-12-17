@@ -630,12 +630,12 @@
       <translation>Endurstilla á sjálfgefið</translation>
     </message>
     <message>
-      <source>You might need to restart Strawberry for this setting to fully apply</source>
-      <translation>Þú gætir þurft að endurræsa Strawberry til að þessi stilling taki gildi að fullu</translation>
+      <source>You might need to restart Tonwerk for this setting to fully apply</source>
+      <translation>Þú gætir þurft að endurræsa Tonwerk til að þessi stilling taki gildi að fullu</translation>
     </message>
     <message>
-      <source>You need to restart Strawberry for this setting to take affect</source>
-      <translation>Þú þarft að endurræsa Strawberry til að þessi stilling taki gildi</translation>
+      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <translation>Þú þarft að endurræsa Tonwerk til að þessi stilling taki gildi</translation>
     </message>
     <message>
       <source>System icons</source>
@@ -825,8 +825,8 @@
       <translation>Deyfa út þegar sett er í bið / Afdeyfa þegar haldið er áfram</translation>
     </message>
     <message>
-      <source>You need to restart Strawberry for this setting to take affect</source>
-      <translation>Þú þarft að endurræsa Strawberry til að þessi stilling taki gildi</translation>
+      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <translation>Þú þarft að endurræsa Tonwerk til að þessi stilling taki gildi</translation>
     </message>
     <message>
       <source>Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</source>
@@ -908,8 +908,8 @@
       <translation>Nota sjálfgefnar stillingar kerfisins</translation>
     </message>
     <message>
-      <source>You will need to restart Strawberry if you change the language.</source>
-      <translation>Þú munt þurfa að endurræsa Strawberry ef þú skiptir um tungumál.</translation>
+      <source>You will need to restart Tonwerk if you change the language.</source>
+      <translation>Þú munt þurfa að endurræsa Tonwerk ef þú skiptir um tungumál.</translation>
     </message>
     <message>
       <source>Using the menu to add a song will...</source>
@@ -1226,8 +1226,8 @@
       <translation>Sjálfvirk uppfærsla</translation>
     </message>
     <message>
-      <source>Update the collection when Strawberry starts</source>
-      <translation>Uppfæra safn þegar Strawberry ræsist</translation>
+      <source>Update the collection when Tonwerk starts</source>
+      <translation>Uppfæra safn þegar Tonwerk ræsist</translation>
     </message>
     <message>
       <source>Monitor the collection for changes</source>
@@ -1258,9 +1258,9 @@
       <translation>Umbeðin skráarheiti umslagsmynda (aðgreind með kommu)</translation>
     </message>
     <message>
-      <source>When looking for album art Strawberry will first look for picture files that contain one of these words.
+      <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
-      <translation>Þegar leitað er að umslagsmyndum mun Strawberry leita fyrst að heitum myndskráa sem innihalda eitt af þessum orðum.
+      <translation>Þegar leitað er að umslagsmyndum mun Tonwerk leita fyrst að heitum myndskráa sem innihalda eitt af þessum orðum.
 Ef engar samsvaranir finnast, verður notast víð stærstu myndina í möppunni.</translation>
     </message>
     <message>
@@ -2051,24 +2051,24 @@ Ef engar samsvaranir finnast, verður notast víð stærstu myndina í möppunni
       <translation>Tengja tæki</translation>
     </message>
     <message>
-      <source>This is the first time you have connected this device.  Strawberry will now scan the device to find music files - this may take some time.</source>
-      <translation>Þetta er í fyrsta skipti sem þú tengir þetta tæki. Strawberry mun núna skanna tækið til að finna tónlistarskrár - það gæti tekið nokkra stund.</translation>
+      <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
+      <translation>Þetta er í fyrsta skipti sem þú tengir þetta tæki. Tonwerk mun núna skanna tækið til að finna tónlistarskrár - það gæti tekið nokkra stund.</translation>
     </message>
     <message>
       <source>This device will not work properly</source>
       <translation>Þetta tæki mun ekki virka eðlilega</translation>
     </message>
     <message>
-      <source>This is an MTP device, but you compiled Strawberry without libmtp support.</source>
-      <translation>Þetta er MTP-tæki, en þú vistþýddir Strawberry án stuðnings við libmtp.</translation>
+      <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
+      <translation>Þetta er MTP-tæki, en þú vistþýddir Tonwerk án stuðnings við libmtp.</translation>
     </message>
     <message>
       <source>If you continue, this device will work slowly and songs copied to it may not work.</source>
       <translation>Ef þú heldur áfram, mun þetta tæki ekki virka eðlilega og lögin sem afrituð eru yfir á það gætu ekki virkað.</translation>
     </message>
     <message>
-      <source>This is an iPod, but you compiled Strawberry without libgpod support.</source>
-      <translation>Þetta er iPod, en þú vistþýddir Strawberry án stuðnings við libgpod.</translation>
+      <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
+      <translation>Þetta er iPod, en þú vistþýddir Tonwerk án stuðnings við libgpod.</translation>
     </message>
     <message>
       <source>This type of device is not supported: %1</source>
@@ -2114,7 +2114,7 @@ Ef engar samsvaranir finnast, verður notast víð stærstu myndina í möppunni
       <translation>Þetta tæki styður eftirfarandi skráasnið:</translation>
     </message>
     <message>
-      <source>Strawberry can automatically convert the music you copy to this device into a format that it can play.</source>
+      <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
       <translation>/ getur sjálfkrafa umbreytt tónlistinni sem þú afritar á þetta tæki yfir í snið sem það getur spilað.</translation>
     </message>
     <message>
@@ -2134,8 +2134,8 @@ Ef engar samsvaranir finnast, verður notast víð stærstu myndina í möppunni
       <translation>Umbeðið snið</translation>
     </message>
     <message>
-      <source>This device must be connected and opened before Strawberry can see what file formats it supports.</source>
-      <translation>Þetta tæki verður að vera tengt og opnað áður en Strawberry getur séð hvaða skráasnið það styður.</translation>
+      <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
+      <translation>Þetta tæki verður að vera tengt og opnað áður en Tonwerk getur séð hvaða skráasnið það styður.</translation>
     </message>
     <message>
       <source>Open device</source>
@@ -2189,8 +2189,8 @@ Ef engar samsvaranir finnast, verður notast víð stærstu myndina í möppunni
       <translation>Eyða af tæki...</translation>
     </message>
     <message>
-      <source>Forgetting a device will remove it from this list and Strawberry will have to rescan all the songs again next time you connect it.</source>
-      <translation>Að gleyma tæki þýðir að það er tekið af þessum lista og þarf Strawberry skanna öll lög á því næst þegar það er tengt.</translation>
+      <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
+      <translation>Að gleyma tæki þýðir að það er tekið af þessum lista og þarf Tonwerk skanna öll lög á því næst þegar það er tengt.</translation>
     </message>
     <message>
       <source>Delete files</source>
@@ -2768,8 +2768,8 @@ Ef engar samsvaranir finnast, verður notast víð stærstu myndina í möppunni
   <context>
     <name>ErrorDialog</name>
     <message>
-      <source>Strawberry Error</source>
-      <translation>Villa í Strawberry</translation>
+      <source>Tonwerk Error</source>
+      <translation>Villa í Tonwerk</translation>
     </message>
   </context>
   <context>
@@ -3087,8 +3087,8 @@ Ef engar samsvaranir finnast, verður notast víð stærstu myndina í möppunni
       <translation>Nota flýtilykla X11 þegar þeir eru tiltækir</translation>
     </message>
     <message>
-      <source>You need to launch System Preferences and allow Strawberry to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Strawberry.</source>
-      <translation>Þú þarft að fara í kerfisstillingarnar þínar og leyfa Strawberry að &quot;&lt;span style=&quot;font-style:italic&quot;&gt;stýra tölvunni þinni&lt;/span&gt;&quot; til þess að geta notað altækar flýtileiðir í Strawberry.</translation>
+      <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
+      <translation>Þú þarft að fara í kerfisstillingarnar þínar og leyfa Tonwerk að &quot;&lt;span style=&quot;font-style:italic&quot;&gt;stýra tölvunni þinni&lt;/span&gt;&quot; til þess að geta notað altækar flýtileiðir í Tonwerk.</translation>
     </message>
     <message>
       <source>Action</source>
@@ -3418,8 +3418,8 @@ Ef engar samsvaranir finnast, verður notast víð stærstu myndina í möppunni
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Strawberry Music Player</source>
-      <translation>Strawberry tónlistarspilari</translation>
+      <source>Tonwerk</source>
+      <translation>Tonwerk</translation>
     </message>
     <message>
       <source>MenuPopupToolButton</source>
@@ -3918,8 +3918,8 @@ Ef engar samsvaranir finnast, verður notast víð stærstu myndina í möppunni
       <translation>Ekkert af völdu lögunum henta til að afrita yfir á tæki</translation>
     </message>
     <message>
-      <source>The version of Strawberry you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
-      <translation>Sú útgáfa af Strawberry sem þú varst að uppfæra í, krefst þess að safnið sé skannað til fulls. Það er vegna nýrra eiginleika sem taldir eru upp hér fyrir neðan:</translation>
+      <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+      <translation>Sú útgáfa af Tonwerk sem þú varst að uppfæra í, krefst þess að safnið sé skannað til fulls. Það er vegna nýrra eiginleika sem taldir eru upp hér fyrir neðan:</translation>
     </message>
     <message>
       <source>Would you like to run a full rescan right now?</source>
@@ -4082,8 +4082,8 @@ Ef engar samsvaranir finnast, verður notast víð stærstu myndina í möppunni
       <translation>Tilkynningar</translation>
     </message>
     <message>
-      <source>Strawberry can show a message when the track changes.</source>
-      <translation>Strawberry getur birt skilaboð þegar skipt er um lag.</translation>
+      <source>Tonwerk can show a message when the track changes.</source>
+      <translation>Tonwerk getur birt skilaboð þegar skipt er um lag.</translation>
     </message>
     <message>
       <source>Notification type</source>
@@ -7620,12 +7620,12 @@ Ertu viss um að þú viljir halda áfram?</translation>
       <translation>Hætt við.</translation>
     </message>
     <message>
-      <source>Received a %1 encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
     <message>
-      <source>Received an encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received an encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
   </context>
   <context>
@@ -7635,8 +7635,8 @@ Ertu viss um að þú viljir halda áfram?</translation>
       <translation>Merkjasækir</translation>
     </message>
     <message>
-      <source>Strawberry was unable to find results for this file</source>
-      <translation>Strawberry fann engar niðurstöður fyrir þessa skrá</translation>
+      <source>Tonwerk was unable to find results for this file</source>
+      <translation>Tonwerk fann engar niðurstöður fyrir þessa skrá</translation>
     </message>
     <message>
       <source>Select best possible match</source>

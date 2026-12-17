@@ -630,12 +630,12 @@
       <translation type="unfinished">Reset to default</translation>
     </message>
     <message>
-      <source>You might need to restart Strawberry for this setting to fully apply</source>
-      <translation type="unfinished">You might need to restart Strawberry for this setting to fully apply</translation>
+      <source>You might need to restart Tonwerk for this setting to fully apply</source>
+      <translation type="unfinished">You might need to restart Tonwerk for this setting to fully apply</translation>
     </message>
     <message>
-      <source>You need to restart Strawberry for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Strawberry for this setting to take affect</translation>
+      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
     </message>
     <message>
       <source>System icons</source>
@@ -825,8 +825,8 @@
       <translation>Поступово заглушати під час призупинення і поступово робити голоснішим під час відновлення</translation>
     </message>
     <message>
-      <source>You need to restart Strawberry for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Strawberry for this setting to take affect</translation>
+      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
     </message>
     <message>
       <source>Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</source>
@@ -908,8 +908,8 @@
       <translation>Використовувати системну</translation>
     </message>
     <message>
-      <source>You will need to restart Strawberry if you change the language.</source>
-      <translation>Після зміни мови потрібно перезапустити Strawberry.</translation>
+      <source>You will need to restart Tonwerk if you change the language.</source>
+      <translation>Після зміни мови потрібно перезапустити Tonwerk.</translation>
     </message>
     <message>
       <source>Using the menu to add a song will...</source>
@@ -1226,8 +1226,8 @@
       <translation>Автоматичне оновлення</translation>
     </message>
     <message>
-      <source>Update the collection when Strawberry starts</source>
-      <translation>Оновлювати фонотеку під час запуску Strawberry</translation>
+      <source>Update the collection when Tonwerk starts</source>
+      <translation>Оновлювати фонотеку під час запуску Tonwerk</translation>
     </message>
     <message>
       <source>Monitor the collection for changes</source>
@@ -1258,9 +1258,9 @@
       <translation>Бажані імена файлів для обкладинок, розділені комами</translation>
     </message>
     <message>
-      <source>When looking for album art Strawberry will first look for picture files that contain one of these words.
+      <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
-      <translation>Під час пошуку обкладинок Strawberry спочатку шукатиме файли зображень, що містять одне з цих слів.
+      <translation>Під час пошуку обкладинок Tonwerk спочатку шукатиме файли зображень, що містять одне з цих слів.
 Якщо збігів не буде, використовуватиметься найбільше зображення в каталозі.</translation>
     </message>
     <message>
@@ -2051,24 +2051,24 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Підключити пристрій</translation>
     </message>
     <message>
-      <source>This is the first time you have connected this device.  Strawberry will now scan the device to find music files - this may take some time.</source>
-      <translation>Це перше під&apos;єднання цього пристрою. Strawberry спробує знайти на ньому музичні файли. Це може зайняти деякий час.</translation>
+      <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
+      <translation>Це перше під&apos;єднання цього пристрою. Tonwerk спробує знайти на ньому музичні файли. Це може зайняти деякий час.</translation>
     </message>
     <message>
       <source>This device will not work properly</source>
       <translation>Цей пристрій не працюватиме як слід</translation>
     </message>
     <message>
-      <source>This is an MTP device, but you compiled Strawberry without libmtp support.</source>
-      <translation>Це пристрій MTP, але Strawberry був зібраний без підтримки libmtp.</translation>
+      <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
+      <translation>Це пристрій MTP, але Tonwerk був зібраний без підтримки libmtp.</translation>
     </message>
     <message>
       <source>If you continue, this device will work slowly and songs copied to it may not work.</source>
       <translation>Якщо продовжити, цей пристрій буде працювати повільно і скопійовані на нього композиції можуть не відтворюватись.</translation>
     </message>
     <message>
-      <source>This is an iPod, but you compiled Strawberry without libgpod support.</source>
-      <translation>Це пристрій iPod, але Strawberry був зібраний без підтримки libgpod.</translation>
+      <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
+      <translation>Це пристрій iPod, але Tonwerk був зібраний без підтримки libgpod.</translation>
     </message>
     <message>
       <source>This type of device is not supported: %1</source>
@@ -2114,8 +2114,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Цей пристрій підтримує наступні формати файлів:</translation>
     </message>
     <message>
-      <source>Strawberry can automatically convert the music you copy to this device into a format that it can play.</source>
-      <translation>Strawberry може автоматично конвертувати скопійовану до цього пристрою музику в потрібний формат.</translation>
+      <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
+      <translation>Tonwerk може автоматично конвертувати скопійовану до цього пристрою музику в потрібний формат.</translation>
     </message>
     <message>
       <source>Do not convert any music</source>
@@ -2134,8 +2134,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Бажаний формат</translation>
     </message>
     <message>
-      <source>This device must be connected and opened before Strawberry can see what file formats it supports.</source>
-      <translation>Потрібно під&apos;єднати та відкрити пристрій, щоб Strawberry , які формати файлів він підтримує.</translation>
+      <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
+      <translation>Потрібно під&apos;єднати та відкрити пристрій, щоб Tonwerk , які формати файлів він підтримує.</translation>
     </message>
     <message>
       <source>Open device</source>
@@ -2189,8 +2189,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Видалити з пристрою...</translation>
     </message>
     <message>
-      <source>Forgetting a device will remove it from this list and Strawberry will have to rescan all the songs again next time you connect it.</source>
-      <translation>Після забування пристрій буде вилучено з цього списку. Strawberry знову доведеться шукати композиції на ньому під час наступного з&apos;єднання.</translation>
+      <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
+      <translation>Після забування пристрій буде вилучено з цього списку. Tonwerk знову доведеться шукати композиції на ньому під час наступного з&apos;єднання.</translation>
     </message>
     <message>
       <source>Delete files</source>
@@ -2768,8 +2768,8 @@ If there are no matches then it will use the largest image in the directory.</so
   <context>
     <name>ErrorDialog</name>
     <message>
-      <source>Strawberry Error</source>
-      <translation>Помилка Strawberry</translation>
+      <source>Tonwerk Error</source>
+      <translation>Помилка Tonwerk</translation>
     </message>
   </context>
   <context>
@@ -3087,8 +3087,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Використовувати сполучення клавіш X11, якщо можливо</translation>
     </message>
     <message>
-      <source>You need to launch System Preferences and allow Strawberry to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Strawberry.</source>
-      <translation>Щоб у Strawberry можна було користуватися глобальними сполученнями клавішу, запустіть програму «Системні налаштування» і дозвольте Strawberry «&lt;span style=&quot;font-style:italic&quot;&gt;керувати вашим комп&apos;тером&lt;/span&gt;».</translation>
+      <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
+      <translation>Щоб у Tonwerk можна було користуватися глобальними сполученнями клавішу, запустіть програму «Системні налаштування» і дозвольте Tonwerk «&lt;span style=&quot;font-style:italic&quot;&gt;керувати вашим комп&apos;тером&lt;/span&gt;».</translation>
     </message>
     <message>
       <source>Action</source>
@@ -3418,8 +3418,8 @@ If there are no matches then it will use the largest image in the directory.</so
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Strawberry Music Player</source>
-      <translation>Музичний програвач Strawberry</translation>
+      <source>Tonwerk</source>
+      <translation>Tonwerk</translation>
     </message>
     <message>
       <source>MenuPopupToolButton</source>
@@ -3918,8 +3918,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Жодна з вибраних композицій не придатна для копіювання на пристрій</translation>
     </message>
     <message>
-      <source>The version of Strawberry you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
-      <translation>Для версії Strawberry, яку ви щойно встановили, потрібно повне сканування фонотеки через наступні нові можливості:</translation>
+      <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+      <translation>Для версії Tonwerk, яку ви щойно встановили, потрібно повне сканування фонотеки через наступні нові можливості:</translation>
     </message>
     <message>
       <source>Would you like to run a full rescan right now?</source>
@@ -4082,8 +4082,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Сповіщення</translation>
     </message>
     <message>
-      <source>Strawberry can show a message when the track changes.</source>
-      <translation>Strawberry може показувати повідомлення під час зміни композиції.</translation>
+      <source>Tonwerk can show a message when the track changes.</source>
+      <translation>Tonwerk може показувати повідомлення під час зміни композиції.</translation>
     </message>
     <message>
       <source>Notification type</source>
@@ -7630,12 +7630,12 @@ Are you sure you want to continue?</source>
       <translation>Скасовано.</translation>
     </message>
     <message>
-      <source>Received a %1 encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
     <message>
-      <source>Received an encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received an encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
   </context>
   <context>
@@ -7645,8 +7645,8 @@ Are you sure you want to continue?</source>
       <translation>Завантажувач тегів</translation>
     </message>
     <message>
-      <source>Strawberry was unable to find results for this file</source>
-      <translation>Strawberry не знайшов нічого для цього файлу</translation>
+      <source>Tonwerk was unable to find results for this file</source>
+      <translation>Tonwerk не знайшов нічого для цього файлу</translation>
     </message>
     <message>
       <source>Select best possible match</source>

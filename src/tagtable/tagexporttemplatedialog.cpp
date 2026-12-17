@@ -60,7 +60,7 @@ TagExportTemplateDialog::TagExportTemplateDialog(const TagTableModel *model, con
   templates_layout->addWidget(combobox_templates_, 1);
   QPushButton *button_new = new QPushButton(tr("New"), this);
   QPushButton *button_reset = new QPushButton(tr("Restore defaults"), this);
-  button_reset->setToolTip(tr("Adds the templates which come with Strawberrytag again, the own templates are kept."));
+  button_reset->setToolTip(tr("Adds the templates which come with Tonwerk again, the own templates are kept."));
   templates_layout->addWidget(button_new);
   templates_layout->addWidget(button_delete_);
   templates_layout->addWidget(button_reset);

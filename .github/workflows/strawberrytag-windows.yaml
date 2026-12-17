@@ -248,20 +248,21 @@ jobs:
           fi
 
       # Strawberrytag is an unofficial fork, it's installed under its own name and directory, so it doesn't replace or uninstall an installed Strawberry.
+      # The shown name is Tonwerk, the short name, the installation directory and the registry keys stay Strawberrytag, so an update finds and replaces the installed version.
       - name: Brand the installer as Strawberrytag
         working-directory: build
         run: |
           sed -i \
-            -e 's|^\(\s*!define PRODUCT_NAME\) "Strawberry Music Player"$|\1 "Strawberrytag"|' \
+            -e 's|^\(\s*!define PRODUCT_NAME\) "Strawberry Music Player"$|\1 "Tonwerk"|' \
             -e 's|^\(\s*!define PRODUCT_NAME_SHORT\) "Strawberry"$|\1 "Strawberrytag"|' \
             -e 's|^\(\s*!define PRODUCT_INSTALL_DIR\) "\$PROGRAMFILES64\\Strawberry Music Player"$|\1 "$PROGRAMFILES64\\Strawberrytag"|' \
-            -e 's|^\(\s*!define PRODUCT_PUBLISHER\) ".*"$|\1 "Strawberrytag (unofficial fork of Strawberry)"|' \
+            -e 's|^\(\s*!define PRODUCT_PUBLISHER\) ".*"$|\1 "Tonwerk (unofficial fork of Strawberry)"|' \
             -e 's|^\(\s*!define PRODUCT_WEB_SITE\) ".*"$|\1 "https://github.com/FrHolle/strawberrytag"|' \
             -e 's|^\(\s*!define CAPABILITIES_NAME\) ".*"$|\1 "Strawberrytag"|' \
-            -e 's|^\(\s*!define CAPABILITIES_LOCAL_NAME\) ".*"$|\1 "Strawberrytag"|' \
+            -e 's|^\(\s*!define CAPABILITIES_LOCAL_NAME\) ".*"$|\1 "Tonwerk"|' \
             -e 's|^\(\s*!define CAPABILITIES_PROGID\) ".*"$|\1 "Strawberrytag"|' \
             -e 's|^\(\s*!define CAPABILITIES_PATH\) ".*"$|\1 "Software\\Clients\\Media\\Strawberrytag"|' \
-            -e 's|^\(\s*!define CAPABILITIES_DESCRIPTION\) ".*"$|\1 "Strawberrytag"|' \
+            -e 's|^\(\s*!define CAPABILITIES_DESCRIPTION\) ".*"$|\1 "Tonwerk"|' \
             strawberry.nsi
           grep -E '^\s*!define (PRODUCT_NAME|PRODUCT_NAME_SHORT|PRODUCT_INSTALL_DIR|PRODUCT_UNINST_KEY|PRODUCT_PUBLISHER|PRODUCT_WEB_SITE|CAPABILITIES_[A-Z_]+) ' strawberry.nsi
           if grep -E '^\s*!define (PRODUCT_NAME|PRODUCT_INSTALL_DIR|CAPABILITIES_PATH) ' strawberry.nsi | grep -v Debug | grep -q 'Strawberry Music Player\|Media\\Strawberry"'; then

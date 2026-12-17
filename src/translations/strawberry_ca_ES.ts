@@ -630,12 +630,12 @@
       <translation type="unfinished">Reset to default</translation>
     </message>
     <message>
-      <source>You might need to restart Strawberry for this setting to fully apply</source>
-      <translation type="unfinished">You might need to restart Strawberry for this setting to fully apply</translation>
+      <source>You might need to restart Tonwerk for this setting to fully apply</source>
+      <translation type="unfinished">You might need to restart Tonwerk for this setting to fully apply</translation>
     </message>
     <message>
-      <source>You need to restart Strawberry for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Strawberry for this setting to take affect</translation>
+      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
     </message>
     <message>
       <source>System icons</source>
@@ -825,8 +825,8 @@
       <translation>Atenua el volum en pausar i en reprendre</translation>
     </message>
     <message>
-      <source>You need to restart Strawberry for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Strawberry for this setting to take affect</translation>
+      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
     </message>
     <message>
       <source>Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</source>
@@ -908,8 +908,8 @@
       <translation>Utilitza el valor per defecte del sistema</translation>
     </message>
     <message>
-      <source>You will need to restart Strawberry if you change the language.</source>
-      <translation>Si canvieu la llengua haureu de reiniciar l’Strawberry.</translation>
+      <source>You will need to restart Tonwerk if you change the language.</source>
+      <translation>Si canvieu la llengua haureu de reiniciar l’Tonwerk.</translation>
     </message>
     <message>
       <source>Using the menu to add a song will...</source>
@@ -1226,8 +1226,8 @@
       <translation>Actualització automàtica</translation>
     </message>
     <message>
-      <source>Update the collection when Strawberry starts</source>
-      <translation>Actualitza la col·lecció quan l’Strawberry s’iniciï</translation>
+      <source>Update the collection when Tonwerk starts</source>
+      <translation>Actualitza la col·lecció quan l’Tonwerk s’iniciï</translation>
     </message>
     <message>
       <source>Monitor the collection for changes</source>
@@ -1258,9 +1258,9 @@
       <translation>Noms de fitxer preferits per a les caràtules dels àlbums (separats per comes)</translation>
     </message>
     <message>
-      <source>When looking for album art Strawberry will first look for picture files that contain one of these words.
+      <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
-      <translation>En la cerca de caràtules d’àlbum, Strawberry primer cercarà imatges que contenen una d’aquestes paraules.
+      <translation>En la cerca de caràtules d’àlbum, Tonwerk primer cercarà imatges que contenen una d’aquestes paraules.
 Si no hi ha resultats, s’usarà la imatge més gran en el directori.</translation>
     </message>
     <message>
@@ -2051,24 +2051,24 @@ Si no hi ha resultats, s’usarà la imatge més gran en el directori.</translat
       <translation>Connecta el dispositiu</translation>
     </message>
     <message>
-      <source>This is the first time you have connected this device.  Strawberry will now scan the device to find music files - this may take some time.</source>
-      <translation>Aquest es el primer cop que connecteu aquest dispositiu. L’Strawberry analitzarà el dispositiu per a trobar música. Això pot trigar un mica.</translation>
+      <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
+      <translation>Aquest es el primer cop que connecteu aquest dispositiu. L’Tonwerk analitzarà el dispositiu per a trobar música. Això pot trigar un mica.</translation>
     </message>
     <message>
       <source>This device will not work properly</source>
       <translation>Aquest dispositiu no funcionarà correctament</translation>
     </message>
     <message>
-      <source>This is an MTP device, but you compiled Strawberry without libmtp support.</source>
-      <translation>Aquest és un dispositiu MTP, però s’ha compilat l’Strawberry sense compatibilitat amb libmtp.</translation>
+      <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
+      <translation>Aquest és un dispositiu MTP, però s’ha compilat l’Tonwerk sense compatibilitat amb libmtp.</translation>
     </message>
     <message>
       <source>If you continue, this device will work slowly and songs copied to it may not work.</source>
       <translation>Si continueu, aquest dispositiu funcionarà lentament i les cançons que hi copieu podrien no reproduïr-se.</translation>
     </message>
     <message>
-      <source>This is an iPod, but you compiled Strawberry without libgpod support.</source>
-      <translation>Aquest dispositiu és un iPod, però s’ha compilat l’Strawberry sense compatibilitat amb libgpod.</translation>
+      <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
+      <translation>Aquest dispositiu és un iPod, però s’ha compilat l’Tonwerk sense compatibilitat amb libgpod.</translation>
     </message>
     <message>
       <source>This type of device is not supported: %1</source>
@@ -2114,8 +2114,8 @@ Si no hi ha resultats, s’usarà la imatge més gran en el directori.</translat
       <translation>Aquest dispositiu és compatible amb els següents formats de fitxers:</translation>
     </message>
     <message>
-      <source>Strawberry can automatically convert the music you copy to this device into a format that it can play.</source>
-      <translation>L’Strawberry pot convertir automàticament la música que copieu en aquest dispositiu a un format que pugui reproduir.</translation>
+      <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
+      <translation>L’Tonwerk pot convertir automàticament la música que copieu en aquest dispositiu a un format que pugui reproduir.</translation>
     </message>
     <message>
       <source>Do not convert any music</source>
@@ -2134,8 +2134,8 @@ Si no hi ha resultats, s’usarà la imatge més gran en el directori.</translat
       <translation>Format preferit</translation>
     </message>
     <message>
-      <source>This device must be connected and opened before Strawberry can see what file formats it supports.</source>
-      <translation>Aquest dispositiu ha de connectar-se i obrir-se abans que l’Strawberry pugui veure quins formats de fitxers admet.</translation>
+      <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
+      <translation>Aquest dispositiu ha de connectar-se i obrir-se abans que l’Tonwerk pugui veure quins formats de fitxers admet.</translation>
     </message>
     <message>
       <source>Open device</source>
@@ -2189,8 +2189,8 @@ Si no hi ha resultats, s’usarà la imatge més gran en el directori.</translat
       <translation>Suprimeix del dispositiu…</translation>
     </message>
     <message>
-      <source>Forgetting a device will remove it from this list and Strawberry will have to rescan all the songs again next time you connect it.</source>
-      <translation>Oblidar un dispositiu l&apos;eliminarà de la llista i Strawberry haurà de tornar a examinar totes les cançons el proper cop que el connecti.</translation>
+      <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
+      <translation>Oblidar un dispositiu l&apos;eliminarà de la llista i Tonwerk haurà de tornar a examinar totes les cançons el proper cop que el connecti.</translation>
     </message>
     <message>
       <source>Delete files</source>
@@ -2768,8 +2768,8 @@ Si no hi ha resultats, s’usarà la imatge més gran en el directori.</translat
   <context>
     <name>ErrorDialog</name>
     <message>
-      <source>Strawberry Error</source>
-      <translation>Error de l’Strawberry</translation>
+      <source>Tonwerk Error</source>
+      <translation>Error de l’Tonwerk</translation>
     </message>
   </context>
   <context>
@@ -3087,8 +3087,8 @@ Si no hi ha resultats, s’usarà la imatge més gran en el directori.</translat
       <translation type="unfinished">Use X11 shortcuts when available</translation>
     </message>
     <message>
-      <source>You need to launch System Preferences and allow Strawberry to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Strawberry.</source>
-      <translation>Obriu Preferències del sistema i permeteu que l’Strawberry «&lt;span style=&quot;font-style:italic&quot;&gt;controli l’ordinador&lt;/span&gt;» per a utilitzar les dreceres globals a l’Strawberry.</translation>
+      <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
+      <translation>Obriu Preferències del sistema i permeteu que l’Tonwerk «&lt;span style=&quot;font-style:italic&quot;&gt;controli l’ordinador&lt;/span&gt;» per a utilitzar les dreceres globals a l’Tonwerk.</translation>
     </message>
     <message>
       <source>Action</source>
@@ -3418,8 +3418,8 @@ Si no hi ha resultats, s’usarà la imatge més gran en el directori.</translat
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Strawberry Music Player</source>
-      <translation>Reproductor de música Strawberry</translation>
+      <source>Tonwerk</source>
+      <translation>Tonwerk</translation>
     </message>
     <message>
       <source>MenuPopupToolButton</source>
@@ -3918,8 +3918,8 @@ Si no hi ha resultats, s’usarà la imatge més gran en el directori.</translat
       <translation>Cap de les cançons seleccionades són adequades per copiar-les a un dispositiu</translation>
     </message>
     <message>
-      <source>The version of Strawberry you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
-      <translation>La versió de Strawberry a la que us acabeu d’actualitzar necessita tornar a analitzar tota la col·lecció perquè incorpora les següents funcions noves:</translation>
+      <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+      <translation>La versió de Tonwerk a la que us acabeu d’actualitzar necessita tornar a analitzar tota la col·lecció perquè incorpora les següents funcions noves:</translation>
     </message>
     <message>
       <source>Would you like to run a full rescan right now?</source>
@@ -4082,8 +4082,8 @@ Si no hi ha resultats, s’usarà la imatge més gran en el directori.</translat
       <translation>Notificacions</translation>
     </message>
     <message>
-      <source>Strawberry can show a message when the track changes.</source>
-      <translation>L’Strawberry pot mostrar un missatge quan la peça canviï.</translation>
+      <source>Tonwerk can show a message when the track changes.</source>
+      <translation>L’Tonwerk pot mostrar un missatge quan la peça canviï.</translation>
     </message>
     <message>
       <source>Notification type</source>
@@ -7620,12 +7620,12 @@ Esteu segur que voleu continuar?</translation>
       <translation>S’ha cancel·lat.</translation>
     </message>
     <message>
-      <source>Received a %1 encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
     <message>
-      <source>Received an encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received an encrypted stream from Tidal, which Strawberry does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
   </context>
   <context>
@@ -7635,8 +7635,8 @@ Esteu segur que voleu continuar?</translation>
       <translation>Recolector d&apos;etiquetes</translation>
     </message>
     <message>
-      <source>Strawberry was unable to find results for this file</source>
-      <translation>L’Strawberry no ha trobat resultats per a aquest fitxer</translation>
+      <source>Tonwerk was unable to find results for this file</source>
+      <translation>L’Tonwerk no ha trobat resultats per a aquest fitxer</translation>
     </message>
     <message>
       <source>Select best possible match</source>
