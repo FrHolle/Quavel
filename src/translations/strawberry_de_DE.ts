@@ -19,44 +19,16 @@
       <translation type="unfinished">About</translation>
     </message>
     <message>
-      <source>About Strawberry</source>
-      <translation type="unfinished">About Strawberry</translation>
-    </message>
-    <message>
       <source>Version %1</source>
       <translation type="unfinished">Version %1</translation>
-    </message>
-    <message>
-      <source>Strawberry is a music player and music collection organizer.</source>
-      <translation type="unfinished">Strawberry is a music player and music collection organizer.</translation>
-    </message>
-    <message>
-      <source>It is a fork of Clementine released in 2018 aimed at music collectors and audiophiles.</source>
-      <translation type="unfinished">It is a fork of Clementine released in 2018 aimed at music collectors and audiophiles.</translation>
-    </message>
-    <message>
-      <source>Strawberry is free software released under GPL. The source code is available on %1</source>
-      <translation type="unfinished">Strawberry is free software released under GPL. The source code is available on %1</translation>
     </message>
     <message>
       <source>You should have received a copy of the GNU General Public License along with this program.  If not, see %1</source>
       <translation type="unfinished">You should have received a copy of the GNU General Public License along with this program.  If not, see %1</translation>
     </message>
     <message>
-      <source>If you like Strawberry and can make use of it, consider sponsoring or donating.</source>
-      <translation type="unfinished">If you like Strawberry and can make use of it, consider sponsoring or donating.</translation>
-    </message>
-    <message>
-      <source>You can sponsor the author on %1 or %2. You can also make a one-time payment through %3.</source>
-      <translation type="unfinished">You can sponsor the author on %1 or %2. You can also make a one-time payment through %3.</translation>
-    </message>
-    <message>
-      <source>Author and maintainer</source>
-      <translation type="unfinished">Author and maintainer</translation>
-    </message>
-    <message>
       <source>Contributors</source>
-      <translation type="unfinished">Contributors</translation>
+      <translation>Mitwirkende</translation>
     </message>
     <message>
       <source>Clementine authors</source>
@@ -73,6 +45,42 @@
     <message>
       <source>Thanks to all the other Amarok and Clementine contributors.</source>
       <translation type="unfinished">Thanks to all the other Amarok and Clementine contributors.</translation>
+    </message>
+    <message>
+      <source>About Tagwerk</source>
+      <translation>Über Tagwerk</translation>
+    </message>
+    <message>
+      <source>Tagwerk is a music player, music collection organizer and tag editor.</source>
+      <translation>Tagwerk ist ein Musikspieler, eine Musikverwaltung und ein Tag-Editor.</translation>
+    </message>
+    <message>
+      <source>It is an unofficial fork of Strawberry, which itself is a fork of Clementine.</source>
+      <translation>Es ist ein inoffizieller Fork von Strawberry, das selbst ein Fork von Clementine ist.</translation>
+    </message>
+    <message>
+      <source>Tagwerk is free software released under GPL. The source code is available on %1</source>
+      <translation>Tagwerk ist freie Software unter der GPL. Der Quelltext liegt auf %1</translation>
+    </message>
+    <message>
+      <source>If you like Tagwerk, consider sponsoring or donating to the author of Strawberry, which it is based on.</source>
+      <translation>Wenn dir Tagwerk gefällt, unterstütze den Autor von Strawberry, auf dem es aufbaut.</translation>
+    </message>
+    <message>
+      <source>You can sponsor the author of Strawberry on %1 or %2. You can also make a one-time payment through %3.</source>
+      <translation>Du kannst den Autor von Strawberry über %1 oder %2 unterstützen. Eine einmalige Zahlung geht auch über %3.</translation>
+    </message>
+    <message>
+      <source>Maintainer</source>
+      <translation>Betreuer</translation>
+    </message>
+    <message>
+      <source>Strawberry author and maintainer</source>
+      <translation>Autor und Betreuer von Strawberry</translation>
+    </message>
+    <message>
+      <source>Strawberry contributors</source>
+      <translation>Mitwirkende an Strawberry</translation>
     </message>
   </context>
   <context>
@@ -3691,8 +3699,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Strg+P</translation>
     </message>
     <message>
-      <source>&amp;About Strawberry</source>
-      <translation>&amp;Über Strawberry</translation>
+      <source>&amp;About Tagwerk</source>
+      <translation>&amp;Über Tagwerk</translation>
     </message>
     <message>
       <source>F1</source>

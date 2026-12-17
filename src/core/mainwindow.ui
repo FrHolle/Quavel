@@ -650,7 +650,7 @@
      <normaloff>:/icons/64x64/strawberry.png</normaloff>:/icons/64x64/strawberry.png</iconset>
    </property>
    <property name="text">
-    <string>&amp;About Strawberry</string>
+    <string>&amp;About Tagwerk</string>
    </property>
    <property name="shortcut">
     <string>F1</string>

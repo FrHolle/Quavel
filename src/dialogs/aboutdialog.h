@@ -54,6 +54,10 @@ class AboutDialog : public QDialog {
  private:
   Ui::AboutDialog ui_;
 
+  QList<Person> strawberrytag_maintainers_;
+
+  QList<Person> strawberrytag_contributors_;
+
   QList<Person> strawberry_authors_;
   QList<Person> strawberry_contributors_;
   QList<Person> strawberry_thanks_;

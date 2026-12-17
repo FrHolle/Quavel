@@ -42,7 +42,13 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui_{} {
 
   ui_.setupUi(this);
   setWindowFlags(windowFlags()|Qt::WindowStaysOnTopHint);
-  setWindowTitle(tr("About Strawberry"));
+  setWindowTitle(tr("About Tagwerk"));
+
+  strawberrytag_maintainers_
+           << Person(u"FrHolle"_s);
+
+  strawberrytag_contributors_
+           << Person(u"Genki (genki_jp0)"_s);
 
   strawberry_authors_ \
            << Person(u"Jonas Kvinge"_s);
@@ -162,21 +168,21 @@ QString AboutDialog::MainHtml() const {
   ret += "</p>"_L1;
 
   ret += "<p>"_L1;
-  ret += tr("Strawberry is a music player and music collection organizer.");
+  ret += tr("Tagwerk is a music player, music collection organizer and tag editor.");
   ret += "<br />"_L1;
-  ret += tr("It is a fork of Clementine released in 2018 aimed at music collectors and audiophiles.");
+  ret += tr("It is an unofficial fork of Strawberry, which itself is a fork of Clementine.");
   ret += "</p>"_L1;
 
   ret += "<p>"_L1;
-  ret += tr("Strawberry is free software released under GPL. The source code is available on %1").arg(QStringLiteral("<a style=\"color:%1;\" href=\"https://github.com/strawberrymusicplayer/strawberry\">GitHub</a>.").arg(palette().text().color().name()));
+  ret += tr("Tagwerk is free software released under GPL. The source code is available on %1").arg(QStringLiteral("<a style=\"color:%1;\" href=\"https://github.com/FrHolle/strawberrytag\">GitHub</a>.").arg(palette().text().color().name()));
   ret += "<br />"_L1;
   ret += tr("You should have received a copy of the GNU General Public License along with this program.  If not, see %1").arg(QStringLiteral("<a style=\"color:%1;\" href=\"http://www.gnu.org/licenses/\">http://www.gnu.org/licenses/</a>").arg(palette().text().color().name()));
   ret += "</p>"_L1;
 
   ret += "<p>"_L1;
-  ret += tr("If you like Strawberry and can make use of it, consider sponsoring or donating.");
+  ret += tr("If you like Tagwerk, consider sponsoring or donating to the author of Strawberry, which it is based on.");
   ret += "<br />"_L1;
-  ret += tr("You can sponsor the author on %1 or %2. You can also make a one-time payment through %3.").arg(
+  ret += tr("You can sponsor the author of Strawberry on %1 or %2. You can also make a one-time payment through %3.").arg(
     QStringLiteral("<a style=\"color:%1;\" href=\"https://www.patreon.com/jonaskvinge\">Patreon</a>").arg(palette().text().color().name()),
     QStringLiteral("<a style=\"color:%1;\" href=\"https://github.com/sponsors/jonaski\">GitHub</a>").arg(palette().text().color().name()),
     QStringLiteral("<a style=\"color:%1;\" href=\"https://paypal.me/jonaskvinge\">paypal.me/jonaskvinge</a>").arg(palette().text().color().name())
@@ -194,7 +200,25 @@ QString AboutDialog::ContributorsHtml() const {
 
   ret += "<p>"_L1;
   ret += "<b>"_L1;
-  ret += tr("Author and maintainer");
+  ret += tr("Maintainer");
+  ret += "</b>"_L1;
+  for (const Person &person : strawberrytag_maintainers_) {
+    ret += "<br />"_L1 + PersonToHtml(person);
+  }
+  ret += "</p>"_L1;
+
+  ret += "<p>"_L1;
+  ret += "<b>"_L1;
+  ret += tr("Contributors");
+  ret += "</b>"_L1;
+  for (const Person &person : strawberrytag_contributors_) {
+    ret += "<br />"_L1 + PersonToHtml(person);
+  }
+  ret += "</p>"_L1;
+
+  ret += "<p>"_L1;
+  ret += "<b>"_L1;
+  ret += tr("Strawberry author and maintainer");
   ret += "</b>"_L1;
   for (const Person &person : strawberry_authors_) {
     ret += "<br />"_L1 + PersonToHtml(person);
@@ -203,7 +227,7 @@ QString AboutDialog::ContributorsHtml() const {
 
   ret += "<p>"_L1;
   ret += "<b>"_L1;
-  ret += tr("Contributors");
+  ret += tr("Strawberry contributors");
   ret += "</b>"_L1;
   for (const Person &person : strawberry_contributors_) {
     ret += "<br />"_L1 + PersonToHtml(person);
