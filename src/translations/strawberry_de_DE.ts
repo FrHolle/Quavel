@@ -9388,6 +9388,14 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Titel werden geladen...</translation>
     </message>
     <message>
+      <source>%1 is busy, trying again (try %2 of %3)...</source>
+      <translation>%1 ist ausgelastet, neuer Versuch (%2 von %3)...</translation>
+    </message>
+    <message>
+      <source>Loading the tracks failed: %1. Click the release to try again.</source>
+      <translation>Laden der Titel fehlgeschlagen: %1. Zum erneuten Versuch die Veröffentlichung anklicken.</translation>
+    </message>
+    <message>
       <source>Loading the cover...</source>
       <translation>Cover wird geladen...</translation>
     </message>

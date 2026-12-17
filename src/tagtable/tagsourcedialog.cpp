@@ -126,6 +126,7 @@ TagSourceDialog::TagSourceDialog(QNetworkAccessManager *network, CredentialsMana
       disc_(0),
       match_method_(MatchMethod::TrackNumber),
       release_loaded_(false),
+      release_loading_(false),
       found_track_index_(-1),
       combobox_source_(new QComboBox(this)),
       lineedit_artist_(new QLineEdit(this)),
@@ -283,6 +284,13 @@ TagSourceDialog::TagSourceDialog(QNetworkAccessManager *network, CredentialsMana
   QObject::connect(search_, &TagSourceSearch::ReleasesFound, this, &TagSourceDialog::ReleasesFound);
   QObject::connect(search_, &TagSourceSearch::ReleaseLoaded, this, &TagSourceDialog::ReleaseLoaded);
   QObject::connect(search_, &TagSourceSearch::CoverLoaded, this, &TagSourceDialog::CoverLoaded);
+  QObject::connect(search_, &TagSourceSearch::Retrying, this, [this](const TagSourceSearch::Source source, const int retry, const int max_retries) {
+    label_status_->setText(tr("%1 is busy, trying again (try %2 of %3)...").arg(TagSourceSearch::SourceName(source)).arg(retry).arg(max_retries));
+  });
+  // After loading the tracks failed, the release is loaded again when it's clicked.
+  QObject::connect(tree_releases_, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem *item) {
+    if (item == tree_releases_->currentItem() && !release_loaded_ && !release_loading_) ReleaseSelected();
+  });
   QObject::connect(button_up, &QPushButton::clicked, this, &TagSourceDialog::MoveUp);
   QObject::connect(button_down, &QPushButton::clicked, this, &TagSourceDialog::MoveDown);
   QObject::connect(button_match_track, &QPushButton::clicked, this, &TagSourceDialog::MatchByTrackNumber);
@@ -526,6 +534,7 @@ void TagSourceDialog::Search() {
   releases_.clear();
   release_ = TagSourceSearch::Release();
   release_loaded_ = false;
+  release_loading_ = false;
   cover_data_.clear();
   label_cover_->clear();
   UpdateDiscs();
@@ -587,14 +596,16 @@ void TagSourceDialog::ReleaseSelected() {
   UpdateDiscs();
   UpdateAssignment();
   label_status_->setText(tr("Loading the tracks..."));
+  release_loading_ = true;
   search_->LoadRelease(release_);
 
 }
 
 void TagSourceDialog::ReleaseLoaded(const TagSourceSearch::Release &release, const QString &error) {
 
+  release_loading_ = false;
   if (!error.isEmpty()) {
-    label_status_->setText(tr("Search failed: %1").arg(error));
+    label_status_->setText(tr("Loading the tracks failed: %1. Click the release to try again.").arg(error));
     return;
   }
 

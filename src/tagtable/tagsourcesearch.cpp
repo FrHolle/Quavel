@@ -137,10 +137,10 @@ QNetworkReply *TagSourceSearch::Get(const QUrl &url, const Source source, const 
 
 }
 
-void TagSourceSearch::Request(const QUrl &url, const Source source, const bool authenticate, const bool throttle, const qint64 max_size, const std::function<void(QNetworkReply *reply, const QByteArray &data)> &handler) {
+void TagSourceSearch::Request(const QUrl &url, const Source source, const bool authenticate, const bool throttle, const qint64 max_size, const std::function<void(QNetworkReply *reply, const QByteArray &data)> &handler, const int retries) {
 
   const int generation = generation_;
-  const auto send = [this, url, source, authenticate, throttle, max_size, handler, generation]() {
+  const auto send = [this, url, source, authenticate, throttle, max_size, handler, generation, retries]() {
     if (generation != generation_) return;
     if (throttle) musicbrainz_timer_.restart();
     QNetworkReply *reply = Get(url, source, authenticate);
@@ -151,9 +151,19 @@ void TagSourceSearch::Request(const QUrl &url, const Source source, const bool a
         reply->abort();
       }
     });
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, handler, max_size]() {
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, url, source, authenticate, throttle, handler, max_size, retries]() {
       replies_.removeAll(reply);
       reply->deleteLater();
+      const int http_status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+      if (RetryRequest(source, http_status, retries)) {
+        const int generation_retry = generation_;
+        Q_EMIT Retrying(source, retries + 2, kMaxRetries + 1);
+        QTimer::singleShot(static_cast<int>(RetryDelayMsec(reply->rawHeader("Retry-After"), retries)), this, [this, url, source, authenticate, throttle, max_size, handler, retries, generation_retry]() {
+          if (generation_retry != generation_) return;
+          Request(url, source, authenticate, throttle, max_size, handler, retries + 1);
+        });
+        return;
+      }
       const QByteArray data = reply->read(max_size + 1);
       if (data.size() > max_size) reply->setProperty("strawberrytag_too_large", true);
       handler(reply, reply->property("strawberrytag_too_large").toBool() ? QByteArray() : data);
@@ -170,6 +180,22 @@ void TagSourceSearch::Request(const QUrl &url, const Source source, const bool a
   else {
     send();
   }
+
+}
+
+bool TagSourceSearch::RetryRequest(const Source source, const int http_status, const int retries) {
+
+  // MusicBrainz replies 503 when it's busy or the rate limit is reached, 429 is the usual status for too many requests.
+  return source == Source::MusicBrainz && (http_status == 503 || http_status == 429) && retries < kMaxRetries;
+
+}
+
+qint64 TagSourceSearch::RetryDelayMsec(const QByteArray &retry_after, const int retries) {
+
+  bool ok = false;
+  const qint64 seconds = retry_after.trimmed().toLongLong(&ok);
+  const qint64 delay = ok && seconds > 0 ? std::min(seconds, 30LL) * 1000 : kMusicBrainzIntervalMsec;
+  return std::min(std::max(delay, kMusicBrainzIntervalMsec) * (retries + 1), 30000LL);
 
 }
 
@@ -198,6 +224,13 @@ QString TagSourceSearch::ReplyError(QNetworkReply *reply, const QByteArray &data
   if (message.isEmpty()) message = object.value("error"_L1).toString();
   const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
   if (!message.isEmpty()) return status > 0 ? u"%1 (HTTP %2)"_s.arg(message).arg(status) : message;
+  // A request which got no reply in time is aborted by the network access manager, requests cancelled by this class don't get here.
+  if (reply->error() == QNetworkReply::OperationCanceledError) return u"The server did not reply in time"_s;
+  // Qt's error string is like "Error transferring <URL> - server replied: <reason>", which is long and without reason for HTTP/2.
+  if (status > 0) {
+    const QString reason = reply->attribute(QNetworkRequest::HttpReasonPhraseAttribute).toString().trimmed();
+    return reason.isEmpty() ? u"The server replied with HTTP status %1"_s.arg(status) : u"The server replied with HTTP status %1 (%2)"_s.arg(status).arg(reason);
+  }
   return reply->errorString();
 
 }

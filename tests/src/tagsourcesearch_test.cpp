@@ -583,6 +583,69 @@ TEST(TagSourceSearchTest, DiscogsTokenOnlySentToApiOverHttps) {
 
 }
 
+TEST(TagSourceSearchTest, BusyMusicBrainzRequestsRetried) {
+
+  // MusicBrainz replies 503 for a moment when it's busy, the request is sent again a few times.
+  EXPECT_TRUE(TagSourceSearch::RetryRequest(TagSourceSearch::Source::MusicBrainz, 503, 0));
+  EXPECT_TRUE(TagSourceSearch::RetryRequest(TagSourceSearch::Source::MusicBrainz, 429, 0));
+  EXPECT_TRUE(TagSourceSearch::RetryRequest(TagSourceSearch::Source::MusicBrainz, 503, TagSourceSearch::kMaxRetries - 1));
+  EXPECT_FALSE(TagSourceSearch::RetryRequest(TagSourceSearch::Source::MusicBrainz, 503, TagSourceSearch::kMaxRetries));
+  EXPECT_FALSE(TagSourceSearch::RetryRequest(TagSourceSearch::Source::MusicBrainz, 200, 0));
+  EXPECT_FALSE(TagSourceSearch::RetryRequest(TagSourceSearch::Source::MusicBrainz, 404, 0));
+  EXPECT_FALSE(TagSourceSearch::RetryRequest(TagSourceSearch::Source::MusicBrainz, 0, 0));
+  EXPECT_FALSE(TagSourceSearch::RetryRequest(TagSourceSearch::Source::Discogs, 503, 0));
+
+  // The wait respects the one request per second of MusicBrainz and Retry-After, it gets longer with each retry and is at most 30 seconds.
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec(QByteArray(), 0), 1100);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("1", 0), 1100);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("1", 2), 3300);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec(" 5 ", 1), 10000);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("Wed, 21 Oct 2026 07:28:00 GMT", 0), 1100);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("-3", 0), 1100);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("3600", 0), 30000);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("20", 3), 30000);
+
+}
+
+TEST(TagSourceSearchTest, DialogLoadsReleaseAgainAfterError) {
+
+  TagTableModel model;
+  SetDisc2Files(&model, false);
+  QNetworkAccessManager network;
+  // Nothing is sent anywhere, the proxy refuses the connection.
+  network.setProxy(QNetworkProxy(QNetworkProxy::HttpProxy, u"127.0.0.1"_s, 9));
+  TagSourceDialog dialog(&network, nullptr, &model, {0, 1, 2, 3});
+
+  TagSourceSearch::Release release = TwoDiscRelease();
+  release.tracks.clear();
+  ASSERT_TRUE(QMetaObject::invokeMethod(&dialog, "ReleasesFound", Qt::DirectConnection, Q_ARG(TagSourceSearch::ReleaseList, TagSourceSearch::ReleaseList() << release), Q_ARG(QString, QString())));
+
+  QLabel *status = nullptr;
+  for (QLabel *label : dialog.findChildren<QLabel*>()) {
+    if (label->text() == u"Loading the tracks..."_s) status = label;
+  }
+  ASSERT_NE(status, nullptr);
+
+  // Loading the tracks failed, which is not shown as a failed search.
+  ASSERT_TRUE(QMetaObject::invokeMethod(&dialog, "ReleaseLoaded", Qt::DirectConnection, Q_ARG(TagSourceSearch::Release, release), Q_ARG(QString, u"Busy"_s)));
+  EXPECT_EQ(status->text(), u"Loading the tracks failed: Busy. Click the release to try again."_s);
+
+  // Clicking the release loads it again.
+  QTreeWidget *tree_releases = nullptr;
+  for (QTreeWidget *tree : dialog.findChildren<QTreeWidget*>()) {
+    if (tree->topLevelItemCount() == 1 && tree->topLevelItem(0)->text(0) == release.title) tree_releases = tree;
+  }
+  ASSERT_NE(tree_releases, nullptr);
+  Q_EMIT tree_releases->itemClicked(tree_releases->currentItem(), 0);
+  EXPECT_EQ(status->text(), u"Loading the tracks..."_s);
+
+  // While the tracks are loading, a click doesn't start again.
+  status->setText(QString());
+  Q_EMIT tree_releases->itemClicked(tree_releases->currentItem(), 0);
+  EXPECT_TRUE(status->text().isEmpty());
+
+}
+
 namespace {
 
 // A keyring in memory, saves can be held until the test runs them, like a keyring which shows a password prompt.

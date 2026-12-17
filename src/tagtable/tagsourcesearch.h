@@ -101,6 +101,12 @@ class TagSourceSearch : public QObject {
   // The largest reply which is read, larger replies are aborted, so a reply can't use up the memory.
   static constexpr qint64 kMaxApiReplySize = 16LL * 1024 * 1024;
   static constexpr qint64 kMaxCoverReplySize = 32LL * 1024 * 1024;
+  // MusicBrainz often replies "busy" (HTTP 503) for a moment when it has much load, the request is sent again a few times then.
+  static constexpr int kMaxRetries = 4;
+  // Whether a request getting the HTTP status is sent again, only MusicBrainz requests are, after the given number of retries.
+  static bool RetryRequest(const Source source, const int http_status, const int retries);
+  // The time to wait before the next try, the Retry-After header in seconds is respected, the wait gets longer with each retry.
+  static qint64 RetryDelayMsec(const QByteArray &retry_after, const int retries);
 
   // The index of the track of the release with the given title, ignoring case, spaces and punctuation, or -1.
   // An equal title is preferred, otherwise a title containing the other one.
@@ -112,6 +118,8 @@ class TagSourceSearch : public QObject {
   void ReleasesFound(const TagSourceSearch::ReleaseList &releases, const QString &error);
   void ReleaseLoaded(const TagSourceSearch::Release &release, const QString &error);
   void CoverLoaded(const QUrl &url, const QByteArray &data, const QString &mimetype, const QString &error);
+  // The server is busy, the request is sent again, retry is the number of the next try.
+  void Retrying(const TagSourceSearch::Source source, const int retry, const int max_retries);
 
  private:
   // The Discogs token is only sent with authenticate, which is only used for API requests.
@@ -119,7 +127,8 @@ class TagSourceSearch : public QObject {
   // Sends the request, MusicBrainz requests are delayed to send at most one per second, as MusicBrainz requires.
   // A reply larger than max_size is aborted, it finishes with an error then.
   // The handler is not called when the requests are cancelled before the reply.
-  void Request(const QUrl &url, const Source source, const bool authenticate, const bool throttle, const qint64 max_size, const std::function<void(QNetworkReply *reply, const QByteArray &data)> &handler);
+  // A MusicBrainz request which gets a busy reply is sent again, the handler gets the last reply.
+  void Request(const QUrl &url, const Source source, const bool authenticate, const bool throttle, const qint64 max_size, const std::function<void(QNetworkReply *reply, const QByteArray &data)> &handler, const int retries = 0);
   static QString ReplyError(QNetworkReply *reply, const QByteArray &data);
 
   QNetworkAccessManager *network_;

@@ -154,6 +154,8 @@ class TagSourceDialog : public QDialog {
   TagSourceSearch::ReleaseList releases_;
   TagSourceSearch::Release release_;
   bool release_loaded_;
+  // The tracks of the selected release are being loaded, when loading them failed, clicking the release again loads them again.
+  bool release_loading_;
   // The title of the last search, and the index of the track of the loaded release with that title, or -1.
   QString search_title_;
   int found_track_index_;
