@@ -61,6 +61,12 @@ class TranscoderTest {
     return state->id_;
   }
 
+  // Handles the posted finished events, and waits until the tags and lyrics of the finished jobs are copied in the other thread.
+  static void ProcessFinished(Transcoder &transcoder) {
+    QCoreApplication::sendPostedEvents(&transcoder);
+    transcoder.WaitForFinishingJobs();
+  }
+
   static void PostFinished(Transcoder &transcoder, const quint64 job_id, const bool success) {
     for (const SharedPtr<Transcoder::JobState> &state : std::as_const(transcoder.current_jobs_)) {
       if (state->id_ == job_id) {
@@ -146,7 +152,7 @@ TEST_F(TranscoderLyricsTest, SuccessfulJobCopiesLyrics) {
   QSignalSpy complete_spy(&transcoder, &Transcoder::JobComplete);
   const quint64 job_id = TranscoderTest::AddRunningJob(transcoder, input, output);
   TranscoderTest::PostFinished(transcoder, job_id, true);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
 
   ASSERT_EQ(1, complete_spy.count());
   EXPECT_TRUE(complete_spy.at(0).at(2).toBool());
@@ -173,7 +179,7 @@ TEST_F(TranscoderLyricsTest, FailedJobDoesNotCopyLyrics) {
   const quint64 job_id = TranscoderTest::AddRunningJob(transcoder, input, output);
   ASSERT_TRUE(WriteFile(output, "partial"));
   TranscoderTest::PostFinished(transcoder, job_id, false);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
 
   EXPECT_FALSE(QFile::exists(output));
   for (const QList<QVariant> &arguments : std::as_const(log_spy)) {

@@ -39,6 +39,7 @@
 #include <QString>
 #include <QStringList>
 #include <QEvent>
+#include <QFuture>
 
 #include "includes/shared_ptr.h"
 #include "includes/scoped_ptr.h"
@@ -172,7 +173,23 @@ class Transcoder : public QObject {
     AllThreadsBusy,
   };
 
+  // A job which finished, whose tags and lyrics are copied in another thread, so the GUI doesn't hang with large files.
+  struct FinishingJob {
+    QString input;
+    QString output;
+    QString output_key;
+    quint64 cancel_generation = 0;
+    QFuture<QStringList> future;
+  };
+
   StartJobStatus MaybeStartNextJob();
+  // Copies the tags and lyrics of a job which finished successfully in another thread, JobCopied() completes the job then.
+  void CopyTagsAndLyrics(const quint64 job_id, const QString &input, const QString &output, const QString &output_key, const bool copy_tags);
+  void JobCopied(const quint64 job_id);
+  // The jobs whose tags and lyrics are being copied, without those of a canceled transcoding.
+  int FinishingJobsCount() const;
+  // Waits until the tags and lyrics of all finished jobs are copied, and completes the jobs.
+  void WaitForFinishingJobs();
   bool StartJob(const Job &job);
   bool OutputUsedByJob(const QString &output) const;
   QString CacheDirectory();
@@ -211,6 +228,10 @@ class Transcoder : public QObject {
   ScopedPtr<QTemporaryDir> cache_dir_;
   QList<Job> queued_jobs_;
   JobStateList current_jobs_;
+  // The jobs whose tags and lyrics are being copied, by job ID.
+  QMap<quint64, FinishingJob> finishing_jobs_;
+  // Counts the cancels, the jobs which finish copying after a cancel don't complete anymore.
+  quint64 cancel_generation_;
   QString settings_postfix_;
   // The number of queued and running jobs for each output, by OutputKey().
   QHash<QString, int> used_outputs_;

@@ -62,6 +62,12 @@ class TranscoderTest {
     return state->id_;
   }
 
+  // Handles the posted finished events, and waits until the tags and lyrics of the finished jobs are copied in the other thread.
+  static void ProcessFinished(Transcoder &transcoder) {
+    QCoreApplication::sendPostedEvents(&transcoder);
+    transcoder.WaitForFinishingJobs();
+  }
+
   static void PostFinished(Transcoder &transcoder, const quint64 job_id, const bool success) {
     for (const SharedPtr<Transcoder::JobState> &state : std::as_const(transcoder.current_jobs_)) {
       if (state->id_ == job_id) {
@@ -169,7 +175,7 @@ TEST(TranscoderTest, JobIsOnlyFinishedOnce) {
   const quint64 job_id = TranscoderTest::AddRunningJob(transcoder, u"first"_s);
   TranscoderTest::PostFinished(transcoder, job_id, false);
   TranscoderTest::PostFinished(transcoder, job_id, false);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
 
   ASSERT_EQ(1, spy.count());
   EXPECT_EQ(u"first"_s, spy.at(0).at(0).toString());
@@ -188,19 +194,19 @@ TEST(TranscoderTest, LateFinishedEventDoesNotFinishNextJob) {
 
   const quint64 first_job_id = TranscoderTest::AddRunningJob(transcoder, u"first"_s);
   TranscoderTest::PostFinished(transcoder, first_job_id, true);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
   ASSERT_EQ(1, spy.count());
 
   // A late event for the finished job is ignored, also when the next job is running.
   const quint64 second_job_id = TranscoderTest::AddRunningJob(transcoder, u"second"_s);
   EXPECT_NE(first_job_id, second_job_id);
   TranscoderTest::PostFinishedEvent(transcoder, first_job_id, false);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
   EXPECT_EQ(1, spy.count());
   EXPECT_EQ(1, TranscoderTest::RunningJobs(transcoder));
 
   TranscoderTest::PostFinished(transcoder, second_job_id, true);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
   ASSERT_EQ(2, spy.count());
   EXPECT_EQ(u"second"_s, spy.at(1).at(0).toString());
   EXPECT_TRUE(spy.at(1).at(2).toBool());
@@ -354,7 +360,7 @@ TEST(TranscoderTest, FailedJobRemovesOutput) {
   const quint64 job_id = TranscoderTest::AddRunningJob(transcoder, u"01.flac"_s, output);
   ASSERT_TRUE(CreateFile(output));
   TranscoderTest::PostFinished(transcoder, job_id, false);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
 
   EXPECT_FALSE(QFile::exists(output));
 
@@ -372,7 +378,88 @@ TEST(TranscoderTest, SuccessfulJobKeepsOutput) {
   const quint64 job_id = TranscoderTest::AddRunningJob(transcoder, u"01.flac"_s, output);
   ASSERT_TRUE(CreateFile(output));
   TranscoderTest::PostFinished(transcoder, job_id, true);
+  TranscoderTest::ProcessFinished(transcoder);
+
+  EXPECT_TRUE(QFile::exists(output));
+
+}
+
+// The tags and lyrics of a finished job are copied in another thread, the job completes after that, and its output stays reserved until then.
+TEST(TranscoderTest, FinishedJobCompletesAfterCopyingTags) {
+
+  GstStartup::Initialize();
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  const QString input = temp_dir.filePath(u"01.flac"_s);
+  const QString output = temp_dir.filePath(u"01.mp3"_s);
+
+  Transcoder transcoder;
+  QSignalSpy complete_spy(&transcoder, &Transcoder::JobComplete);
+  QSignalSpy all_complete_spy(&transcoder, &Transcoder::AllJobsComplete);
+  const quint64 job_id = TranscoderTest::AddRunningJob(transcoder, input, output);
+  ASSERT_TRUE(CreateFile(output));
+  TranscoderTest::PostFinished(transcoder, job_id, true);
+  // Only the finished event, not the event of the other thread.
   QCoreApplication::sendPostedEvents(&transcoder);
+
+  EXPECT_EQ(0, complete_spy.count());
+  EXPECT_EQ(0, TranscoderTest::RunningJobs(transcoder));
+  EXPECT_TRUE(TranscoderTest::OutputUsedByJob(transcoder, output));
+  EXPECT_FLOAT_EQ(1.0F, transcoder.GetProgress().value(input));
+
+  ASSERT_TRUE(complete_spy.count() > 0 || complete_spy.wait(10000));
+  ASSERT_EQ(1, complete_spy.count());
+  EXPECT_TRUE(complete_spy.at(0).at(2).toBool());
+  EXPECT_EQ(1, all_complete_spy.count());
+  EXPECT_FALSE(TranscoderTest::OutputUsedByJob(transcoder, output));
+  EXPECT_TRUE(transcoder.GetProgress().isEmpty());
+  EXPECT_TRUE(QFile::exists(output));
+
+}
+
+// A job whose tags are copied when transcoding is canceled keeps its complete output, but doesn't complete anymore.
+TEST(TranscoderTest, CancelWhileCopyingTagsKeepsOutput) {
+
+  GstStartup::Initialize();
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  const QString output = temp_dir.filePath(u"01.mp3"_s);
+
+  Transcoder transcoder;
+  QSignalSpy complete_spy(&transcoder, &Transcoder::JobComplete);
+  const quint64 job_id = TranscoderTest::AddRunningJob(transcoder, temp_dir.filePath(u"01.flac"_s), output);
+  ASSERT_TRUE(CreateFile(output));
+  TranscoderTest::PostFinished(transcoder, job_id, true);
+  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::Cancel(transcoder);
+  EXPECT_TRUE(transcoder.GetProgress().isEmpty());
+  TranscoderTest::ProcessFinished(transcoder);
+
+  EXPECT_EQ(0, complete_spy.count());
+  EXPECT_TRUE(QFile::exists(output));
+  EXPECT_FALSE(TranscoderTest::OutputUsedByJob(transcoder, output));
+
+}
+
+// The transcoder waits for the copying of the tags when it's destroyed, the output is complete.
+TEST(TranscoderTest, DestroyWhileCopyingTags) {
+
+  GstStartup::Initialize();
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  const QString output = temp_dir.filePath(u"01.mp3"_s);
+
+  {
+    Transcoder transcoder;
+    const quint64 job_id = TranscoderTest::AddRunningJob(transcoder, temp_dir.filePath(u"01.flac"_s), output);
+    ASSERT_TRUE(CreateFile(output));
+    TranscoderTest::PostFinished(transcoder, job_id, true);
+    QCoreApplication::sendPostedEvents(&transcoder);
+  }
+  QCoreApplication::processEvents();
 
   EXPECT_TRUE(QFile::exists(output));
 
@@ -410,7 +497,7 @@ TEST(TranscoderTest, FailedJobKeepsOutputWhichExisted) {
   Transcoder transcoder;
   const quint64 job_id = TranscoderTest::AddRunningJob(transcoder, u"01.flac"_s, output, true);
   TranscoderTest::PostFinished(transcoder, job_id, false);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
 
   EXPECT_TRUE(QFile::exists(output));
 
@@ -434,7 +521,7 @@ TEST(TranscoderTest, CancelKeepsOutputOfJobWhichFinished) {
   TranscoderTest::PostFinished(transcoder, finished_job_id, true);
   TranscoderTest::PostFinished(transcoder, failed_job_id, false);
   TranscoderTest::Cancel(transcoder);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
 
   EXPECT_TRUE(QFile::exists(finished_output));
   EXPECT_FALSE(QFile::exists(failed_output));
@@ -460,7 +547,7 @@ TEST(TranscoderTest, FailedJobKeepsSymbolicLink) {
   const quint64 job_id = TranscoderTest::AddRunningJob(transcoder, u"01.flac"_s, output);
   ASSERT_TRUE(CreateFile(target));
   TranscoderTest::PostFinished(transcoder, job_id, false);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
 
   EXPECT_TRUE(QFileInfo(output).isSymLink());
 
@@ -541,7 +628,7 @@ TEST(TranscoderTest, GetFileNumbersContinue) {
   const QString second_output = transcoder.GetFile(u"/music/album2/01.flac"_s, preset);
   const quint64 second_job_id = TranscoderTest::AddRunningJob(transcoder, u"/music/album2/01.flac"_s, second_output);
   TranscoderTest::PostFinished(transcoder, second_job_id, false);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
   // The number of the job which failed is not tried again while there are other jobs.
   const QString third_output = transcoder.GetFile(u"/music/album3/01.flac"_s, preset);
 
@@ -571,11 +658,11 @@ TEST(TranscoderTest, OutputNotUsedAfterJobFinished) {
 
   // The output is still used by the other job.
   TranscoderTest::PostFinished(transcoder, first_job_id, true);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
   EXPECT_TRUE(TranscoderTest::OutputUsedByJob(transcoder, u"/output/01.mp3"_s));
 
   TranscoderTest::PostFinished(transcoder, third_job_id, true);
-  QCoreApplication::sendPostedEvents(&transcoder);
+  TranscoderTest::ProcessFinished(transcoder);
   EXPECT_FALSE(TranscoderTest::OutputUsedByJob(transcoder, u"/output/01.mp3"_s));
   EXPECT_TRUE(TranscoderTest::OutputUsedByJob(transcoder, u"/output/02.mp3"_s));
 

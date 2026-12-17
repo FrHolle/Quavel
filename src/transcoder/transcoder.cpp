@@ -44,6 +44,8 @@
 #include <QTemporaryDir>
 #include <QSettings>
 #include <QSaveFile>
+#include <QFutureWatcher>
+#include <QtConcurrentRun>
 
 #include "includes/shared_ptr.h"
 #include "includes/scoped_ptr.h"
@@ -225,6 +227,7 @@ Transcoder::Transcoder(QObject *parent, const QString &settings_postfix)
     : QObject(parent),
       max_threads_(QThread::idealThreadCount()),
       next_job_id_(0),
+      cancel_generation_(0),
       settings_postfix_(settings_postfix) {
 
   if (JobFinishedEvent::sEventType == -1)
@@ -290,6 +293,12 @@ Transcoder::Transcoder(QObject *parent, const QString &settings_postfix)
 }
 
 Transcoder::~Transcoder() {
+
+  // The tags and lyrics being copied are written to the complete output files, which can be in the cache directory, so the copying has to finish first.
+  for (const FinishingJob &finishing_job : std::as_const(finishing_jobs_)) {
+    QFuture<QStringList> future = finishing_job.future;
+    future.waitForFinished();
+  }
 
   // Stop the running jobs, so their partial output files are removed.
   Cancel();
@@ -549,9 +558,10 @@ void Transcoder::Start() {
 
 Transcoder::StartJobStatus Transcoder::MaybeStartNextJob() {
 
-  if (current_jobs_.count() >= max_threads()) return StartJobStatus::AllThreadsBusy;
+  // The copying of the tags and lyrics of a finished job counts as a job.
+  if (current_jobs_.count() + FinishingJobsCount() >= max_threads()) return StartJobStatus::AllThreadsBusy;
   if (queued_jobs_.isEmpty()) {
-    if (current_jobs_.isEmpty()) {
+    if (current_jobs_.isEmpty() && FinishingJobsCount() == 0) {
       Q_EMIT AllJobsComplete();
     }
 
@@ -749,27 +759,19 @@ bool Transcoder::event(QEvent *e) {
 
     // Remove it from the list - this will also destroy the GStreamer pipeline
     current_jobs_.erase(it);
-    ReleaseOutput(output_key);
 
     if (finished_event->success_) {
-      if (CanCopyTags(output_filetype)) {
-        const QStringList tags_messages = CopyTags(input, output);
-        for (const QString &message : tags_messages) {
-          Q_EMIT LogLine(message);
-        }
-      }
       // GStreamer copies only some of the tags, and no synchronized lyrics.
-      const QStringList lyrics_messages = CopyLyrics(input, output);
-      for (const QString &message : lyrics_messages) {
-        Q_EMIT LogLine(message);
-      }
-    }
-    else {
-      RemovePartialOutput(output, output_existed);
+      // The output stays reserved until they are copied.
+      CopyTagsAndLyrics(finished_event->job_id_, input, output, output_key, CanCopyTags(output_filetype));
+      return true;
     }
 
+    ReleaseOutput(output_key);
+    RemovePartialOutput(output, output_existed);
+
     // Emit the finished signal
-    Q_EMIT JobComplete(input, output, finished_event->success_);
+    Q_EMIT JobComplete(input, output, false);
 
     // Start some more jobs
     MaybeStartNextJob();
@@ -781,7 +783,74 @@ bool Transcoder::event(QEvent *e) {
 
 }
 
+void Transcoder::CopyTagsAndLyrics(const quint64 job_id, const QString &input, const QString &output, const QString &output_key, const bool copy_tags) {
+
+  FinishingJob finishing_job;
+  finishing_job.input = input;
+  finishing_job.output = output;
+  finishing_job.output_key = output_key;
+  finishing_job.cancel_generation = cancel_generation_;
+  // Only static functions with copies of the filenames, so the transcoder can be destroyed meanwhile.
+  finishing_job.future = QtConcurrent::run([input, output, copy_tags]() {
+    QStringList messages;
+    if (copy_tags) messages << CopyTags(input, output);
+    messages << CopyLyrics(input, output);
+    return messages;
+  });
+  finishing_jobs_.insert(job_id, finishing_job);
+
+  QFutureWatcher<QStringList> *watcher = new QFutureWatcher<QStringList>(this);
+  QObject::connect(watcher, &QFutureWatcher<QStringList>::finished, this, [this, watcher, job_id]() {
+    watcher->deleteLater();
+    JobCopied(job_id);
+  });
+  watcher->setFuture(finishing_job.future);
+
+}
+
+void Transcoder::JobCopied(const quint64 job_id) {
+
+  // WaitForFinishingJobs() can have completed the job already.
+  if (!finishing_jobs_.contains(job_id)) return;
+
+  const FinishingJob finishing_job = finishing_jobs_.take(job_id);
+  const QStringList messages = finishing_job.future.result();
+  for (const QString &message : messages) {
+    Q_EMIT LogLine(message);
+  }
+  ReleaseOutput(finishing_job.output_key);
+
+  // After a cancel the output is complete, but like for the other jobs which finished before the cancel, the job doesn't complete.
+  if (finishing_job.cancel_generation != cancel_generation_) return;
+
+  Q_EMIT JobComplete(finishing_job.input, finishing_job.output, true);
+
+  // Start some more jobs
+  MaybeStartNextJob();
+
+}
+
+int Transcoder::FinishingJobsCount() const {
+
+  return static_cast<int>(std::count_if(finishing_jobs_.cbegin(), finishing_jobs_.cend(), [this](const FinishingJob &finishing_job) { return finishing_job.cancel_generation == cancel_generation_; }));
+
+}
+
+void Transcoder::WaitForFinishingJobs() {
+
+  while (!finishing_jobs_.isEmpty()) {
+    const quint64 job_id = finishing_jobs_.firstKey();
+    QFuture<QStringList> future = finishing_jobs_.value(job_id).future;
+    future.waitForFinished();
+    JobCopied(job_id);
+  }
+
+}
+
 void Transcoder::Cancel() {
+
+  // The jobs whose tags and lyrics are being copied don't complete anymore, their outputs are complete and kept.
+  ++cancel_generation_;
 
   // Remove all pending jobs
   for (const Job &job : std::as_const(queued_jobs_)) {
@@ -953,6 +1022,11 @@ QMap<QString, float> Transcoder::GetProgress() const {
     gst_element_query_duration(state->pipeline_, GST_FORMAT_TIME, &duration);
 
     ret[state->job_.input] = duration > 0 ? static_cast<float>(position) / static_cast<float>(duration) : 0.0F;
+  }
+
+  // The audio of these jobs is done, their tags and lyrics are being copied.
+  for (const FinishingJob &finishing_job : finishing_jobs_) {
+    if (finishing_job.cancel_generation == cancel_generation_) ret[finishing_job.input] = 1.0F;
   }
 
   return ret;
