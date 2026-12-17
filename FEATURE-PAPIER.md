@@ -324,10 +324,13 @@ Release-Notes: `releases/release-notes-1.2.31-tag4.8.0.md`. Linux und Windows.
   Wiedergabe ausgewertet.
 - Lyrics bei Opus, FLAC und Ogg Vorbis: einfache in `LYRICS`, mit synchronisierten LRC in `LYRICS` und der Text
   zusätzlich in `UNSYNCEDLYRICS`.
-- Speichern einzelner Tags behält bei MP3, Opus, Ogg Vorbis, FLAC und M4A Mehrfachwerte und volles Datum.
+- Speichern einzelner Tags behält bei MP3, Opus, Ogg Vorbis, FLAC und M4A Mehrfachwerte und volles Datum, auch bei
+  ID3v2.2-Tags (gerenderte Frames werden mit dem Header ihrer eigenen Version neu angelegt).
 - Tag-Tabelle und Export zeigen mehrere Werte mit `\\`; jede Datei wird beim Laden und Speichern nur einmal
   gelesen und geschrieben.
 - Konvertieren: VBR als Standard (MP3 V2, Opus 128 kbps, Vorbis q6); Ogg-Formate heißen nach dem Codec.
+- Sicherheitsprüfung vom 17.12.2026: ID3v2.2-Datenverlust, quadratischer Aufwand bei vielen FLAC-Bildern und
+  ungültige Bildtypen behoben; `CopyTags` läuft weiter im GUI-Thread (offen, niedrig).
 
 ### 1.2.31-tag4.7.1
 
