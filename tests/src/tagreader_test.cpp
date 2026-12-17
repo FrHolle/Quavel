@@ -24,6 +24,8 @@
 
 #include <string>
 #include <functional>
+#include <initializer_list>
+#include <utility>
 
 #include <QFile>
 #include <QImage>
@@ -44,6 +46,7 @@
 #include <QSemaphore>
 
 #include <taglib/tstring.h>
+#include <taglib/fileref.h>
 #include <taglib/asffile.h>
 #include <taglib/asftag.h>
 #include <taglib/asfattribute.h>
@@ -63,6 +66,7 @@
 #include <taglib/attachedpictureframe.h>
 #include <taglib/flacpicture.h>
 #include <taglib/vorbisfile.h>
+#include <taglib/opusfile.h>
 #ifdef HAVE_TAGLIB_DSFFILE
 #  include <taglib/dsffile.h>
 #endif
@@ -124,6 +128,8 @@ class TagReaderTest : public ::testing::Test {
     return reply->song();
 
   }
+
+  void TestPlainLyricsInLyricsField(const QString &resource);
 
   TagReaderResult WriteSongToFile(const Song &song, const QString &filename) const {
 
@@ -2780,8 +2786,10 @@ TEST_F(TagReaderTest, TestFLACAudioFileSavingTagsWithPlainSyncedLyricsField) {
   EXPECT_EQ(u"strawberry lyrics"_s, song_reread.lyrics());
   EXPECT_TRUE(song_reread.synced_lyrics().isEmpty());
 
+  // Like Opus, FLAC has plain lyrics in LYRICS.
   const TagLib::Ogg::FieldListMap fields = FLACVorbisCommentFields(r.fileName());
-  EXPECT_EQ(TagLib::StringList("strawberry lyrics"), fields["UNSYNCEDLYRICS"]);
+  EXPECT_EQ(TagLib::StringList("strawberry lyrics"), fields["LYRICS"]);
+  EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
   EXPECT_FALSE(fields.contains("SYNCEDLYRICS"));
 
 }
@@ -2832,6 +2840,159 @@ TEST_F(TagReaderTest, TestFLACAudioFileSavingSyncedLyricsKeepsPlainLyricsFromLyr
   EXPECT_EQ(u"[00:01.00]Line one"_s, song.synced_lyrics());
   EXPECT_EQ(u"new lyrics"_s, song.lyrics());
 
+}
+
+namespace {
+
+void SetOpusFields(const QString &filename, const std::initializer_list<std::pair<const char*, const char*>> fields) {
+
+  TagLib::Ogg::Opus::File file(TagLibFileName(filename).data());
+  ASSERT_TRUE(file.isValid());
+  for (const auto &[key, value] : fields) file.tag()->removeFields(key);
+  for (const auto &[key, value] : fields) file.tag()->addField(key, TagLib::String(value, TagLib::String::UTF8), false);
+  ASSERT_TRUE(file.save());
+
+}
+
+TagLib::Ogg::XiphComment *XiphComment(TagLib::File *file) {
+
+  if (TagLib::FLAC::File *file_flac = dynamic_cast<TagLib::FLAC::File*>(file)) return file_flac->xiphComment(true);
+  return dynamic_cast<TagLib::Ogg::XiphComment*>(file->tag());
+
+}
+
+void SetXiphFields(const QString &filename, const std::initializer_list<std::pair<const char*, const char*>> fields) {
+
+  TagLib::FileRef fileref(TagLibFileName(filename).data());
+  ASSERT_FALSE(fileref.isNull());
+  TagLib::Ogg::XiphComment *vorbis_comment = XiphComment(fileref.file());
+  ASSERT_TRUE(vorbis_comment);
+  for (const auto &[key, value] : fields) vorbis_comment->removeFields(key);
+  for (const auto &[key, value] : fields) vorbis_comment->addField(key, TagLib::String(value, TagLib::String::UTF8), false);
+  ASSERT_TRUE(fileref.save());
+
+}
+
+TagLib::Ogg::FieldListMap XiphFields(const QString &filename) {
+
+  TagLib::FileRef fileref(TagLibFileName(filename).data());
+  TagLib::Ogg::XiphComment *vorbis_comment = fileref.isNull() ? nullptr : XiphComment(fileref.file());
+  return vorbis_comment ? vorbis_comment->fieldListMap() : TagLib::Ogg::FieldListMap();
+
+}
+
+TagLib::Ogg::FieldListMap OpusFields(const QString &filename) {
+
+  TagLib::Ogg::Opus::File file(TagLibFileName(filename).data());
+  return file.isValid() ? file.tag()->fieldListMap() : TagLib::Ogg::FieldListMap();
+
+}
+
+}  // namespace
+
+// Regression test: saving one tag replaced fields with multiple values by one value, and the date by the year.
+TEST_F(TagReaderTest, TestOpusAudioFileSavingOneTagKeepsOtherTags) {
+
+  TemporaryResource r(u":/audio/strawberry.opus"_s);
+  SetOpusFields(r.fileName(), { { "ARTIST", "Artist 1" }, { "ARTIST", "Artist 2" }, { "GENRE", "Rock" }, { "GENRE", "Pop" }, { "COMPOSER", "Composer 1" }, { "COMPOSER", "Composer 2" }, { "PERFORMER", "Performer 1" }, { "PERFORMER", "Performer 2" }, { "DATE", "2020-05-17" }, { "CONDUCTOR", "Conductor" }, { "LYRICIST", "Lyricist" }, { "BPM", "128" }, { "R128_TRACK_GAIN", "-573" }, { "MY FIELD", "Value 1" }, { "MY FIELD", "Value 2" } });
+  {
+    TagLib::Ogg::Opus::File file(TagLibFileName(r.fileName()).data());
+    file.tag()->removeAllPictures();
+    for (const TagLib::FLAC::Picture::Type type : { TagLib::FLAC::Picture::FrontCover, TagLib::FLAC::Picture::BackCover, TagLib::FLAC::Picture::LeafletPage, TagLib::FLAC::Picture::LeafletPage }) {
+      TagLib::FLAC::Picture *picture = new TagLib::FLAC::Picture();
+      picture->setType(type);
+      picture->setMimeType("image/png");
+      picture->setData("data");
+      file.tag()->addPicture(picture);
+    }
+    ASSERT_TRUE(file.save());
+  }
+  TagLib::Ogg::FieldListMap expected = OpusFields(r.fileName());
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_title(u"New title"_s);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  const TagLib::Ogg::FieldListMap fields = OpusFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("New title"), fields["TITLE"]);
+  for (const char *key : { "ARTIST", "GENRE", "COMPOSER", "PERFORMER", "DATE", "CONDUCTOR", "LYRICIST", "BPM", "R128_TRACK_GAIN", "MY FIELD" }) {
+    EXPECT_EQ(expected[key], fields[key]) << key;
+  }
+  TagLib::Ogg::Opus::File file(TagLibFileName(r.fileName()).data());
+  ASSERT_EQ(4U, file.tag()->pictureList().size());
+  EXPECT_EQ(TagLib::FLAC::Picture::BackCover, file.tag()->pictureList()[1]->type());
+  EXPECT_EQ(TagLib::FLAC::Picture::LeafletPage, file.tag()->pictureList()[3]->type());
+
+}
+
+// A field which was changed is replaced, also when it had multiple values.
+TEST_F(TagReaderTest, TestOpusAudioFileSavingChangedTagReplacesAllValues) {
+
+  TemporaryResource r(u":/audio/strawberry.opus"_s);
+  SetOpusFields(r.fileName(), { { "ARTIST", "Artist 1" }, { "ARTIST", "Artist 2" }, { "COMPOSER", "Composer 1" }, { "COMPOSER", "Composer 2" }, { "DATE", "2020-05-17" } });
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_artist(u"New artist"_s);
+  song.set_composer(QString());
+  song.set_year(2021);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  const TagLib::Ogg::FieldListMap fields = OpusFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("New artist"), fields["ARTIST"]);
+  EXPECT_FALSE(fields.contains("COMPOSER"));
+  EXPECT_EQ(TagLib::StringList("2021"), fields["DATE"]);
+
+}
+
+// Most players read LYRICS, so plain lyrics of Opus, FLAC and Ogg Vorbis files are only saved in UNSYNCEDLYRICS when LYRICS has the synchronized lyrics.
+void TagReaderTest::TestPlainLyricsInLyricsField(const QString &resource) {
+
+  SCOPED_TRACE(resource.toStdString());
+  TemporaryResource r(resource);
+  SetXiphFields(r.fileName(), { { "UNSYNCEDLYRICS", "old lyrics" }, { "LYRICS", "" } });
+
+  EXPECT_TRUE(SaveLyricsToFile(u"plain lyrics"_s, r.fileName()).success());
+  TagLib::Ogg::FieldListMap fields = XiphFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["LYRICS"]);
+  EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
+  EXPECT_EQ(u"plain lyrics"_s, ReadSongFromFile(r.fileName()).lyrics());
+
+  EXPECT_TRUE(SaveSyncedLyricsToFile(u"[00:01.00]Line one"_s, r.fileName()).success());
+  fields = XiphFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("[00:01.00]Line one"), fields["LYRICS"]);
+  EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["UNSYNCEDLYRICS"]);
+
+  // Saving other tags keeps both.
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_title(u"New title"_s);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+  fields = XiphFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("[00:01.00]Line one"), fields["LYRICS"]);
+  EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["UNSYNCEDLYRICS"]);
+
+  // LYRICS is free again.
+  EXPECT_TRUE(SaveSyncedLyricsToFile(QString(), r.fileName()).success());
+  fields = XiphFields(r.fileName());
+  EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["LYRICS"]);
+  EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
+
+  EXPECT_TRUE(SaveLyricsToFile(QString(), r.fileName()).success());
+  fields = XiphFields(r.fileName());
+  EXPECT_FALSE(fields.contains("LYRICS"));
+  EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
+
+}
+
+TEST_F(TagReaderTest, TestOpusAudioFileLyricsFields) {
+  TestPlainLyricsInLyricsField(u":/audio/strawberry.opus"_s);
+}
+
+TEST_F(TagReaderTest, TestFLACAudioFileLyricsFields) {
+  TestPlainLyricsInLyricsField(u":/audio/strawberry.flac"_s);
+}
+
+TEST_F(TagReaderTest, TestOggVorbisAudioFileLyricsFields) {
+  TestPlainLyricsInLyricsField(u":/audio/strawberry.ogg"_s);
 }
 
 TEST_F(TagReaderTest, TestWavPackAudioFileSyncedLyrics) {
@@ -4440,6 +4601,147 @@ TEST_F(TagReaderTest, TestReadWriteProperties) {
     EXPECT_FALSE(removed_properties.contains(u"ISRC"_s));
     EXPECT_EQ(removed_properties.value(u"TITLE"_s), QStringList() << u"Extended title"_s);
   }
+
+}
+
+
+namespace {
+
+TagLib::StringList StringList(const std::initializer_list<const char*> values) {
+
+  TagLib::StringList list;
+  for (const char *value : values) list.append(TagLib::String(value, TagLib::String::UTF8));
+  return list;
+
+}
+
+void SetMP4Items(const QString &filename, const std::initializer_list<std::pair<const char*, TagLib::MP4::Item>> items) {
+
+  TagLib::MP4::File file(TagLibFileName(filename).data());
+  ASSERT_TRUE(file.isValid());
+  for (const auto &[name, item] : items) file.tag()->setItem(name, item);
+  ASSERT_TRUE(file.save());
+
+}
+
+TagLib::MP4::ItemMap MP4Items(const QString &filename) {
+
+  TagLib::MP4::File file(TagLibFileName(filename).data());
+  return file.isValid() && file.tag() ? file.tag()->itemMap() : TagLib::MP4::ItemMap();
+
+}
+
+}  // namespace
+
+// Regression test: saving one tag replaced items with multiple values by one value, the date by the year, and added empty items.
+TEST_F(TagReaderTest, TestMP4AudioFileSavingOneTagKeepsOtherTags) {
+
+  TemporaryResource r(u":/audio/strawberry.m4a"_s);
+  TagLib::MP4::CoverArtList covers;
+  for (const char *data : { "front", "back", "booklet" }) covers.append(TagLib::MP4::CoverArt(TagLib::MP4::CoverArt::PNG, data));
+  SetMP4Items(r.fileName(), {
+    { "\251ART", StringList({ "Artist 1", "Artist 2" }) },
+    { "\251gen", StringList({ "Rock", "Pop" }) },
+    { "\251wrt", StringList({ "Composer 1", "Composer 2" }) },
+    { "aART", StringList({ "Album artist 1", "Album artist 2" }) },
+    { "\251day", StringList({ "2020-05-17" }) },
+    { "\251lyr", StringList({ "Line one", "Line two" }) },
+    { "----:com.apple.iTunes:CONDUCTOR", StringList({ "Conductor" }) },
+    { "----:com.apple.iTunes:MY FIELD", StringList({ "Value 1", "Value 2" }) },
+    { "----:com.apple.iTunes:replaygain_track_gain", StringList({ "-7.00 dB" }) },
+    { "covr", covers },
+  });
+  {
+    TagLib::MP4::File file(TagLibFileName(r.fileName()).data());
+    file.tag()->removeItem("\251grp");
+    file.tag()->removeItem("cpil");
+    ASSERT_TRUE(file.save());
+  }
+  const TagLib::MP4::ItemMap expected = MP4Items(r.fileName());
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_title(u"New title"_s);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  const TagLib::MP4::ItemMap items = MP4Items(r.fileName());
+  EXPECT_EQ(StringList({ "New title" }), items["\251nam"].toStringList());
+  for (const char *name : { "\251ART", "\251gen", "\251wrt", "aART", "\251day", "\251lyr", "----:com.apple.iTunes:CONDUCTOR", "----:com.apple.iTunes:MY FIELD", "----:com.apple.iTunes:replaygain_track_gain" }) {
+    EXPECT_EQ(expected[name].toStringList(), items[name].toStringList()) << name;
+  }
+  EXPECT_FALSE(items.contains("\251grp"));
+  EXPECT_FALSE(items.contains("cpil"));
+  for (TagLib::MP4::ItemMap::ConstIterator it = items.begin(); it != items.end(); ++it) {
+    EXPECT_TRUE(expected.contains(it->first)) << it->first.to8Bit(true);
+  }
+  ASSERT_EQ(3U, items["covr"].toCoverArtList().size());
+  EXPECT_EQ(TagLib::ByteVector("booklet"), items["covr"].toCoverArtList()[2].data());
+
+}
+
+// An item which was changed is replaced, also when it had multiple values.
+TEST_F(TagReaderTest, TestMP4AudioFileSavingChangedTagReplacesAllValues) {
+
+  TemporaryResource r(u":/audio/strawberry.m4a"_s);
+  SetMP4Items(r.fileName(), { { "\251ART", StringList({ "Artist 1", "Artist 2" }) }, { "\251wrt", StringList({ "Composer 1", "Composer 2" }) }, { "\251day", StringList({ "2020-05-17" }) } });
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_artist(u"New artist"_s);
+  song.set_composer(QString());
+  song.set_year(2021);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  const TagLib::MP4::ItemMap items = MP4Items(r.fileName());
+  EXPECT_EQ(StringList({ "New artist" }), items["\251ART"].toStringList());
+  EXPECT_TRUE(!items.contains("\251wrt") || items["\251wrt"].toStringList().toString().isEmpty());
+  EXPECT_EQ(StringList({ "2021" }), items["\251day"].toStringList());
+
+}
+
+// Fields without an MP4 item are saved as iTunes freeform items, which TagLib 1 doesn't read and write as properties.
+TEST_F(TagReaderTest, TestMP4AudioFileFreeformProperties) {
+
+  TemporaryResource r(u":/audio/strawberry.m4a"_s);
+  SetMP4Items(r.fileName(), { { "----:com.apple.iTunes:replaygain_album_gain", StringList({ "+2.50 dB" }) } });
+
+  QMap<QString, QStringList> properties;
+  ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(r.fileName(), &properties).success());
+  EXPECT_EQ(QStringList(u"+2.50 dB"_s), properties.value(u"REPLAYGAIN_ALBUM_GAIN"_s));
+
+  properties.insert(u"MY OWN FIELD"_s, QStringList() << u"Value 1"_s << u"Value 2"_s);
+  properties.insert(u"REPLAYGAIN_TRACK_GAIN"_s, QStringList() << u"-7.00 dB"_s);
+  properties.insert(u"FMPS_RATING"_s, QStringList() << u"0.8"_s);
+  properties.insert(u"ORIGINALYEAR"_s, QStringList() << u"1999"_s);
+  properties.insert(u"ARTIST"_s, QStringList() << u"Artist 1"_s << u"Artist 2"_s);
+  properties.insert(u"LYRICS:ENG"_s, QStringList() << u"Lyrics"_s);
+  QStringList unsupported_keys;
+  ASSERT_TRUE(tagreader_client_->WritePropertiesBlocking(r.fileName(), properties, &unsupported_keys).success());
+  EXPECT_EQ(QStringList(u"LYRICS:ENG"_s), unsupported_keys);
+
+  TagLib::MP4::ItemMap items = MP4Items(r.fileName());
+  EXPECT_EQ(StringList({ "Value 1", "Value 2" }), items["----:com.apple.iTunes:MY OWN FIELD"].toStringList());
+  EXPECT_EQ(StringList({ "-7.00 dB" }), items["----:com.apple.iTunes:replaygain_track_gain"].toStringList());
+  EXPECT_EQ(StringList({ "+2.50 dB" }), items["----:com.apple.iTunes:replaygain_album_gain"].toStringList());
+  EXPECT_EQ(StringList({ "Artist 1", "Artist 2" }), items["\251ART"].toStringList());
+
+  // Strawberry reads the rating and the original year from these items.
+  const Song song = ReadSongFromFile(r.fileName());
+  EXPECT_FLOAT_EQ(0.8F, song.rating());
+  EXPECT_EQ(1999, song.originalyear());
+
+  QMap<QString, QStringList> read_properties;
+  ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(r.fileName(), &read_properties).success());
+  EXPECT_EQ(QStringList() << u"Value 1"_s << u"Value 2"_s, read_properties.value(u"MY OWN FIELD"_s));
+  EXPECT_EQ(QStringList(u"0.8"_s), read_properties.value(u"FMPS_RATING"_s));
+  EXPECT_EQ(QStringList(u"1999"_s), read_properties.value(u"ORIGINALYEAR"_s));
+
+  // A removed field removes the item.
+  read_properties.remove(u"MY OWN FIELD"_s);
+  read_properties.remove(u"REPLAYGAIN_ALBUM_GAIN"_s);
+  ASSERT_TRUE(tagreader_client_->WritePropertiesBlocking(r.fileName(), read_properties).success());
+  items = MP4Items(r.fileName());
+  EXPECT_FALSE(items.contains("----:com.apple.iTunes:MY OWN FIELD"));
+  EXPECT_FALSE(items.contains("----:com.apple.iTunes:replaygain_album_gain"));
+  EXPECT_TRUE(items.contains("----:com.apple.iTunes:replaygain_track_gain"));
 
 }
 

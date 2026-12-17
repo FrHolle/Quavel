@@ -110,6 +110,47 @@ intelligente Playlists (auch beim Dateipfad). Akzente zählen weiterhin,
 „arzte“ findet „Ärzte“ nicht. Nur die Aktionen „Ersetzen“ und „Regex“ können
 die Schreibweise auf Wunsch beachten.
 
+## Opus, FLAC und AAC: Tags, Lyrics und Konvertierung
+
+- **Konvertieren nach Opus, FLAC, Ogg Vorbis und AAC/ALAC (M4A)** übernimmt
+  alle Textfelder der Quelldatei (auch Texter, Dirigent, BPM, mehrfache Werte,
+  volles Datum und eigene Felder), Bewertung und Wiedergabezähler sowie alle
+  Bilder. GStreamer allein verliert dabei vieles: bei FLAC Bildbeschreibungen
+  und richtige Bildtypen, aus M4A-Quellen Mehrfachwerte und Bilder, bei AAC
+  sogar alle Tags, weil es sie an die Tonspur hängt, wo TagLib und die meisten
+  Player sie nicht lesen. Angaben zur Kodierung der Quelldatei (`ENCODER`,
+  `iTunSMPB` usw.) werden weggelassen.
+- **Bilder:** Opus und Ogg Vorbis bekommen alle Bilder mit Bildtyp und
+  Beschreibung (Front- und Backcover, Booklet-Seiten usw.), FLAC als eigene
+  Bildblöcke. M4A kennt keine Bildtypen und Beschreibungen: beim Konvertieren
+  nach M4A kommt das Frontcover zuerst, die übrigen Bilder folgen ohne Typ und
+  Beschreibung. Aus einer M4A-Quelle wird das erste Bild Frontcover, weitere
+  werden „Andere“.
+- **M4A-Felder ohne eigenes Atom** (Dirigent, Stimmung, eigene Felder,
+  ReplayGain usw.) werden wie bei Picard und foobar2000 als iTunes-Freiform
+  `----:com.apple.iTunes:<NAME>` gespeichert, mehrfache Werte als mehrere
+  Werte im selben Atom. Die erweiterten Tags lesen und schreiben diese Felder
+  jetzt auch bei M4A.
+- **Lyrics bei Opus, FLAC und Ogg Vorbis:** Gibt es nur einfache Lyrics,
+  stehen sie in `LYRICS`, weil die meisten Player (KDE/Dolphin, Picard,
+  foobar2000, Navidrome) dieses Feld lesen. Gibt es synchronisierte Lyrics
+  (auch aus SYLT oder einer LRC-Datei), steht der LRC-Text in `LYRICS` und der
+  einfache Text zusätzlich in `UNSYNCEDLYRICS`. Ein eigenes Feld
+  `SYNCEDLYRICS` wird nicht geschrieben. Vorhandene FLAC- und Vorbis-Dateien
+  mit einfachen Lyrics in `UNSYNCEDLYRICS` werden beim nächsten Speichern
+  entsprechend umgestellt.
+  M4A hat nur ein Lyrics-Atom (`©lyr`) für einfache Lyrics; synchronisierte
+  Lyrics landen dort in einer LRC-Datei neben der Ausgabedatei.
+- **ReplayGain** wird bei Opus in `R128_TRACK_GAIN`/`R128_ALBUM_GAIN`
+  umgerechnet (RFC 7845, −23 statt −18 LUFS), `REPLAYGAIN_*` samt
+  Spitzenwerten entfällt bei Opus. Die ReplayGain-Wiedergabe wertet die
+  R128-Felder aus. FLAC, Ogg Vorbis und M4A behalten `REPLAYGAIN_*` (bei M4A
+  als `replaygain_*`); aus einer Opus-Quelle werden die R128-Felder in
+  ReplayGain zurückgerechnet (ohne Spitzenwerte).
+- Beim Speichern einzelner Tags bleiben bei Opus, Ogg Vorbis, FLAC und M4A
+  mehrfache Werte und das volle Datum unveränderter Felder erhalten, ebenso
+  Bilder und eigene Felder.
+
 ## Miniplayer
 
 **Werkzeuge → Miniplayer** (Strg+Umschalt+M) blendet das Hauptfenster aus

@@ -114,7 +114,7 @@ QStringList ExtendedTagsDialog::CommonFields() {
                        << u"LANGUAGE"_s << u"LYRICIST"_s << u"LYRICS"_s << u"MEDIA"_s << u"MIXER"_s << u"MOOD"_s
                        << u"MUSICBRAINZ_ALBUMARTISTID"_s << u"MUSICBRAINZ_ALBUMID"_s << u"MUSICBRAINZ_ARTISTID"_s
                        << u"MUSICBRAINZ_RELEASEGROUPID"_s << u"MUSICBRAINZ_TRACKID"_s << u"ORIGINALDATE"_s << u"PRODUCER"_s
-                       << u"PUBLISHER"_s << u"RELEASECOUNTRY"_s << u"RELEASESTATUS"_s << u"RELEASETYPE"_s << u"REMIXER"_s
+                       << u"PUBLISHER"_s << u"R128_ALBUM_GAIN"_s << u"R128_TRACK_GAIN"_s << u"RELEASECOUNTRY"_s << u"RELEASESTATUS"_s << u"RELEASETYPE"_s << u"REMIXER"_s
                        << u"REPLAYGAIN_ALBUM_GAIN"_s << u"REPLAYGAIN_ALBUM_PEAK"_s << u"REPLAYGAIN_TRACK_GAIN"_s
                        << u"REPLAYGAIN_TRACK_PEAK"_s << u"SCRIPT"_s << u"SUBTITLE"_s << u"TITLESORT"_s << u"URL"_s;
 

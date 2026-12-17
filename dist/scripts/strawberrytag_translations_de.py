@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Adds the German translations of the Strawberrytag strings to src/translations/strawberry_de_DE.ts,
 # without reformatting the file like lupdate does, so the diff stays small.
-# Usage: lupdate -locations none -no-obsolete src/tagtable src/collection/collectionview.cpp src/core/mainwindow.cpp src/import src/core/settingstransfer.cpp src/main.cpp src/core/commandlineoptions.cpp src/settings/behavioursettingspage.cpp src/settings/behavioursettingspage.ui src/widgets/miniplayer.cpp src/widgets/miniplayerlyrics.cpp -ts /tmp/new.ts
+# Usage: lupdate -locations none -no-obsolete src/tagtable src/transcoder/transcoder.cpp src/collection/collectionview.cpp src/core/mainwindow.cpp src/import src/core/settingstransfer.cpp src/main.cpp src/core/commandlineoptions.cpp src/settings/behavioursettingspage.cpp src/settings/behavioursettingspage.ui src/widgets/miniplayer.cpp src/widgets/miniplayerlyrics.cpp -ts /tmp/new.ts
 #        python3 dist/scripts/strawberrytag_translations_de.py /tmp/new.ts
 
 import sys
@@ -15,6 +15,8 @@ TS_FILE = 'src/translations/strawberry_de_DE.ts'
 OWN_CONTEXTS = {'PlayerImporter', 'ImportDialog', 'ClementineSmartPlaylist', 'SettingsTransfer', 'TagTableModel', 'TagTableEditor', 'TagTableFilterModel', 'TagConverterDialog', 'ExtendedTagsDialog', 'TagSourceDialog', 'TagSourceSearch', 'TagActions', 'TagActionEditDialog', 'TagActionsDialog', 'MiniPlayer', 'MiniPlayerLyrics'}
 # Strings of Strawberrytag in shared contexts.
 SHARED_STRINGS = {
+  'Transcoder': {'Could not copy all tags to %1: %2',
+                 'These fields can\'t be saved in %1: %2'},
   'QObject': {'<keep>', '<blank>',
               '%1 settings exported to %2, %3 passwords and logins left out.',
               'All settings were reset to the defaults.',
@@ -86,6 +88,9 @@ DE = {
   'Could not write the tags of these files:': 'Die Tags dieser Dateien konnten nicht geschrieben werden:',
   'These fields are not supported by the tag format of some files and were not saved: %1':
     'Diese Felder werden vom Tag-Format einiger Dateien nicht unterstützt und wurden nicht gespeichert: %1',
+  # Transcoder
+  'Could not copy all tags to %1: %2': 'Es konnten nicht alle Tags nach %1 kopiert werden: %2',
+  "These fields can't be saved in %1: %2": 'Diese Felder können in %1 nicht gespeichert werden: %2',
   # Converters
   'Converter: Filename - Tag': 'Konverter: Dateiname - Tag',
   'Converter: Tag - Filename': 'Konverter: Tag - Dateiname',

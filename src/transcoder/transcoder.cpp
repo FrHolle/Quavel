@@ -736,6 +736,7 @@ bool Transcoder::event(QEvent *e) {
     QString output = (*it)->job_.output;
     const QString output_key = (*it)->job_.output_key;
     const bool output_existed = (*it)->output_existed_;
+    const Song::FileType output_filetype = (*it)->job_.preset.filetype_;
 
     // Remove event handlers from the gstreamer pipeline, so they don't get called after the pipeline is shutting down
     {
@@ -751,6 +752,12 @@ bool Transcoder::event(QEvent *e) {
     ReleaseOutput(output_key);
 
     if (finished_event->success_) {
+      if (CanCopyTags(output_filetype)) {
+        const QStringList tags_messages = CopyTags(input, output);
+        for (const QString &message : tags_messages) {
+          Q_EMIT LogLine(message);
+        }
+      }
       // GStreamer copies only some of the tags, and no synchronized lyrics.
       const QStringList lyrics_messages = CopyLyrics(input, output);
       for (const QString &message : lyrics_messages) {
@@ -811,6 +818,41 @@ void Transcoder::Cancel() {
       RemovePartialOutput(state->job_.output, state->output_existed_);
     }
   }
+
+}
+
+bool Transcoder::CanCopyTags(const Song::FileType filetype) {
+
+  switch (filetype) {
+    case Song::FileType::FLAC:
+    case Song::FileType::OggFlac:
+    case Song::FileType::OggVorbis:
+    case Song::FileType::OggOpus:
+    case Song::FileType::OggSpeex:
+    case Song::FileType::MP4:
+    case Song::FileType::ALAC:
+      return true;
+    default:
+      return false;
+  }
+
+}
+
+QStringList Transcoder::CopyTags(const QString &input, const QString &output) {
+
+  QStringList messages;
+  const TagReaderTagLib tagreader;
+
+  QStringList unsupported_keys;
+  const TagReaderResult result = tagreader.CopyTags(input, output, &unsupported_keys);
+  if (!result.success()) {
+    messages << tr("Could not copy all tags to %1: %2").arg(QDir::toNativeSeparators(output), result.error_string());
+  }
+  if (!unsupported_keys.isEmpty()) {
+    messages << tr("These fields can't be saved in %1: %2").arg(QDir::toNativeSeparators(output), unsupported_keys.join(u", "_s));
+  }
+
+  return messages;
 
 }
 

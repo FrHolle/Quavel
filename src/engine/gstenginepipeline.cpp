@@ -904,6 +904,11 @@ bool GstEnginePipeline::InitAudioBin(QString &error) {
     g_object_set(G_OBJECT(rgvolume), "pre-amp", rg_preamp_, nullptr);
     g_object_set(G_OBJECT(rgvolume), "fallback-gain", rg_fallbackgain_, nullptr);
     g_object_set(G_OBJECT(rglimiter), "enabled", static_cast<int>(rg_compression_), nullptr);
+    // Opus files have R128 gain tags instead of ReplayGain tags.
+    if (GstPad *rgvolume_pad = gst_element_get_static_pad(rgvolume, "sink")) {
+      GstAddR128GainProbe(rgvolume_pad);
+      gst_object_unref(rgvolume_pad);
+    }
   }
 
   // Create the EBU R 128 loudness normalization volume element if enabled.
