@@ -176,12 +176,23 @@ FunctionEnd
 Function CheckPreviousInstall
 
   ; Strawberry 1.2.30 and older wrote the uninstall key to the 32-bit registry view.
+  StrCpy $R3 ""
   ReadRegStr $R0 ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "UninstallString"
   ${If} $R0 == ""
     SetRegView 32
     ReadRegStr $R0 ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_UNINST_KEY}" "UninstallString"
     SetRegView 64
   ${EndIf}
+
+!ifdef PRODUCT_LEGACY_UNINST_KEY
+  ; An installation under the previous name of the program is removed too, the new one goes to the directory of the new name.
+  ${If} $R0 == ""
+    ReadRegStr $R0 ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_LEGACY_UNINST_KEY}" "UninstallString"
+    ${If} $R0 != ""
+      StrCpy $R3 "legacy"
+    ${EndIf}
+  ${EndIf}
+!endif
 
   ${If} $R0 == ""
   ${OrIfNot} ${FileExists} "$R0"
@@ -192,6 +203,7 @@ Function CheckPreviousInstall
 
   ; Install to the same directory, unless another directory was given with /D.
   ${If} $INSTDIR == "${PRODUCT_INSTALL_DIR}"
+  ${AndIf} $R3 == ""
     StrCpy $INSTDIR $R1
   ${EndIf}
 

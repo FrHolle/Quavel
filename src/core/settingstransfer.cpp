@@ -53,7 +53,11 @@ using namespace Qt::Literals::StringLiterals;
 namespace {
 
 // Header of an export file.
-constexpr char kExportGroup[] = "StrawberrytagSettingsExport";
+constexpr char kExportGroup[] = "TonwerkSettingsExport";
+constexpr char kExportApplicationName[] = "Tonwerk";
+// Exports of the versions before the rename to Tonwerk, they are still imported.
+constexpr char kLegacyExportGroup[] = "StrawberrytagSettingsExport";
+constexpr char kLegacyExportApplicationName[] = "Strawberrytag";
 constexpr char kExportApplication[] = "application";
 constexpr char kExportVersion[] = "version";
 constexpr char kExportBasedOn[] = "based_on";
@@ -343,7 +347,7 @@ SettingsTransfer::ImportPlan SettingsTransfer::PlanImport(const QVariantMap &cur
   QSet<QString> refused_groups;
   for (auto it = imported.constBegin(); it != imported.constEnd(); ++it) {
     const QString &key = it.key();
-    if (key.startsWith(QLatin1String(kExportGroup) + u'/') || KeepOnReset(key)) continue;
+    if (key.startsWith(QLatin1String(kExportGroup) + u'/') || key.startsWith(QLatin1String(kLegacyExportGroup) + u'/') || KeepOnReset(key)) continue;
     if (!IsKnownSettingsGroup(key)) {
       plan.refused_keys << key;
       refused_groups << (key.contains(u'/') ? key.left(key.indexOf(u'/')) : key);
@@ -413,7 +417,7 @@ SettingsTransfer::Result SettingsTransfer::Export(const QString &filename) {
   Settings s;
   QSettings out(filename, QSettings::IniFormat);
   out.beginGroup(QLatin1String(kExportGroup));
-  out.setValue(QLatin1String(kExportApplication), u"Strawberrytag"_s);
+  out.setValue(QLatin1String(kExportApplication), QLatin1String(kExportApplicationName));
   out.setValue(QLatin1String(kExportVersion), QLatin1String(STRAWBERRY_VERSION_DISPLAY));
   out.setValue(QLatin1String(kExportBasedOn), u"Strawberry %1"_s.arg(QLatin1String(STRAWBERRY_VERSION_DISPLAY)));
   out.setValue(QLatin1String(kExportDate), QDateTime::currentDateTime().toString(Qt::ISODate));
@@ -460,13 +464,14 @@ bool SettingsTransfer::CheckExportFile(const QString &filename, QString *version
     *error = tr("%1 could not be read.").arg(QDir::toNativeSeparators(filename));
     return false;
   }
-  in.beginGroup(QLatin1String(kExportGroup));
+  const bool legacy = !in.childGroups().contains(QLatin1String(kExportGroup)) && in.childGroups().contains(QLatin1String(kLegacyExportGroup));
+  in.beginGroup(QLatin1String(legacy ? kLegacyExportGroup : kExportGroup));
   const QString application = in.value(QLatin1String(kExportApplication)).toString();
   const int format = in.value(QLatin1String(kExportFormat), 0).toInt();
   if (version) *version = in.value(QLatin1String(kExportVersion)).toString();
   in.endGroup();
 
-  if (application != "Strawberrytag"_L1) {
+  if (application != QLatin1String(legacy ? kLegacyExportApplicationName : kExportApplicationName)) {
     *error = tr("%1 is not a Tonwerk settings export.").arg(QDir::toNativeSeparators(filename));
     return false;
   }

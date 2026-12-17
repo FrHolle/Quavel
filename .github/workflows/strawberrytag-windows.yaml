@@ -1,7 +1,7 @@
-name: Strawberrytag Windows release
+name: Tonwerk Windows release
 
-# Builds the Windows installer and a portable ZIP of a Strawberrytag release and attaches both to the GitHub release.
-# Runs for each published release of the Strawberrytag repository, or by hand for an existing release tag.
+# Builds the Windows installer and a portable ZIP of a Tonwerk release and attaches both to the GitHub release.
+# Runs for each published release of the repository, or by hand for an existing release tag.
 # By hand it can also build a branch without attaching anything, to test a change of the Windows build.
 on:
   release:
@@ -111,7 +111,7 @@ jobs:
           cmake --build libavif/build --parallel $(nproc)
           cmake --install libavif/build
           # The local libaom is built into libavif.dll and not installed, but libavif.pc still requires the package aom.
-          # pkg-config then fails for libavif, and Strawberrytag would be linked without it.
+          # pkg-config then fails for libavif, and Tonwerk would be linked without it.
           sed -i -E '/^Requires.private:/s/(^|[ ,:])aom([ ,]|$)/\1\2/' "${MXE}/lib/pkgconfig/libavif.pc"
           grep -E '^(Requires|Libs|Cflags)' "${MXE}/lib/pkgconfig/libavif.pc"
 
@@ -198,11 +198,11 @@ jobs:
             exit 1
           fi
 
-      # The update check of Strawberry asks strawberrymusicplayer.org and offers the official Strawberry as update, which isn't one for Strawberrytag.
+      # The update check of Strawberry asks strawberrymusicplayer.org and offers the official Strawberry as update, which isn't one for Tonwerk.
       - name: Check that AVIF and JPEG XL are built in and the update check is not
         run: |
           if grep -qE "^#define HAVE_QTSPARKLE( |$)" build/src/config.h; then
-            echo "HAVE_QTSPARKLE is set, Strawberrytag would offer Strawberry as update." >&2
+            echo "HAVE_QTSPARKLE is set, Tonwerk would offer Strawberry as update." >&2
             exit 1
           fi
           for i in HAVE_AVIF HAVE_JXL; do
@@ -247,26 +247,32 @@ jobs:
             exit 1
           fi
 
-      # Strawberrytag is an unofficial fork, it's installed under its own name and directory, so it doesn't replace or uninstall an installed Strawberry.
-      # The shown name is Tonwerk, the short name, the installation directory and the registry keys stay Strawberrytag, so an update finds and replaces the installed version.
-      - name: Brand the installer as Strawberrytag
+      # Tonwerk is an unofficial fork, it's installed under its own name and directory, so it doesn't replace or uninstall an installed Strawberry.
+      # Tonwerk was called Strawberrytag before, an installation under that name is found by its uninstall key and removed when Tonwerk is installed.
+      - name: Brand the installer as Tonwerk
         working-directory: build
         run: |
           sed -i \
             -e 's|^\(\s*!define PRODUCT_NAME\) "Strawberry Music Player"$|\1 "Tonwerk"|' \
-            -e 's|^\(\s*!define PRODUCT_NAME_SHORT\) "Strawberry"$|\1 "Strawberrytag"|' \
-            -e 's|^\(\s*!define PRODUCT_INSTALL_DIR\) "\$PROGRAMFILES64\\Strawberry Music Player"$|\1 "$PROGRAMFILES64\\Strawberrytag"|' \
+            -e 's|^\(\s*!define PRODUCT_NAME_SHORT\) "Strawberry"$|\1 "Tonwerk"|' \
+            -e 's|^\(\s*!define PRODUCT_INSTALL_DIR\) "\$PROGRAMFILES64\\Strawberry Music Player"$|\1 "$PROGRAMFILES64\\Tonwerk"|' \
             -e 's|^\(\s*!define PRODUCT_PUBLISHER\) ".*"$|\1 "Tonwerk (unofficial fork of Strawberry)"|' \
             -e 's|^\(\s*!define PRODUCT_WEB_SITE\) ".*"$|\1 "https://github.com/FrHolle/strawberrytag"|' \
-            -e 's|^\(\s*!define CAPABILITIES_NAME\) ".*"$|\1 "Strawberrytag"|' \
+            -e 's|^\(\s*!define CAPABILITIES_NAME\) ".*"$|\1 "Tonwerk"|' \
             -e 's|^\(\s*!define CAPABILITIES_LOCAL_NAME\) ".*"$|\1 "Tonwerk"|' \
-            -e 's|^\(\s*!define CAPABILITIES_PROGID\) ".*"$|\1 "Strawberrytag"|' \
-            -e 's|^\(\s*!define CAPABILITIES_PATH\) ".*"$|\1 "Software\\Clients\\Media\\Strawberrytag"|' \
+            -e 's|^\(\s*!define CAPABILITIES_PROGID\) ".*"$|\1 "Tonwerk"|' \
+            -e 's|^\(\s*!define CAPABILITIES_PATH\) ".*"$|\1 "Software\\Clients\\Media\\Tonwerk"|' \
             -e 's|^\(\s*!define CAPABILITIES_DESCRIPTION\) ".*"$|\1 "Tonwerk"|' \
+            -e '/^\s*!define PRODUCT_UNINST_KEY ".*\${PRODUCT_NAME_SHORT}"$/a\  !define PRODUCT_LEGACY_UNINST_KEY "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Strawberrytag"' \
             strawberry.nsi
-          grep -E '^\s*!define (PRODUCT_NAME|PRODUCT_NAME_SHORT|PRODUCT_INSTALL_DIR|PRODUCT_UNINST_KEY|PRODUCT_PUBLISHER|PRODUCT_WEB_SITE|CAPABILITIES_[A-Z_]+) ' strawberry.nsi
+          grep -E '^\s*!define (PRODUCT_NAME|PRODUCT_NAME_SHORT|PRODUCT_INSTALL_DIR|PRODUCT_UNINST_KEY|PRODUCT_LEGACY_UNINST_KEY|PRODUCT_PUBLISHER|PRODUCT_WEB_SITE|CAPABILITIES_[A-Z_]+) ' strawberry.nsi
           if grep -E '^\s*!define (PRODUCT_NAME|PRODUCT_INSTALL_DIR|CAPABILITIES_PATH) ' strawberry.nsi | grep -v Debug | grep -q 'Strawberry Music Player\|Media\\Strawberry"'; then
-            echo "The installer is not branded as Strawberrytag." >&2
+            echo "The installer is not branded as Tonwerk." >&2
+            exit 1
+          fi
+          # Without the key of the previous name an update would install Tonwerk next to the installed Strawberrytag.
+          if ! grep -qE '^\s*!define PRODUCT_LEGACY_UNINST_KEY ".*\\Uninstall\\Strawberrytag"$' strawberry.nsi; then
+            echo "The uninstall key of Strawberrytag is missing." >&2
             exit 1
           fi
 
@@ -278,14 +284,14 @@ jobs:
         working-directory: build
         run: |
           version="${TAG#v}"
-          dir="strawberrytag-${version}-windows-x86_64-portable"
+          dir="tonwerk-${version}-windows-x86_64-portable"
           mkdir -p "${dir}/portable"
           cp *.exe *.dll "${dir}/"
           rm -f "${dir}"/*Setup*.exe
           cp -r gio-modules platforms sqldrivers tls imageformats styles gstreamer-plugins "${dir}/"
           cp COPYING "${dir}/COPYING.txt"
           printf '%s\r\n' \
-            "Strawberrytag ${version} - portable" \
+            "Tonwerk ${version} - portable" \
             "" \
             "Start: strawberry.exe" \
             "" \
@@ -318,9 +324,9 @@ jobs:
         run: |
           version="${TAG#v}"
           installer="$(ls -1t *Setup*.exe | head -n 1)"
-          mv "${installer}" "strawberrytag-${version}-windows-x86_64-setup.exe"
+          mv "${installer}" "tonwerk-${version}-windows-x86_64-setup.exe"
           mkdir -p release-files
-          for i in "strawberrytag-${version}-windows-x86_64-setup.exe" "strawberrytag-${version}-windows-x86_64-portable.zip"; do
+          for i in "tonwerk-${version}-windows-x86_64-setup.exe" "tonwerk-${version}-windows-x86_64-portable.zip"; do
             sha256sum "${i}" > "${i}.sha256"
             mv "${i}" "${i}.sha256" release-files/
           done
@@ -329,7 +335,7 @@ jobs:
       - name: Keep the release files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: strawberrytag-windows
+          name: tonwerk-windows
           path: build/release-files/
           if-no-files-found: error
           retention-days: 7
@@ -349,7 +355,7 @@ jobs:
       - name: Get the release files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: strawberrytag-windows
+          name: tonwerk-windows
           path: release-files
 
       - name: Upload to the release

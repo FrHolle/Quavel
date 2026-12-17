@@ -95,8 +95,8 @@ TEST_F(SettingsTransferTest, ExportLeavesOutSecrets) {
   EXPECT_EQ(3, result.secrets);
 
   QSettings in(filename, QSettings::IniFormat);
-  EXPECT_EQ(u"Strawberrytag"_s, in.value(u"StrawberrytagSettingsExport/application"_s).toString());
-  EXPECT_FALSE(in.value(u"StrawberrytagSettingsExport/version"_s).toString().isEmpty());
+  EXPECT_EQ(u"Tonwerk"_s, in.value(u"TonwerkSettingsExport/application"_s).toString());
+  EXPECT_FALSE(in.value(u"TonwerkSettingsExport/version"_s).toString().isEmpty());
   EXPECT_EQ(1, in.value(u"Appearance/player_layout"_s).toInt());
   EXPECT_EQ(u"genki"_s, in.value(u"Subsonic/username"_s).toString());
   EXPECT_FALSE(in.contains(u"Subsonic/password"_s));
@@ -121,6 +121,24 @@ TEST_F(SettingsTransferTest, RejectsOtherFiles) {
   EXPECT_FALSE(SettingsTransfer::CheckExportFile(filename, &version, &error));
   EXPECT_FALSE(error.isEmpty());
   EXPECT_FALSE(SettingsTransfer::CheckExportFile(dir_.filePath(u"missing.ini"_s), &version, &error));
+
+  // Exports of the versions before the rename to Tonwerk are still accepted, but only with their own application name.
+  const QString legacy = dir_.filePath(u"legacy.ini"_s);
+  {
+    QSettings file(legacy, QSettings::IniFormat);
+    file.setValue(u"StrawberrytagSettingsExport/application"_s, u"Strawberrytag"_s);
+    file.setValue(u"StrawberrytagSettingsExport/format"_s, 1);
+    file.setValue(u"StrawberrytagSettingsExport/version"_s, u"v1.2.31-tag4.9.0"_s);
+  }
+  EXPECT_TRUE(SettingsTransfer::CheckExportFile(legacy, &version, &error)) << error.toStdString();
+  EXPECT_EQ(version, u"v1.2.31-tag4.9.0"_s);
+  const QString mixed = dir_.filePath(u"mixed.ini"_s);
+  {
+    QSettings file(mixed, QSettings::IniFormat);
+    file.setValue(u"StrawberrytagSettingsExport/application"_s, u"Other"_s);
+    file.setValue(u"StrawberrytagSettingsExport/format"_s, 1);
+  }
+  EXPECT_FALSE(SettingsTransfer::CheckExportFile(mixed, &version, &error));
 
   const SettingsTransfer::Result result = SettingsTransfer::Import(filename);
   EXPECT_FALSE(result.success);
@@ -178,6 +196,7 @@ TEST_F(SettingsTransferTest, ExportResetImportRoundTrip) {
   // Kept, the export has no secrets.
   EXPECT_EQ(u"dummy-password"_s, s.value(u"Subsonic/password"_s).toString());
   EXPECT_EQ(u"dummy-token"_s, s.value(u"Tidal/access_token"_s).toString());
+  EXPECT_FALSE(s.contains(u"TonwerkSettingsExport/application"_s));
   EXPECT_FALSE(s.contains(u"StrawberrytagSettingsExport/application"_s));
 
 }
