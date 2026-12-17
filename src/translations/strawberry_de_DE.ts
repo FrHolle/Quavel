@@ -47,24 +47,24 @@
       <translation type="unfinished">Thanks to all the other Amarok and Clementine contributors.</translation>
     </message>
     <message>
-      <source>About Tagwerk</source>
-      <translation>Über Tagwerk</translation>
+      <source>About Tonwerk</source>
+      <translation>Über Tonwerk</translation>
     </message>
     <message>
-      <source>Tagwerk is a music player, music collection organizer and tag editor.</source>
-      <translation>Tagwerk ist ein Musikspieler, eine Musikverwaltung und ein Tag-Editor.</translation>
+      <source>Tonwerk is a music player, music collection organizer and tag editor.</source>
+      <translation>Tonwerk ist ein Musikspieler, eine Musikverwaltung und ein Tag-Editor.</translation>
     </message>
     <message>
       <source>It is an unofficial fork of Strawberry, which itself is a fork of Clementine.</source>
       <translation>Es ist ein inoffizieller Fork von Strawberry, das selbst ein Fork von Clementine ist.</translation>
     </message>
     <message>
-      <source>Tagwerk is free software released under GPL. The source code is available on %1</source>
-      <translation>Tagwerk ist freie Software unter der GPL. Der Quelltext liegt auf %1</translation>
+      <source>Tonwerk is free software released under GPL. The source code is available on %1</source>
+      <translation>Tonwerk ist freie Software unter der GPL. Der Quelltext liegt auf %1</translation>
     </message>
     <message>
-      <source>If you like Tagwerk, consider sponsoring or donating to the author of Strawberry, which it is based on.</source>
-      <translation>Wenn dir Tagwerk gefällt, unterstütze den Autor von Strawberry, auf dem es aufbaut.</translation>
+      <source>If you like Tonwerk, consider sponsoring or donating to the author of Strawberry, which it is based on.</source>
+      <translation>Wenn dir Tonwerk gefällt, unterstütze den Autor von Strawberry, auf dem es aufbaut.</translation>
     </message>
     <message>
       <source>You can sponsor the author of Strawberry on %1 or %2. You can also make a one-time payment through %3.</source>
@@ -3699,8 +3699,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Strg+P</translation>
     </message>
     <message>
-      <source>&amp;About Tagwerk</source>
-      <translation>&amp;Über Tagwerk</translation>
+      <source>&amp;About Tonwerk</source>
+      <translation>&amp;Über Tonwerk</translation>
     </message>
     <message>
       <source>F1</source>
