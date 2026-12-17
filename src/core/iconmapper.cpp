@@ -112,7 +112,9 @@ IconProperties GetIconProperties(const QString &name) {
       { u"speaker"_s,                       { {}} },
       { u"star-grey"_s,                     { {}} },
       { u"star"_s,                          { {}} },
-      { u"strawberry"_s,                    { {}} },
+      // The own icon of the program, never the icon of the original Strawberry from the system theme.
+      { u"strawberry"_s,                    { {}, 16, 512, false } },
+      { u"strawberry-grey"_s,               { {}, 16, 512, false } },
       { u"subsonic"_s,                      { {}} },
       { u"tidal"_s,                         { {}} },
       { u"tools-wizard"_s,                  { {}} },
