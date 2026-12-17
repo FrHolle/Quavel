@@ -259,6 +259,7 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 ### Desktop
 
 - Windows-Release auf einem Windows-Rechner testen (Installer und portables ZIP).
+- Falls der Last.fm-Import zurückkommt: dessen Abgleich auch bei Umlauten ohne Groß-/Kleinschreibung (heute nur ASCII).
 - Entscheiden, welche Teile als einzelne Upstream-PRs eingereicht werden (`releases/PR-TEXTE.md`).
 - Windows-Installer signieren über SignPath Foundation (vorbereitet im Branch `windows-code-signing`, siehe `dist/windows/SIGNING.md`).
 - Hörpositionen: „Weiterhören“-Liste, Einstellungsseite (Genres, Ordner als Hörwerk markieren, Fristen),
