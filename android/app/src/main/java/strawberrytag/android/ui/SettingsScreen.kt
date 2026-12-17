@@ -63,6 +63,13 @@ fun SettingsScreen(
             modifier = Modifier.clickable(onClick = onOpenServer),
         )
 
+        SwitchRow(
+            "Gehörtes an den Server melden",
+            "Meldet Titel vom Server als gehört, wenn sie zur Hälfte oder 4 Minuten gelaufen sind (Scrobbeln). " +
+                "Dann stimmen dort „Zuletzt gehört“ und die Statistik.",
+            ServerAccess.scrobble,
+        ) { ServerAccess.scrobble = it }
+
         Section("Streaming-Qualität")
         Text(
             "Höchste Bitrate beim Abspielen vom Server. Liegt eine Datei darüber, wandelt der Server sie um; " +

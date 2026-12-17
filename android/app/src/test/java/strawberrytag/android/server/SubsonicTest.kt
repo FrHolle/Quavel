@@ -133,3 +133,16 @@ class SubsonicTest {
         assertEquals("", strawberrytag.android.resume.WorkKey.detectKind(server.copy(genre = "Rock")))
     }
 }
+
+class ScrobbleRuleTest {
+    @Test
+    fun halfOrFourMinutesOfSongsFromThirtySeconds() {
+        val rule = strawberrytag.android.playback.ServerScrobbler.Companion
+        assertFalse(rule.shouldSubmit(29_000, 29_000))
+        assertFalse(rule.shouldSubmit(180_000, 89_000))
+        assertTrue(rule.shouldSubmit(180_000, 90_000))
+        assertFalse(rule.shouldSubmit(3_600_000, 239_000))
+        assertTrue(rule.shouldSubmit(3_600_000, 240_000))
+        assertFalse(rule.shouldSubmit(0, 500_000))
+    }
+}

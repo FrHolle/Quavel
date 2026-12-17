@@ -26,6 +26,7 @@ object ServerAccess {
     private const val PREFS = "server"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_TYPE = "type"
+    private const val KEY_SCROBBLE = "scrobble"
     private const val KEY_QUALITY_WIFI = "quality_wifi"
     private const val KEY_QUALITY_MOBILE = "quality_mobile"
     private const val SECRET_URL = "server_url"
@@ -95,6 +96,11 @@ object ServerAccess {
         val metered = cm?.isActiveNetworkMetered ?: true
         return if (metered) qualityMobile else qualityWifi
     }
+
+    /** Gehörte Titel an den Server melden (Scrobbeln); aus, wie am Desktop. */
+    var scrobble: Boolean
+        get() = prefs().getBoolean(KEY_SCROBBLE, false)
+        set(v) = prefs().edit { putBoolean(KEY_SCROBBLE, v) }
 
     fun disable() {
         prefs().edit { putBoolean(KEY_ENABLED, false) }

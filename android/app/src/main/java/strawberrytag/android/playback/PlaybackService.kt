@@ -39,6 +39,7 @@ class PlaybackService : MediaSessionService() {
     private var coverUri: Uri? = null
     private var cover: Bitmap? = null
     private var resumeTracker: ResumeTracker? = null
+    private var scrobbler: ServerScrobbler? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -74,6 +75,8 @@ class PlaybackService : MediaSessionService() {
         })
         // Hörpositionen für Hörbücher und Podcasts; eigener Listener, greift auch beim Start über das Widget.
         resumeTracker = ResumeTracker(player, AppResume.store(this), scope).also { it.attach() }
+        // Gehörte Titel vom eigenen Server melden, falls eingeschaltet.
+        scrobbler = ServerScrobbler(player, scope).also { it.attach() }
         // Abgleich der Hörpositionen mit anderen Geräten, falls eingerichtet.
         AppSync.start(this)
     }
@@ -120,6 +123,8 @@ class PlaybackService : MediaSessionService() {
     override fun onDestroy() {
         resumeTracker?.detach()
         resumeTracker = null
+        scrobbler?.detach()
+        scrobbler = null
         player = null
         scope.cancel()
         PlayerWidget.update(this, WidgetState())

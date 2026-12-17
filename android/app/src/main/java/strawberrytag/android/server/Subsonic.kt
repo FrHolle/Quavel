@@ -90,6 +90,14 @@ class SubsonicClient(private val credentials: ServerCredentials) {
         return ServerSearch(parseAlbums(result.optJSONArray("album")), parseTracks(result.optJSONArray("song")))
     }
 
+    /**
+     * Meldet einen Titel als gehört ([submission] true, mit Startzeit [timeMs]) oder als „läuft gerade“ (false).
+     * Funkwhale zählt nur gehörte Titel, „läuft gerade“ beantwortet es ohne Wirkung.
+     */
+    suspend fun scrobble(id: String, timeMs: Long, submission: Boolean) {
+        call("scrobble", listOf("id" to id, "time" to timeMs.toString(), "submission" to submission.toString()))
+    }
+
     /** Cover als Bilddaten oder null, wenn der Server keines hat. */
     suspend fun coverArt(id: String, sizePx: Int): ByteArray? = withContext(Dispatchers.IO) {
         val conn = open(url("getCoverArt", listOf("id" to id, "size" to sizePx.toString())))
