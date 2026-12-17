@@ -1,6 +1,6 @@
 # Strawberrytag – Feature-Papier
 
-Stand: 2026-12-16 · Basis: Strawberry 1.2.31 · Letztes Release: 1.2.31-tag4.7.1 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-17 · Basis: Strawberry 1.2.31 · Letztes Release: 1.2.31-tag4.8.0 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -244,8 +244,8 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 Ursprünglich geplant in sechs PRs (`releases/KONZEPT.md`): Format-Parser, Tabelle, Feld-Panel,
 Konverter, MusicBrainz, Discogs/Cover. Darüber hinaus umgesetzt: erweiterte Tags, Aktionen,
 Export, Titelsuche, Keyring, Portable-Modus, Import aus Strawberry/Clementine, Sicherheitsbehebungen, Moodbar-Farben im Analyzer, Miniplayer, Hörpositionen. Releases: tag1, tag2, tag3,
-tag4.1, tag4.1.0, tag4.1.1 (nur Windows), tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0, tag4.6.1, tag4.7.0 und tag4.7.1 (Release-Notizen in `releases/` liegen für tag1, tag3,
-tag4.1, tag4.1.0, tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0, tag4.6.1, tag4.7.0 und tag4.7.1 vor, für tag2 nur das AppImage, für tag4.1.1 nur auf GitHub).
+tag4.1, tag4.1.0, tag4.1.1 (nur Windows), tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0, tag4.6.1, tag4.7.0, tag4.7.1 und tag4.8.0 (Release-Notizen in `releases/` liegen für tag1, tag3,
+tag4.1, tag4.1.0, tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0, tag4.6.1, tag4.7.0, tag4.7.1 und tag4.8.0 vor, für tag2 nur das AppImage, für tag4.1.1 nur auf GitHub).
 
 Upstream-Status (laut `releases/PR-TEXTE.md`): PR 1–9 liegen als Branches `pr/01-…` bis
 `pr/09-…` auf `origin`. Für den Cover-Formate-PR A gibt es keinen eigenen Branch
@@ -314,6 +314,20 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   dann regelmäßig Verbindung zum eigenen Server aufnimmt.
 
 ## 9. Releases
+
+### 1.2.31-tag4.8.0
+
+Release-Notes: `releases/release-notes-1.2.31-tag4.8.0.md`. Linux und Windows.
+
+- Konvertieren nach Opus, FLAC, Ogg Vorbis und AAC/ALAC behält alle Tags, Bilder samt Typ und Beschreibung,
+  Bewertung und Zähler (`TagReaderTagLib::CopyTags`); ReplayGain wird bei Opus nach R128 umgerechnet und bei der
+  Wiedergabe ausgewertet.
+- Lyrics bei Opus, FLAC und Ogg Vorbis: einfache in `LYRICS`, mit synchronisierten LRC in `LYRICS` und der Text
+  zusätzlich in `UNSYNCEDLYRICS`.
+- Speichern einzelner Tags behält bei MP3, Opus, Ogg Vorbis, FLAC und M4A Mehrfachwerte und volles Datum.
+- Tag-Tabelle und Export zeigen mehrere Werte mit `\\`; jede Datei wird beim Laden und Speichern nur einmal
+  gelesen und geschrieben.
+- Konvertieren: VBR als Standard (MP3 V2, Opus 128 kbps, Vorbis q6); Ogg-Formate heißen nach dem Codec.
 
 ### 1.2.31-tag4.7.1
 
