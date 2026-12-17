@@ -822,7 +822,7 @@ int TagSourceDialog::DetectDisc(const TagTableModel *model, const QList<int> &ro
     return disc > 0 && TrackIndices(release, disc).count() >= rows.count();
   };
   // The value when it is the same for all files, or 0.
-  const auto same = [model, &rows](const std::function<int(int row)> &value) {
+  const auto same = [&rows](const std::function<int(int row)> &value) {
     const int first = value(rows.first());
     for (const int row : rows) {
       if (value(row) != first) return 0;

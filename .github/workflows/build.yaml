@@ -1516,9 +1516,10 @@ jobs:
 
   build-windows-mingw:
     name: Build Windows MinGW
+    # The releases of this fork are built by strawberrytag-windows.yaml, which also builds libavif.
     if: (github.event_name == 'push' && github.repository == 'strawberrymusicplayer/strawberry' && github.ref_name != 'l10n_master' && github.ref_name != 'macos') ||
-        (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos') ||
-        (github.event_name == 'release')
+        (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.repository == 'strawberrymusicplayer/strawberry') ||
+        (github.event_name == 'release' && github.repository == 'strawberrymusicplayer/strawberry')
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

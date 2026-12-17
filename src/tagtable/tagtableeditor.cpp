@@ -550,7 +550,7 @@ bool TagTableEditor::OpenFolder(const QString &directory, const bool subdirector
     return false;
   }
   if (filenames.count() > kMaxFolderFiles) {
-    filenames = filenames.mid(0, kMaxFolderFiles);
+    filenames.erase(filenames.begin() + kMaxFolderFiles, filenames.end());
     PlainTextMessageBox::Warning(this, tr("Tag table"), tr("The folder has more than %1 audio files, only the first %1 are opened.").arg(kMaxFolderFiles));
   }
 
