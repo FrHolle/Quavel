@@ -119,6 +119,9 @@ TagConverterDialog::TagConverterDialog(const Mode mode, TagTableModel *model, co
   }
   else {
     help += u"<br>"_s + tr("%track2%, %track3% and %track4% are zero-padded to two, three or four digits, %disc2% to two digits, %% is a percent sign.");
+    QStringList functions;
+    for (const QString &function : TagFormatParser::FunctionNames()) functions << u'$' + function;
+    help += u"<br>"_s + tr("Functions: %1, like $if(%disc%,%disc%-)$num(%track%,2). Text in single quotes is taken as it is, $$ is a dollar sign.").arg(functions.join(u' '));
   }
   QLabel *label_help = new QLabel(help.toHtmlEscaped().replace(u"&lt;br&gt;"_s, u"<br>"_s), this);
   label_help->setWordWrap(true);

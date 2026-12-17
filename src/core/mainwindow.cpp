@@ -594,6 +594,7 @@ MainWindow::MainWindow(Application *app,
   ui_->action_equalizer->setIcon(IconLoader::Load(u"equalizer"_s));
   ui_->action_transcoder->setIcon(IconLoader::Load(u"tools-wizard"_s));
   ui_->action_tag_table->setIcon(IconLoader::Load(u"edit-rename"_s));
+  ui_->action_tag_table_folder->setIcon(IconLoader::Load(u"document-open-folder"_s));
   ui_->action_update_collection->setIcon(IconLoader::Load(u"view-refresh"_s));
   ui_->action_full_collection_scan->setIcon(IconLoader::Load(u"view-refresh"_s));
   ui_->action_stop_collection_scan->setIcon(IconLoader::Load(u"dialog-error"_s));
@@ -674,6 +675,7 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(ui_->action_equalizer, &QAction::triggered, this, &MainWindow::ShowEqualizer);
   QObject::connect(ui_->action_transcoder, &QAction::triggered, this, &MainWindow::ShowTranscodeDialog);
   QObject::connect(ui_->action_tag_table, &QAction::triggered, this, &MainWindow::ShowTagTable);
+  QObject::connect(ui_->action_tag_table_folder, &QAction::triggered, this, &MainWindow::ShowTagTableFolder);
   QObject::connect(ui_->action_jump, &QAction::triggered, ui_->playlist->view(), &PlaylistView::JumpToCurrentlyPlayingTrack);
   QObject::connect(ui_->action_update_collection, &QAction::triggered, &*app_->collection(), &CollectionManager::IncrementalScan);
   QObject::connect(ui_->action_full_collection_scan, &QAction::triggered, &*app_->collection(), &CollectionManager::FullScan);
@@ -3489,6 +3491,9 @@ TagTableEditor *MainWindow::CreateTagTableEditor() {
   TagTableEditor *tag_table_editor = new TagTableEditor(app_->network(), app_->tagreader_client(), app_->collection_backend(), app_->albumcover_loader(), app_->current_albumcover_loader(), app_->cover_providers(), app_->lyrics_providers(), app_->streaming_services(), app_->credentials_manager());
   QObject::connect(tag_table_editor, &TagTableEditor::Error, this, &MainWindow::ShowErrorDialog);
   QObject::connect(tag_table_editor, &TagTableEditor::SongsSaved, this, &MainWindow::TagTableSongsSaved);
+  QObject::connect(tag_table_editor, &TagTableEditor::AddToPlaylist, this, &MainWindow::AddToPlaylist);
+  // Files opened from a folder are not from the playlist the tag table was opened from before.
+  QObject::connect(tag_table_editor, &TagTableEditor::FolderOpened, this, [this]() { tag_table_playlist_.clear(); });
   return tag_table_editor;
 
 }
@@ -3530,6 +3535,14 @@ void MainWindow::ShowTagTable() {
 
   tag_table_editor_->show();
   tag_table_editor_->raise();
+
+}
+
+void MainWindow::ShowTagTableFolder() {
+
+  tag_table_editor_->show();
+  tag_table_editor_->raise();
+  tag_table_editor_->OpenFolder();
 
 }
 

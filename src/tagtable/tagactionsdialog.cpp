@@ -154,7 +154,7 @@ void TagActionEditDialog::UpdateWidgets() {
       valid = !lineedit_search_->text().isEmpty();
       break;
     case Type::Format:
-      hint = tr("Placeholders like %artist%, %title% and %track2% can be used.");
+      hint = tr("Placeholders like %artist%, %title% and %track2% and functions like $if(%disc%,%disc%-) or $caps(%title%) can be used.");
       if (all_fields) {
         hint = tr("Select the field to format.");
         valid = false;

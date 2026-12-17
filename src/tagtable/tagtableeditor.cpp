@@ -63,11 +63,14 @@
 #include <QMouseEvent>
 #include <QBuffer>
 #include <QImageReader>
+#include <QDirIterator>
+#include <QCollator>
 
 #include "core/settings.h"
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
 #include "constants/filefilterconstants.h"
+#include "constants/timeconstants.h"
 #include "covermanager/albumcoverloaderoptions.h"
 #include "utilities/coverutils.h"
 #include "core/logging.h"
@@ -88,6 +91,9 @@
 #include "tagactions.h"
 #include "tagactionsdialog.h"
 #include "tagexport.h"
+#include "tagexporttemplatedialog.h"
+#include "tagplaylist.h"
+#include "core/mimedata.h"
 #include "core/networkaccessmanager.h"
 #include "tagreader/savetagcoverdata.h"
 
@@ -153,6 +159,34 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
 
   // Toolbar
   toolbar_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  QMenu *menu_folder = new QMenu(this);
+  QAction *action_open_folder = menu_folder->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Open folder..."), this, qOverload<>(&TagTableEditor::OpenFolder));
+  action_open_folder->setShortcut(QKeySequence::Open);
+  addAction(action_open_folder);
+  QAction *action_subdirectories = menu_folder->addAction(tr("Include subfolders"));
+  action_subdirectories->setCheckable(true);
+  action_subdirectories->setObjectName(u"action_subdirectories"_s);
+  {
+    Settings s;
+    s.beginGroup(QLatin1String(kSettingsGroup));
+    action_subdirectories->setChecked(s.value("folder_subdirectories", true).toBool());
+    s.endGroup();
+  }
+  QObject::connect(action_subdirectories, &QAction::toggled, this, [](const bool checked) {
+    Settings s;
+    s.beginGroup(QLatin1String(kSettingsGroup));
+    s.setValue("folder_subdirectories", checked);
+    s.endGroup();
+  });
+  QToolButton *button_folder = new QToolButton(this);
+  button_folder->setText(tr("Open folder"));
+  button_folder->setToolTip(tr("Opens the audio files of a folder, without adding them to the collection."));
+  button_folder->setIcon(IconLoader::Load(u"document-open-folder"_s));
+  button_folder->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  button_folder->setPopupMode(QToolButton::MenuButtonPopup);
+  button_folder->setDefaultAction(action_open_folder);
+  button_folder->setMenu(menu_folder);
+  toolbar_->addWidget(button_folder);
   action_save_ = toolbar_->addAction(IconLoader::Load(u"document-save"_s), tr("Save"), this, &TagTableEditor::Save);
   action_save_->setShortcut(QKeySequence::Save);
   action_undo_ = model_->undo_stack()->createUndoAction(this, tr("Undo"));
@@ -224,6 +258,10 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   QMenu *menu_export = new QMenu(this);
   menu_export->addAction(tr("Export as CSV..."), this, &TagTableEditor::ExportCsv);
   menu_export->addAction(tr("Export as HTML..."), this, &TagTableEditor::ExportHtml);
+  menu_export->addAction(tr("Export with template..."), this, &TagTableEditor::ExportTemplate);
+  menu_export->addSeparator();
+  menu_export->addAction(IconLoader::Load(u"document-new"_s), tr("New playlist from files"), this, &TagTableEditor::CreatePlaylist);
+  menu_export->addAction(tr("Save playlist as M3U file..."), this, &TagTableEditor::SavePlaylistFile);
   QToolButton *button_export = new QToolButton(this);
   button_export->setText(tr("Export"));
   button_export->setIcon(IconLoader::Load(u"document-save-all"_s));
@@ -429,9 +467,18 @@ bool TagTableEditor::SetSongs(const SongList &songs) {
     supported << ReloadTableSong(song);
   }
 
+  folder_.clear();
+  ShowSongs(supported);
+
+  return true;
+
+}
+
+void TagTableEditor::ShowSongs(const SongList &table_songs) {
+
   // The checks were selected for the previous files.
   ShowAllFiles();
-  model_->SetSongs(supported);
+  model_->SetSongs(table_songs);
   table_->resizeColumnsToContents();
   for (int column = 0; column < TagTableModel::ColumnCount; ++column) {
     if (table_->columnWidth(column) > 320) table_->setColumnWidth(column, 320);
@@ -439,6 +486,102 @@ bool TagTableEditor::SetSongs(const SongList &songs) {
   if (model_->rowCount() > 0) table_->selectRow(0);
   SelectionChanged();
   UpdateStatus();
+
+}
+
+QStringList TagTableEditor::AudioFilesInFolder(const QString &directory, const bool subdirectories, const qsizetype max_files) {
+
+  QStringList filenames;
+  // Links to directories are not followed, a link to a parent directory would be a loop.
+  QDirIterator it(directory, QDir::Files | QDir::Readable | QDir::NoDotAndDotDot, subdirectories ? QDirIterator::Subdirectories : QDirIterator::NoIteratorFlags);
+  while (it.hasNext() && filenames.count() < max_files) {
+    const QString filename = it.next();
+    const QString extension = QFileInfo(filename).suffix().toLower();
+    if (Song::kAcceptedExtensions.contains(extension)) filenames << filename;
+  }
+
+  // Sorted like in a file manager, "2 Title" before "10 Title", the files of a directory before its subdirectories.
+  QCollator collator;
+  collator.setNumericMode(true);
+  collator.setCaseSensitivity(Qt::CaseInsensitive);
+  std::sort(filenames.begin(), filenames.end(), [&collator](const QString &a, const QString &b) {
+    const QFileInfo info_a(a);
+    const QFileInfo info_b(b);
+    if (info_a.path() != info_b.path()) {
+      if (info_b.path().startsWith(info_a.path() + u'/')) return true;
+      if (info_a.path().startsWith(info_b.path() + u'/')) return false;
+      return collator.compare(info_a.path(), info_b.path()) < 0;
+    }
+    return collator.compare(info_a.fileName(), info_b.fileName()) < 0;
+  });
+  return filenames;
+
+}
+
+void TagTableEditor::OpenFolder() {
+
+  if (save_pending_ > 0) return;
+
+  Settings s;
+  s.beginGroup(QLatin1String(kSettingsGroup));
+  const QString last_directory = s.value("folder_directory", QStandardPaths::writableLocation(QStandardPaths::MusicLocation)).toString();
+  s.endGroup();
+
+  const QString directory = QFileDialog::getExistingDirectory(this, tr("Open folder"), last_directory);
+  if (directory.isEmpty()) return;
+
+  s.beginGroup(QLatin1String(kSettingsGroup));
+  s.setValue("folder_directory", directory);
+  s.endGroup();
+
+  const QAction *action_subdirectories = findChild<QAction*>(u"action_subdirectories"_s);
+  OpenFolder(directory, !action_subdirectories || action_subdirectories->isChecked());
+
+}
+
+bool TagTableEditor::OpenFolder(const QString &directory, const bool subdirectories) {
+
+  if (save_pending_ > 0) return false;
+  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening other files?"))) return false;
+
+  QStringList filenames = AudioFilesInFolder(directory, subdirectories, kMaxFolderFiles + 1);
+  if (filenames.isEmpty()) {
+    label_status_->setText(tr("No audio files in %1").arg(QDir::toNativeSeparators(directory)));
+    return false;
+  }
+  if (filenames.count() > kMaxFolderFiles) {
+    filenames = filenames.mid(0, kMaxFolderFiles);
+    PlainTextMessageBox::Warning(this, tr("Tag table"), tr("The folder has more than %1 audio files, only the first %1 are opened.").arg(kMaxFolderFiles));
+  }
+
+  QProgressDialog progress(tr("Reading files..."), tr("Cancel"), 0, static_cast<int>(filenames.count()), this);
+  progress.setWindowModality(Qt::WindowModal);
+  progress.setMinimumDuration(500);
+
+  SongList table_songs;
+  for (qsizetype i = 0; i < filenames.count(); ++i) {
+    progress.setValue(static_cast<int>(i));
+    if (progress.wasCanceled()) return false;
+    const QString &filename = filenames.at(i);
+    Song song(Song::Source::LocalFile);
+    song.set_url(QUrl::fromLocalFile(filename));
+    song.set_basefilename(QFileInfo(filename).fileName());
+    Song read_song;
+    const Song table_song = ReloadTableSong(song, &read_song);
+    // Files which can't be read or written, like a broken file or a format without tags, are left out.
+    if (!IsSupported(read_song)) continue;
+    table_songs << table_song;
+  }
+  progress.setValue(static_cast<int>(filenames.count()));
+
+  if (table_songs.isEmpty()) {
+    label_status_->setText(tr("No audio files with tags in %1").arg(QDir::toNativeSeparators(directory)));
+    return false;
+  }
+
+  folder_ = directory;
+  ShowSongs(table_songs);
+  Q_EMIT FolderOpened();
 
   return true;
 
@@ -705,7 +848,9 @@ void TagTableEditor::UpdateStatus() {
   if (hidden_modified > 0) status += u", "_s + tr("%n of them not shown", "", hidden_modified);
   label_status_->setText(status);
   action_save_->setEnabled(modified > 0 && save_pending_ == 0);
-  setWindowTitle(modified > 0 ? tr("Tag table") + u" *"_s : tr("Tag table"));
+  // The title shows the folder the files were opened from.
+  const QString title = folder_.isEmpty() ? tr("Tag table") : tr("Tag table - %1").arg(QDir::toNativeSeparators(folder_));
+  setWindowTitle(modified > 0 ? title + u" *"_s : title);
 
 }
 
@@ -1258,6 +1403,101 @@ void TagTableEditor::Export(const bool html) {
   s.endGroup();
 
   label_status_->setText(tr("%n file(s) exported to %1", "", static_cast<int>(rows.count())).arg(filename));
+
+}
+
+void TagTableEditor::ExportTemplate() {
+
+  const QList<int> rows = RowsInViewOrder();
+  if (rows.isEmpty()) return;
+
+  TagExportTemplateDialog dialog(model_, rows, this);
+  if (dialog.exec() != QDialog::Accepted) return;
+  const TagExport::Template export_template = dialog.SelectedTemplate();
+
+  Settings s;
+  s.beginGroup(QLatin1String(kSettingsGroup));
+  const QString directory = s.value("export_directory", QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation)).toString();
+  s.endGroup();
+
+  // The extension is from the template, it can't contain a path.
+  QString extension = export_template.extension;
+  extension.remove(u'/').remove(u'\\').remove(u'.');
+  if (extension.isEmpty()) extension = u"txt"_s;
+  const QString filter = tr("%1 file (*.%2)").arg(export_template.name, extension) + u";;"_s + tr("All files (*)");
+  QString filename = QFileDialog::getSaveFileName(this, tr("Export with template"), QDir(directory).filePath(u"tags."_s + extension), filter);
+  if (filename.isEmpty()) return;
+  if (QFileInfo(filename).suffix().isEmpty()) filename += u'.' + extension;
+
+  const QString content = TagExport::ToTemplate(model_, rows, export_template, tr("Tag table"));
+  QSaveFile file(filename);
+  if (!file.open(QIODevice::WriteOnly) || file.write(content.toUtf8()) == -1 || !file.commit()) {
+    PlainTextMessageBox::Warning(this, tr("Tag table"), tr("Could not write %1: %2").arg(filename, file.errorString()));
+    return;
+  }
+
+  s.beginGroup(QLatin1String(kSettingsGroup));
+  s.setValue("export_directory", QFileInfo(filename).path());
+  s.endGroup();
+
+  label_status_->setText(tr("%n file(s) exported to %1", "", static_cast<int>(rows.count())).arg(filename));
+
+}
+
+void TagTableEditor::CreatePlaylist() {
+
+  const QList<int> rows = RowsInViewOrder();
+  if (rows.isEmpty()) return;
+
+  // The files are read again by the playlist, unsaved changes are not in it.
+  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before creating the playlist?"))) return;
+
+  QList<QUrl> urls;
+  for (const int row : rows) urls << model_->entry(row).original.url();
+
+  MimeData *mimedata = new MimeData(false, false, false, false, true);
+  mimedata->setUrls(urls);
+  mimedata->override_user_settings_ = true;
+  // A playlist from a folder is named after the folder.
+  mimedata->name_for_new_playlist_ = folder_.isEmpty() ? tr("Tag table") : QDir(folder_).dirName();
+  Q_EMIT AddToPlaylist(mimedata);
+
+  label_status_->setText(tr("New playlist with %n file(s)", "", static_cast<int>(urls.count())));
+
+}
+
+void TagTableEditor::SavePlaylistFile() {
+
+  const QList<int> rows = RowsInViewOrder();
+  if (rows.isEmpty()) return;
+
+  Settings s;
+  s.beginGroup(QLatin1String(kSettingsGroup));
+  const QString directory = s.value("playlist_directory", QFileInfo(model_->entry(rows.first()).original.url().toLocalFile()).path()).toString();
+  s.endGroup();
+
+  QString filename = QFileDialog::getSaveFileName(this, tr("Save playlist as M3U file"), QDir(directory).filePath(u"playlist.m3u8"_s), tr("M3U playlist (*.m3u8 *.m3u)"));
+  if (filename.isEmpty()) return;
+  if (QFileInfo(filename).suffix().isEmpty()) filename += u".m3u8"_s;
+
+  QList<TagPlaylist::Entry> entries;
+  for (const int row : rows) {
+    const TagTableModel::Entry &e = model_->entry(row);
+    const qint64 length_nanosec = e.original.length_nanosec();
+    entries << TagPlaylist::Entry{e.original.url().toLocalFile(), length_nanosec > 0 ? length_nanosec / kNsecPerSec : -1, model_->Value(row, u"artist"_s), model_->Value(row, u"title"_s)};
+  }
+
+  QSaveFile file(filename);
+  if (!file.open(QIODevice::WriteOnly) || file.write(TagPlaylist::ToM3u8(entries, QFileInfo(filename).absolutePath()).toUtf8()) == -1 || !file.commit()) {
+    PlainTextMessageBox::Warning(this, tr("Tag table"), tr("Could not write %1: %2").arg(filename, file.errorString()));
+    return;
+  }
+
+  s.beginGroup(QLatin1String(kSettingsGroup));
+  s.setValue("playlist_directory", QFileInfo(filename).path());
+  s.endGroup();
+
+  label_status_->setText(tr("Playlist with %n file(s) saved to %1", "", static_cast<int>(entries.count())).arg(filename));
 
 }
 

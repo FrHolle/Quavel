@@ -71,6 +71,7 @@
 #include "tagtable/tagtablefiltermodel.h"
 #include "tagtable/tagconverterdialog.h"
 #include "tagtable/tagexport.h"
+#include "core/mimedata.h"
 
 using namespace Qt::Literals::StringLiterals;
 using std::make_shared;
@@ -762,3 +763,70 @@ TEST_F(TagTableEditorTest, CoverFromMimeDataOnlyReadsRegularFilesUpToTheLimit) {
 }
 
 }  // namespace
+
+TEST_F(TagTableEditorTest, AudioFilesInFolder) {
+
+  ASSERT_TRUE(QDir(dir_.path()).mkpath(u"sub/deeper"_s));
+  for (const QString &name : {u"10 b.mp3"_s, u"2 a.MP3"_s, u"cover.jpg"_s, u"notes.txt"_s, u"sub/1 c.flac"_s, u"sub/deeper/x.ogg"_s}) {
+    QFile file(dir_.filePath(name));
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+  }
+  const QString d = dir_.path();
+  EXPECT_EQ(TagTableEditor::AudioFilesInFolder(d, true, 100), QStringList() << d + u"/2 a.MP3"_s << d + u"/10 b.mp3"_s << d + u"/sub/1 c.flac"_s << d + u"/sub/deeper/x.ogg"_s);
+  EXPECT_EQ(TagTableEditor::AudioFilesInFolder(d, false, 100), QStringList() << d + u"/2 a.MP3"_s << d + u"/10 b.mp3"_s);
+  EXPECT_EQ(TagTableEditor::AudioFilesInFolder(d, true, 2).count(), 2);
+
+}
+
+TEST_F(TagTableEditorTest, OpenFolderAndCreatePlaylist) {
+
+  ASSERT_TRUE(QDir(dir_.path()).mkpath(u"Album"_s));
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"Album/01 a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"Album/02 b.flac"_s);
+  // A file which TagLib can't read is left out, like an Ogg file without Ogg pages.
+  QFile broken(dir_.filePath(u"Album/03 broken.ogg"_s));
+  ASSERT_TRUE(broken.open(QIODevice::WriteOnly));
+  broken.write("no audio");
+  broken.close();
+
+  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  bool folder_opened = false;
+  QObject::connect(&editor, &TagTableEditor::FolderOpened, &editor, [&folder_opened]() { folder_opened = true; });
+  ASSERT_TRUE(editor.OpenFolder(dir_.filePath(u"Album"_s), true));
+  EXPECT_TRUE(folder_opened);
+  TagTableModel *model = Model(&editor);
+  ASSERT_EQ(model->rowCount(), 2);
+  EXPECT_EQ(model->entry(0).original.url().toLocalFile(), file_a);
+  EXPECT_EQ(model->entry(1).original.url().toLocalFile(), file_b);
+  EXPECT_TRUE(editor.windowTitle().contains(u"Album"_s));
+
+  // The tags of a file which is not in the collection can be saved.
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"From folder"_s}, u"test"_s);
+  SaveAndWait(&editor);
+  EXPECT_EQ(ReadSong(file_a).title(), u"From folder"_s);
+
+  // A new playlist gets all files in the order of the table when none are selected, named after the folder.
+  // The sort order of the table is restored from the settings of earlier tests.
+  editor.findChild<QTableView*>()->sortByColumn(TagTableModel::Column_Filename, Qt::AscendingOrder);
+  editor.findChild<QTableView*>()->clearSelection();
+  QList<QUrl> urls;
+  QString name;
+  QObject::connect(&editor, &TagTableEditor::AddToPlaylist, &editor, [&urls, &name](QMimeData *mimedata) {
+    urls = mimedata->urls();
+    if (MimeData *strawberry_mimedata = qobject_cast<MimeData*>(mimedata)) name = strawberry_mimedata->name_for_new_playlist_;
+    delete mimedata;
+  });
+  for (QAction *action : editor.findChildren<QAction*>()) {
+    if (action->text() == u"New playlist from files"_s) action->trigger();
+  }
+  ASSERT_EQ(urls.count(), 2);
+  EXPECT_EQ(urls.at(0).toLocalFile(), file_a);
+  EXPECT_EQ(urls.at(1).toLocalFile(), file_b);
+  EXPECT_EQ(name, u"Album"_s);
+
+  // An empty folder doesn't replace the files.
+  ASSERT_TRUE(QDir(dir_.path()).mkpath(u"Empty"_s));
+  EXPECT_FALSE(editor.OpenFolder(dir_.filePath(u"Empty"_s), true));
+  EXPECT_EQ(model->rowCount(), 2);
+
+}

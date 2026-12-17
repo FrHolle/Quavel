@@ -85,6 +85,17 @@ class TagTableEditor : public QDialog {
   // Sets the songs to edit, returns false when the current songs have unsaved changes and the user cancelled.
   bool SetSongs(const SongList &songs);
 
+  // Asks for a folder and opens its audio files, without adding them to the collection.
+  void OpenFolder();
+  // Opens the audio files in the directory, and in its subdirectories with subdirectories, returns false when there are none or the user cancelled.
+  bool OpenFolder(const QString &directory, const bool subdirectories);
+
+  // The audio files in the directory, sorted like a file manager does, at most max_files.
+  static QStringList AudioFilesInFolder(const QString &directory, const bool subdirectories, const qsizetype max_files);
+
+  // The most files opened from a folder, reading more would take too long.
+  static constexpr qsizetype kMaxFolderFiles = 10000;
+
   void reject() override;
 
   // Covers are small, a larger file is not an image to use as cover.
@@ -102,6 +113,10 @@ class TagTableEditor : public QDialog {
   void Error(const QString &message);
   // Emitted after saving, with the URLs the songs had before saving and the saved songs, which can have a new URL when the file was renamed.
   void SongsSaved(const QList<QUrl> &old_urls, const SongList &songs);
+  // Adds the files to a new playlist of Strawberry, the receiver deletes the mime data.
+  void AddToPlaylist(QMimeData *mimedata);
+  // Emitted when the files of a folder were opened, they are not from a playlist.
+  void FolderOpened();
 
  protected:
   void closeEvent(QCloseEvent *e) override;
@@ -123,6 +138,9 @@ class TagTableEditor : public QDialog {
   void RunActionGroup(const int index);
   void ExportCsv();
   void ExportHtml();
+  void ExportTemplate();
+  void CreatePlaylist();
+  void SavePlaylistFile();
   void EditLyrics();
   void EditCoverAndDetails();
   void UpdateStatus();
@@ -147,6 +165,8 @@ class TagTableEditor : public QDialog {
   QList<int> RowsInViewOrder() const;
   QList<int> VisibleColumns() const;
   void Export(const bool html);
+  // Shows the songs which were read for the tag table.
+  void ShowSongs(const SongList &table_songs);
   void RunConverter(const TagConverterDialog::Mode mode);
   // Asks to save unsaved changes before an action which reads the files again, returns false when cancelled.
   bool MaybeSave(const QString &question);
@@ -201,6 +221,9 @@ class TagTableEditor : public QDialog {
   ScopedPtr<TagEditor> tag_editor_;
   ScopedPtr<LyricsEditor> lyrics_editor_;
   QList<int> sub_editor_rows_;
+
+  // The folder the files were opened from, empty when they were opened from the collection or a playlist.
+  QString folder_;
 
   // Saving state.
   int save_pending_;

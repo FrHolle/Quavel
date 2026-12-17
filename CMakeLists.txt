@@ -903,6 +903,8 @@ set(SOURCES
   src/tagtable/tagactions.cpp
   src/tagtable/tagactionsdialog.cpp
   src/tagtable/tagexport.cpp
+  src/tagtable/tagexporttemplatedialog.cpp
+  src/tagtable/tagplaylist.cpp
   src/tagtable/tagmultivalues.cpp
 
   src/resume/resumerecord.cpp
@@ -1243,6 +1245,7 @@ set(HEADERS
   src/tagtable/tagsourcesearch.h
   src/tagtable/tagsourcedialog.h
   src/tagtable/tagactionsdialog.h
+  src/tagtable/tagexporttemplatedialog.h
 
   src/resume/resumestore.h
   src/resume/resumemanager.h

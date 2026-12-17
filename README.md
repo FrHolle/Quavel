@@ -32,12 +32,12 @@ Changes are shown before saving and can be undone until you save.
 
 | Area | Summary | Shortcut |
 |---|---|---|
-| **Tag table** | One row per file, cells editable in place, field panel for all selected files (`<keep>`, `<blank>`), saving writes only changed fields, undo/redo | Right-click → *Edit in tag table...*, Ctrl+S |
-| **Converters** | Filename → Tag, Tag → Filename, Tag → Tag, with preview | Alt+1 / Alt+2 / Alt+3 |
+| **Tag table** | One row per file, cells editable in place, field panel for all selected files (`<keep>`, `<blank>`), saving writes only changed fields, undo/redo; also opens a folder without the collection | Right-click → *Edit in tag table...*, Ctrl+S, *Open folder* Ctrl+O |
+| **Converters** | Filename → Tag, Tag → Filename, Tag → Tag, with preview; format strings with functions like `$if(%disc%,%disc%-)$num(%track%,2)` | Alt+1 / Alt+2 / Alt+3 |
 | **Extended tags** | All text fields (ID3v2, Vorbis Comments, MP4, APE, ASF), e.g. `ISRC`, `BPM`, `MUSICBRAINZ_*`, `REPLAYGAIN_*` | Alt+T |
 | **Actions** | Replace, regular expressions, case conversion, format strings, clear field, trim whitespace; action groups | Alt+6, quick action Alt+5 |
 | **Online tag sources** | MusicBrainz (no login) and Discogs (your own token); match files ↔ tracks, embed cover or save it as `cover.jpg` | Alt+S |
-| **Export** | Selected or all files as CSV (UTF-8 with BOM) or HTML table | *Export* button |
+| **Export** | Selected or all files as CSV (UTF-8 with BOM), HTML table or with your own templates; new playlist or M3U file from the files | *Export* button |
 | **Lyrics and covers** | Lyrics editor (synced too, LRC/SYLT), cover management, **AVIF** and **JPEG XL** covers | |
 | **Transcode music** | Carries embedded lyrics, synced ones too, over to the converted file | |
 | **Mini player** | Frameless window with its own analyzer, cover or lyrics, optional **round spinning cover** | Ctrl+Shift+M |
@@ -130,12 +130,12 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 
 | Bereich | Kurzbeschreibung | Kürzel |
 |---|---|---|
-| **Tag-Tabelle** | Eine Zeile pro Datei, Zellen direkt editierbar, Feld-Panel für alle markierten Dateien (`<keep>`, `<blank>`), Speichern schreibt nur geänderte Felder, Undo/Redo | Rechtsklick → *Edit in tag table...*, Strg+S |
-| **Konverter** | Filename → Tag, Tag → Filename, Tag → Tag, mit Vorschau | Alt+1 / Alt+2 / Alt+3 |
+| **Tag-Tabelle** | Eine Zeile pro Datei, Zellen direkt editierbar, Feld-Panel für alle markierten Dateien (`<keep>`, `<blank>`), Speichern schreibt nur geänderte Felder, Undo/Redo; öffnet auch einen Ordner ohne Bibliothek | Rechtsklick → *Edit in tag table...*, Strg+S, *Ordner öffnen* Strg+O |
+| **Konverter** | Filename → Tag, Tag → Filename, Tag → Tag, mit Vorschau; Formatausdrücke mit Funktionen wie `$if(%disc%,%disc%-)$num(%track%,2)` | Alt+1 / Alt+2 / Alt+3 |
 | **Erweiterte Tags** | Alle Textfelder (ID3v2, Vorbis Comments, MP4, APE, ASF), z. B. `ISRC`, `BPM`, `MUSICBRAINZ_*`, `REPLAYGAIN_*` | Alt+T |
 | **Aktionen** | Ersetzen, reguläre Ausdrücke, Groß-/Kleinschreibung, Formatstrings, Feld leeren, Leerzeichen bereinigen; Aktionsgruppen | Alt+6, Schnellaktion Alt+5 |
 | **Online-Tag-Quellen** | MusicBrainz (ohne Anmeldung) und Discogs (eigener Token); Zuordnung Datei ↔ Titel, Cover einbetten oder als `cover.jpg` speichern | Alt+S |
-| **Export** | Markierte oder alle Dateien als CSV (UTF-8 mit BOM) oder HTML-Tabelle | Schaltfläche *Export* |
+| **Export** | Markierte oder alle Dateien als CSV (UTF-8 mit BOM), HTML-Tabelle oder mit eigenen Vorlagen; neue Wiedergabeliste oder M3U-Datei aus den Dateien | Schaltfläche *Export* |
 | **Lyrics und Cover** | Lyrics-Editor (auch synchronisiert, LRC/SYLT), Cover-Verwaltung, Cover-Formate **AVIF** und **JPEG XL** | |
 | **Musik umwandeln** | Übernimmt eingebettete Lyrics, auch synchronisierte, in die umgewandelte Datei | |
 | **Miniplayer** | Rahmenloses Fenster mit eigenem Analyzer, Cover oder Songtext, optional **rundes, rotierendes Cover** | Strg+Umschalt+M |

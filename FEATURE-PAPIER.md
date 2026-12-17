@@ -37,6 +37,9 @@ Umsetzung: `src/tagtable/`. Aufruf: Rechtsklick in Bibliothek oder Playlist →
 - **Save** (Strg+S) schreibt nur geänderte Felder; Undo/Redo (Strg+Z / Strg+Umschalt+Z)
   bis zum Speichern; Neu laden (Refresh-Kürzel).
 - Cover-Vorschau und editierbares Cover.
+- **Ordner öffnen** (Strg+O, auch im Werkzeuge-Menü): Audiodateien eines Ordners (wahlweise mit
+  Unterordnern, höchstens 10.000) ohne Bibliothek laden, bearbeiten und speichern
+  (`TagTableEditor::OpenFolder`). Nicht lesbare Dateien bleiben weg.
 
 ### 3.2 Konverter mit Vorschau
 | Konverter | Kürzel | Beispiel |
@@ -47,6 +50,13 @@ Umsetzung: `src/tagtable/`. Aufruf: Rechtsklick in Bibliothek oder Playlist →
 
 Zuletzt verwendete Formatstrings werden gemerkt. Gemeinsame Logik: `TagFormatParser`
 (reine Funktionen, GTest-Tests).
+
+Formatausdrücke (Tag → Filename, Tag → Tag, Aktion „Format-Zeichenkette“, Export-Vorlagen): Funktionen
+wie bei Mp3tag, `$if`, `$if2`, `$ifgreater`, `$not`, `$and`, `$or`, `$eql`, `$upper`, `$lower`, `$caps`,
+`$caps2`, `$num`, `$left`, `$right`, `$mid`, `$len`, `$trim`, `$replace`, `$regexp`, `$add`, `$sub`.
+In Funktionen: leer = falsch, Text in `'…'` wörtlich, unbekannte Platzhalter leer. Unbekannte
+Funktionen und `$` ohne Funktion bleiben Text, `$$` ist ein Dollarzeichen; höchstens 32 Ebenen
+verschachtelt, `$num` höchstens 64 Stellen. Keine Schleifen, Variablen oder eigene Funktionen.
 
 ### 3.3 Erweiterte Tags (Alt+T)
 Alle Textfelder über TagLib-PropertyMap (ID3v2, Vorbis Comments, MP4, APE, ASF), z. B. `ISRC`,
@@ -72,9 +82,19 @@ synchronisierte Lyrics bleiben erhalten.
 - Cover: in alle Dateien einbetten und/oder als `cover.jpg` im Albumordner speichern;
   nur von Web-URLs geladen. Tags landen in der Tabelle und werden mit Save geschrieben.
 
-### 3.6 Export (CSV/HTML)
+### 3.6 Export (CSV/HTML, Vorlagen) und Wiedergabelisten
 Markierte oder alle Dateien in aktueller Sortierung mit sichtbaren Spalten. CSV mit Semikolon,
 Komma oder Tab (UTF-8 mit BOM) oder HTML-Tabelle.
+- **Mit Vorlage exportieren**: Text vor `$loop()` einmal, zwischen `$loop()` und `$loopend()` je Datei,
+  danach einmal; Platzhalter und Funktionen wie in den Konvertern plus `%_counter%`, `%_path%`,
+  `%_directory%`, `%_filename%`, `%_total%`, `%_date%`, `%_title%`. Werte wahlweise für HTML/XML, CSV
+  oder JSON maskiert, der Vorlagentext nie. Vorlagen (Name, Endung, Maskierung, Text) als JSON in den
+  Einstellungen, mitgeliefert Textliste, HTML-Liste und JSON; Vorschau der ersten fünf Dateien.
+- **Neue Wiedergabeliste aus den Dateien**: Strawberry-Wiedergabeliste in der Reihenfolge der Tabelle,
+  benannt nach dem geöffneten Ordner; ungespeicherte Änderungen werden vorher abgefragt.
+- **Wiedergabeliste als M3U-Datei speichern**: M3U8 (UTF-8) mit `#EXTINF`, Pfade relativ zur
+  Wiedergabeliste (auf anderem Laufwerk absolut); Zeilenumbrüche in Tags werden zu Leerzeichen,
+  Pfade mit Zeilenumbruch bleiben weg.
 
 ### 3.7 Lyrics und Cover
 - Lyrics-Editor für die Auswahl: normale und synchronisierte Lyrics (LRC/SYLT), Suche bei
@@ -210,8 +230,9 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 
 ## 5. Bekannte Grenzen / bewusst nicht enthalten
 
-- Keine Skriptsprache wie bei Mp3tag; nur die festen Aktionstypen aus 3.4.
-- Keine Playlist-Erzeugung aus der Tag-Tabelle, keine Ordnerbaum-Ansicht ohne Bibliothek.
+- Keine volle Skriptsprache wie bei Mp3tag: Formatausdrücke mit Funktionen (3.2), aber ohne Schleifen,
+  Variablen oder eigene Funktionen; die Aktionen haben feste Typen (3.4).
+- Die Ordneransicht ist kein Ordnerbaum: Ein Ordner wird gewählt und als Ganzes geöffnet.
 - Tag → Filename benennt nur im selben Ordner um; Verschieben bleibt Sache von „Organisieren“.
 - Fingerabdruck-Suche (AcoustID) im Release nur mit einem eigenen API-Key nutzbar (Einstellungen → AcoustID).
 - Windows-Build nicht signiert (SmartScreen-Warnung). tag4.1.0 bietet beim Start Strawberry als Update an („Diese Version überspringen“).
@@ -231,9 +252,11 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 |---|---|---|---|
 | Tag-Tabelle, Massenbearbeitung | nein | ja | ja |
 | Filename ↔ Tag, Tag → Tag | nein | ja | ja |
-| Aktionen / Skripte | nein | feste Aktionstypen | Aktionen + Skriptsprache |
+| Aktionen / Skripte | nein | feste Aktionstypen, Formatausdrücke mit Funktionen | Aktionen + Skriptsprache |
 | Album-Suche MusicBrainz/Discogs | nur Fingerabdruck | Text- und Titelsuche | ja, viele Quellen |
-| Export CSV/HTML | nein | ja | ja (mit Vorlagen) |
+| Export CSV/HTML | nein | ja (mit Vorlagen) | ja (mit Vorlagen) |
+| Ordner ohne Bibliothek | – | ja | ja |
+| Playlist aus Tag-Auswahl | nein | ja (Strawberry-Liste, M3U8) | ja (M3U) |
 | Player und Bibliothek | ja | ja | nein |
 | Portable-Modus | nein | ja | ja |
 | Import aus Strawberry/Clementine | nein | ja (in portable Kopie) | – |
@@ -318,7 +341,8 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 Stand: 17.12.2026. Gilt für Desktop (`strawberry/`) und, wo angegeben, Android (`android/`). Kein Build,
 keine neue Berechtigung, keine Cloud. Nur die Konzeptebene; Umsetzung erst nach Freigabe.
 
-**Punkt 2: Die größte Lücke zu Mp3tag schließen**
+**Punkt 2: Die größte Lücke zu Mp3tag schließen** – umgesetzt in `master` (noch nicht veröffentlicht),
+Beschreibung in 3.1, 3.2 und 3.6.
 
 - *Formatausdrücke:* Die Konvertierung kennt schon Platzhalter (`%track3%`, `%track4%`), Felder gibt es
   in der Tag-Tabelle. Neu wäre eine kleine Auswertung für Ausdrücke wie `%artist% - %title%` mit

@@ -518,6 +518,7 @@
     <addaction name="action_equalizer"/>
     <addaction name="action_transcoder"/>
     <addaction name="action_tag_table"/>
+    <addaction name="action_tag_table_folder"/>
     <addaction name="separator"/>
     <addaction name="action_update_collection"/>
     <addaction name="action_full_collection_scan"/>
@@ -725,6 +726,14 @@
    </property>
    <property name="toolTip">
     <string>Edit the tags of the selected songs in the playlist, or of all its songs when none are selected, in a table</string>
+   </property>
+  </action>
+  <action name="action_tag_table_folder">
+   <property name="text">
+    <string>Open f&amp;older in tag table...</string>
+   </property>
+   <property name="toolTip">
+    <string>Edit the tags of the files in a folder in the tag table, without adding them to the collection</string>
    </property>
   </action>
   <action name="action_add_folder">

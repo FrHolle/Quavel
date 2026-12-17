@@ -7,6 +7,12 @@ mit Mp3tag-artigen Tag-Werkzeugen direkt in der Musikverwaltung.
 
 Rechtsklick in der Bibliothek oder Playlist → **Edit in tag table...**
 
+**Ordner öffnen** (Strg+O, auch im Menü Werkzeuge) lädt die Audiodateien eines
+Ordners direkt in die Tabelle, ohne Bibliothek: Ordner wählen, Tags
+bearbeiten, speichern, fertig. Unterordner werden einbezogen, abschaltbar im
+Menü neben der Schaltfläche. Höchstens 10.000 Dateien; Dateien, die sich
+nicht lesen lassen, bleiben weg.
+
 - Eine Zeile pro Datei, Zellen direkt editierbar (Doppelklick oder F2),
   Spalten sortierbar, ein- und ausblendbar, verschiebbar.
 - Feld-Panel links für alle markierten Dateien: unterschiedliche Werte stehen
@@ -40,6 +46,32 @@ Rechtsklick in der Bibliothek oder Playlist → **Edit in tag table...**
   wählen. Die Auswahl gilt auch für direkt bearbeitete Dateinamen und Aktionen.
 - **Tag - Tag** (Alt+3): Zielfeld + Formatstring, z. B. `%title% (%year%)`.
 - Zuletzt verwendete Formatstrings werden gemerkt.
+
+### Formatausdrücke
+
+In Tag - Filename, Tag - Tag, der Aktion „Format-Zeichenkette“ und den
+Export-Vorlagen gibt es Funktionen wie bei Mp3tag, z. B.
+`$if(%disc%,%disc%-)$num(%track%,2) - %title%` → `2-07 - Titel` bei einer
+Mehr-CD-Box, `07 - Titel` sonst.
+
+| Funktion | Ergebnis |
+|---|---|
+| `$if(x,dann,sonst)` | `dann`, wenn `x` nicht leer ist, sonst `sonst` |
+| `$if2(a,b,…)` | der erste nicht leere Wert |
+| `$ifgreater(n1,n2,dann,sonst)` | Zahlenvergleich |
+| `$not(x)`, `$and(x,y,…)`, `$or(x,y,…)`, `$eql(x,y)` | Bedingungen (`1` = wahr, leer = falsch) |
+| `$upper(x)`, `$lower(x)`, `$caps(x)`, `$caps2(x)` | Groß-/Kleinschreibung, `$caps2` lässt die übrigen Buchstaben |
+| `$num(x,n)` | Zahl mit führenden Nullen, `3/12` → `03` |
+| `$left(x,n)`, `$right(x,n)`, `$mid(x,pos,n)`, `$len(x)`, `$trim(x)` | Textteile (Position ab 1), Länge, Leerzeichen am Rand entfernen |
+| `$replace(x,suche,ersatz,…)` | Ersetzen, auch mehrere Paare |
+| `$regexp(x,ausdruck,ersatz)` | Ersetzen mit regulärem Ausdruck, `$1` für Gruppen |
+| `$add(x,y)`, `$sub(x,y)` | Rechnen mit ganzen Zahlen |
+
+In Funktionen ist Text in einfachen Anführungszeichen wörtlich (`'(live, 1969)'`,
+`''` für ein Anführungszeichen), ein unbekannter Platzhalter ist leer. `$$` ist
+ein Dollarzeichen; `$` ohne Funktion, unbekannte Funktionen und Text außerhalb
+von Funktionen bleiben unverändert. Eine volle Skriptsprache wie bei Mp3tag
+ist es bewusst nicht.
 
 ## Erweiterte Tags (Alt+T)
 
@@ -95,11 +127,26 @@ Aktionsgruppen wie bei Mp3tag, gespeichert in den Einstellungen:
   Menü **Aktionen**. Alles landet rückgängig machbar in der Tabelle.
 - Vorgaben: „feat.“ vereinheitlichen, Aufräumen, Unterstriche zu Leerzeichen.
 
-## Export (CSV/HTML)
+## Export (CSV/HTML, Vorlagen) und Wiedergabelisten
 
 **Export** schreibt die markierten Dateien (oder alle) in der aktuellen
 Sortierung mit den sichtbaren Spalten als CSV (Semikolon, Komma oder Tab,
 UTF-8 mit BOM für Excel/LibreOffice) oder als HTML-Tabelle.
+
+**Mit Vorlage exportieren** schreibt beliebige Textformate: Der Text vor
+`$loop()` steht einmal am Anfang, der zwischen `$loop()` und `$loopend()`
+einmal je Datei, der nach `$loopend()` am Ende. Platzhalter und Funktionen wie
+in den Konvertern, dazu `%_counter%`, `%_path%`, `%_directory%`,
+`%_filename%`, `%_total%`, `%_date%` und `%_title%`. Die Werte der Tags werden
+auf Wunsch für HTML/XML, CSV oder JSON maskiert, der Vorlagentext nie.
+Mitgeliefert sind eine Textliste, eine HTML-Liste und JSON; eigene Vorlagen
+lassen sich anlegen, ändern und löschen, mit Vorschau der ersten Dateien.
+
+**Neue Wiedergabeliste aus den Dateien** legt in Strawberry eine
+Wiedergabeliste mit den markierten (oder allen) Dateien in der Reihenfolge der
+Tabelle an, bei einem geöffneten Ordner mit dessen Namen. **Wiedergabeliste
+als M3U-Datei speichern** schreibt eine M3U8-Datei (UTF-8) mit Pfaden relativ
+zur Wiedergabeliste.
 Mehrere Werte eines Feldes stehen wie in der Tabelle mit `\\` getrennt in
 der Zelle. Der Backslash ist in CSV kein Sonderzeichen und kollidiert mit
 keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.

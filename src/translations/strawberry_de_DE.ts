@@ -4134,7 +4134,15 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Mini player</source>
       <translation>Miniplayer</translation>
     </message>
-  </context>
+      <message>
+      <source>Open f&amp;older in tag table...</source>
+      <translation>Ord&amp;ner in Tag-Tabelle öffnen …</translation>
+    </message>
+    <message>
+      <source>Edit the tags of the files in a folder in the tag table, without adding them to the collection</source>
+      <translation>Die Tags der Dateien eines Ordners in der Tag-Tabelle bearbeiten, ohne sie zur Bibliothek hinzuzufügen</translation>
+    </message>
+</context>
   <context>
     <name>MessageDialog</name>
     <message>
@@ -8695,7 +8703,11 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>%1 of %2 files will be changed.</source>
       <translation>%1 von %2 Dateien werden geändert.</translation>
     </message>
-  </context>
+      <message>
+      <source>Functions: %1, like $if(%disc%,%disc%-)$num(%track%,2). Text in single quotes is taken as it is, $$ is a dollar sign.</source>
+      <translation>Funktionen: %1, z. B. $if(%disc%,%disc%-)$num(%track%,2). Text in einfachen Anführungszeichen wird unverändert übernommen, $$ ist ein Dollarzeichen.</translation>
+    </message>
+</context>
   <context>
     <name>TagTableEditor</name>
     <message>
@@ -9039,7 +9051,97 @@ Möchten Sie wirklich fortfahren?</translation>
         <numerusform>%n davon nicht angezeigt</numerusform>
       </translation>
     </message>
-  </context>
+      <message>
+      <source>Open folder...</source>
+      <translation>Ordner öffnen...</translation>
+    </message>
+    <message>
+      <source>Include subfolders</source>
+      <translation>Unterordner einbeziehen</translation>
+    </message>
+    <message>
+      <source>Open folder</source>
+      <translation>Ordner öffnen</translation>
+    </message>
+    <message>
+      <source>Opens the audio files of a folder, without adding them to the collection.</source>
+      <translation>Öffnet die Audiodateien eines Ordners, ohne sie zur Bibliothek hinzuzufügen.</translation>
+    </message>
+    <message>
+      <source>Export with template...</source>
+      <translation>Mit Vorlage exportieren...</translation>
+    </message>
+    <message>
+      <source>New playlist from files</source>
+      <translation>Neue Wiedergabeliste aus den Dateien</translation>
+    </message>
+    <message>
+      <source>Save playlist as M3U file...</source>
+      <translation>Wiedergabeliste als M3U-Datei speichern...</translation>
+    </message>
+    <message>
+      <source>No audio files in %1</source>
+      <translation>Keine Audiodateien in %1</translation>
+    </message>
+    <message>
+      <source>The folder has more than %1 audio files, only the first %1 are opened.</source>
+      <translation>Der Ordner hat mehr als %1 Audiodateien, nur die ersten %1 werden geöffnet.</translation>
+    </message>
+    <message>
+      <source>Reading files...</source>
+      <translation>Dateien werden gelesen...</translation>
+    </message>
+    <message>
+      <source>Cancel</source>
+      <translation>Abbrechen</translation>
+    </message>
+    <message>
+      <source>No audio files with tags in %1</source>
+      <translation>Keine Audiodateien mit Tags in %1</translation>
+    </message>
+    <message>
+      <source>Tag table - %1</source>
+      <translation>Tag-Tabelle – %1</translation>
+    </message>
+    <message>
+      <source>Export with template</source>
+      <translation>Mit Vorlage exportieren</translation>
+    </message>
+    <message>
+      <source>%1 file (*.%2)</source>
+      <translation>%1-Datei (*.%2)</translation>
+    </message>
+    <message>
+      <source>All files (*)</source>
+      <translation>Alle Dateien (*)</translation>
+    </message>
+    <message>
+      <source>The tag table has unsaved changes. Save them before creating the playlist?</source>
+      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Erstellen der Wiedergabeliste speichern?</translation>
+    </message>
+    <message numerus="yes">
+      <source>New playlist with %n file(s)</source>
+      <translation>
+        <numerusform>Neue Wiedergabeliste mit %n Datei</numerusform>
+        <numerusform>Neue Wiedergabeliste mit %n Dateien</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>Save playlist as M3U file</source>
+      <translation>Wiedergabeliste als M3U-Datei speichern</translation>
+    </message>
+    <message>
+      <source>M3U playlist (*.m3u8 *.m3u)</source>
+      <translation>M3U-Wiedergabeliste (*.m3u8 *.m3u)</translation>
+    </message>
+    <message numerus="yes">
+      <source>Playlist with %n file(s) saved to %1</source>
+      <translation>
+        <numerusform>Wiedergabeliste mit %n Datei in %1 gespeichert</numerusform>
+        <numerusform>Wiedergabeliste mit %n Dateien in %1 gespeichert</numerusform>
+      </translation>
+    </message>
+</context>
   <context>
     <name>TagTableModel</name>
     <message>
@@ -9481,10 +9583,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Gruppen in Klammern können in der Ersetzung als $1 oder \1 verwendet werden.</translation>
     </message>
     <message>
-      <source>Placeholders like %artist%, %title% and %track2% can be used.</source>
-      <translation>Platzhalter wie %artist%, %title% und %track2% können verwendet werden.</translation>
-    </message>
-    <message>
       <source>Select the field to format.</source>
       <translation>Bitte das zu formatierende Feld auswählen.</translation>
     </message>
@@ -9653,7 +9751,11 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>%1 values in %2 of %3 files will be changed.</source>
       <translation>%1 Werte in %2 von %3 Dateien werden geändert.</translation>
     </message>
-  </context>
+      <message>
+      <source>Placeholders like %artist%, %title% and %track2% and functions like $if(%disc%,%disc%-) or $caps(%title%) can be used.</source>
+      <translation>Platzhalter wie %artist%, %title% und %track2% und Funktionen wie $if(%disc%,%disc%-) oder $caps(%title%) können verwendet werden.</translation>
+    </message>
+</context>
   <context>
     <name>ClementineSmartPlaylist</name>
     <message>
@@ -10669,4 +10771,109 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Unterstriche können gewollt sein, zum Beispiel als Ersatz für Zeichen, die in Dateinamen nicht erlaubt sind.</translation>
     </message>
   </context>
+<context>
+    <name>TagExport</name>
+    <message>
+      <source>Text list</source>
+      <translation>Textliste</translation>
+    </message>
+    <message>
+      <source>HTML list</source>
+      <translation>HTML-Liste</translation>
+    </message>
+    <message>
+      <source>JSON</source>
+      <translation>JSON</translation>
+    </message>
+</context>
+<context>
+    <name>TagExportTemplateDialog</name>
+    <message>
+      <source>Delete</source>
+      <translation>Löschen</translation>
+    </message>
+    <message>
+      <source>Export with template</source>
+      <translation>Mit Vorlage exportieren</translation>
+    </message>
+    <message>
+      <source>Template:</source>
+      <translation>Vorlage:</translation>
+    </message>
+    <message>
+      <source>New</source>
+      <translation>Neu</translation>
+    </message>
+    <message>
+      <source>Restore defaults</source>
+      <translation>Standardvorlagen wiederherstellen</translation>
+    </message>
+    <message>
+      <source>Adds the templates which come with Strawberrytag again, the own templates are kept.</source>
+      <translation>Fügt die mitgelieferten Vorlagen wieder hinzu, eigene Vorlagen bleiben erhalten.</translation>
+    </message>
+    <message>
+      <source>Name:</source>
+      <translation>Name:</translation>
+    </message>
+    <message>
+      <source>File extension:</source>
+      <translation>Dateiendung:</translation>
+    </message>
+    <message>
+      <source>Values as they are</source>
+      <translation>Werte unverändert</translation>
+    </message>
+    <message>
+      <source>HTML / XML</source>
+      <translation>HTML / XML</translation>
+    </message>
+    <message>
+      <source>CSV</source>
+      <translation>CSV</translation>
+    </message>
+    <message>
+      <source>JSON</source>
+      <translation>JSON</translation>
+    </message>
+    <message>
+      <source>How the values of the tags are written, so a tag with "&lt;" or a quote doesn't break the file. The text of the template is never changed.</source>
+      <translation>Wie die Werte der Tags geschrieben werden, damit ein Tag mit „&lt;“ oder einem Anführungszeichen die Datei nicht zerstört. Der Text der Vorlage wird nie verändert.</translation>
+    </message>
+    <message>
+      <source>Escape values:</source>
+      <translation>Werte maskieren:</translation>
+    </message>
+    <message>
+      <source>The text before $loop() is written once at the start, the text between $loop() and $loopend() for each file, the text after $loopend() once at the end. Placeholders and functions like in the converters, and %_counter%, %_path%, %_directory%, %_filename%, %_total%, %_date%, %_title%.</source>
+      <translation>Der Text vor $loop() wird einmal am Anfang geschrieben, der Text zwischen $loop() und $loopend() für jede Datei, der Text nach $loopend() einmal am Ende. Platzhalter und Funktionen wie in den Konvertern, dazu %_counter%, %_path%, %_directory%, %_filename%, %_total%, %_date%, %_title%.</translation>
+    </message>
+    <message numerus="yes">
+      <source>Preview of the first %n file(s):</source>
+      <translation>
+        <numerusform>Vorschau der ersten Datei:</numerusform>
+        <numerusform>Vorschau der ersten %n Dateien:</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>Export...</source>
+      <translation>Exportieren...</translation>
+    </message>
+    <message>
+      <source>New template</source>
+      <translation>Neue Vorlage</translation>
+    </message>
+    <message>
+      <source>Delete the template "%1"?</source>
+      <translation>Die Vorlage „%1“ löschen?</translation>
+    </message>
+    <message>
+      <source>The template needs a name.</source>
+      <translation>Die Vorlage braucht einen Namen.</translation>
+    </message>
+    <message>
+      <source>Tag table</source>
+      <translation>Tag-Tabelle</translation>
+    </message>
+</context>
 </TS>

@@ -115,6 +115,76 @@ TEST(TagFormatParserTest, Format) {
   EXPECT_EQ(TagFormatParser::Format(u"50% off %artist%"_s, value), u"50% off Air"_s);
 }
 
+namespace {
+
+std::optional<QString> FunctionTestValue(const QString &field) {
+  if (field == u"artist"_s) return u"the beatles"_s;
+  if (field == u"title"_s) return u"Don't Let Me Down"_s;
+  if (field == u"track"_s) return u"3/12"_s;
+  if (field == u"disc"_s) return u"2"_s;
+  if (field == u"album"_s) return QString();
+  if (field == u"year"_s) return u"1969"_s;
+  return std::nullopt;
+}
+
+QString F(const QString &format) {
+  return TagFormatParser::Format(format, FunctionTestValue);
+}
+
+}  // namespace
+
+TEST(TagFormatParserTest, FormatFunctionIf) {
+  EXPECT_EQ(F(u"$if(%disc%,%disc%-)$num(%track%,2)"_s), u"2-03"_s);
+  EXPECT_EQ(F(u"$if(%album%,%album%,no album)"_s), u"no album"_s);
+  EXPECT_EQ(F(u"$if(%album%,x)"_s), QString());
+  // An unknown placeholder is empty in a function, so the condition is false.
+  EXPECT_EQ(F(u"$if(%discnumber%,yes,no)"_s), u"no"_s);
+  EXPECT_EQ(F(u"$if2(%album%,%unknown%,%year%,x)"_s), u"1969"_s);
+  EXPECT_EQ(F(u"$ifgreater(%year%,1965,late,early)"_s), u"late"_s);
+  EXPECT_EQ(F(u"$if($and(%disc%,%year%),both,-)$if($or(%album%,%year%),one,-)"_s), u"bothone"_s);
+  EXPECT_EQ(F(u"$if($not(%album%),empty,-)$if($eql(%disc%,2),two,-)"_s), u"emptytwo"_s);
+}
+
+TEST(TagFormatParserTest, FormatFunctionText) {
+  EXPECT_EQ(F(u"$caps(%artist%)"_s), u"The Beatles"_s);
+  EXPECT_EQ(F(u"$caps(%title%)"_s), u"Don't Let Me Down"_s);
+  EXPECT_EQ(F(u"$caps2(McCARTNEY paul)"_s), u"McCARTNEY Paul"_s);
+  EXPECT_EQ(F(u"$upper(%artist%) $lower(ABC)"_s), u"THE BEATLES abc"_s);
+  EXPECT_EQ(F(u"$left(%year%,2)$right(%year%,2)$mid(%year%,2,2)$len(%year%)"_s), u"1969964"_s);
+  EXPECT_EQ(F(u"$mid(abcdef,3)"_s), u"cdef"_s);
+  EXPECT_EQ(F(u"[$trim(  x  )]"_s), u"[x]"_s);
+  EXPECT_EQ(F(u"$replace(%artist%,the ,,beatles,Beatles)"_s), u"Beatles"_s);
+  EXPECT_EQ(F(u"$regexp(%title%,^(\\w+).*,$1)"_s), u"Don"_s);
+  EXPECT_EQ(F(u"$regexp(x,[,y)"_s), u"x"_s);
+}
+
+TEST(TagFormatParserTest, FormatFunctionNumbers) {
+  EXPECT_EQ(F(u"$num(%track%,3)"_s), u"003"_s);
+  EXPECT_EQ(F(u"$num(%album%,2)"_s), QString());
+  EXPECT_EQ(F(u"$add(%track%,10) $sub(%year%,1900)"_s), u"13 69"_s);
+  // A too large number of digits doesn't fill the memory.
+  EXPECT_EQ(F(u"$num(1,99999999)"_s).length(), 64);
+}
+
+TEST(TagFormatParserTest, FormatFunctionSyntax) {
+  // Quoted text in a function is taken as it is.
+  EXPECT_EQ(F(u"$if(%disc%,'(CD %disc%, live)')"_s), u"(CD %disc%, live)"_s);
+  EXPECT_EQ(F(u"$if(%disc%,'it''s')"_s), u"it's"_s);
+  // Parentheses can be nested in an argument.
+  EXPECT_EQ(F(u"$if(%disc%,(live))"_s), u"(live)"_s);
+  // Outside of functions "$", quotes, commas and parentheses are text.
+  EXPECT_EQ(F(u"Ke$ha, (it's) $$5"_s), u"Ke$ha, (it's) $5"_s);
+  EXPECT_EQ(F(u"$unknown(x) $if(x"_s), u"$unknown(x) $if(x"_s);
+  EXPECT_EQ(F(u"$IF(%disc%,yes)"_s), u"yes"_s);
+  // Too deeply nested functions are kept as text instead of overflowing the stack.
+  QString nested;
+  for (int i = 0; i < 100; ++i) nested += u"$if(1,"_s;
+  nested += u'x';
+  for (int i = 0; i < 100; ++i) nested += u')';
+  EXPECT_FALSE(F(nested).isEmpty());
+  EXPECT_TRUE(TagFormatParser::FunctionNames().contains(u"if"_s));
+}
+
 TEST(TagFormatParserTest, SanitizeFilename) {
   EXPECT_EQ(TagFormatParser::SanitizeFilename(u"AC/DC: Back?"_s), u"AC\u2215DC\uA789 Back\uFF1F"_s);
   EXPECT_EQ(TagFormatParser::SanitizeFilename(u"\\*\"<>|"_s), u"\u2216\u2217\u2033\u2039\u203A\u2223"_s);
