@@ -307,6 +307,8 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 - Cover-Adressen des Servers enthalten Token und Salt (bei „Hex“ das Passwort); sie werden nicht mehr in der
   Bibliothek gespeichert. Ohne „Cover herunterladen“ fehlt das Server-Cover dann, die übrigen Cover-Quellen greifen.
   Alte Einträge verschwinden beim nächsten Neuladen der Subsonic-Bibliothek.
+- Die Subsonic-Seite warnt bei „Hex“ (Passwort steht praktisch im Klartext in jeder Anfrage, nur für Server ohne
+  Token-Anmeldung) und wenn kein Schlüsselbund das Passwort speichert.
 
 ### Android (`android/`)
 
@@ -342,7 +344,14 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   Passwort wird nie angezeigt, gilt nur für denselben Server und Benutzer, Bildschirmfotos auf der Seite gesperrt,
   Autofill für Passwortmanager. Warteschlange, Widget und Medien-Sitzung kennen nur `strawberrytag-server://`-Adressen
   ohne Anmeldung; die Stream-Adresse entsteht erst im Player (`ResolvingDataSource`), gemeldete Adressen ohne Anfrage.
-  Cover nur im Speicher. Titel vom Server lassen sich nicht taggen. Gegen den Funkwhale-Quellcode und eine öffentliche
+  Cover nur im Speicher. Titel vom Server lassen sich nicht taggen.
+  Einstellungsseite (Zahnrad in der Bibliothek): Server, Streaming-Qualität getrennt für WLAN und mobile Daten
+  (`maxBitRate`, getaktete Netze zählen als mobil, dafür `ACCESS_NETWORK_STATE`), Scrobbeln (aus; ab 30 s, nach der Hälfte
+  oder 4 Minuten, fehlgeschlagene Meldungen nur im Speicher nachgereicht), Hörpositionen. Hörwerke vom Server bekommen
+  dieselben Schlüssel wie lokale Dateien und kommen immer im Original, weil umgewandelte Ströme sich oft nicht durchsuchen
+  lassen. Favoriten (Herz im Player, `star`/`getStarred2`) und Playlists (anzeigen, abspielen, Titel hinzufügen, neue
+  anlegen). Kleines Wolken-Symbol bei Titeln vom Server in Listen, Player und Widgets, der Player nennt die Art des
+  Servers. Gegen den Funkwhale-Quellcode und eine öffentliche
   Instanz geprüft (ohne Konto); auf dem Pixel installiert, Anmeldung mit eigenem Konto noch nicht durchgespielt.
 
 ### Konzepte für 5.0.0 (Punkte 2 und 3, noch kein Code)
@@ -369,7 +378,7 @@ Beschreibung in 3.1, 3.2 und 3.6.
 **Punkt 3: Server und Auto**
 
 - *Funkwhale bzw. Subsonic (Android):* Umgesetzt über die Subsonic-Schnittstelle (siehe Abschnitt 8, Android).
-  Offen: Test mit eigenem Konto, Hörpositionen und Scrobbeln für Server-Titel, Interpreten-Ansicht.
+  Offen: Test mit eigenem Konto, Interpreten-Ansicht, Offline-Kopie (Grundlage für Android Auto).
 - *Desktop-Prüfung:* Gegen Funkwhales Quellcode und eine öffentliche Instanz geprüft (siehe Abschnitt 8); der Test
   mit einem echten Konto steht noch aus.
 - *Android Auto:* Ein Player mit Android-Auto-Unterstützung über den Android-Auto-Launcher. Der

@@ -61,7 +61,12 @@ nicht das Kontopasswort. Danach gibt es den Bereich „Server“ mit Alben und S
 Nur HTTPS; gesendet wird je Anfrage ein neuer Einmal-Token, nie das Passwort.
 Adresse, Benutzer und Passwort liegen mit dem Android Keystore verschlüsselt auf
 dem Gerät, ohne Sicherung; Warteschlange, Widget und Sperrbildschirm sehen nur
-Adressen ohne Anmeldung. Code: `app/src/main/java/strawberrytag/android/server/`.
+Adressen ohne Anmeldung. In den Einstellungen (Zahnrad) gibt es die Streaming-Qualität
+getrennt für WLAN und mobile Daten und, wenn gewünscht, das Melden gehörter Titel an
+den Server. Favoriten (Herz im Player) und Playlists des Servers lassen sich nutzen,
+Hörbücher und Podcasts vom Server merken sich ihre Stelle wie lokale Dateien. Ein
+kleines Wolken-Symbol zeigt Titel vom Server, auch im Widget.
+Code: `app/src/main/java/strawberrytag/android/server/`.
 
 ## Tagging
 
