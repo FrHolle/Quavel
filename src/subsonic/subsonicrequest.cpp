@@ -840,6 +840,14 @@ void SubsonicRequest::FinishCheck() {
       album_covers_requests_active_ <= 0 &&
       album_covers_received_ >= album_covers_requested_) {
     finished_ = true;
+    // Cover URLs of the server contain the credentials (token and salt, or the hex encoded password), they're not saved in the collection database.
+    // A cover which wasn't downloaded is left out, the cover is then found by the other cover providers.
+    for (Song &song : songs_) {
+      const QUrl art_automatic = song.art_automatic();
+      if (!art_automatic.isEmpty() && !art_automatic.isLocalFile()) {
+        song.clear_art_automatic();
+      }
+    }
     if (no_results_ && songs_.isEmpty()) {
       Q_EMIT Results(SongMap(), QString());
     }
