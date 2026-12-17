@@ -313,6 +313,40 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   bleibt Funkwhale aus, bis man es in den Einstellungen einschaltet, mit einem Hinweis, dass die App
   dann regelmäßig Verbindung zum eigenen Server aufnimmt.
 
+### Konzepte für 5.0.0 (Punkte 2 und 3, noch kein Code)
+
+Stand: 17.12.2026. Gilt für Desktop (`strawberry/`) und, wo angegeben, Android (`android/`). Kein Build,
+keine neue Berechtigung, keine Cloud. Nur die Konzeptebene; Umsetzung erst nach Freigabe.
+
+**Punkt 2: Die größte Lücke zu Mp3tag schließen**
+
+- *Formatausdrücke:* Die Konvertierung kennt schon Platzhalter (`%track3%`, `%track4%`), Felder gibt es
+  in der Tag-Tabelle. Neu wäre eine kleine Auswertung für Ausdrücke wie `%artist% - %title%` mit
+  `$if(%discnumber%,…)`, bewusst ohne Skriptsprache (Grenze siehe Abschnitt 5). Erster Schritt: nur
+  `%feld%` und `$if(feld,…)`; alles andere bleibt Fehler mit Hinweis. Verwendung zuerst im
+  Konverter, später in Aktionen.
+- *Ordneransicht ohne Bibliothek:* Ein Ordner wird direkt geöffnet, die Dateien erscheinen in der
+  Tag-Tabelle, Tags lassen sich bearbeiten. Keine Indizierung, kein Verschieben. Der Ordnerbaum
+  bleibt auf den gewählten Ordner begrenzt.
+- *Playlist aus der Tag-Tabelle:* Die markierten oder gefilterten Zeilen werden als Wiedergabeliste
+  gespeichert (M3U8, relative Pfade). Keine Änderung an Dateien.
+- *Export mit eigenen Vorlagen:* Der Export (3.6) bekommt Vorlagen mit denselben Platzhaltern wie
+  der Konverter. Standardvorlagen bleiben erhalten. Android bekommt den Export später.
+
+**Punkt 3: Server und Auto**
+
+- *Funkwhale bzw. Subsonic (Android):* Zuerst prüfen, ob der Funkwhale-Server über seine
+  Subsonic-kompatible Schnittstelle mit dem bestehenden Desktop-Code (`src/subsonic/`) läuft. Erst
+  danach entscheiden, ob Android eine eigene Anbindung braucht. Streaming nur, wenn es in den
+  Einstellungen eingeschaltet ist; Zugangsdaten verschlüsselt im Gerät. Der Netzzugriff ist optional
+  (siehe Abschnitt 8, Android).
+- *Desktop-Prüfung:* Mit einem Funkwhale-Testserver wird festgehalten, was funktioniert (Anmeldung,
+  Bibliothek, Cover, Streaming) und was fehlt. Das Ergebnis steht in dieser Datei, nicht im Code.
+- *Android Auto:* Ein Player mit Android-Auto-Unterstützung über den Android-Auto-Launcher. Der
+  Analyzer wird im Auto ruhig gehalten: niedrigere Bildrate, kein Rainbow, keine Katze, keine
+  Songtexte. Ob das überhaupt zulässig und sinnvoll ist, klärt eine Prüfung der Android-Auto-
+  Richtlinien vor dem Bau.
+
 ## 9. Releases
 
 ### 1.2.31-tag4.8.0
