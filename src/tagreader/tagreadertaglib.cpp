@@ -2381,8 +2381,13 @@ void TagReaderTagLib::RestoreUnchangedMP4Items(TagLib::MP4::Tag *tag, const TagL
 
 void TagReaderTagLib::RestoreUnchangedID3v2Frames(TagLib::ID3v2::Tag *tag, const ID3v2FrameData &previous_frames, const Song &previous_song, const Song &song) const {
 
+  // Frame::render() writes the frame header of ID3v2.3 for frames of an ID3v2.3 tag, and the one of ID3v2.4 for the others, also for ID3v2.2 tags.
+  // The rendered frames are not unsynchronised, so the header for parsing them has no unsynchronisation, the tag header can have it.
+  TagLib::ID3v2::Header render_header;
+  render_header.setMajorVersion(tag->header()->majorVersion() == 3 ? 3 : 4);
+
   // A frame which the file didn't have is removed again.
-  const auto restore = [tag, &previous_frames](const char *id, const bool unchanged) {
+  const auto restore = [tag, &previous_frames, &render_header](const char *id, const bool unchanged) {
     if (!unchanged) return;
     const TagLib::ByteVector id_vector(id);
     const TagLib::ID3v2::FrameListMap::ConstIterator it = tag->frameListMap().find(id_vector);
@@ -2394,7 +2399,7 @@ void TagReaderTagLib::RestoreUnchangedID3v2Frames(TagLib::ID3v2::Tag *tag, const
     }
     const QList<TagLib::ByteVector> frame_data = previous_frames.value(QByteArray(id));
     for (const TagLib::ByteVector &data : frame_data) {
-      if (TagLib::ID3v2::Frame *frame = TagLib::ID3v2::FrameFactory::instance()->createFrame(data, tag->header())) {
+      if (TagLib::ID3v2::Frame *frame = TagLib::ID3v2::FrameFactory::instance()->createFrame(data, &render_header)) {
         tag->addFrame(frame);
       }
     }

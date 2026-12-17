@@ -4905,4 +4905,105 @@ TEST_F(TagReaderTest, TestMP3AudioFileSavingChangedTagReplacesAllValues) {
 
 }
 
+namespace {
+
+// The MP3 file with the ID3v2 tag of this version, flags and frames instead of its tags, the frames are given with their headers.
+void SetRawID3v2Tag(const QString &filename, const char major_version, const char flags, const QByteArray &frames) {
+
+  {
+    TagLib::MPEG::File file(TagLibFileName(filename).data());
+    ASSERT_TRUE(file.isValid());
+    ASSERT_TRUE(file.strip(TagLib::MPEG::File::AllTags));
+  }
+  QFile file(filename);
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  const QByteArray audio = file.readAll();
+  file.close();
+
+  const quint32 size = static_cast<quint32>(frames.size());
+  QByteArray tag("ID3");
+  tag.append(major_version).append('\0').append(flags);
+  for (const int shift : { 21, 14, 7, 0 }) tag.append(static_cast<char>((size >> shift) & 0x7F));
+  tag.append(frames);
+
+  ASSERT_TRUE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+  ASSERT_EQ(tag.size() + audio.size(), file.write(tag + audio));
+
+}
+
+QByteArray RawID3v2Frame(const QByteArray &id, const QByteArray &data, const int major_version) {
+
+  QByteArray frame(id);
+  const quint32 size = static_cast<quint32>(data.size());
+  if (major_version == 2) {
+    for (const int shift : { 16, 8, 0 }) frame.append(static_cast<char>((size >> shift) & 0xFF));
+  }
+  else {
+    for (const int shift : { 24, 16, 8, 0 }) frame.append(static_cast<char>((size >> shift) & 0xFF));
+    frame.append(2, '\0');
+  }
+  return frame + data;
+
+}
+
+TagLib::StringList MP3FrameValues(const QString &filename, const char *id) {
+
+  TagLib::MPEG::File file(TagLibFileName(filename).data());
+  if (!file.hasID3v2Tag() || file.ID3v2Tag()->frameList(id).isEmpty()) return TagLib::StringList();
+  const TagLib::ID3v2::TextIdentificationFrame *frame = dynamic_cast<TagLib::ID3v2::TextIdentificationFrame*>(file.ID3v2Tag()->frameList(id).front());
+  return frame ? frame->fieldList() : TagLib::StringList();
+
+}
+
+}  // namespace
+
+// Regression test: the unchanged frames of an ID3v2.2 tag, which TagLib renders with the headers of ID3v2.4, were lost when another tag was saved.
+TEST_F(TagReaderTest, TestMP3AudioFileWithID3v22TagSavingOneTagKeepsOtherTags) {
+
+  TemporaryResource r(u":/audio/strawberry.mp3"_s);
+  QByteArray frames;
+  frames += RawID3v2Frame("TT2", QByteArray("\0Title", 6), 2);
+  frames += RawID3v2Frame("TP1", QByteArray("\0Artist 1\0Artist 2", 18), 2);
+  frames += RawID3v2Frame("TAL", QByteArray("\0Album", 6), 2);
+  SetRawID3v2Tag(r.fileName(), 2, 0, frames);
+
+  Song song = ReadSongFromFile(r.fileName());
+  ASSERT_EQ(u"Album"_s, song.album());
+  song.set_title(u"New title"_s);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  TagLib::StringList artists;
+  artists.append("Artist 1");
+  artists.append("Artist 2");
+  EXPECT_EQ(artists, MP3FrameValues(r.fileName(), "TPE1"));
+  EXPECT_EQ(TagLib::StringList("Album"), MP3FrameValues(r.fileName(), "TALB"));
+  EXPECT_EQ(TagLib::StringList("New title"), MP3FrameValues(r.fileName(), "TIT2"));
+
+}
+
+// Regression test: the unchanged frames of an ID3v2.3 tag with unsynchronisation were decoded a second time, a byte 0xFF followed by 0x00 lost the 0x00.
+TEST_F(TagReaderTest, TestMP3AudioFileWithUnsynchronisedTagSavingOneTagKeepsOtherTags) {
+
+  TemporaryResource r(u":/audio/strawberry.mp3"_s);
+  // The values "Artist \xFF" and "B" in Latin-1, the 0x00 after 0xFF is doubled by the unsynchronisation.
+  QByteArray frames;
+  frames += RawID3v2Frame("TIT2", QByteArray("\0Title", 6), 3);
+  frames += RawID3v2Frame("TPE1", QByteArray("\0Artist \xFF\0B", 11), 3);
+  frames.replace(QByteArray("\xFF\0", 2), QByteArray("\xFF\0\0", 3));
+  SetRawID3v2Tag(r.fileName(), 3, static_cast<char>(0x80), frames);
+
+  TagLib::StringList artists;
+  artists.append(TagLib::String("Artist \xFF", TagLib::String::Latin1));
+  artists.append("B");
+  ASSERT_EQ(artists, MP3FrameValues(r.fileName(), "TPE1"));
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_title(u"New title"_s);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  EXPECT_EQ(artists, MP3FrameValues(r.fileName(), "TPE1"));
+  EXPECT_EQ(TagLib::StringList("New title"), MP3FrameValues(r.fileName(), "TIT2"));
+
+}
+
 }  // namespace
