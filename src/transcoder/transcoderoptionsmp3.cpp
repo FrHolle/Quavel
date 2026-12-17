@@ -58,17 +58,17 @@ void TranscoderOptionsMP3::Load() {
   Settings s;
   s.beginGroup(QLatin1String(kSettingsGroup) + settings_postfix_);
 
-  if (s.value(TranscoderSettings::LameMP3Settings::kTarget, 1).toInt() == 0) {
+  if (s.value(TranscoderSettings::LameMP3Settings::kTarget, TranscoderSettings::LameMP3Settings::kTargetQuality).toInt() == TranscoderSettings::LameMP3Settings::kTargetQuality) {
     ui_->target_quality->setChecked(true);
   }
   else {
     ui_->target_bitrate->setChecked(true);
   }
 
-  ui_->quality_spinbox->setValue(s.value(TranscoderSettings::LameMP3Settings::kQuality, 10.0F).toFloat());
-  ui_->bitrate_slider->setValue(s.value(TranscoderSettings::LameMP3Settings::kBitrate, 320).toInt());
+  ui_->quality_spinbox->setValue(s.value(TranscoderSettings::LameMP3Settings::kQuality, TranscoderSettings::LameMP3Settings::kDefaultQuality).toFloat());
+  ui_->bitrate_slider->setValue(s.value(TranscoderSettings::LameMP3Settings::kBitrate, TranscoderSettings::LameMP3Settings::kDefaultBitrate).toInt());
   ui_->cbr->setChecked(s.value(TranscoderSettings::LameMP3Settings::kCbr, false).toBool());
-  ui_->encoding_engine_quality->setCurrentIndex(s.value(TranscoderSettings::LameMP3Settings::kEncodingEngineQuality, 2).toInt());
+  ui_->encoding_engine_quality->setCurrentIndex(s.value(TranscoderSettings::LameMP3Settings::kEncodingEngineQuality, TranscoderSettings::LameMP3Settings::kDefaultEncodingEngineQuality).toInt());
   ui_->mono->setChecked(s.value(TranscoderSettings::LameMP3Settings::kMono, false).toBool());
 
   s.endGroup();
@@ -80,7 +80,7 @@ void TranscoderOptionsMP3::Save() {
   Settings s;
   s.beginGroup(QLatin1String(kSettingsGroup) + settings_postfix_);
 
-  s.setValue(TranscoderSettings::LameMP3Settings::kTarget, ui_->target_quality->isChecked() ? 0 : 1);
+  s.setValue(TranscoderSettings::LameMP3Settings::kTarget, ui_->target_quality->isChecked() ? TranscoderSettings::LameMP3Settings::kTargetQuality : TranscoderSettings::LameMP3Settings::kTargetBitrate);
   s.setValue(TranscoderSettings::LameMP3Settings::kQuality, ui_->quality_spinbox->value());
   s.setValue(TranscoderSettings::LameMP3Settings::kBitrate, ui_->bitrate_slider->value());
   s.setValue(TranscoderSettings::LameMP3Settings::kCbr, ui_->cbr->isChecked());

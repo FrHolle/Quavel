@@ -52,15 +52,31 @@
       <item>
        <layout class="QHBoxLayout" name="horizontalLayout">
         <item>
+         <widget class="QLabel" name="quality_smaller_file">
+          <property name="text">
+           <string>Smaller file</string>
+          </property>
+         </widget>
+        </item>
+        <item>
          <widget class="QSlider" name="quality_slider">
+          <property name="toolTip">
+           <string>0 is the best quality and the largest file, 9.99 the worst quality and the smallest file.</string>
+          </property>
           <property name="maximum">
-           <number>1000</number>
+           <number>999</number>
           </property>
           <property name="value">
-           <number>1000</number>
+           <number>200</number>
           </property>
           <property name="orientation">
            <enum>Qt::Horizontal</enum>
+          </property>
+          <property name="invertedAppearance">
+           <bool>true</bool>
+          </property>
+          <property name="invertedControls">
+           <bool>true</bool>
           </property>
           <property name="tickPosition">
            <enum>QSlider::TicksBelow</enum>
@@ -71,15 +87,25 @@
          </widget>
         </item>
         <item>
+         <widget class="QLabel" name="quality_better">
+          <property name="text">
+           <string>Better quality</string>
+          </property>
+         </widget>
+        </item>
+        <item>
          <widget class="QDoubleSpinBox" name="quality_spinbox">
+          <property name="toolTip">
+           <string>0 is the best quality and the largest file, 9.99 the worst quality and the smallest file.</string>
+          </property>
           <property name="minimum">
            <double>0.000000000000000</double>
           </property>
           <property name="maximum">
-           <double>10.000000000000000</double>
+           <double>9.990000000000000</double>
           </property>
           <property name="value">
-           <double>10.000000000000000</double>
+           <double>2.000000000000000</double>
           </property>
          </widget>
         </item>

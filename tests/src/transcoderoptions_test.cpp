@@ -31,6 +31,8 @@
 #include <QSlider>
 #include <QComboBox>
 #include <QCheckBox>
+#include <QRadioButton>
+#include <QDoubleSpinBox>
 #include <QLabel>
 #include <QSpinBox>
 #include <QVariant>
@@ -43,6 +45,8 @@
 #include "transcoder/transcoderoptionsinterface.h"
 #include "transcoder/transcoderoptionsasf.h"
 #include "transcoder/transcoderoptionsaac.h"
+#include "transcoder/transcoderoptionsmp3.h"
+#include "transcoder/transcoderoptionsvorbis.h"
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -635,6 +639,158 @@ TEST(TranscoderOptionsTest, MP3QualityIsClampedToEncoderRange) {
   gfloat quality = 0;
   g_object_get(encoder, "quality", &quality, nullptr);
   EXPECT_FLOAT_EQ(G_PARAM_SPEC_FLOAT(property)->maximum, quality);
+  gst_object_unref(encoder);
+
+  Settings().remove(u"Transcoder"_s);
+
+}
+
+namespace {
+
+float FloatProperty(GstElement *element, const char *name) {
+  gfloat value = 0;
+  g_object_get(element, name, &value, nullptr);
+  return value;
+}
+
+}  // namespace
+
+// Without saved options, MP3 uses VBR with quality 2 (LAME -V2), the options show it and the encoder gets it.
+TEST(TranscoderOptionsTest, MP3DefaultIsVBRQuality2) {
+
+  Settings().remove(u"Transcoder"_s);
+
+  GstElement *encoder = TranscoderTest::CreateElement(u"lamemp3enc"_s);
+  if (!encoder) {
+    GTEST_SKIP() << "lamemp3enc is not installed.";
+  }
+
+  EXPECT_EQ(0, IntProperty(encoder, "target"));
+  EXPECT_FLOAT_EQ(2.0F, FloatProperty(encoder, "quality"));
+  EXPECT_EQ(0, IntProperty(encoder, "cbr"));
+  gst_object_unref(encoder);
+
+  TranscoderOptionsMP3 options(nullptr);
+  options.Load();
+  QRadioButton *target_quality = options.findChild<QRadioButton*>(u"target_quality"_s);
+  QDoubleSpinBox *quality_spinbox = options.findChild<QDoubleSpinBox*>(u"quality_spinbox"_s);
+  ASSERT_NE(nullptr, target_quality);
+  ASSERT_NE(nullptr, quality_spinbox);
+  EXPECT_TRUE(target_quality->isChecked());
+  EXPECT_DOUBLE_EQ(2.0, quality_spinbox->value());
+
+  Settings().remove(u"Transcoder"_s);
+
+}
+
+// Before, the transcoder saved the bitrate target at startup, those settings keep the bitrate target.
+TEST(TranscoderOptionsTest, SavedMP3BitrateTargetIsKept) {
+
+  Settings().remove(u"Transcoder"_s);
+  {
+    Settings s;
+    s.beginGroup(u"Transcoder/lamemp3enc"_s);
+    s.setValue(u"target"_s, 1);
+    s.setValue(u"bitrate"_s, 256);
+    s.endGroup();
+  }
+
+  GstElement *encoder = TranscoderTest::CreateElement(u"lamemp3enc"_s);
+  if (!encoder) {
+    GTEST_SKIP() << "lamemp3enc is not installed.";
+  }
+
+  EXPECT_EQ(1, IntProperty(encoder, "target"));
+  EXPECT_EQ(256, IntProperty(encoder, "bitrate"));
+  EXPECT_EQ(1, Settings().value(u"Transcoder/lamemp3enc/target"_s).toInt());
+  gst_object_unref(encoder);
+
+  Settings().remove(u"Transcoder"_s);
+
+}
+
+// Without saved options, Vorbis uses quality 6, not the vorbisenc default of 3, and not quality 10 the options showed before.
+TEST(TranscoderOptionsTest, VorbisDefaultIsQuality6) {
+
+  Settings().remove(u"Transcoder"_s);
+
+  GstElement *encoder = TranscoderTest::CreateElement(u"vorbisenc"_s);
+  if (!encoder) {
+    GTEST_SKIP() << "vorbisenc is not installed.";
+  }
+
+  EXPECT_NEAR(0.6F, FloatProperty(encoder, "quality"), 0.0001F);
+  EXPECT_EQ(-1, IntProperty(encoder, "bitrate"));
+  gst_object_unref(encoder);
+
+  TranscoderOptionsVorbis options(nullptr);
+  options.Load();
+  QSlider *quality_slider = options.findChild<QSlider*>(u"quality_slider"_s);
+  ASSERT_NE(nullptr, quality_slider);
+  EXPECT_EQ(6, quality_slider->value());
+
+  Settings().remove(u"Transcoder"_s);
+
+}
+
+// Regression test: the bitrate and the encoding engine quality weren't saved, so with the bitrate target lamemp3enc used 128 kbps and the standard engine quality, while the options showed 320 kbps and high.
+TEST(TranscoderOptionsTest, MP3BitrateShownIsUsedWithoutSavedBitrate) {
+
+  Settings().remove(u"Transcoder"_s);
+  Settings().setValue(u"Transcoder/lamemp3enc/target"_s, 1);
+
+  GstElement *encoder = TranscoderTest::CreateElement(u"lamemp3enc"_s);
+  if (!encoder) {
+    GTEST_SKIP() << "lamemp3enc is not installed.";
+  }
+
+  TranscoderOptionsMP3 options(nullptr);
+  options.Load();
+  QSlider *bitrate_slider = options.findChild<QSlider*>(u"bitrate_slider"_s);
+  QComboBox *encoding_engine_quality = options.findChild<QComboBox*>(u"encoding_engine_quality"_s);
+  ASSERT_NE(nullptr, bitrate_slider);
+  ASSERT_NE(nullptr, encoding_engine_quality);
+
+  EXPECT_EQ(1, IntProperty(encoder, "target"));
+  EXPECT_EQ(bitrate_slider->value(), IntProperty(encoder, "bitrate"));
+  EXPECT_EQ(320, IntProperty(encoder, "bitrate"));
+  EXPECT_EQ(encoding_engine_quality->currentIndex(), IntProperty(encoder, "encoding-engine-quality"));
+  gst_object_unref(encoder);
+
+  Settings().remove(u"Transcoder"_s);
+
+}
+
+// Regression test: the MP3 quality slider showed the worst quality on the right, since 0 is the best quality for lamemp3enc.
+TEST(TranscoderOptionsTest, MP3QualitySliderShowsBetterQualityOnTheRight) {
+
+  TranscoderOptionsMP3 options(nullptr);
+  QSlider *quality_slider = options.findChild<QSlider*>(u"quality_slider"_s);
+  QDoubleSpinBox *quality_spinbox = options.findChild<QDoubleSpinBox*>(u"quality_spinbox"_s);
+  ASSERT_NE(nullptr, quality_slider);
+  ASSERT_NE(nullptr, quality_spinbox);
+
+  EXPECT_TRUE(quality_slider->invertedAppearance());
+  EXPECT_TRUE(quality_slider->invertedControls());
+  // The spinbox stays in the range of lamemp3enc, which accepts up to 9.999.
+  EXPECT_LT(quality_spinbox->maximum(), 10.0);
+  quality_spinbox->setValue(quality_spinbox->maximum());
+  EXPECT_EQ(quality_slider->maximum(), quality_slider->value());
+
+}
+
+// A saved Vorbis quality is kept.
+TEST(TranscoderOptionsTest, SavedVorbisQualityIsKept) {
+
+  Settings().remove(u"Transcoder"_s);
+  Settings().setValue(u"Transcoder/vorbisenc/quality"_s, 0.9);
+
+  GstElement *encoder = TranscoderTest::CreateElement(u"vorbisenc"_s);
+  if (!encoder) {
+    GTEST_SKIP() << "vorbisenc is not installed.";
+  }
+
+  EXPECT_NEAR(0.9F, FloatProperty(encoder, "quality"), 0.0001F);
   gst_object_unref(encoder);
 
   Settings().remove(u"Transcoder"_s);

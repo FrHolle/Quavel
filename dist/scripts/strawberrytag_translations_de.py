@@ -31,6 +31,7 @@ SHARED_STRINGS = {
               'Back up the settings, replace them with an exported file and exit, Strawberrytag must not be running',
               'Back up the settings, reset them to the defaults and exit, Strawberrytag must not be running'},
   'CollectionView': {'Edit in tag table...'},
+  'TranscoderOptionsMP3': {'0 is the best quality and the largest file, 9.99 the worst quality and the smallest file.', 'Smaller file', 'Better quality'},
   'MainWindow': {'Mini player', 'Edit in tag table...', '&Import from Strawberry / Clementine...', 'All settings', '&Export settings...', '&Import settings...', '&Reset all settings to defaults...'},
   'BehaviourSettingsPage': {'All settings', 'Export settings...', 'Import settings...', 'Reset all settings to defaults...',
                             'Export saves all settings to a file, without passwords and logins. Import and reset only work in a portable copy of Strawberrytag, they back up the current settings first and restart it; the collection, playlists, album covers and saved passwords are not changed.'},
@@ -301,6 +302,13 @@ DE_NUMERUS = {
   'Check the action groups to run on %n file(s).': ('Die Aktionsgruppen anhaken, die auf %n Datei ausgeführt werden sollen.', 'Die Aktionsgruppen anhaken, die auf %n Dateien ausgeführt werden sollen.'),
 }
 
+
+# MP3 quality in the transcoder options
+DE.update({
+  '0 is the best quality and the largest file, 9.99 the worst quality and the smallest file.': '0 ist die beste Qualität und die größte Datei, 9,99 die schlechteste Qualität und die kleinste Datei.',
+  'Smaller file': 'Kleinere Datei',
+  'Better quality': 'Bessere Qualität',
+})
 
 # Checks for incomplete tags in the tag table
 DE.update({

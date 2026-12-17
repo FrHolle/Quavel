@@ -33,6 +33,14 @@ constexpr char kBitrate[] = "bitrate";
 constexpr char kCbr[] = "cbr";
 constexpr char kEncodingEngineQuality[] = "encoding-engine-quality";
 constexpr char kMono[] = "mono";
+// The values of the lamemp3enc target property.
+constexpr int kTargetQuality = 0;
+constexpr int kTargetBitrate = 1;
+// VBR with quality 2 (LAME -V2, about 190 kbps) is the default for new settings, settings saved before keep their target.
+constexpr float kDefaultQuality = 2.0F;
+constexpr int kDefaultBitrate = 320;
+// The value of the lamemp3enc encoding-engine-quality property for high.
+constexpr int kDefaultEncodingEngineQuality = 2;
 }  // namespace LameMP3Settings
 
 namespace FaacSettings {
@@ -43,6 +51,24 @@ constexpr int kRateControlVBR = 1;
 constexpr int kRateControlABR = 2;
 constexpr int kDefaultBitrate = 320000;
 }  // namespace FaacSettings
+
+namespace OpusSettings {
+constexpr char kBitrate[] = "bitrate";
+constexpr char kBitrateType[] = "bitrate-type";
+// The values of the opusenc bitrate-type property.
+constexpr int kBitrateTypeCBR = 0;
+constexpr int kBitrateTypeVBR = 1;
+constexpr int kBitrateTypeConstrainedVBR = 2;
+// Opus is made for VBR, at 128 kbps stereo music is transparent for nearly all listeners.
+constexpr int kDefaultBitrate = 128000;
+constexpr int kDefaultBitrateType = kBitrateTypeVBR;
+}  // namespace OpusSettings
+
+namespace VorbisSettings {
+constexpr char kQuality[] = "quality";
+// Quality 6 is about 192 kbps.
+constexpr double kDefaultQuality = 0.6;
+}  // namespace VorbisSettings
 
 }  // namespace TranscoderSettings
 

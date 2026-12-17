@@ -31,13 +31,14 @@
 #include "ui_transcoderoptionsvorbis.h"
 
 #include "core/settings.h"
+#include "constants/transcodersettings.h"
 
 namespace {
 constexpr char kSettingsGroup[] = "Transcoder/vorbisenc";
 constexpr char kBitrate[] = "bitrate";
 constexpr char kMinBitrate[] = "min-bitrate";
 constexpr char kMaxBitrate[] = "max-bitrate";
-constexpr char kQuality[] = "quality";
+using TranscoderSettings::VorbisSettings::kQuality;
 constexpr char kManaged[] = "managed";
 }
 
@@ -63,7 +64,7 @@ void TranscoderOptionsVorbis::Load() {
   int max_bitrate = s.value(kMaxBitrate, -1).toInt();
   max_bitrate = max_bitrate == -1 ? 0 : max_bitrate / 1000;
 
-  ui_->quality_slider->setValue(static_cast<int>(s.value(kQuality, 1.0).toDouble() * 10));
+  ui_->quality_slider->setValue(static_cast<int>(s.value(kQuality, TranscoderSettings::VorbisSettings::kDefaultQuality).toDouble() * 10));
   ui_->managed->setChecked(s.value(kManaged, false).toBool());
   ui_->max_bitrate_slider->setValue(max_bitrate);
   ui_->min_bitrate_slider->setValue(min_bitrate);

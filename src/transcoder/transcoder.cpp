@@ -231,14 +231,47 @@ Transcoder::Transcoder(QObject *parent, const QString &settings_postfix)
     JobFinishedEvent::sEventType = QEvent::registerEventType();
 
   // Initialize some settings for the lamemp3enc element.
+  // The encoders only get the saved settings, so the defaults the options show are saved, settings saved before are kept.
+  // Before, the bitrate target was saved here, so the settings saved before keep the bitrate target, new settings use VBR with quality 2.
   Settings s;
   s.beginGroup("Transcoder/lamemp3enc"_L1 + settings_postfix_);
 
   if (s.value(TranscoderSettings::LameMP3Settings::kTarget).isNull()) {
-    s.setValue(TranscoderSettings::LameMP3Settings::kTarget, 1);  // 1 == bitrate
+    s.setValue(TranscoderSettings::LameMP3Settings::kTarget, TranscoderSettings::LameMP3Settings::kTargetQuality);
+  }
+  if (s.value(TranscoderSettings::LameMP3Settings::kQuality).isNull()) {
+    s.setValue(TranscoderSettings::LameMP3Settings::kQuality, TranscoderSettings::LameMP3Settings::kDefaultQuality);
   }
   if (s.value(TranscoderSettings::LameMP3Settings::kCbr).isNull()) {
     s.setValue(TranscoderSettings::LameMP3Settings::kCbr, false);
+  }
+  // The bitrate and the encoding engine quality weren't saved, so lamemp3enc used 128 kbps and the standard engine quality, while the options show 320 kbps and high.
+  if (s.value(TranscoderSettings::LameMP3Settings::kBitrate).isNull()) {
+    s.setValue(TranscoderSettings::LameMP3Settings::kBitrate, TranscoderSettings::LameMP3Settings::kDefaultBitrate);
+  }
+  if (s.value(TranscoderSettings::LameMP3Settings::kEncodingEngineQuality).isNull()) {
+    s.setValue(TranscoderSettings::LameMP3Settings::kEncodingEngineQuality, TranscoderSettings::LameMP3Settings::kDefaultEncodingEngineQuality);
+  }
+
+  s.endGroup();
+
+  // opusenc uses constrained VBR with 64 kbps by default, the options show VBR with 128 kbps.
+  s.beginGroup("Transcoder/opusenc"_L1 + settings_postfix_);
+
+  if (s.value(TranscoderSettings::OpusSettings::kBitrate).isNull()) {
+    s.setValue(TranscoderSettings::OpusSettings::kBitrate, TranscoderSettings::OpusSettings::kDefaultBitrate);
+  }
+  if (s.value(TranscoderSettings::OpusSettings::kBitrateType).isNull()) {
+    s.setValue(TranscoderSettings::OpusSettings::kBitrateType, TranscoderSettings::OpusSettings::kDefaultBitrateType);
+  }
+
+  s.endGroup();
+
+  // vorbisenc uses quality 3 by default, the options show quality 6.
+  s.beginGroup("Transcoder/vorbisenc"_L1 + settings_postfix_);
+
+  if (s.value(TranscoderSettings::VorbisSettings::kQuality).isNull()) {
+    s.setValue(TranscoderSettings::VorbisSettings::kQuality, TranscoderSettings::VorbisSettings::kDefaultQuality);
   }
 
   s.endGroup();

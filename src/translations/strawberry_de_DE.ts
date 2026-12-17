@@ -8289,6 +8289,18 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Force mono encoding</source>
       <translation>Monokodierung erzwingen</translation>
     </message>
+    <message>
+      <source>0 is the best quality and the largest file, 9.99 the worst quality and the smallest file.</source>
+      <translation>0 ist die beste Qualität und die größte Datei, 9,99 die schlechteste Qualität und die kleinste Datei.</translation>
+    </message>
+    <message>
+      <source>Smaller file</source>
+      <translation>Kleinere Datei</translation>
+    </message>
+    <message>
+      <source>Better quality</source>
+      <translation>Bessere Qualität</translation>
+    </message>
   </context>
   <context>
     <name>TranscoderOptionsOpus</name>

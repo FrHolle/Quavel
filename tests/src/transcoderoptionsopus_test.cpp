@@ -156,7 +156,7 @@ TEST_F(TranscoderOptionsOpusTest, SettingsAreSetOnEncoder) {
 
 }
 
-// The defaults are the opusenc defaults, so saving the options without changes encodes like before the settings were added.
+// The defaults other than the bitrate and the bitrate type are the opusenc defaults, so saving the options without changes encodes like before the settings were added.
 TEST_F(TranscoderOptionsOpusTest, DefaultsAreEncoderDefaults) {
 
   TranscoderOptionsOpus options(nullptr);
@@ -169,11 +169,46 @@ TEST_F(TranscoderOptionsOpusTest, DefaultsAreEncoderDefaults) {
   ASSERT_NE(nullptr, default_encoder);
   gst_object_ref_sink(default_encoder);
 
-  for (const char *property : {"bitrate-type", "complexity", "audio-type", "bandwidth", "frame-size", "dtx"}) {
+  for (const char *property : {"complexity", "audio-type", "bandwidth", "frame-size", "dtx"}) {
     EXPECT_EQ(IntProperty(default_encoder, property), IntProperty(encoder, property)) << property;
   }
 
   gst_object_unref(default_encoder);
+  gst_object_unref(encoder);
+
+}
+
+// Without saved options, Opus uses VBR with 128 kbps, not the opusenc default of constrained VBR with 64 kbps, and not 320 kbps the options showed before.
+TEST_F(TranscoderOptionsOpusTest, DefaultIsVBR128) {
+
+  GstElement *encoder = CreateEncoder();
+  ASSERT_NE(nullptr, encoder);
+  EXPECT_EQ(128000, IntProperty(encoder, "bitrate"));
+  EXPECT_EQ(1, IntProperty(encoder, "bitrate-type"));
+  gst_object_unref(encoder);
+
+  TranscoderOptionsOpus options(nullptr);
+  options.Load();
+  EXPECT_EQ(128, Widget<QSlider>(&options, u"bitrate_slider"_s)->value());
+  EXPECT_EQ(1, Widget<QComboBox>(&options, u"bitrate_type"_s)->currentData().toInt());
+
+}
+
+// Saved Opus settings are kept.
+TEST_F(TranscoderOptionsOpusTest, SavedBitrateIsKept) {
+
+  {
+    Settings s;
+    s.beginGroup(u"Transcoder/opusenc"_s);
+    s.setValue(u"bitrate"_s, 192000);
+    s.setValue(u"bitrate-type"_s, 2);
+    s.endGroup();
+  }
+
+  GstElement *encoder = CreateEncoder();
+  ASSERT_NE(nullptr, encoder);
+  EXPECT_EQ(192000, IntProperty(encoder, "bitrate"));
+  EXPECT_EQ(2, IntProperty(encoder, "bitrate-type"));
   gst_object_unref(encoder);
 
 }
@@ -252,7 +287,7 @@ TEST_F(TranscoderOptionsOpusTest, UnknownSavedValueSelectsDefault) {
   TranscoderOptionsOpus options(nullptr);
   options.Load();
 
-  EXPECT_EQ(2, Widget<QComboBox>(&options, u"bitrate_type"_s)->currentData().toInt());
+  EXPECT_EQ(1, Widget<QComboBox>(&options, u"bitrate_type"_s)->currentData().toInt());
   EXPECT_EQ(2049, Widget<QComboBox>(&options, u"audio_type"_s)->currentData().toInt());
   EXPECT_EQ(1105, Widget<QComboBox>(&options, u"bandwidth"_s)->currentData().toInt());
   EXPECT_EQ(20, Widget<QComboBox>(&options, u"frame_size"_s)->currentData().toInt());

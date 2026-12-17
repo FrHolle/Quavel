@@ -33,11 +33,12 @@
 #include "ui_transcoderoptionsopus.h"
 
 #include "core/settings.h"
+#include "constants/transcodersettings.h"
 
 namespace {
 constexpr char kSettingsGroup[] = "Transcoder/opusenc";
-constexpr char kBitrate[] = "bitrate";
-constexpr char kBitrateType[] = "bitrate-type";
+using TranscoderSettings::OpusSettings::kBitrate;
+using TranscoderSettings::OpusSettings::kBitrateType;
 constexpr char kComplexity[] = "complexity";
 constexpr char kAudioType[] = "audio-type";
 constexpr char kBandwidth[] = "bandwidth";
@@ -45,9 +46,9 @@ constexpr char kFrameSize[] = "frame-size";
 constexpr char kDtx[] = "dtx";
 
 // The values are the values of the opusenc enum properties, the defaults are the opusenc defaults.
-constexpr int kBitrateTypeCBR = 0;
-constexpr int kBitrateTypeVBR = 1;
-constexpr int kBitrateTypeConstrainedVBR = 2;
+using TranscoderSettings::OpusSettings::kBitrateTypeCBR;
+using TranscoderSettings::OpusSettings::kBitrateTypeVBR;
+using TranscoderSettings::OpusSettings::kBitrateTypeConstrainedVBR;
 
 constexpr int kAudioTypeVoice = 2048;
 constexpr int kAudioTypeGeneric = 2049;
@@ -98,8 +99,8 @@ void TranscoderOptionsOpus::Load() {
 
   Settings s;
   s.beginGroup(QLatin1String(kSettingsGroup) + settings_postfix_);
-  ui_->bitrate_slider->setValue(s.value(kBitrate, 320000).toInt() / 1000);
-  SetCurrentData(ui_->bitrate_type, s.value(kBitrateType, kBitrateTypeConstrainedVBR).toInt(), kBitrateTypeConstrainedVBR);
+  ui_->bitrate_slider->setValue(s.value(kBitrate, TranscoderSettings::OpusSettings::kDefaultBitrate).toInt() / 1000);
+  SetCurrentData(ui_->bitrate_type, s.value(kBitrateType, TranscoderSettings::OpusSettings::kDefaultBitrateType).toInt(), TranscoderSettings::OpusSettings::kDefaultBitrateType);
   ui_->complexity->setValue(s.value(kComplexity, 10).toInt());
   SetCurrentData(ui_->audio_type, s.value(kAudioType, kAudioTypeGeneric).toInt(), kAudioTypeGeneric);
   SetCurrentData(ui_->bandwidth, s.value(kBandwidth, kBandwidthFullband).toInt(), kBandwidthFullband);
