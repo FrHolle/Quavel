@@ -389,8 +389,9 @@ TEST_P(TranscoderTagsTest, TranscodeKeepsTags) {
     EXPECT_EQ(kSyncedLyrics, song.synced_lyrics());
   }
 
+  // Opus and FLAC have plain lyrics in LYRICS, unless it has the synchronized lyrics.
   const QMap<QString, QStringList> properties = ReadProperties(output);
-  if (output_extension == "opus"_L1) {
+  if (output_extension != "m4a"_L1) {
     if (input_extension == "m4a"_L1) {
       EXPECT_EQ(QStringList(kLyrics), properties.value(u"LYRICS"_s));
       EXPECT_FALSE(properties.contains(u"UNSYNCEDLYRICS"_s));

@@ -137,7 +137,7 @@ class TagReaderTagLib : public TagReaderBase {
   static QString SynchedTextToLRC(const TagLib::ID3v2::SynchronizedLyricsFrame::SynchedTextList &synched_text);
   static std::optional<TagLib::ID3v2::SynchronizedLyricsFrame::SynchedTextList> LRCToSynchedText(const QString &lrc);
 
-  bool SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const Song &song, const QString &previous_track, const bool opus) const;
+  bool SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const Song &song, const QString &previous_track, const bool plain_lyrics_in_lyrics) const;
   void SetAPETag(TagLib::APE::Tag *tag, const Song &song, const QString &previous_track) const;
   void SetASFTag(TagLib::ASF::Tag *tag, const Song &song) const;
   void SetAsfAttribute(TagLib::ASF::Tag *tag, const char *attribute, const QString &value) const;
@@ -160,12 +160,14 @@ class TagReaderTagLib : public TagReaderBase {
   void SetRating(TagLib::MP4::Tag *tag, const float rating) const;
   void SetRating(TagLib::ASF::Tag *tag, const float rating) const;
 
-  // For Opus, plain lyrics are saved in LYRICS, which more players read than UNSYNCEDLYRICS, unless LYRICS has synchronized lyrics.
-  void SetLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &lyrics, const bool opus) const;
+  // Returns true for the formats which save plain lyrics in LYRICS, which more players read than UNSYNCEDLYRICS: Opus, FLAC and Ogg Vorbis.
+  static bool PlainLyricsInLyricsField(TagLib::File *file);
+  // With plain_lyrics_in_lyrics, plain lyrics are saved in LYRICS, unless LYRICS has synchronized lyrics, then they are saved in UNSYNCEDLYRICS.
+  void SetLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &lyrics, const bool plain_lyrics_in_lyrics) const;
   void SetLyrics(TagLib::APE::Tag *tag, const QString &lyrics) const;
   void SetLyrics(TagLib::MP4::Tag *tag, const QString &lyrics) const;
   void SetLyrics(TagLib::ASF::Tag *tag, const QString &lyrics) const;
-  bool SetSyncedLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &synced_lyrics, const bool opus) const;
+  bool SetSyncedLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &synced_lyrics, const bool plain_lyrics_in_lyrics) const;
   void SetSyncedLyrics(TagLib::APE::Tag *tag, const QString &synced_lyrics) const;
   TagReaderResult SaveLyricsToFile(const QString &filename, const QString &lyrics, const bool synced) const;
 

@@ -834,6 +834,12 @@ bool TagReaderTagLib::SaveFile(TagLib::FileRef *fileref, const TagID3v2Version t
 
 }
 
+bool TagReaderTagLib::PlainLyricsInLyricsField(TagLib::File *file) {
+
+  return dynamic_cast<TagLib::Ogg::Opus::File*>(file) || dynamic_cast<TagLib::FLAC::File*>(file) || dynamic_cast<TagLib::Ogg::Vorbis::File*>(file);
+
+}
+
 TagReaderResult TagReaderTagLib::Read(SharedPtr<TagLib::FileRef> fileref, Song *song) const {
 
   song->set_filetype(GuessFileType(&*fileref));
@@ -1731,7 +1737,7 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
     TagLib::Ogg::XiphComment *vorbis_comment = file_flac->xiphComment(true);
     if (vorbis_comment) {
       if (save_tags) {
-        if (!SetVorbisComments(vorbis_comment, song, previous_track, false)) {
+        if (!SetVorbisComments(vorbis_comment, song, previous_track, true)) {
           return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
         }
         RestoreUnchangedVorbisComments(vorbis_comment, previous_fields, previous_song, song);
@@ -1901,8 +1907,7 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
     if (TagLib::Ogg::XiphComment *vorbis_comment = dynamic_cast<TagLib::Ogg::XiphComment*>(fileref->file()->tag())) {
       if (vorbis_comment) {
         if (save_tags) {
-          const bool opus = dynamic_cast<TagLib::Ogg::Opus::File*>(fileref->file());
-          if (!SetVorbisComments(vorbis_comment, song, previous_track, opus)) {
+          if (!SetVorbisComments(vorbis_comment, song, previous_track, PlainLyricsInLyricsField(fileref->file()))) {
             return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
           }
           RestoreUnchangedVorbisComments(vorbis_comment, previous_fields, previous_song, song);
@@ -2187,7 +2192,7 @@ std::optional<TagLib::ID3v2::SynchronizedLyricsFrame::SynchedTextList> TagReader
 
 }
 
-bool TagReaderTagLib::SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const Song &song, const QString &previous_track, const bool opus) const {
+bool TagReaderTagLib::SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const Song &song, const QString &previous_track, const bool plain_lyrics_in_lyrics) const {
 
   const TagLib::Ogg::FieldListMap fields = vorbis_comment->fieldListMap();
   const QString previous_disc = fields.contains(kVorbisComment_Disc) && !fields[kVorbisComment_Disc].isEmpty() ? TagLibStringToQString(fields[kVorbisComment_Disc].front()) : QString();
@@ -2212,9 +2217,9 @@ bool TagReaderTagLib::SetVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment
 
   // Lyrics stored elsewhere, in the database only or in an LRC file next to the media file, are not written to the tags.
   if (WriteLyricsToTags(song.lyrics_storage_type())) {
-    SetLyrics(vorbis_comment, song.lyrics(), opus);
+    SetLyrics(vorbis_comment, song.lyrics(), plain_lyrics_in_lyrics);
   }
-  if (WriteLyricsToTags(song.synced_lyrics_storage_type()) && !SetSyncedLyrics(vorbis_comment, song.synced_lyrics(), opus)) {
+  if (WriteLyricsToTags(song.synced_lyrics_storage_type()) && !SetSyncedLyrics(vorbis_comment, song.synced_lyrics(), plain_lyrics_in_lyrics)) {
     return false;
   }
   if (!song.musicbrainz_recording_id().isEmpty()) {
@@ -3054,10 +3059,10 @@ TagReaderResult TagReaderTagLib::SaveSongRating(const QString &filename, const f
 
 }
 
-void TagReaderTagLib::SetLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &lyrics, const bool opus) const {
+void TagReaderTagLib::SetLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &lyrics, const bool plain_lyrics_in_lyrics) const {
 
   // Lyrics which are valid LRC would be read back from LYRICS as synchronized lyrics.
-  if (opus && !lyrics.isEmpty() && !IsSyncedLyrics(lyrics) && (!vorbis_comment->contains(kVorbisComment_Lyrics) || HasPlainLyrics(vorbis_comment, kVorbisComment_Lyrics))) {
+  if (plain_lyrics_in_lyrics && !lyrics.isEmpty() && !IsSyncedLyrics(lyrics) && (!vorbis_comment->contains(kVorbisComment_Lyrics) || HasPlainLyrics(vorbis_comment, kVorbisComment_Lyrics))) {
     vorbis_comment->addField(kVorbisComment_Lyrics, QStringToTagLibString(lyrics), true);
     vorbis_comment->removeFields(kVorbisComment_UnsyncedLyrics);
     if (HasPlainLyrics(vorbis_comment, kVorbisComment_SyncedLyrics)) {
@@ -3096,7 +3101,7 @@ void TagReaderTagLib::SetLyrics(TagLib::ASF::Tag *tag, const QString &lyrics) co
 
 }
 
-bool TagReaderTagLib::SetSyncedLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &synced_lyrics, const bool opus) const {
+bool TagReaderTagLib::SetSyncedLyrics(TagLib::Ogg::XiphComment *vorbis_comment, const QString &synced_lyrics, const bool plain_lyrics_in_lyrics) const {
 
   // LYRICS which is not valid LRC is read back as plain lyrics, so do not save it.
   const std::optional<Utilities::LRCLines> lrc_lines = Utilities::ParseLRC(synced_lyrics);
@@ -3117,9 +3122,9 @@ bool TagReaderTagLib::SetSyncedLyrics(TagLib::Ogg::XiphComment *vorbis_comment, 
   vorbis_comment->addField(kVorbisComment_Lyrics, lrc_lines->isEmpty() ? TagLib::String() : QStringToTagLibString(synced_lyrics), true);
 
   // LYRICS is free for the plain lyrics.
-  if (opus && lrc_lines->isEmpty() && vorbis_comment->contains(kVorbisComment_UnsyncedLyrics)) {
+  if (plain_lyrics_in_lyrics && lrc_lines->isEmpty() && vorbis_comment->contains(kVorbisComment_UnsyncedLyrics)) {
     const QString lyrics = TagLibStringToQString(vorbis_comment->fieldListMap()[kVorbisComment_UnsyncedLyrics].front());
-    SetLyrics(vorbis_comment, lyrics, opus);
+    SetLyrics(vorbis_comment, lyrics, plain_lyrics_in_lyrics);
   }
 
   return true;
@@ -3180,12 +3185,12 @@ TagReaderResult TagReaderTagLib::SaveLyricsToFile(const QString &filename, const
   if (TagLib::FLAC::File *flac_file = dynamic_cast<TagLib::FLAC::File*>(fileref->file())) {
     if (TagLib::Ogg::XiphComment *vorbis_comment = flac_file->xiphComment(true)) {
       if (synced) {
-        if (!SetSyncedLyrics(vorbis_comment, lyrics, false)) {
+        if (!SetSyncedLyrics(vorbis_comment, lyrics, true)) {
           return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
         }
       }
       else {
-        SetLyrics(vorbis_comment, lyrics, false);
+        SetLyrics(vorbis_comment, lyrics, true);
       }
     }
   }
@@ -3208,14 +3213,14 @@ TagReaderResult TagReaderTagLib::SaveLyricsToFile(const QString &filename, const
     }
   }
   else if (TagLib::Ogg::XiphComment *vorbis_comment = dynamic_cast<TagLib::Ogg::XiphComment*>(fileref->file()->tag())) {
-    const bool opus = dynamic_cast<TagLib::Ogg::Opus::File*>(fileref->file());
+    const bool plain_lyrics_in_lyrics = PlainLyricsInLyricsField(fileref->file());
     if (synced) {
-      if (!SetSyncedLyrics(vorbis_comment, lyrics, opus)) {
+      if (!SetSyncedLyrics(vorbis_comment, lyrics, plain_lyrics_in_lyrics)) {
         return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
       }
     }
     else {
-      SetLyrics(vorbis_comment, lyrics, opus);
+      SetLyrics(vorbis_comment, lyrics, plain_lyrics_in_lyrics);
     }
   }
   else if (TagLib::MPEG::File *mpeg_file = dynamic_cast<TagLib::MPEG::File*>(fileref->file())) {

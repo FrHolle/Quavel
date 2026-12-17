@@ -46,6 +46,7 @@
 #include <QSemaphore>
 
 #include <taglib/tstring.h>
+#include <taglib/fileref.h>
 #include <taglib/asffile.h>
 #include <taglib/asftag.h>
 #include <taglib/asfattribute.h>
@@ -127,6 +128,8 @@ class TagReaderTest : public ::testing::Test {
     return reply->song();
 
   }
+
+  void TestPlainLyricsInLyricsField(const QString &resource);
 
   TagReaderResult WriteSongToFile(const Song &song, const QString &filename) const {
 
@@ -2783,8 +2786,10 @@ TEST_F(TagReaderTest, TestFLACAudioFileSavingTagsWithPlainSyncedLyricsField) {
   EXPECT_EQ(u"strawberry lyrics"_s, song_reread.lyrics());
   EXPECT_TRUE(song_reread.synced_lyrics().isEmpty());
 
+  // Like Opus, FLAC has plain lyrics in LYRICS.
   const TagLib::Ogg::FieldListMap fields = FLACVorbisCommentFields(r.fileName());
-  EXPECT_EQ(TagLib::StringList("strawberry lyrics"), fields["UNSYNCEDLYRICS"]);
+  EXPECT_EQ(TagLib::StringList("strawberry lyrics"), fields["LYRICS"]);
+  EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
   EXPECT_FALSE(fields.contains("SYNCEDLYRICS"));
 
 }
@@ -2846,6 +2851,33 @@ void SetOpusFields(const QString &filename, const std::initializer_list<std::pai
   for (const auto &[key, value] : fields) file.tag()->removeFields(key);
   for (const auto &[key, value] : fields) file.tag()->addField(key, TagLib::String(value, TagLib::String::UTF8), false);
   ASSERT_TRUE(file.save());
+
+}
+
+TagLib::Ogg::XiphComment *XiphComment(TagLib::File *file) {
+
+  if (TagLib::FLAC::File *file_flac = dynamic_cast<TagLib::FLAC::File*>(file)) return file_flac->xiphComment(true);
+  return dynamic_cast<TagLib::Ogg::XiphComment*>(file->tag());
+
+}
+
+void SetXiphFields(const QString &filename, const std::initializer_list<std::pair<const char*, const char*>> fields) {
+
+  TagLib::FileRef fileref(TagLibFileName(filename).data());
+  ASSERT_FALSE(fileref.isNull());
+  TagLib::Ogg::XiphComment *vorbis_comment = XiphComment(fileref.file());
+  ASSERT_TRUE(vorbis_comment);
+  for (const auto &[key, value] : fields) vorbis_comment->removeFields(key);
+  for (const auto &[key, value] : fields) vorbis_comment->addField(key, TagLib::String(value, TagLib::String::UTF8), false);
+  ASSERT_TRUE(fileref.save());
+
+}
+
+TagLib::Ogg::FieldListMap XiphFields(const QString &filename) {
+
+  TagLib::FileRef fileref(TagLibFileName(filename).data());
+  TagLib::Ogg::XiphComment *vorbis_comment = fileref.isNull() ? nullptr : XiphComment(fileref.file());
+  return vorbis_comment ? vorbis_comment->fieldListMap() : TagLib::Ogg::FieldListMap();
 
 }
 
@@ -2912,20 +2944,21 @@ TEST_F(TagReaderTest, TestOpusAudioFileSavingChangedTagReplacesAllValues) {
 
 }
 
-// Most players read LYRICS, so plain lyrics of Opus files are only saved in UNSYNCEDLYRICS when LYRICS has the synchronized lyrics.
-TEST_F(TagReaderTest, TestOpusAudioFileLyricsFields) {
+// Most players read LYRICS, so plain lyrics of Opus, FLAC and Ogg Vorbis files are only saved in UNSYNCEDLYRICS when LYRICS has the synchronized lyrics.
+void TagReaderTest::TestPlainLyricsInLyricsField(const QString &resource) {
 
-  TemporaryResource r(u":/audio/strawberry.opus"_s);
-  SetOpusFields(r.fileName(), { { "UNSYNCEDLYRICS", "old lyrics" }, { "LYRICS", "" } });
+  SCOPED_TRACE(resource.toStdString());
+  TemporaryResource r(resource);
+  SetXiphFields(r.fileName(), { { "UNSYNCEDLYRICS", "old lyrics" }, { "LYRICS", "" } });
 
   EXPECT_TRUE(SaveLyricsToFile(u"plain lyrics"_s, r.fileName()).success());
-  TagLib::Ogg::FieldListMap fields = OpusFields(r.fileName());
+  TagLib::Ogg::FieldListMap fields = XiphFields(r.fileName());
   EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["LYRICS"]);
   EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
   EXPECT_EQ(u"plain lyrics"_s, ReadSongFromFile(r.fileName()).lyrics());
 
   EXPECT_TRUE(SaveSyncedLyricsToFile(u"[00:01.00]Line one"_s, r.fileName()).success());
-  fields = OpusFields(r.fileName());
+  fields = XiphFields(r.fileName());
   EXPECT_EQ(TagLib::StringList("[00:01.00]Line one"), fields["LYRICS"]);
   EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["UNSYNCEDLYRICS"]);
 
@@ -2933,21 +2966,33 @@ TEST_F(TagReaderTest, TestOpusAudioFileLyricsFields) {
   Song song = ReadSongFromFile(r.fileName());
   song.set_title(u"New title"_s);
   EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
-  fields = OpusFields(r.fileName());
+  fields = XiphFields(r.fileName());
   EXPECT_EQ(TagLib::StringList("[00:01.00]Line one"), fields["LYRICS"]);
   EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["UNSYNCEDLYRICS"]);
 
   // LYRICS is free again.
   EXPECT_TRUE(SaveSyncedLyricsToFile(QString(), r.fileName()).success());
-  fields = OpusFields(r.fileName());
+  fields = XiphFields(r.fileName());
   EXPECT_EQ(TagLib::StringList("plain lyrics"), fields["LYRICS"]);
   EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
 
   EXPECT_TRUE(SaveLyricsToFile(QString(), r.fileName()).success());
-  fields = OpusFields(r.fileName());
+  fields = XiphFields(r.fileName());
   EXPECT_FALSE(fields.contains("LYRICS"));
   EXPECT_FALSE(fields.contains("UNSYNCEDLYRICS"));
 
+}
+
+TEST_F(TagReaderTest, TestOpusAudioFileLyricsFields) {
+  TestPlainLyricsInLyricsField(u":/audio/strawberry.opus"_s);
+}
+
+TEST_F(TagReaderTest, TestFLACAudioFileLyricsFields) {
+  TestPlainLyricsInLyricsField(u":/audio/strawberry.flac"_s);
+}
+
+TEST_F(TagReaderTest, TestOggVorbisAudioFileLyricsFields) {
+  TestPlainLyricsInLyricsField(u":/audio/strawberry.ogg"_s);
 }
 
 TEST_F(TagReaderTest, TestWavPackAudioFileSyncedLyrics) {

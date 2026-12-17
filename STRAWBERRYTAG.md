@@ -122,11 +122,14 @@ UTF-8 mit BOM für Excel/LibreOffice) oder als HTML-Tabelle.
   `----:com.apple.iTunes:<NAME>` gespeichert, mehrfache Werte als mehrere
   Werte im selben Atom. Die erweiterten Tags lesen und schreiben diese Felder
   jetzt auch bei M4A.
-- **Lyrics:** Synchronisierte Lyrics (auch aus SYLT oder einer LRC-Datei)
-  stehen bei Opus, FLAC und Ogg Vorbis als LRC-Text in `LYRICS`, einfache
-  Lyrics dann in `UNSYNCEDLYRICS`. Gibt es nur einfache Lyrics, stehen sie
-  bei Opus in `LYRICS`, weil manche Player nur dieses Feld lesen, bei FLAC und
-  Ogg Vorbis weiterhin in `UNSYNCEDLYRICS`.
+- **Lyrics bei Opus, FLAC und Ogg Vorbis:** Gibt es nur einfache Lyrics,
+  stehen sie in `LYRICS`, weil die meisten Player (KDE/Dolphin, Picard,
+  foobar2000, Navidrome) dieses Feld lesen. Gibt es synchronisierte Lyrics
+  (auch aus SYLT oder einer LRC-Datei), steht der LRC-Text in `LYRICS` und der
+  einfache Text zusätzlich in `UNSYNCEDLYRICS`. Ein eigenes Feld
+  `SYNCEDLYRICS` wird nicht geschrieben. Vorhandene FLAC- und Vorbis-Dateien
+  mit einfachen Lyrics in `UNSYNCEDLYRICS` werden beim nächsten Speichern
+  entsprechend umgestellt.
   M4A hat nur ein Lyrics-Atom (`©lyr`) für einfache Lyrics; synchronisierte
   Lyrics landen dort in einer LRC-Datei neben der Ausgabedatei.
 - **ReplayGain** wird bei Opus in `R128_TRACK_GAIN`/`R128_ALBUM_GAIN`
