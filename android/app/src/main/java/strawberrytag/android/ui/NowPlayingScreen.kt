@@ -191,7 +191,7 @@ fun NowPlayingScreen(
                     AnimatedContent(state.current?.title.orEmpty(), label = "title") { t ->
                         Text(t, style = MaterialTheme.typography.headlineSmall, maxLines = 1, modifier = Modifier.basicMarquee())
                     }
-                    Text(state.current?.artist.orEmpty(), style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    TextWithSource(state.current?.artist.orEmpty(), state.current?.uri, style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, showSource = true)
                 }
                 if (currentSong != null) {
                     FilledTonalButton(onClick = { onEditTags(currentSong) }) {
@@ -341,7 +341,7 @@ fun QueueList(state: PlayerState, player: PlayerConnection) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(e.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal, color = if (current) MaterialTheme.colorScheme.primary else Color.Unspecified)
-                        Text(e.artist, maxLines = 1, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        TextWithSource(e.artist, e.uri, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (i > 0) IconButton(onClick = { player.move(i, i - 1) }) { Icon(Icons.Rounded.KeyboardArrowUp, "Nach oben") }
                     IconButton(onClick = { player.removeAt(i) }) { Icon(Icons.Rounded.Close, "Entfernen") }

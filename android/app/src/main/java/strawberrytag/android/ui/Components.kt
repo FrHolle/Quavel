@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -147,9 +148,8 @@ fun SongRow(
                 fontWeight = if (playing) FontWeight.Bold else FontWeight.Medium,
                 color = if (playing) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
             )
-            Text(
-                listOf(song.artist, song.album).filter { it.isNotBlank() }.joinToString(" · "),
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            TextWithSource(
+                listOf(song.artist, song.album).filter { it.isNotBlank() }.joinToString(" · "), song.uri,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -219,3 +219,36 @@ fun WavySeekBar(
 
 /** Sanfter Verlauf aus der Coverfarbe als Hintergrund. */
 fun coverGradient(top: Color, bottom: Color) = Brush.verticalGradient(listOf(top, bottom))
+
+/**
+ * Text (meist der Interpret) mit einem kleinen Wolken-Symbol davor, wenn der Titel vom eigenen Server kommt.
+ * Mit [showSource] steht der Name des Servers (z. B. „Funkwhale“) klein dahinter.
+ */
+@Composable
+fun TextWithSource(
+    text: String,
+    uri: Uri?,
+    style: androidx.compose.ui.text.TextStyle,
+    color: Color,
+    modifier: Modifier = Modifier,
+    showSource: Boolean = false,
+) {
+    val fromServer = strawberrytag.android.server.ServerAccess.isServerUri(uri)
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        if (fromServer) {
+            val name = strawberrytag.android.server.ServerAccess.sourceName()
+            Icon(
+                Icons.Rounded.Cloud, "Vom Server ($name)",
+                Modifier.size(13.dp), tint = color.copy(alpha = 0.7f),
+            )
+            Spacer(Modifier.width(4.dp))
+        }
+        Text(text, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis, style = style, color = color)
+        if (fromServer && showSource) {
+            Text(
+                " · " + strawberrytag.android.server.ServerAccess.sourceName(), maxLines = 1,
+                style = MaterialTheme.typography.labelSmall, color = color.copy(alpha = 0.7f),
+            )
+        }
+    }
+}

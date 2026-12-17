@@ -68,7 +68,7 @@ fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Uni
                     AnimatedContent(entry.title, label = "miniTitle") { t ->
                         Text(t, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                     }
-                    Text(entry.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextWithSource(entry.artist, entry.uri, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 FilledIconButton(onClick = player::togglePlay, shape = RoundedCornerShape(if (state.isPlaying) 24.dp else 14.dp)) {
                     Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.isPlaying) "Pause" else "Abspielen")

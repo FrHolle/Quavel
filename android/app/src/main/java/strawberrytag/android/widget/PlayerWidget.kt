@@ -8,6 +8,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.view.View
 import android.widget.RemoteViews
 import androidx.media3.common.Player
 import strawberrytag.android.MainActivity
@@ -21,6 +22,8 @@ data class WidgetState(
     val playing: Boolean = false,
     val cover: Bitmap? = null,
     val active: Boolean = false,
+    /** Name des Servers (z. B. „Funkwhale“), wenn der Titel von dort kommt, sonst leer. */
+    val source: String = "",
 )
 
 /**
@@ -57,6 +60,8 @@ abstract class PlayerWidget(private val layout: Int) : AppWidgetProvider() {
         private fun views(context: Context, layout: Int, s: WidgetState) = RemoteViews(context.packageName, layout).apply {
             setTextViewText(R.id.widget_title, s.title)
             setTextViewText(R.id.widget_artist, s.artist)
+            setViewVisibility(R.id.widget_source, if (s.source.isNotEmpty()) View.VISIBLE else View.GONE)
+            setContentDescription(R.id.widget_source, "Vom Server (${s.source})")
             // Ein Cover füllt das Feld; das Noten-Symbol als Ersatz bekommt Rand.
             val pad = if (s.cover != null) 0 else (14 * context.resources.displayMetrics.density).toInt()
             setViewPadding(R.id.widget_cover, pad, pad, pad, pad)

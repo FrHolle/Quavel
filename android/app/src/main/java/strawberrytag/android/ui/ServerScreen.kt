@@ -120,8 +120,8 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
         message = null
         scope.launch {
             try {
-                SubsonicClient(credentials).verify()
-                ServerAccess.save(credentials)
+                val type = SubsonicClient(credentials).verify()
+                ServerAccess.save(credentials, type)
                 stored = credentials
                 password = ""
                 url = normalized

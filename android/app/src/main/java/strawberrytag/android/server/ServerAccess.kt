@@ -23,6 +23,7 @@ object ServerAccess {
 
     private const val PREFS = "server"
     private const val KEY_ENABLED = "enabled"
+    private const val KEY_TYPE = "type"
     private const val KEY_QUALITY_WIFI = "quality_wifi"
     private const val KEY_QUALITY_MOBILE = "quality_mobile"
     private const val SECRET_URL = "server_url"
@@ -47,12 +48,28 @@ object ServerAccess {
     /** Client für den eingerichteten Server oder null, wenn die Anbindung aus ist. */
     fun client(): SubsonicClient? = if (enabled) SubsonicClient(credentials()) else null
 
+    /** Art des Servers laut seiner Antwort (`type`, z. B. „funkwhale“), für das Quellen-Symbol. */
+    fun sourceName(): String {
+        val type = appContext?.let { prefs().getString(KEY_TYPE, null) }.orEmpty()
+        return when (type.lowercase()) {
+            "" -> "Server"
+            "funkwhale" -> "Funkwhale"
+            "navidrome" -> "Navidrome"
+            "gonic" -> "Gonic"
+            "airsonic", "airsonic-advanced" -> "Airsonic"
+            "ampache" -> "Ampache"
+            "subsonic" -> "Subsonic"
+            // Unbekannte Namen nur gekürzt und ohne Steuerzeichen anzeigen, sie kommen vom Server.
+            else -> type.filter { it.isLetterOrDigit() || it == '-' || it == ' ' }.take(24).replaceFirstChar { it.uppercase() }.ifEmpty { "Server" }
+        }
+    }
+
     /** Speichert geprüfte Zugangsdaten und schaltet die Anbindung ein. */
-    fun save(credentials: ServerCredentials) {
+    fun save(credentials: ServerCredentials, type: String = "") {
         secrets.set(SECRET_URL, credentials.url)
         secrets.set(SECRET_USER, credentials.user)
         secrets.set(SECRET_PASSWORD, credentials.password)
-        prefs().edit { putBoolean(KEY_ENABLED, true) }
+        prefs().edit { putBoolean(KEY_ENABLED, true); putString(KEY_TYPE, type) }
         covers.evictAll()
     }
 

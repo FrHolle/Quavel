@@ -94,6 +94,7 @@ class PlaybackService : MediaSessionService() {
                 playing = player.playWhenReady,
                 cover = cover,
                 active = true,
+                source = if (ServerAccess.isServerUri(item.localConfiguration?.uri)) ServerAccess.sourceName() else "",
             ),
         )
         val uri = item.localConfiguration?.uri

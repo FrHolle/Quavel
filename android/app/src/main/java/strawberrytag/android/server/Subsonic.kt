@@ -69,9 +69,8 @@ class SubsonicClient(private val credentials: ServerCredentials) {
      * Prüft Adresse und Anmeldung. Nicht über `ping`: Funkwhale beantwortet `ping` ohne Benutzernamen mit „ok“,
      * deshalb eine Abfrage, die immer eine Anmeldung verlangt.
      */
-    suspend fun verify() {
-        albums(0, 1)
-    }
+    suspend fun verify(): String =
+        call("getAlbumList2", listOf("type" to "alphabeticalByName", "size" to "1")).optString("type")
 
     /** Alben alphabetisch, seitenweise (Funkwhale liefert höchstens 500 je Seite). */
     suspend fun albums(offset: Int, size: Int = PAGE_SIZE): List<ServerAlbum> {
