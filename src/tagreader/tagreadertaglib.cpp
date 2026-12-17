@@ -330,12 +330,20 @@ bool IsCoverPicture(const TagLib::ID3v2::AttachedPictureFrame::Type type) {
 
 using PictureList = std::vector<std::unique_ptr<TagLib::FLAC::Picture>>;
 
-void AddPicture(PictureList &pictures, const TagLib::FLAC::Picture::Type type, const TagLib::String &mimetype, const TagLib::String &description, const TagLib::ByteVector &data) {
+// The picture type is a byte in the files, values after the last type of ID3v2 and FLAC are saved as other picture.
+TagLib::FLAC::Picture::Type PictureType(const int type) {
+
+  if (type < static_cast<int>(TagLib::FLAC::Picture::Other) || type > static_cast<int>(TagLib::FLAC::Picture::PublisherLogo)) return TagLib::FLAC::Picture::Other;
+  return static_cast<TagLib::FLAC::Picture::Type>(type);
+
+}
+
+void AddPicture(PictureList &pictures, const int type, const TagLib::String &mimetype, const TagLib::String &description, const TagLib::ByteVector &data) {
 
   if (data.isEmpty()) return;
 
   std::unique_ptr<TagLib::FLAC::Picture> picture = make_unique<TagLib::FLAC::Picture>();
-  picture->setType(type);
+  picture->setType(PictureType(type));
   picture->setDescription(description);
   picture->setData(data);
   // The MIME type "-->" is a link to the picture instead of the picture.
@@ -354,11 +362,18 @@ void AddPicture(PictureList &pictures, const TagLib::FLAC::Picture::Type type, c
 
 void AddPictures(PictureList &pictures, const TagLib::List<TagLib::FLAC::Picture*> &flac_pictures) {
 
+  // FLAC files can have the same picture both as a picture block and in the Vorbis comment.
+  // The pictures are rendered once, a file with many pictures would be slow to compare otherwise.
+  std::vector<TagLib::ByteVector> rendered;
+  rendered.reserve(pictures.size() + flac_pictures.size());
+  for (const std::unique_ptr<TagLib::FLAC::Picture> &picture : pictures) {
+    rendered.push_back(picture->render());
+  }
   for (const TagLib::FLAC::Picture *flac_picture : flac_pictures) {
-    const TagLib::ByteVector data = flac_picture->render();
-    // FLAC files can have the same picture both as a picture block and in the Vorbis comment.
-    if (std::any_of(pictures.begin(), pictures.end(), [&data](const std::unique_ptr<TagLib::FLAC::Picture> &picture) { return picture->render() == data; })) continue;
+    TagLib::ByteVector data = flac_picture->render();
+    if (std::find(rendered.begin(), rendered.end(), data) != rendered.end()) continue;
     pictures.push_back(make_unique<TagLib::FLAC::Picture>(data));
+    rendered.push_back(std::move(data));
   }
 
 }
@@ -371,7 +386,7 @@ void AddPictures(PictureList &pictures, const TagLib::ID3v2::Tag *tag) {
   for (const TagLib::ID3v2::Frame *frame : frames) {
     if (const TagLib::ID3v2::AttachedPictureFrame *picture = dynamic_cast<const TagLib::ID3v2::AttachedPictureFrame*>(frame)) {
       // The picture types of FLAC are those of ID3v2.
-      AddPicture(pictures, static_cast<TagLib::FLAC::Picture::Type>(picture->type()), picture->mimeType(), picture->description(), picture->picture());
+      AddPicture(pictures, static_cast<int>(picture->type()), picture->mimeType(), picture->description(), picture->picture());
     }
   }
 
@@ -396,7 +411,7 @@ void AddPictures(PictureList &pictures, const TagLib::APE::Tag *tag) {
     const TagLib::ByteVector data = it->second.binaryData();
     const int separator = data.find('\0');
     if (separator == -1) continue;
-    AddPicture(pictures, static_cast<TagLib::FLAC::Picture::Type>(type), TagLib::String(), TagLib::String(data.mid(0, static_cast<uint>(separator)), TagLib::String::UTF8), data.mid(static_cast<uint>(separator) + 1));
+    AddPicture(pictures, static_cast<int>(type), TagLib::String(), TagLib::String(data.mid(0, static_cast<uint>(separator)), TagLib::String::UTF8), data.mid(static_cast<uint>(separator) + 1));
   }
 
 }
@@ -448,7 +463,7 @@ PictureList ReadPictures(TagLib::File *file) {
       for (const TagLib::ASF::Attribute &attribute : attributes) {
         const TagLib::ASF::Picture picture = attribute.toPicture();
         if (!picture.isValid()) continue;
-        AddPicture(pictures, static_cast<TagLib::FLAC::Picture::Type>(picture.type()), picture.mimeType(), picture.description(), picture.picture());
+        AddPicture(pictures, static_cast<int>(picture.type()), picture.mimeType(), picture.description(), picture.picture());
       }
     }
   }

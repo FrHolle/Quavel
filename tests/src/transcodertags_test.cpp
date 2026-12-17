@@ -475,6 +475,49 @@ TEST_F(TranscoderTagsTest, KeepsR128GainOfOpusInput) {
 
 }
 
+// A picture type after the last type of ID3v2 is saved as other picture, a picture in a FLAC file both as picture block and in the Vorbis comment is saved once.
+TEST_F(TranscoderTagsTest, CopiesPicturesWithInvalidTypeAndDuplicates) {
+
+  const QString mp3_input = CopyResource(u"mp3"_s, u"input"_s);
+  {
+    TagLib::MPEG::File file(QFile::encodeName(mp3_input).constData());
+    ASSERT_TRUE(file.strip());
+    TagLib::ID3v2::AttachedPictureFrame *frame = new TagLib::ID3v2::AttachedPictureFrame;
+    // The type is one byte in the file, TagLib keeps values without a type.
+    frame->setType(static_cast<TagLib::ID3v2::AttachedPictureFrame::Type>(0xFF));
+    frame->setMimeType("image/png");
+    frame->setPicture(ToByteVector(ColorPNG(Qt::red)));
+    file.ID3v2Tag(true)->addFrame(frame);
+    ASSERT_TRUE(file.save());
+  }
+  const QString flac_output = CopyResource(u"flac"_s, u"output"_s);
+  ASSERT_TRUE(tagreader_.CopyTags(mp3_input, flac_output).success());
+  {
+    TagLib::FLAC::File file(QFile::encodeName(flac_output).constData());
+    ASSERT_EQ(1U, file.pictureList().size());
+    EXPECT_EQ(Picture::Other, file.pictureList().front()->type());
+    EXPECT_EQ(ToByteVector(ColorPNG(Qt::red)), file.pictureList().front()->data());
+  }
+
+  const QString flac_input = CopyResource(u"flac"_s, u"input"_s);
+  {
+    TagLib::FLAC::File file(QFile::encodeName(flac_input).constData());
+    file.removePictures();
+    const PictureInfo info{ Picture::FrontCover, u"Front"_s, u"image/png"_s, ColorPNG(Qt::blue) };
+    file.addPicture(NewFLACPicture(info));
+    file.xiphComment(true)->addPicture(NewFLACPicture(info));
+    ASSERT_TRUE(file.save());
+  }
+  const QString opus_output = CopyResource(u"opus"_s, u"output"_s);
+  ASSERT_TRUE(tagreader_.CopyTags(flac_input, opus_output).success());
+  {
+    TagLib::Ogg::Opus::File file(QFile::encodeName(opus_output).constData());
+    ASSERT_EQ(1U, file.tag()->pictureList().size());
+    EXPECT_EQ(Picture::FrontCover, file.tag()->pictureList().front()->type());
+  }
+
+}
+
 TEST_F(TranscoderTagsTest, FailsForOtherOutputs) {
 
   const QString input = CopyResource(u"mp3"_s, u"input"_s);
