@@ -326,7 +326,7 @@ cmake --build build -j$(nproc)
 ./build/strawberry
 ```
 
-Unter Linux Mint 22 wird KDSingleApplication ≥ 1.1.0 benötigt
+Bringt die Distribution nur KDSingleApplication 1.0 mit, wird ≥ 1.1.0 selbst gebaut
 (`-DCMAKE_PREFIX_PATH=$HOME/.local` nach eigenem Build).
 
 Tests: `cmake --build build --target tagformatparser_test tagtableeditor_test tagsourcesearch_test tagactions_test tagreader_test`

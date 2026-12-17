@@ -187,7 +187,7 @@ GTest-Tests: `tagformatparser_test`, `tagtableeditor_test`, `tagsourcesearch_tes
 nicht Teil des Standardlaufs.
 
 ### 4.4 Plattformen und Verteilung
-- Linux x86_64: AppImage (gebaut unter Linux Mint 22, glibc 2.39), SHA256-Prüfsumme.
+- Linux x86_64: AppImage (benötigt glibc 2.39 oder neuer), SHA256-Prüfsumme.
   GStreamer-Plugins kommen vom System.
 - Windows x86_64: Installer und portables ZIP, per MXE-Cross-Build im Workflow
   `strawberrytag-windows.yaml` gebaut und an das GitHub-Release gehängt (erstmals für
