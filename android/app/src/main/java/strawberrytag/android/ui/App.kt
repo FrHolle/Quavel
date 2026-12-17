@@ -42,6 +42,12 @@ import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.Song
 import strawberrytag.android.server.ServerAlbum
+import strawberrytag.android.server.ServerAccess
+import strawberrytag.android.server.ServerPlaylist
+import android.widget.Toast
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import strawberrytag.android.server.isServer
 import strawberrytag.android.tagging.TagEditorModel
 import strawberrytag.android.ui.theme.StrawberryTheme
@@ -51,6 +57,7 @@ private sealed interface Page {
     data class AlbumPage(val album: Album) : Page
     data class GroupPage(val title: String, val group: Group) : Page
     data class ServerAlbumPage(val album: ServerAlbum) : Page
+    data class ServerPlaylistPage(val playlist: ServerPlaylist) : Page
 }
 
 @Composable
@@ -77,6 +84,25 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     val coverBitmap = rememberArtwork(currentUri, 128, playerState.artworkData)
     val seed = remember(coverBitmap) { if (app.prefs.coverColors) seedFromCover(coverBitmap) else null }
     val currentSong = playerState.current?.mediaId?.let(app::songById)
+
+    // Titel vom eigenen Server: Favorit und Playlist im Player.
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var playlistDialogFor by remember { mutableStateOf<String?>(null) }
+    val serverTrackId = playerState.current?.uri?.let(ServerAccess::trackId)?.takeIf { serverState.enabled }
+    // Favoriten laden, sobald ein Titel vom Server läuft, damit das Herz stimmt.
+    LaunchedEffect(serverTrackId != null) { if (serverTrackId != null && serverState.starred == null) app.server.loadStarred() }
+    val serverTrack = serverTrackId?.let { id ->
+        ServerTrackUi(
+            favorite = id in serverState.starredIds,
+            onToggleFavorite = {
+                scope.launch {
+                    app.server.setStarred(id, id !in serverState.starredIds)?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                }
+            },
+            onAddToPlaylist = { app.server.loadPlaylists(); playlistDialogFor = id },
+        )
+    }
 
     val actions = remember(app) {
         object : LibraryActions {
@@ -110,6 +136,10 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                         onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
                                     )
                                 }
+                                is Page.ServerPlaylistPage -> ServerPlaylistScreen(
+                                    app.server, page.playlist, playerState.current?.mediaId, actions,
+                                    onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
+                                )
                                 is Page.ServerAlbumPage -> ServerAlbumScreen(
                                     app.server, page.album, playerState.current?.mediaId, actions,
                                     onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
@@ -131,6 +161,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                             ServerLibraryTab(
                                                 app.server, serverState, query, playerState.current?.mediaId, actions, padding,
                                                 onOpenAlbum = { stack.add(Page.ServerAlbumPage(it)) },
+                                                onOpenPlaylist = { stack.add(Page.ServerPlaylistPage(it)) },
                                                 onOpenSettings = { serverSettings = true },
                                             )
                                         },
@@ -158,6 +189,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                         onSpinningDiscChange = { spinning = it; app.prefs.spinningDisc = it },
                         onCollapse = { nowPlaying = false },
                         onEditTags = { actions.editTags(listOf(it)) },
+                        serverTrack = serverTrack,
                     )
                 }
 
@@ -192,6 +224,17 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                     }
                 }
             }
+        }
+
+        playlistDialogFor?.let { id ->
+            AddToPlaylistDialog(
+                serverState.playlists,
+                onPick = { playlist, name ->
+                    playlistDialogFor = null
+                    scope.launch { Toast.makeText(context, app.server.addToPlaylist(listOf(id), playlist, name), Toast.LENGTH_SHORT).show() }
+                },
+                onDismiss = { playlistDialogFor = null },
+            )
         }
 
         BackHandler(enabled = !editing && (serverSettings || syncSettings || settings || nowPlaying || stack.isNotEmpty())) {

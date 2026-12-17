@@ -30,6 +30,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ListItem
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -64,6 +72,8 @@ import kotlinx.coroutines.launch
 import strawberrytag.android.data.Song
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.server.ServerAlbum
+import strawberrytag.android.server.ServerPlaylist
+import strawberrytag.android.data.formatDuration
 import strawberrytag.android.server.ServerCredentials
 import strawberrytag.android.server.ServerLibrary
 import strawberrytag.android.server.SubsonicClient
@@ -230,8 +240,17 @@ fun ServerLibraryTab(
     actions: LibraryActions,
     padding: PaddingValues,
     onOpenAlbum: (ServerAlbum) -> Unit,
+    onOpenPlaylist: (ServerPlaylist) -> Unit,
     onOpenSettings: () -> Unit,
 ) {
+    var view by rememberSaveable { mutableStateOf(ServerView.Albums) }
+    LaunchedEffect(view, state.enabled) {
+        when (view) {
+            ServerView.Favorites -> library.loadStarred()
+            ServerView.Playlists -> library.loadPlaylists()
+            ServerView.Albums -> Unit
+        }
+    }
     LaunchedEffect(state.enabled) { library.loadIfNeeded() }
     LaunchedEffect(query) { library.search(query) }
 
@@ -245,8 +264,17 @@ fun ServerLibraryTab(
 
     val search = state.search
     val showSearch = query.isNotBlank()
-    val albums = if (showSearch) search?.albums.orEmpty() else state.albums
-    val songs: List<Song> = if (showSearch) search?.tracks.orEmpty().map(ServerAccess::toSong) else emptyList()
+    val albums = when {
+        showSearch -> search?.albums.orEmpty()
+        view == ServerView.Albums -> state.albums
+        else -> emptyList()
+    }
+    val songs: List<Song> = when {
+        showSearch -> search?.tracks.orEmpty().map(ServerAccess::toSong)
+        view == ServerView.Favorites -> state.starred.orEmpty()
+        else -> emptyList()
+    }
+    val playlists = if (!showSearch && view == ServerView.Playlists) state.playlists.orEmpty() else emptyList()
 
     LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -256,6 +284,8 @@ fun ServerLibraryTab(
                         when {
                             showSearch && state.searching -> "Suche auf dem Server …"
                             showSearch -> "${albums.size} Alben, ${songs.size} Titel auf dem Server"
+                            view == ServerView.Favorites -> if (state.starred == null) "Lade Favoriten …" else "${songs.size} Favoriten"
+                            view == ServerView.Playlists -> if (state.playlists == null) "Lade Playlists …" else "${playlists.size} Playlists"
                             state.loading -> "Lade Alben … (${state.albums.size})"
                             else -> "${state.albums.size} Alben auf dem Server"
                         },
@@ -263,7 +293,23 @@ fun ServerLibraryTab(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.weight(1f),
                     )
-                    IconButton(onClick = { library.refresh() }, enabled = !state.loading) { Icon(Icons.Rounded.Refresh, "Neu laden") }
+                    IconButton(
+                        onClick = {
+                            when (view) {
+                                ServerView.Albums -> library.refresh()
+                                ServerView.Favorites -> library.loadStarred()
+                                ServerView.Playlists -> library.loadPlaylists()
+                            }
+                        },
+                        enabled = !state.loading,
+                    ) { Icon(Icons.Rounded.Refresh, "Neu laden") }
+                }
+                if (!showSearch) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ServerView.entries.forEach { v ->
+                            FilterChip(selected = view == v, onClick = { view = v }, label = { Text(v.label) })
+                        }
+                    }
                 }
                 if (state.loading || state.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
                 state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
@@ -274,6 +320,30 @@ fun ServerLibraryTab(
                 SongRow(s, playing = s.id.toString() == currentMediaId, onClick = { actions.play(songs, songs.indexOf(s)) })
             }
         }
+        if (songs.isNotEmpty() && !showSearch) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { actions.play(songs, 0, shuffle = true) }) {
+                        Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Zufällig")
+                    }
+                    FilledTonalButton(onClick = { actions.play(songs) }) {
+                        Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("${songs.size} Titel")
+                    }
+                }
+            }
+        }
+        items(playlists, key = { "p" + it.id }, span = { GridItemSpan(maxLineSpan) }) { p ->
+            ListItem(
+                headlineContent = { Text(p.name.ifBlank { "Ohne Namen" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                supportingContent = {
+                    Text(listOf("${p.songCount} Titel", formatDuration(p.durationMs), p.owner).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1)
+                },
+                leadingContent = {
+                    ArtworkImage(ServerAccess.coverUri(p.coverArt), Modifier.size(48.dp), RoundedCornerShape(10.dp), sizePx = 144)
+                },
+                modifier = Modifier.clickable { onOpenPlaylist(p) },
+            )
+        }
         items(albums, key = { "a" + it.id }) { a ->
             Column(Modifier.padding(6.dp).combinedClickable(onClick = { onOpenAlbum(a) })) {
                 ArtworkImage(ServerAccess.coverUri(a.coverArt), Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(18.dp), sizePx = 400)
@@ -283,6 +353,45 @@ fun ServerLibraryTab(
             }
         }
     }
+}
+
+private enum class ServerView(val label: String) { Albums("Alben"), Favorites("Favoriten"), Playlists("Playlists") }
+
+/** Playlist vom Server: Titel werden beim Öffnen geladen. */
+@Composable
+fun ServerPlaylistScreen(
+    library: ServerLibrary,
+    playlist: ServerPlaylist,
+    currentMediaId: String?,
+    actions: LibraryActions,
+    onBack: () -> Unit,
+    bottomPadding: Dp,
+) {
+    var songs by remember(playlist.id) { mutableStateOf<List<Song>?>(null) }
+    var error by remember(playlist.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(playlist.id) {
+        try {
+            songs = library.playlistSongs(playlist)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = ServerLibrary.message(e)
+        }
+    }
+    val list = songs
+    if (list == null) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
+            Text(playlist.name, style = MaterialTheme.typography.headlineSmall)
+            error?.let { Text(it, color = MaterialTheme.colorScheme.error) } ?: CircularProgressIndicator()
+        }
+        return
+    }
+    SongListScreen(
+        playlist.name, "Playlist" + if (playlist.owner.isNotBlank()) " von ${playlist.owner}" else "",
+        list, ServerAccess.coverUri(playlist.coverArt), numbered = false, currentMediaId, actions, onBack, bottomPadding,
+        canEditTags = false,
+    )
 }
 
 /** Album vom Server: Titel werden beim Öffnen geladen. */
@@ -320,5 +429,37 @@ fun ServerAlbumScreen(
         listOf(album.artist, album.year.takeIf { it > 0 }?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
         list, ServerAccess.coverUri(album.coverArt), numbered = true, currentMediaId, actions, onBack, bottomPadding,
         canEditTags = false,
+    )
+}
+
+/** Was der Player für einen Titel vom Server anbietet: Favorit und „Zur Playlist hinzufügen“. */
+class ServerTrackUi(val favorite: Boolean, val onToggleFavorite: () -> Unit, val onAddToPlaylist: () -> Unit)
+
+/** Auswahl der Playlist auf dem Server, oder eine neue anlegen. */
+@Composable
+fun AddToPlaylistDialog(playlists: List<ServerPlaylist>?, onPick: (ServerPlaylist?, String) -> Unit, onDismiss: () -> Unit) {
+    var newName by remember { mutableStateOf("") }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Zur Playlist hinzufügen") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                when {
+                    playlists == null -> CircularProgressIndicator()
+                    playlists.isEmpty() -> Text("Noch keine Playlists auf dem Server.", style = MaterialTheme.typography.bodyMedium)
+                    else -> playlists.forEach { p ->
+                        ListItem(
+                            headlineContent = { Text(p.name.ifBlank { "Ohne Namen" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text("${p.songCount} Titel") },
+                            modifier = Modifier.clickable { onPick(p, "") },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(newName, { newName = it }, Modifier.fillMaxWidth(), label = { Text("Neue Playlist") }, singleLine = true)
+            }
+        },
+        confirmButton = { TextButton(onClick = { onPick(null, newName) }, enabled = newName.isNotBlank()) { Text("Anlegen") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
     )
 }

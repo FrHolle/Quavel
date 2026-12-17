@@ -21,6 +21,10 @@ class ServerLibrary(private val scope: CoroutineScope) {
         val query: String = "",
         val searching: Boolean = false,
         val search: ServerSearch? = null,
+        /** Favoriten; null, solange nicht geladen. */
+        val starred: List<Song>? = null,
+        val starredIds: Set<String> = emptySet(),
+        val playlists: List<ServerPlaylist>? = null,
     )
 
     private val _state = MutableStateFlow(State(enabled = ServerAccess.enabled))
@@ -56,6 +60,8 @@ class ServerLibrary(private val scope: CoroutineScope) {
                     if (albums.size < SubsonicClient.PAGE_SIZE) break
                 }
                 _state.update { it.copy(loading = false, loaded = true, albums = all.distinctBy { a -> a.id }) }
+                // Favoriten gleich mit, damit das Herz im Player stimmt.
+                loadStarred()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -86,6 +92,70 @@ class ServerLibrary(private val scope: CoroutineScope) {
                 _state.update { it.copy(searching = false, error = message(e)) }
             }
         }
+    }
+
+    fun loadStarred() {
+        val client = ServerAccess.client() ?: return
+        scope.launch {
+            try {
+                val songs = client.starred().map(ServerAccess::toSong)
+                _state.update { it.copy(starred = songs, starredIds = songs.mapNotNull { s -> ServerAccess.trackId(s.uri) }.toSet()) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = message(e)) }
+            }
+        }
+    }
+
+    fun loadPlaylists() {
+        val client = ServerAccess.client() ?: return
+        scope.launch {
+            try {
+                val lists = client.playlists().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+                _state.update { it.copy(playlists = lists) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = message(e)) }
+            }
+        }
+    }
+
+    /** Favorit setzen oder entfernen; die Anzeige wechselt sofort und springt bei einem Fehler zurück. Liefert eine Meldung bei Fehlern. */
+    suspend fun setStarred(trackId: String, starred: Boolean): String? {
+        val client = ServerAccess.client() ?: return "Die Server-Anbindung ist ausgeschaltet"
+        val before = _state.value.starredIds
+        _state.update { it.copy(starredIds = if (starred) before + trackId else before - trackId) }
+        return try {
+            client.setStarred(trackId, starred)
+            loadStarred()
+            null
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.update { it.copy(starredIds = before) }
+            message(e)
+        }
+    }
+
+    /** Titel zu einer Playlist hinzufügen oder, ohne [playlist], eine neue mit [newName] anlegen. Liefert die Meldung für die Anzeige. */
+    suspend fun addToPlaylist(trackIds: List<String>, playlist: ServerPlaylist?, newName: String = ""): String {
+        val client = ServerAccess.client() ?: return "Die Server-Anbindung ist ausgeschaltet"
+        return try {
+            if (playlist != null) client.addToPlaylist(playlist.id, trackIds) else client.createPlaylist(newName.trim(), trackIds)
+            loadPlaylists()
+            if (playlist != null) "Zu „${playlist.name}“ hinzugefügt" else "Playlist „${newName.trim()}“ angelegt"
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            message(e)
+        }
+    }
+
+    suspend fun playlistSongs(playlist: ServerPlaylist): List<Song> {
+        val client = ServerAccess.client() ?: throw SubsonicException("Die Server-Anbindung ist ausgeschaltet")
+        return client.playlist(playlist.id).map(ServerAccess::toSong)
     }
 
     suspend fun albumSongs(album: ServerAlbum): List<Song> {

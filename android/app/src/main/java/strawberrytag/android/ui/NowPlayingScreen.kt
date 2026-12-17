@@ -41,6 +41,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreVert
@@ -113,6 +115,8 @@ fun NowPlayingScreen(
     onSpinningDiscChange: (Boolean) -> Unit,
     onCollapse: () -> Unit,
     onEditTags: (Song) -> Unit,
+    /** Nur bei Titeln vom eigenen Server. */
+    serverTrack: ServerTrackUi? = null,
 ) {
     val uri = artworkUriFor(state.current?.mediaId) ?: state.current?.uri
     var panel by remember { mutableStateOf(Panel.Cover) }
@@ -157,6 +161,9 @@ fun NowPlayingScreen(
                             onClick = { onSpinningDiscChange(!spinningDisc); menu = false },
                         )
                         DropdownMenuItem(text = { Text("Sleep-Timer …") }, onClick = { menu = false; sleepMenu = true })
+                        if (serverTrack != null) {
+                            DropdownMenuItem(text = { Text("Zur Playlist hinzufügen …") }, onClick = { menu = false; serverTrack.onAddToPlaylist() })
+                        }
                     }
                     DropdownMenu(sleepMenu, { sleepMenu = false }) {
                         // Im Debug-Build zusätzlich 1 Minute, zum Testen.
@@ -192,6 +199,15 @@ fun NowPlayingScreen(
                         Text(t, style = MaterialTheme.typography.headlineSmall, maxLines = 1, modifier = Modifier.basicMarquee())
                     }
                     TextWithSource(state.current?.artist.orEmpty(), state.current?.uri, style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, showSource = true)
+                }
+                if (serverTrack != null) {
+                    IconButton(onClick = serverTrack.onToggleFavorite) {
+                        Icon(
+                            if (serverTrack.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            if (serverTrack.favorite) "Aus den Favoriten entfernen" else "Zu den Favoriten",
+                            tint = if (serverTrack.favorite) colors.primary else colors.onSurfaceVariant,
+                        )
+                    }
                 }
                 if (currentSong != null) {
                     FilledTonalButton(onClick = { onEditTags(currentSong) }) {

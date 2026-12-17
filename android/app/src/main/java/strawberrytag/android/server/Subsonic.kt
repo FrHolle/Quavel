@@ -50,6 +50,15 @@ data class ServerTrack(
     val bitrate: Int,
 )
 
+data class ServerPlaylist(
+    val id: String,
+    val name: String,
+    val songCount: Int,
+    val durationMs: Long,
+    val coverArt: String,
+    val owner: String,
+)
+
 data class ServerSearch(val albums: List<ServerAlbum> = emptyList(), val tracks: List<ServerTrack> = emptyList())
 
 /** Fehler des Servers oder der Verbindung. Die Meldung enthält nie Adresse mit Anfrage oder Zugangsdaten. */
@@ -88,6 +97,28 @@ class SubsonicClient(private val credentials: ServerCredentials) {
         val json = call("search3", listOf("query" to query, "artistCount" to "0", "albumCount" to "40", "songCount" to "100"))
         val result = json.optJSONObject("searchResult3") ?: return ServerSearch()
         return ServerSearch(parseAlbums(result.optJSONArray("album")), parseTracks(result.optJSONArray("song")))
+    }
+
+    /** Favoriten (bei Funkwhale nur Titel). */
+    suspend fun starred(): List<ServerTrack> =
+        parseTracks(call("getStarred2").optJSONObject("starred2")?.optJSONArray("song"))
+
+    suspend fun setStarred(id: String, starred: Boolean) {
+        call(if (starred) "star" else "unstar", listOf("id" to id))
+    }
+
+    suspend fun playlists(): List<ServerPlaylist> =
+        parsePlaylists(call("getPlaylists").optJSONObject("playlists")?.optJSONArray("playlist"))
+
+    suspend fun playlist(id: String): List<ServerTrack> =
+        parseTracks(call("getPlaylist", listOf("id" to id)).optJSONObject("playlist")?.optJSONArray("entry"))
+
+    suspend fun addToPlaylist(playlistId: String, songIds: List<String>) {
+        call("updatePlaylist", listOf("playlistId" to playlistId) + songIds.map { "songIdToAdd" to it })
+    }
+
+    suspend fun createPlaylist(name: String, songIds: List<String>) {
+        call("createPlaylist", listOf("name" to name) + songIds.map { "songId" to it })
     }
 
     /**
@@ -247,6 +278,18 @@ class SubsonicClient(private val credentials: ServerCredentials) {
                 year = o.optInt("year", 0),
                 coverArt = o.str("coverArt"),
                 songCount = o.optInt("songCount", 0),
+            )
+        }
+
+        internal fun parsePlaylists(array: JSONArray?): List<ServerPlaylist> = array.objects().mapNotNull { o ->
+            val id = o.str("id").ifEmpty { return@mapNotNull null }
+            ServerPlaylist(
+                id = id,
+                name = o.str("name"),
+                songCount = o.optInt("songCount", 0),
+                durationMs = o.optLong("duration", 0) * 1000,
+                coverArt = o.str("coverArt"),
+                owner = o.str("owner"),
             )
         }
 

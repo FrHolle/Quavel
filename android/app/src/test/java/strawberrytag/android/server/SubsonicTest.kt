@@ -109,6 +109,18 @@ class SubsonicTest {
     }
 
     @Test
+    fun parsesPlaylists() {
+        val root = SubsonicClient.parseResponse(
+            """{"subsonic-response":{"status":"ok","playlists":{"playlist":[
+                {"id":7,"name":"Autofahrt","owner":"anna","public":false,"songCount":12,"duration":2700,"coverArt":"al-3"},
+                {"name":"ohne ID"}
+            ]}}}""",
+        )
+        val lists = SubsonicClient.parsePlaylists(root.getJSONObject("playlists").getJSONArray("playlist"))
+        assertEquals(listOf(ServerPlaylist("7", "Autofahrt", 12, 2_700_000, "al-3", "anna")), lists)
+    }
+
+    @Test
     fun localIdsAreNegativeAndStable() {
         val a = ServerAccess.localId("101")
         assertTrue(a < 0)
