@@ -62,9 +62,11 @@ class SubsonicSettingsPage : public StreamingSettingsPage {
   void TestFailure(const QString &failure_reason);
   void ReadPasswordFinished();
   void SavePasswordFinished();
+  void UpdateAuthMethodWarning();
 
  private:
   bool PasswordBackendChanged() const;
+  void UpdatePasswordStorageWarning();
   void StartPasswordRead();
   void SavePassword(const QString &password);
 

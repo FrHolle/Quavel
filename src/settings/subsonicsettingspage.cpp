@@ -26,6 +26,7 @@
 #include <QUrl>
 #include <QSettings>
 #include <QCheckBox>
+#include <QRadioButton>
 #include <QLineEdit>
 #include <QPushButton>
 #include <QMessageBox>
@@ -57,6 +58,11 @@ SubsonicSettingsPage::SubsonicSettingsPage(SettingsDialog *dialog, const SharedP
   QObject::connect(ui_->button_test, &QPushButton::clicked, this, &SubsonicSettingsPage::TestClicked);
   QObject::connect(ui_->button_deletesongs, &QPushButton::clicked, this, &SubsonicSettingsPage::DeleteSongsClicked);
   QObject::connect(ui_->checkbox_download_album_covers, &QCheckBox::toggled, this, &SubsonicSettingsPage::CheckboxDownloadAlbumCoversToggled);
+  QObject::connect(ui_->auth_method_hex, &QRadioButton::toggled, this, &SubsonicSettingsPage::UpdateAuthMethodWarning);
+
+  // Only shown when it's known that no secure backend stores the password, and when Hex is selected.
+  ui_->label_password_storage->hide();
+  ui_->label_auth_hex_warning->hide();
 
   if (dialog) dialog->installEventFilter(this);
 
@@ -143,6 +149,7 @@ void SubsonicSettingsPage::Load() {
   }
 
   ui_->checkbox_use_album_id_for_album_covers->setEnabled(ui_->checkbox_download_album_covers->isChecked());
+  UpdateAuthMethodWarning();
 
   s.endGroup();
 
@@ -228,6 +235,7 @@ void SubsonicSettingsPage::ReadPasswordFinished() {
 
   const CredentialsResult result = read_password_reply_->result();
   read_password_reply_.reset();
+  UpdatePasswordStorageWarning();
 
   // Don't overwrite a password the user started typing while the password was being read, or the password that failed to be written.
   if (password_save_failed_ || ui_->password->text() != loaded_password_) {
@@ -292,6 +300,19 @@ void SubsonicSettingsPage::SavePasswordFinished() {
   }
 
   save_password_reply_.reset();
+  UpdatePasswordStorageWarning();
+
+}
+
+void SubsonicSettingsPage::UpdatePasswordStorageWarning() {
+
+  ui_->label_password_storage->setVisible(credentials_manager_ && !credentials_manager_->SecureBackend());
+
+}
+
+void SubsonicSettingsPage::UpdateAuthMethodWarning() {
+
+  ui_->label_auth_hex_warning->setVisible(ui_->auth_method_hex->isChecked());
 
 }
 

@@ -100,6 +100,16 @@
         </property>
        </widget>
       </item>
+      <item row="4" column="0" colspan="2">
+       <widget class="QLabel" name="label_password_storage">
+        <property name="text">
+         <string>No system keyring is used, the password is stored obfuscated in the settings file, not securely.</string>
+        </property>
+        <property name="wordWrap">
+         <bool>true</bool>
+        </property>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -152,6 +162,16 @@
        </spacer>
       </item>
      </layout>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="label_auth_hex_warning">
+     <property name="text">
+      <string>Hex sends the password in every request only hex encoded, which is as readable as plain text, also in server logs. Only use it when the server doesn't support token authentication.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
     </widget>
    </item>
    <item>
