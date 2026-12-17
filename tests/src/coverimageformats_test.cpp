@@ -63,7 +63,17 @@ QImage MakeImage(const bool alpha) {
 
 }
 
-class CoverImageFormatsTest : public ::testing::TestWithParam<QString> {};
+class CoverImageFormatsTest : public ::testing::TestWithParam<QString> {
+ protected:
+  void SetUp() override {
+
+    // WebP comes from the image format plugins of Qt, which are not installed everywhere.
+    if (GetParam() == u"webp"_s && !QImageReader::supportedImageFormats().contains("webp")) {
+      GTEST_SKIP() << "The WebP plugin of Qt is not installed.";
+    }
+
+  }
+};
 
 TEST_P(CoverImageFormatsTest, FormatIsSupported) {
 

@@ -1279,8 +1279,9 @@ jobs:
 
   build-openbsd:
     name: Build OpenBSD
+    # The sync encryption needs EVP_PBE_scrypt(), which LibreSSL of OpenBSD does not have.
     if: (github.event_name == 'push' && github.repository == 'strawberrymusicplayer/strawberry' && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
-        (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.head_ref != 'nsi')
+        (github.event_name == 'pull_request' && github.repository == 'strawberrymusicplayer/strawberry' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.head_ref != 'nsi')
     runs-on: ubuntu-latest
     steps:
     - name: Checkout

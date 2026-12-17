@@ -25,6 +25,8 @@
 #include "gtest_include.h"
 
 #include <QCoreApplication>
+#include <QEvent>
+#include <QThreadPool>
 #include <QElapsedTimer>
 #include <QList>
 #include <QString>
@@ -125,6 +127,15 @@ class JellyfinServiceTest : public ::testing::Test {
   }
 
   void TearDown() override {
+
+    // Finishes the background work of the services and the queued deletions while the application and the database exist.
+    QThreadPool::globalInstance()->waitForDone();
+    for (int i = 0; i < 20; ++i) {
+      QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+      QCoreApplication::processEvents();
+    }
+    credentials_manager_.reset();
+    database_.reset();
 
     Settings s;
     s.remove(QLatin1String(JellyfinSettings::kSettingsGroup));
