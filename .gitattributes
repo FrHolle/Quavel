@@ -1,2 +1,4 @@
 # Die Android-App gehört nicht in die Quellarchive der Desktop-Releases.
 android/ export-ignore
+# Testdaten müssen auch unter Windows ihre LF-Zeilenenden behalten.
+tests/data/sync/** -text

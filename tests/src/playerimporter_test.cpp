@@ -439,11 +439,14 @@ TEST_F(PlayerImporterPortableTest, RefusesSourceEqualToTarget) {
   installation = FakeStrawberry(source_dir_.path());
   QDir().mkpath(PlayerImporter::TargetDataDir());
   const QString link = source_dir_.filePath(u"link-to-target"_s);
+  // On Windows QFile::link() makes a shell shortcut, which is not a link of the file system.
+#ifndef Q_OS_WIN
   if (QFile::link(PlayerImporter::TargetDataDir(), link)) {
     installation.data_dir = link;
     EXPECT_TRUE(PlayerImporter::SourceOverlapsTarget(installation));
     EXPECT_TRUE(PlayerImporter::SameOrNestedPath(link + u"/albumcovers"_s, PlayerImporter::TargetDataDir()));
   }
+#endif
 
   EXPECT_FALSE(PlayerImporter::SameOrNestedPath(source_dir_.path(), portable_dir_.path()));
 
@@ -451,6 +454,10 @@ TEST_F(PlayerImporterPortableTest, RefusesSourceEqualToTarget) {
 
 // Links in the album cover cache are not followed: they could point at any file of the user.
 TEST_F(PlayerImporterPortableTest, CoversSkipLinks) {
+
+#ifdef Q_OS_WIN
+  GTEST_SKIP() << "QFile::link() makes shell shortcuts on Windows";
+#endif
 
   const PlayerImporter::Installation installation = FakeStrawberry(source_dir_.path());
   const QString secret = source_dir_.filePath(u"private.txt"_s);
