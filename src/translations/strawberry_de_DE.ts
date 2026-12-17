@@ -9268,6 +9268,26 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Ein persönlicher Discogs-Zugangstoken wird benötigt, er kann auf discogs.com unter Settings - Developers erstellt werden.</translation>
     </message>
     <message>
+      <source>The Discogs token contains characters a token can&apos;t have. Copy the personal access token again from discogs.com under Settings - Developers.</source>
+      <translation>Der Discogs-Token enthält Zeichen, die ein Token nicht haben kann. Bitte den persönlichen Zugangstoken erneut von discogs.com unter Settings - Developers kopieren.</translation>
+    </message>
+    <message>
+      <source>Discogs did not receive a token. Enter the personal access token from discogs.com under Settings - Developers.</source>
+      <translation>Discogs hat keinen Token erhalten. Bitte den persönlichen Zugangstoken von discogs.com unter Settings - Developers eingeben.</translation>
+    </message>
+    <message>
+      <source>Discogs did not accept the token. Enter the personal access token from discogs.com under Settings - Developers (&quot;Generate new token&quot;), not the consumer key or secret of an application. A token stops working when a new one is generated.</source>
+      <translation>Discogs hat den Token nicht angenommen. Bitte den persönlichen Zugangstoken von discogs.com unter Settings - Developers („Generate new token“) eingeben, nicht den Consumer Key oder das Secret einer Anwendung. Ein Token gilt nicht mehr, sobald ein neuer erzeugt wurde.</translation>
+    </message>
+    <message>
+      <source>The entered token has %1 characters.</source>
+      <translation>Der eingegebene Token hat %1 Zeichen.</translation>
+    </message>
+    <message>
+      <source>Show token</source>
+      <translation>Token anzeigen</translation>
+    </message>
+    <message>
       <source>Apply the cover</source>
       <translation>Cover übernehmen</translation>
     </message>

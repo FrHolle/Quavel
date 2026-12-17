@@ -48,6 +48,7 @@
 #include <QFont>
 #include <QMenu>
 #include <QAction>
+#include <QEvent>
 #include <functional>
 #include <limits>
 
@@ -66,6 +67,24 @@ constexpr int kCoverSize = 140;
 constexpr int kRowRole = Qt::UserRole;
 constexpr int kTrackRole = Qt::UserRole + 1;
 constexpr int kUnassignedRole = Qt::UserRole + 2;
+
+// Selects the whole text when the line edit gets the focus, also by a click, so pasting replaces the text.
+class SelectAllOnFocus : public QObject {
+ public:
+  explicit SelectAllOnFocus(QLineEdit *lineedit) : QObject(lineedit), lineedit_(lineedit) {}
+
+ protected:
+  bool eventFilter(QObject *object, QEvent *event) override {
+    if (object == lineedit_ && event->type() == QEvent::FocusIn) {
+      // The click which gave the focus sets the cursor after this event, the text is selected after it.
+      QTimer::singleShot(0, lineedit_, [lineedit = lineedit_]() { lineedit->selectAll(); });
+    }
+    return QObject::eventFilter(object, event);
+  }
+
+ private:
+  QLineEdit *lineedit_;
+};
 
 QString PrettyLength(const qint64 msec) {
   if (msec <= 0) return QString();
@@ -136,6 +155,7 @@ TagSourceDialog::TagSourceDialog(QNetworkAccessManager *network, CredentialsMana
       label_discogs_token_(new QLabel(tr("Discogs token:"), this)),
       lineedit_discogs_token_(new QLineEdit(this)),
       label_discogs_hint_(new QLabel(tr("A Discogs personal access token is needed, it can be created on discogs.com under Settings - Developers."), this)),
+      checkbox_show_discogs_token_(new QCheckBox(tr("Show token"), this)),
       tree_releases_(new QTreeWidget(this)),
       label_disc_(new QLabel(tr("Tracks of:"), this)),
       combobox_disc_(new QComboBox(this)),
@@ -171,9 +191,16 @@ TagSourceDialog::TagSourceDialog(QNetworkAccessManager *network, CredentialsMana
   search_layout->addWidget(label_discogs_token_, 1, 0);
   lineedit_discogs_token_->setEchoMode(QLineEdit::Password);
   lineedit_discogs_token_->setToolTip(tr("The token is stored in the system keyring."));
+  lineedit_discogs_token_->setClearButtonEnabled(true);
+  // The saved token is hidden in the field, a token pasted into it would be added to the saved one, so the whole token is selected when the field gets the focus and pasting replaces it.
+  lineedit_discogs_token_->installEventFilter(new SelectAllOnFocus(lineedit_discogs_token_));
   search_layout->addWidget(lineedit_discogs_token_, 1, 1, 1, 3);
+  search_layout->addWidget(checkbox_show_discogs_token_, 1, 4);
+  QObject::connect(checkbox_show_discogs_token_, &QCheckBox::toggled, this, [this](const bool show) {
+    lineedit_discogs_token_->setEchoMode(show ? QLineEdit::Normal : QLineEdit::Password);
+  });
   label_discogs_hint_->setWordWrap(true);
-  search_layout->addWidget(label_discogs_hint_, 1, 4, 1, 5);
+  search_layout->addWidget(label_discogs_hint_, 1, 5, 1, 4);
   search_layout->setColumnStretch(3, 1);
   search_layout->setColumnStretch(5, 1);
   search_layout->setColumnStretch(7, 1);
@@ -339,7 +366,7 @@ void TagSourceDialog::LoadSettings() {
   const int source_index = combobox_source_->findData(s.value("source", static_cast<int>(TagSourceSearch::Source::MusicBrainz)).toInt());
   if (source_index >= 0) combobox_source_->setCurrentIndex(source_index);
   // Older versions stored the token in the settings file, it's moved to the keyring.
-  const QString settings_token = s.value("discogs_token").toString().trimmed();
+  const QString settings_token = TagSourceSearch::CleanDiscogsToken(s.value("discogs_token").toString());
   if (s.contains("fields")) {
     const QStringList fields = s.value("fields").toStringList();
     for (auto it = field_checkboxes_.constBegin(); it != field_checkboxes_.constEnd(); ++it) {
@@ -405,8 +432,9 @@ void TagSourceDialog::DiscogsTokenRead() {
   // Don't overwrite a token the user entered while it was being read.
   if (!lineedit_discogs_token_->text().isEmpty()) return;
 
+  // A token which was saved with spaces, quotes or a prefix is cleaned, and saved cleaned with the next search.
   saved_discogs_token_ = result.password;
-  lineedit_discogs_token_->setText(result.password);
+  lineedit_discogs_token_->setText(TagSourceSearch::CleanDiscogsToken(result.password));
   ShowInsecureTokenStorage();
 
 }
@@ -431,7 +459,7 @@ void TagSourceDialog::SaveDiscogsToken() {
   // It's stored with the credentials manager in the system keyring, only when no keyring is available it's stored obfuscated in the settings file, which is shown in the status.
   if (!credentials_manager_) return;
 
-  const QString token = lineedit_discogs_token_->text().trimmed();
+  const QString token = TagSourceSearch::CleanDiscogsToken(lineedit_discogs_token_->text());
   // The same token is not saved again while it's being saved, or after saving it failed, so a failing keyring doesn't ask again with each search.
   // A token stored in plain text by older versions is saved, so it's moved to the keyring.
   if (token == saved_discogs_token_ && (save_token_reply_ || save_token_failed_ || !SettingsContainDiscogsToken())) return;
@@ -480,6 +508,22 @@ void TagSourceDialog::DiscogsTokenSaved() {
 
 }
 
+QString TagSourceDialog::DiscogsTokenErrorText(const TagSourceSearch::TokenError token_error, const QString &token) {
+
+  switch (token_error) {
+    case TagSourceSearch::TokenError::None:
+      return QString();
+    case TagSourceSearch::TokenError::Missing:
+      return tr("Discogs did not receive a token. Enter the personal access token from discogs.com under Settings - Developers.");
+    case TagSourceSearch::TokenError::Rejected:
+      // Discogs replies "Invalid consumer token. Please register an app", which is misleading, the consumer key of an app is not what is needed.
+      // The length helps to see a token which was pasted after the saved one, a Discogs token has 40 characters.
+      return tr("Discogs did not accept the token. Enter the personal access token from discogs.com under Settings - Developers (\"Generate new token\"), not the consumer key or secret of an application. A token stops working when a new one is generated.") + u' ' + tr("The entered token has %1 characters.").arg(token.size());
+  }
+  return QString();
+
+}
+
 void TagSourceDialog::ShowInsecureTokenStorage() {
 
   if (!credentials_manager_ || credentials_manager_->SecureBackend()) return;
@@ -509,6 +553,7 @@ void TagSourceDialog::SourceChanged() {
   label_discogs_token_->setVisible(discogs);
   lineedit_discogs_token_->setVisible(discogs);
   label_discogs_hint_->setVisible(discogs);
+  checkbox_show_discogs_token_->setVisible(discogs);
 
 }
 
@@ -522,13 +567,23 @@ void TagSourceDialog::Search() {
     return;
   }
 
-  if (CurrentSource() == TagSourceSearch::Source::Discogs && lineedit_discogs_token_->text().trimmed().isEmpty()) {
-    label_status_->setText(tr("A Discogs personal access token is needed, it can be created on discogs.com under Settings - Developers."));
-    lineedit_discogs_token_->setFocus();
-    return;
+  const QString token = TagSourceSearch::CleanDiscogsToken(lineedit_discogs_token_->text());
+  if (CurrentSource() == TagSourceSearch::Source::Discogs) {
+    if (token.isEmpty()) {
+      label_status_->setText(tr("A Discogs personal access token is needed, it can be created on discogs.com under Settings - Developers."));
+      lineedit_discogs_token_->setFocus();
+      return;
+    }
+    // Spaces, line breaks, quotes or a "Discogs token=" prefix copied with the token are removed.
+    if (token != lineedit_discogs_token_->text()) lineedit_discogs_token_->setText(token);
+    if (!TagSourceSearch::ValidDiscogsToken(token)) {
+      label_status_->setText(tr("The Discogs token contains characters a token can't have. Copy the personal access token again from discogs.com under Settings - Developers."));
+      lineedit_discogs_token_->setFocus();
+      return;
+    }
   }
 
-  search_->set_discogs_token(lineedit_discogs_token_->text().trimmed());
+  search_->set_discogs_token(token);
   SaveDiscogsToken();
   tree_releases_->clear();
   releases_.clear();
@@ -553,7 +608,9 @@ void TagSourceDialog::ReleasesFound(const TagSourceSearch::ReleaseList &releases
   releases_ = releases;
 
   if (!error.isEmpty()) {
-    label_status_->setText(tr("Search failed: %1").arg(error));
+    const QString token_error = DiscogsTokenErrorText(search_->token_error(), search_->discogs_token());
+    label_status_->setText(token_error.isEmpty() ? tr("Search failed: %1").arg(error) : token_error);
+    if (!token_error.isEmpty()) lineedit_discogs_token_->setFocus();
     return;
   }
   if (releases.isEmpty()) {
@@ -605,7 +662,8 @@ void TagSourceDialog::ReleaseLoaded(const TagSourceSearch::Release &release, con
 
   release_loading_ = false;
   if (!error.isEmpty()) {
-    label_status_->setText(tr("Loading the tracks failed: %1. Click the release to try again.").arg(error));
+    const QString token_error = DiscogsTokenErrorText(search_->token_error(), search_->discogs_token());
+    label_status_->setText(token_error.isEmpty() ? tr("Loading the tracks failed: %1. Click the release to try again.").arg(error) : token_error);
     return;
   }
 

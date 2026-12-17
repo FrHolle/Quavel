@@ -31,6 +31,7 @@
 #include <QRegularExpression>
 #include <QMap>
 #include <QTimer>
+#include <QCryptographicHash>
 
 #include "utilities/mimeutils.h"
 #include "core/logging.h"
@@ -96,7 +97,7 @@ QString DiscogsArtists(const QJsonArray &artists) {
 
 }  // namespace
 
-TagSourceSearch::TagSourceSearch(QNetworkAccessManager *network, QObject *parent) : QObject(parent), network_(network), generation_(0) {}
+TagSourceSearch::TagSourceSearch(QNetworkAccessManager *network, QObject *parent) : QObject(parent), network_(network), token_error_(TokenError::None), generation_(0) {}
 
 TagSourceSearch::~TagSourceSearch() {
   CancelAll();
@@ -115,6 +116,69 @@ QString TagSourceSearch::SourceName(const Source source) {
 bool TagSourceSearch::SendsDiscogsToken(const QUrl &url) {
 
   return url.isValid() && url.scheme() == "https"_L1 && url.host() == "api.discogs.com"_L1;
+
+}
+
+QString TagSourceSearch::CleanDiscogsToken(const QString &token) {
+
+  QString result;
+  result.reserve(token.size());
+  for (const QChar c : token) {
+    // Spaces and line breaks, and invisible characters like the zero width space or the byte order mark, which can come with copying from a web page.
+    if (c.isSpace() || c.category() == QChar::Other_Format || c.category() == QChar::Other_Control) continue;
+    result += c;
+  }
+
+  // Quotes around the token, also typographic ones.
+  static const QString quotes = u"\"'\u201C\u201D\u201E\u2018\u2019\u201A\u00AB\u00BB`"_s;
+  while (result.size() >= 2 && quotes.contains(result.front()) && quotes.contains(result.back())) {
+    result = result.mid(1, result.size() - 2);
+  }
+
+  // The whole header value, like it is in the documentation of Discogs, or a query parameter of an URL.
+  for (const QString &prefix : {u"Authorization:"_s, u"Discogstoken="_s, u"token="_s, u"&token="_s, u"?token="_s}) {
+    if (result.startsWith(prefix, Qt::CaseInsensitive)) result = result.mid(prefix.size());
+  }
+  while (result.size() >= 2 && quotes.contains(result.front()) && quotes.contains(result.back())) {
+    result = result.mid(1, result.size() - 2);
+  }
+
+  return result;
+
+}
+
+bool TagSourceSearch::ValidDiscogsToken(const QString &token) {
+
+  if (token.isEmpty()) return false;
+  for (const QChar c : token) {
+    const char16_t u = c.unicode();
+    const bool valid = (u >= u'a' && u <= u'z') || (u >= u'A' && u <= u'Z') || (u >= u'0' && u <= u'9') || u == u'-' || u == u'.' || u == u'_' || u == u'~' || u == u'+' || u == u'/' || u == u'=';
+    if (!valid) return false;
+  }
+  return true;
+
+}
+
+TagSourceSearch::TokenError TagSourceSearch::DiscogsTokenError(const int http_status, const QByteArray &data) {
+
+  if (http_status != 401) return TokenError::None;
+  const QString message = ParseObject(data, nullptr).value("message"_L1).toString();
+  if (message.contains("must authenticate"_L1, Qt::CaseInsensitive)) return TokenError::Missing;
+  return TokenError::Rejected;
+
+}
+
+QString TagSourceSearch::TokenFingerprint(const QString &token) {
+
+  return QString::fromLatin1(QCryptographicHash::hash(token.toUtf8(), QCryptographicHash::Sha256).toHex().left(8));
+
+}
+
+void TagSourceSearch::LogTokenError() const {
+
+  if (token_error_ == TokenError::None) return;
+  // Never the token itself, only what shows whether the sent token is the expected one: the length, whether it has only valid characters, and the start of its SHA-256 hash, which can be compared with "printf %s TOKEN | sha256sum".
+  qLog(Info) << "Discogs did not accept the token:" << (token_error_ == TokenError::Missing ? "no token received" : "token rejected") << "- sent token length" << discogs_token_.size() << "valid characters" << ValidDiscogsToken(discogs_token_) << "SHA-256 starts with" << TokenFingerprint(discogs_token_);
 
 }
 
@@ -274,8 +338,13 @@ void TagSourceSearch::SearchReleases(const Source source, const QString &artist,
   qLog(Debug) << "Tag source search" << url;
 
   const bool recordings = source == Source::MusicBrainz && !title.isEmpty();
+  token_error_ = TokenError::None;
   Request(url, source, true, source == Source::MusicBrainz, kMaxApiReplySize, [this, source, recordings](QNetworkReply *reply, const QByteArray &data) {
     QString error = ReplyError(reply, data);
+    if (!error.isEmpty() && source == Source::Discogs) {
+      token_error_ = DiscogsTokenError(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), data);
+      LogTokenError();
+    }
     ReleaseList releases;
     if (error.isEmpty()) {
       if (recordings) releases = ParseMusicBrainzRecordingSearch(data, &error);
@@ -302,8 +371,13 @@ void TagSourceSearch::LoadRelease(const Release &release) {
     url = QUrl(QLatin1String(kDiscogsUrl) + u"/releases/"_s + release.id);
   }
 
+  token_error_ = TokenError::None;
   Request(url, release.source, true, release.source == Source::MusicBrainz, kMaxApiReplySize, [this, release](QNetworkReply *reply, const QByteArray &data) {
     QString error = ReplyError(reply, data);
+    if (!error.isEmpty() && release.source == Source::Discogs) {
+      token_error_ = DiscogsTokenError(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), data);
+      LogTokenError();
+    }
     Release loaded = release;
     if (error.isEmpty()) {
       const bool success = release.source == Source::MusicBrainz ? ParseMusicBrainzRelease(data, &loaded, &error) : ParseDiscogsRelease(data, &loaded, &error);

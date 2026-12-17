@@ -136,6 +136,8 @@ class TagSourceDialog : public QDialog {
   void DiscogsTokenSaved();
   // Shows in the status when the token is not stored securely, because no system keyring is available.
   void ShowInsecureTokenStorage();
+  // The message for a request which failed because of the Discogs token, empty for other errors.
+  static QString DiscogsTokenErrorText(const TagSourceSearch::TokenError token_error, const QString &token);
 
   CredentialsManager *credentials_manager_;
   CredentialsReplyPtr read_token_reply_;
@@ -170,6 +172,8 @@ class TagSourceDialog : public QDialog {
   QLabel *label_discogs_token_;
   QLineEdit *lineedit_discogs_token_;
   QLabel *label_discogs_hint_;
+  // Shows the token, so a token pasted after the one already in the field can be seen.
+  QCheckBox *checkbox_show_discogs_token_;
   QTreeWidget *tree_releases_;
   QLabel *label_disc_;
   QComboBox *combobox_disc_;

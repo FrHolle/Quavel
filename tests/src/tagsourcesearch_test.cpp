@@ -28,11 +28,18 @@
 #include <QTreeWidget>
 #include <QLineEdit>
 #include <QNetworkProxy>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QTimer>
+#include <QCheckBox>
+#include <QFocusEvent>
 #include <QLabel>
 #include <QCoreApplication>
 #include <QElapsedTimer>
 #include <QMap>
 #include <QUrl>
+#include <algorithm>
+#include <cstring>
 #include <functional>
 
 #include "includes/scoped_ptr.h"
@@ -583,6 +590,36 @@ TEST(TagSourceSearchTest, DiscogsTokenOnlySentToApiOverHttps) {
 
 }
 
+TEST(TagSourceSearchTest, DiscogsTokenCleanedAndChecked) {
+
+  // What is often copied with the token is removed: spaces, line breaks, invisible characters, quotes and the header prefix.
+  EXPECT_EQ(TagSourceSearch::CleanDiscogsToken(u" AbCd1234 \n"_s), u"AbCd1234"_s);
+  EXPECT_EQ(TagSourceSearch::CleanDiscogsToken(u"AbCd\u200B1234\uFEFF"_s), u"AbCd1234"_s);
+  EXPECT_EQ(TagSourceSearch::CleanDiscogsToken(u"\"AbCd1234\""_s), u"AbCd1234"_s);
+  EXPECT_EQ(TagSourceSearch::CleanDiscogsToken(u"\u201CAbCd1234\u201D"_s), u"AbCd1234"_s);
+  EXPECT_EQ(TagSourceSearch::CleanDiscogsToken(u"Discogs token=AbCd1234"_s), u"AbCd1234"_s);
+  EXPECT_EQ(TagSourceSearch::CleanDiscogsToken(u"Authorization: Discogs token=\"AbCd1234\""_s), u"AbCd1234"_s);
+  EXPECT_EQ(TagSourceSearch::CleanDiscogsToken(u"token=AbCd1234"_s), u"AbCd1234"_s);
+  EXPECT_EQ(TagSourceSearch::CleanDiscogsToken(u"AbCd1234"_s), u"AbCd1234"_s);
+  EXPECT_TRUE(TagSourceSearch::CleanDiscogsToken(u" \" \" "_s).isEmpty());
+
+  EXPECT_TRUE(TagSourceSearch::ValidDiscogsToken(u"AbCd1234"_s));
+  EXPECT_FALSE(TagSourceSearch::ValidDiscogsToken(QString()));
+  EXPECT_FALSE(TagSourceSearch::ValidDiscogsToken(u"AbCd,1234"_s));
+  EXPECT_FALSE(TagSourceSearch::ValidDiscogsToken(u"AbCd\u00E41234"_s));
+
+  // The replies of Discogs for a missing and an unknown token.
+  EXPECT_EQ(TagSourceSearch::DiscogsTokenError(401, R"({"message":"You must authenticate to access this resource."})"), TagSourceSearch::TokenError::Missing);
+  EXPECT_EQ(TagSourceSearch::DiscogsTokenError(401, R"({"message":"Invalid consumer token. Please register an app before making requests."})"), TagSourceSearch::TokenError::Rejected);
+  EXPECT_EQ(TagSourceSearch::DiscogsTokenError(401, "<html>"), TagSourceSearch::TokenError::Rejected);
+  EXPECT_EQ(TagSourceSearch::DiscogsTokenError(404, R"({"message":"Release not found."})"), TagSourceSearch::TokenError::None);
+  EXPECT_EQ(TagSourceSearch::DiscogsTokenError(500, QByteArray()), TagSourceSearch::TokenError::None);
+
+  // Only the start of the SHA-256 hash is logged, like "printf %s abc | sha256sum" shows it.
+  EXPECT_EQ(TagSourceSearch::TokenFingerprint(u"abc"_s), u"ba7816bf"_s);
+
+}
+
 TEST(TagSourceSearchTest, BusyMusicBrainzRequestsRetried) {
 
   // MusicBrainz replies 503 for a moment when it's busy, the request is sent again a few times.
@@ -699,6 +736,57 @@ class MemoryCredentialsManager : public CredentialsManager {
   const bool secure_;
   const bool writes_fail_;
   QList<std::function<void()>> *pending_writes_;
+};
+
+// A reply with the given HTTP status and data, without network.
+class FakeReply : public QNetworkReply {
+ public:
+  FakeReply(const QNetworkRequest &request, const int http_status, const QByteArray &data, QObject *parent) : QNetworkReply(parent), data_(data), position_(0) {
+    setRequest(request);
+    setUrl(request.url());
+    setOperation(QNetworkAccessManager::GetOperation);
+    setAttribute(QNetworkRequest::HttpStatusCodeAttribute, http_status);
+    if (http_status >= 400) setError(http_status == 401 ? QNetworkReply::AuthenticationRequiredError : QNetworkReply::ContentNotFoundError, u"Error"_s);
+    open(QIODevice::ReadOnly);
+    QTimer::singleShot(0, this, [this]() {
+      setFinished(true);
+      Q_EMIT finished();
+    });
+  }
+  void abort() override {}
+  qint64 bytesAvailable() const override { return data_.size() - position_ + QIODevice::bytesAvailable(); }
+
+ protected:
+  qint64 readData(char *data, const qint64 max_size) override {
+    const qint64 size = std::min(max_size, static_cast<qint64>(data_.size()) - position_);
+    if (size <= 0) return -1;
+    memcpy(data, data_.constData() + position_, static_cast<size_t>(size));
+    position_ += size;
+    return size;
+  }
+
+ private:
+  const QByteArray data_;
+  qint64 position_;
+};
+
+// Answers every request with the same reply and keeps the requests, so the headers sent can be checked.
+class FakeNetworkAccessManager : public QNetworkAccessManager {
+ public:
+  FakeNetworkAccessManager(const int http_status, const QByteArray &data) : http_status_(http_status), data_(data) {}
+  QList<QNetworkRequest> requests_;
+
+ protected:
+  QNetworkReply *createRequest(const Operation op, const QNetworkRequest &request, QIODevice *outgoing_data) override {
+    Q_UNUSED(op)
+    Q_UNUSED(outgoing_data)
+    requests_ << request;
+    return new FakeReply(request, http_status_, data_, this);
+  }
+
+ private:
+  const int http_status_;
+  const QByteArray data_;
 };
 
 class TagSourceDialogTokenTest : public ::testing::Test {
@@ -827,5 +915,94 @@ TEST_F(TagSourceDialogTokenTest, InsecureStorageShown) {
   ASSERT_TRUE(WaitFor([&dialog]() { return StatusText(&dialog).contains(u"No system keyring is available"_s); }));
   EXPECT_TRUE(WaitFor([]() { return !HasLegacyToken(); }));
   EXPECT_TRUE(passwords_.isEmpty());
+
+}
+
+TEST_F(TagSourceDialogTokenTest, RejectedDiscogsTokenExplained) {
+
+  // The reply of Discogs to a token it doesn't know.
+  FakeNetworkAccessManager network(401, R"({"message":"Invalid consumer token. Please register an app before making requests."})");
+  MemoryCredentialsManager credentials_manager(&passwords_, true);
+  TagSourceDialog dialog(&network, &credentials_manager, &model_, {0});
+
+  QComboBox *combobox_source = nullptr;
+  for (QComboBox *combobox : dialog.findChildren<QComboBox*>()) {
+    if (combobox->findData(static_cast<int>(TagSourceSearch::Source::Discogs)) >= 0) combobox_source = combobox;
+  }
+  ASSERT_NE(combobox_source, nullptr);
+  combobox_source->setCurrentIndex(combobox_source->findData(static_cast<int>(TagSourceSearch::Source::Discogs)));
+
+  QLineEdit *lineedit_artist = nullptr;
+  QLineEdit *lineedit_token = nullptr;
+  for (QLineEdit *lineedit : dialog.findChildren<QLineEdit*>()) {
+    if (lineedit->echoMode() == QLineEdit::Password) lineedit_token = lineedit;
+    else if (!lineedit_artist) lineedit_artist = lineedit;
+  }
+  ASSERT_NE(lineedit_artist, nullptr);
+  ASSERT_NE(lineedit_token, nullptr);
+  lineedit_artist->setText(u"Air"_s);
+
+  QPushButton *button_search = nullptr;
+  for (QPushButton *button : dialog.findChildren<QPushButton*>()) {
+    if (button->text() == u"Search"_s) button_search = button;
+  }
+  ASSERT_NE(button_search, nullptr);
+
+  // A token with characters a token can't have is not sent.
+  lineedit_token->setText(u"AbCd;1234"_s);
+  button_search->click();
+  EXPECT_TRUE(StatusText(&dialog).contains(u"characters a token can't have"_s));
+  EXPECT_TRUE(network.requests_.isEmpty());
+
+  // The token is copied with quotes, the header prefix and a line break, it's sent and saved without them.
+  lineedit_token->setText(u"Discogs token=\"AbCd1234\"\n"_s);
+  button_search->click();
+  ASSERT_TRUE(WaitFor([&dialog]() { return StatusText(&dialog).contains(u"Discogs did not accept the token"_s); }));
+  ASSERT_EQ(network.requests_.count(), 1);
+  EXPECT_EQ(network.requests_.first().url().host(), u"api.discogs.com"_s);
+  EXPECT_EQ(network.requests_.first().rawHeader("Authorization"), "Discogs token=AbCd1234");
+  EXPECT_EQ(lineedit_token->text(), u"AbCd1234"_s);
+  EXPECT_TRUE(WaitFor([this]() { return passwords_.value(u"discogs_token"_s) == u"AbCd1234"_s; }));
+
+  // The misleading reply of Discogs to register an app is not shown, the message says which token is needed.
+  EXPECT_FALSE(StatusText(&dialog).contains(u"register an app"_s));
+  EXPECT_TRUE(StatusText(&dialog).contains(u"not the consumer key"_s));
+  // The length shows a token which was pasted after the saved one.
+  EXPECT_TRUE(StatusText(&dialog).contains(u"The entered token has 8 characters."_s));
+
+}
+
+TEST_F(TagSourceDialogTokenTest, SavedTokenReplacedByPasting) {
+
+  // The token read from the keyring is hidden in the field, pasting a token must replace it, not be added after it.
+  passwords_.insert(u"discogs_token"_s, u"OldToken1234"_s);
+  MemoryCredentialsManager credentials_manager(&passwords_, true);
+  TagSourceDialog dialog(&network_, &credentials_manager, &model_, {0});
+
+  QLineEdit *lineedit_token = nullptr;
+  for (QLineEdit *lineedit : dialog.findChildren<QLineEdit*>()) {
+    if (lineedit->echoMode() == QLineEdit::Password) lineedit_token = lineedit;
+  }
+  ASSERT_NE(lineedit_token, nullptr);
+  ASSERT_TRUE(WaitFor([lineedit_token]() { return lineedit_token->text() == u"OldToken1234"_s; }));
+  EXPECT_TRUE(lineedit_token->isClearButtonEnabled());
+
+  lineedit_token->setCursorPosition(lineedit_token->text().size());
+  QFocusEvent focus_event(QEvent::FocusIn, Qt::MouseFocusReason);
+  QCoreApplication::sendEvent(lineedit_token, &focus_event);
+  ASSERT_TRUE(WaitFor([lineedit_token]() { return lineedit_token->hasSelectedText(); }));
+  lineedit_token->insert(u"NewToken5678"_s);
+  EXPECT_EQ(lineedit_token->text(), u"NewToken5678"_s);
+
+  // The token can be shown to check it.
+  QCheckBox *checkbox_show = nullptr;
+  for (QCheckBox *checkbox : dialog.findChildren<QCheckBox*>()) {
+    if (checkbox->text() == u"Show token"_s) checkbox_show = checkbox;
+  }
+  ASSERT_NE(checkbox_show, nullptr);
+  checkbox_show->setChecked(true);
+  EXPECT_EQ(lineedit_token->echoMode(), QLineEdit::Normal);
+  checkbox_show->setChecked(false);
+  EXPECT_EQ(lineedit_token->echoMode(), QLineEdit::Password);
 
 }

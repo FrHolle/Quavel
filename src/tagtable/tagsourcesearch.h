@@ -71,6 +71,15 @@ class TagSourceSearch : public QObject {
   };
   using ReleaseList = QList<Release>;
 
+  // What was wrong with the Discogs token when a request failed.
+  enum class TokenError {
+    None,
+    // Discogs got no token, it replies "You must authenticate to access this resource".
+    Missing,
+    // Discogs doesn't know the token, it replies "Invalid consumer token", also for a token which was replaced by a new one.
+    Rejected
+  };
+
   explicit TagSourceSearch(QNetworkAccessManager *network, QObject *parent = nullptr);
   ~TagSourceSearch() override;
 
@@ -78,6 +87,18 @@ class TagSourceSearch : public QObject {
 
   // The personal access token for Discogs, which needs authentication for searching.
   void set_discogs_token(const QString &token) { discogs_token_ = token; }
+  QString discogs_token() const { return discogs_token_; }
+  // What was wrong with the token in the last failed Discogs request, read when ReleasesFound or ReleaseLoaded has an error.
+  TokenError token_error() const { return token_error_; }
+
+  // The token as Discogs needs it, without what is often copied with it: spaces and line breaks, invisible characters, quotes or a "Discogs token=" prefix.
+  static QString CleanDiscogsToken(const QString &token);
+  // Whether the token only has characters a token can have, the ones of the token68 syntax of the Authorization header.
+  static bool ValidDiscogsToken(const QString &token);
+  // The token error of a reply of the Discogs API, only HTTP status 401 is one.
+  static TokenError DiscogsTokenError(const int http_status, const QByteArray &data);
+  // The first 8 hex digits of the SHA-256 hash of the token, logged instead of the token, to compare it with the expected one.
+  static QString TokenFingerprint(const QString &token);
 
   // Searches releases by artist and album, with a title only the releases containing a track with that title.
   void SearchReleases(const Source source, const QString &artist, const QString &album, const QString &title = QString());
@@ -130,9 +151,11 @@ class TagSourceSearch : public QObject {
   // A MusicBrainz request which gets a busy reply is sent again, the handler gets the last reply.
   void Request(const QUrl &url, const Source source, const bool authenticate, const bool throttle, const qint64 max_size, const std::function<void(QNetworkReply *reply, const QByteArray &data)> &handler, const int retries = 0);
   static QString ReplyError(QNetworkReply *reply, const QByteArray &data);
+  void LogTokenError() const;
 
   QNetworkAccessManager *network_;
   QString discogs_token_;
+  TokenError token_error_;
   QList<QPointer<QNetworkReply>> replies_;
   QElapsedTimer musicbrainz_timer_;
   // Incremented when the requests are cancelled, so delayed requests are not sent.
