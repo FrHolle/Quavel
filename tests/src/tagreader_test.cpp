@@ -4765,7 +4765,11 @@ TEST_F(TagReaderTest, TestMP4AudioFileFreeformProperties) {
   properties.insert(u"LYRICS:ENG"_s, QStringList() << u"Lyrics"_s);
   QStringList unsupported_keys;
   ASSERT_TRUE(tagreader_client_->WritePropertiesBlocking(r.fileName(), properties, &unsupported_keys).success());
+#if TAGLIB_MAJOR_VERSION >= 2
+  EXPECT_TRUE(unsupported_keys.isEmpty());
+#else
   EXPECT_EQ(QStringList(u"LYRICS:ENG"_s), unsupported_keys);
+#endif
 
   TagLib::MP4::ItemMap items = MP4Items(r.fileName());
   EXPECT_EQ(StringList({ "Value 1", "Value 2" }), items["----:com.apple.iTunes:MY OWN FIELD"].toStringList());

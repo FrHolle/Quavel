@@ -582,9 +582,11 @@ bool IsNamedMP4FreeformKey(const QString &key) {
 
 }
 
-// Saves the fields with own freeform item names of the map, and takes them out of the map, which is written with MP4::File::setProperties() then.
+// Saves the properties of an MP4 file, the fields with own freeform item names as items of these names, the others with MP4::File::setProperties().
 // Items of these fields which are not in the map are removed, the items are found by name in any case, the name of an existing item is kept.
-void SetNamedMP4FreeformItems(TagLib::MP4::Tag *tag, TagLib::PropertyMap &map) {
+TagLib::PropertyMap SetMP4Properties(TagLib::MP4::File *file_mp4, TagLib::PropertyMap map) {
+
+  TagLib::MP4::Tag *tag = file_mp4->tag();
 
   QMap<QString, TagLib::StringList> fields;
   for (TagLib::PropertyMap::ConstIterator it = map.begin(); it != map.end(); ++it) {
@@ -610,10 +612,15 @@ void SetNamedMP4FreeformItems(TagLib::MP4::Tag *tag, TagLib::PropertyMap &map) {
     tag->removeItem(name);
   }
 
+  // TagLib 2 removes all properties which are not in the map, also the items of these fields, so they are saved afterwards.
+  const TagLib::PropertyMap rejected = file_mp4->setProperties(map);
+
   for (QMap<QString, TagLib::StringList>::const_iterator it = fields.constBegin(); it != fields.constEnd(); ++it) {
     const TagLib::String name = names.contains(it.key()) ? names.value(it.key()) : TagReaderTagLib::QStringToTagLibString(QLatin1String(kMP4_FreeformPrefix) + MP4FreeformName(it.key()));
     tag->setItem(name, TagLib::MP4::Item(it.value()));
   }
+
+  return rejected;
 
 }
 
@@ -3498,8 +3505,7 @@ TagLib::PropertyMap TagReaderTagLib::SetProperties(TagLib::File *file, const QMa
   TagLib::PropertyMap rejected;
   if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(file); file_mp4 && file_mp4->tag()) {
     const QMap<QString, TagLib::String> previous_items = MP4UnsupportedFreeformItems(file_mp4);
-    SetNamedMP4FreeformItems(file_mp4->tag(), map);
-    rejected = SetMP4FreeformItems(file_mp4->tag(), file_mp4->setProperties(map), previous_items);
+    rejected = SetMP4FreeformItems(file_mp4->tag(), SetMP4Properties(file_mp4, map), previous_items);
   }
   else {
     rejected = file->setProperties(map);
@@ -3692,8 +3698,7 @@ TagReaderResult TagReaderTagLib::CopyTags(const QString &input, const QString &o
     // The lyrics and ReplayGain are removed, the other items are kept when the input doesn't have them.
     TagLib::PropertyMap map = PropertiesForCopy(file_mp4->properties(), properties);
     const QMap<QString, TagLib::String> previous_items = MP4UnsupportedFreeformItems(file_mp4);
-    SetNamedMP4FreeformItems(tag, map);
-    rejected = SetMP4FreeformItems(tag, file_mp4->setProperties(map), previous_items);
+    rejected = SetMP4FreeformItems(tag, SetMP4Properties(file_mp4, map), previous_items);
 
     // MP4 has no picture types and descriptions, the first picture is the cover.
     if (!pictures.empty()) {
