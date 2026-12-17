@@ -246,6 +246,6 @@ TEST(TagPlaylistTest, ToM3u8) {
   // A path with a line break is left out.
   entries << TagPlaylist::Entry{u"/music/c\nd.ogg"_s, 10, u"A"_s, u"T"_s};
   const QString m3u = TagPlaylist::ToM3u8(entries, u"/music"_s);
-  EXPECT_EQ(m3u, QDir::fromNativeSeparators(m3u));
-  EXPECT_EQ(m3u, u"#EXTM3U\n#EXTINF:298,Air - Sexy Boy\nAir/01 Sexy Boy.mp3\n#EXTINF:-1,x\n../other/x.flac\n#EXTINF:10,A /etc/passwd - T\nb.ogg\n"_s);
+  // The paths have the separators of the system.
+  EXPECT_EQ(QDir::fromNativeSeparators(m3u), u"#EXTM3U\n#EXTINF:298,Air - Sexy Boy\nAir/01 Sexy Boy.mp3\n#EXTINF:-1,x\n../other/x.flac\n#EXTINF:10,A /etc/passwd - T\nb.ogg\n"_s);
 }

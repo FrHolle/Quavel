@@ -116,7 +116,7 @@ TEST(ResumeTest, WorkKeys) {
 
   Song no_album = one;
   no_album.set_album(QString());
-  EXPECT_EQ(WorkKey::ForSong(no_album, u"audiobook"_s), u"dir:/musik/buch"_s);
+  EXPECT_EQ(WorkKey::ForSong(no_album, u"audiobook"_s), u"dir:"_s + QFileInfo(u"/musik/buch"_s).absoluteFilePath());
 }
 
 TEST(ResumeTest, CompareClock) {
