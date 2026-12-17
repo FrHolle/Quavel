@@ -180,10 +180,13 @@ class Transcoder : public QObject {
   void ReleaseOutput(const QString &output_key);
   // Removes the output file of a job which failed or was canceled, the pipeline must be stopped, so the file is closed.
   static void RemovePartialOutput(const QString &output, const bool output_existed);
-  // Copies the tags and pictures of the input to the output of an Opus job which finished, the pipeline must be stopped, so the file is closed.
-  // GStreamer loses many fields, all pictures except one, and copies ReplayGain without converting it to the R128 gain tags of Opus.
+  // Returns true for the formats whose tags and pictures CopyTags() copies.
+  static bool CanCopyTags(const Song::FileType filetype);
+  // Copies the tags and pictures of the input to the output of a job which finished, the pipeline must be stopped, so the file is closed.
+  // GStreamer loses many fields, multiple values, picture types and descriptions, and copies ReplayGain without converting it to the R128 gain tags of Opus.
+  // For MP4 it writes the tags to the track, where TagLib and most players don't read them.
   // Returns the problems for the log.
-  static QStringList CopyTagsToOpus(const QString &input, const QString &output);
+  static QStringList CopyTags(const QString &input, const QString &output);
   // Copies the lyrics and synchronized lyrics of the input to the output of a job which finished, the pipeline must be stopped, so the file is closed.
   // Synchronized lyrics in an LRC file next to the input are used when the input has none in its tags.
   // They are saved to an LRC file next to the output when the output format can't store synchronized lyrics in its tags.

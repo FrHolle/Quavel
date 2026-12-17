@@ -95,11 +95,13 @@ class TagReaderTagLib : public TagReaderBase {
   // Embedded pictures and frames which can't be represented as text are kept.
   // Returns the keys which the tag format doesn't support in unsupported_keys.
   TagReaderResult WriteProperties(const QString &filename, const QMap<QString, QStringList> &properties, QStringList *unsupported_keys = nullptr) const;
-  // Copies all text tags, the rating, the playcount and all embedded pictures with their types from the input to an Opus file.
-  // ReplayGain is converted to the R128 gain tags of Opus, the audio of the Opus file must have the same loudness as the input.
+  // Copies all text tags, the rating, the playcount and all embedded pictures from the input to an output with Vorbis comments (FLAC, Opus, Ogg Vorbis, Ogg FLAC, Speex) or MP4 tags (AAC, ALAC).
+  // Pictures keep their types and descriptions, FLAC gets picture blocks, MP4 only the pictures, the front cover first.
+  // ReplayGain is converted to the R128 gain tags of Opus, and R128 gain tags of an Opus input to ReplayGain for the other formats, the audio of the output must have the same loudness as the input.
+  // Fields without an MP4 item are saved as iTunes freeform items.
   // Lyrics are not copied, fields describing the encoding of the input are left out.
   // Returns the keys which can't be stored in unsupported_keys.
-  TagReaderResult CopyTagsToOpus(const QString &input, const QString &output, QStringList *unsupported_keys = nullptr) const;
+  TagReaderResult CopyTags(const QString &input, const QString &output, QStringList *unsupported_keys = nullptr) const;
 
  private:
   static Song::FileType GuessFileType(TagLib::FileRef *fileref);
@@ -123,6 +125,8 @@ class TagReaderTagLib : public TagReaderBase {
 
   // Restores the fields which the song didn't change, since the song only has the first or the joined value of fields with multiple values, and only the year of the date.
   void RestoreUnchangedVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const TagLib::Ogg::FieldListMap &previous_fields, const Song &previous_song, const Song &song) const;
+  // The same for MP4 items, which the setters replace with one value, and the date with the year.
+  void RestoreUnchangedMP4Items(TagLib::MP4::Tag *tag, const TagLib::MP4::ItemMap &previous_items, const Song &previous_song, const Song &song) const;
 
   static bool WriteLyricsToTags(const Song::StorageType storage_type);
   static void SetLyricsFromTag(Song *song, const QString &lyrics);

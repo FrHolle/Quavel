@@ -468,6 +468,226 @@ void SplitNumberTotal(QMap<QString, QStringList> &properties, const QString &num
 
 }
 
+// Joins a number and a total of Vorbis comments, like TRACKNUMBER and TRACKTOTAL, to "3/12", which MP4 uses.
+void JoinNumberTotal(QMap<QString, QStringList> &properties, const QString &number_key, const QStringList &total_keys) {
+
+  QString total;
+  for (const QString &total_key : total_keys) {
+    const QString value = properties.take(total_key).value(0).trimmed();
+    if (total.isEmpty()) total = value;
+  }
+  const QString number = properties.value(number_key).value(0).trimmed();
+  if (number.isEmpty() || total.isEmpty() || number.contains(u'/')) return;
+
+  properties[number_key] = QStringList() << u"%1/%2"_s.arg(number, total);
+
+}
+
+constexpr char kMP4_FreeformPrefix[] = "----:com.apple.iTunes:";
+
+// The names of the freeform items which Strawberry and other taggers use for properties TagLib 1 doesn't know, other properties are saved with their key as name.
+// ReplayGain items have lower case names.
+const QMap<QString, QString> &MP4FreeformNames() {
+
+  static const QMap<QString, QString> kNames = {
+    { u"ACOUSTID_ID"_s, u"Acoustid Id"_s },
+    { u"ACOUSTID_FINGERPRINT"_s, u"Acoustid Fingerprint"_s },
+    { u"FMPS_PLAYCOUNT"_s, u"FMPS_Playcount"_s },
+    { u"FMPS_RATING"_s, u"FMPS_Rating"_s },
+    { u"INITIALKEY"_s, u"initialkey"_s },
+    { u"MUSICBRAINZ_DISCID"_s, u"MusicBrainz Disc Id"_s },
+    { u"MUSICBRAINZ_ORIGINALALBUMID"_s, u"MusicBrainz Original Album Id"_s },
+    { u"MUSICBRAINZ_ORIGINALARTISTID"_s, u"MusicBrainz Original Artist Id"_s },
+    { u"ORIGINALYEAR"_s, u"ORIGINAL YEAR"_s },
+  };
+  return kNames;
+
+}
+
+// Returns the property key of a freeform item name without the prefix, or an empty string when it's not a name of a property.
+QString MP4FreeformKey(const QString &name) {
+
+  if (name.isEmpty() || name.contains(u':')) return QString();
+
+  const QMap<QString, QString> &names = MP4FreeformNames();
+  for (QMap<QString, QString>::const_iterator it = names.constBegin(); it != names.constEnd(); ++it) {
+    if (it.value().compare(name, Qt::CaseInsensitive) == 0) return it.key();
+  }
+  return name.toUpper();
+
+}
+
+QString MP4FreeformName(const QString &key) {
+
+  if (key.startsWith("REPLAYGAIN_"_L1)) return key.toLower();
+  return MP4FreeformNames().value(key, key);
+
+}
+
+// Fields whose freeform items have their own names, which TagLib doesn't write itself: TagLib 1 rejects them, TagLib 2 writes them with the upper case key as name.
+bool IsNamedMP4FreeformKey(const QString &key) {
+
+  return key.startsWith("REPLAYGAIN_"_L1) || MP4FreeformNames().contains(key);
+
+}
+
+// Saves the fields with own freeform item names of the map, and takes them out of the map, which is written with MP4::File::setProperties() then.
+// Items of these fields which are not in the map are removed, the items are found by name in any case, the name of an existing item is kept.
+void SetNamedMP4FreeformItems(TagLib::MP4::Tag *tag, TagLib::PropertyMap &map) {
+
+  QMap<QString, TagLib::StringList> fields;
+  for (TagLib::PropertyMap::ConstIterator it = map.begin(); it != map.end(); ++it) {
+    const QString key = TagReaderTagLib::TagLibStringToQString(it->first).toUpper();
+    if (IsNamedMP4FreeformKey(key)) fields.insert(key, it->second);
+  }
+  for (const QString &key : fields.keys()) {
+    map.erase(TagReaderTagLib::QStringToTagLibString(key));
+  }
+
+  QMap<QString, TagLib::String> names;
+  TagLib::StringList removed_items;
+  const TagLib::MP4::ItemMap items = tag->itemMap();
+  for (TagLib::MP4::ItemMap::ConstIterator it = items.begin(); it != items.end(); ++it) {
+    const QString name = TagReaderTagLib::TagLibStringToQString(it->first);
+    if (!name.startsWith(QLatin1String(kMP4_FreeformPrefix))) continue;
+    const QString key = MP4FreeformKey(name.mid(static_cast<qsizetype>(qstrlen(kMP4_FreeformPrefix))));
+    if (!IsNamedMP4FreeformKey(key)) continue;
+    if (names.contains(key) || !fields.contains(key)) removed_items.append(it->first);
+    else names.insert(key, it->first);
+  }
+  for (const TagLib::String &name : removed_items) {
+    tag->removeItem(name);
+  }
+
+  for (QMap<QString, TagLib::StringList>::const_iterator it = fields.constBegin(); it != fields.constEnd(); ++it) {
+    const TagLib::String name = names.contains(it.key()) ? names.value(it.key()) : TagReaderTagLib::QStringToTagLibString(QLatin1String(kMP4_FreeformPrefix) + MP4FreeformName(it.key()));
+    tag->setItem(name, TagLib::MP4::Item(it.value()));
+  }
+
+}
+
+// Returns the freeform items which TagLib 1 doesn't read as properties, by their property key.
+// TagLib 2 reads all freeform items as properties, then there are none.
+QMap<QString, TagLib::String> MP4UnsupportedFreeformItems(TagLib::MP4::File *file_mp4) {
+
+  QMap<QString, TagLib::String> items;
+  if (!file_mp4->tag()) return items;
+
+  const TagLib::PropertyMap properties = file_mp4->properties();
+  const TagLib::StringList unsupported = properties.unsupportedData();
+  for (const TagLib::String &item_name : unsupported) {
+    const QString name = TagReaderTagLib::TagLibStringToQString(item_name);
+    if (!name.startsWith(QLatin1String(kMP4_FreeformPrefix))) continue;
+    const QString key = MP4FreeformKey(name.mid(static_cast<qsizetype>(qstrlen(kMP4_FreeformPrefix))));
+    if (key.isEmpty() || properties.contains(TagReaderTagLib::QStringToTagLibString(key))) continue;
+    items.insert(key, item_name);
+  }
+
+  return items;
+
+}
+
+// Saves the properties which TagLib 1 rejects for MP4 as freeform items, like other taggers do, and returns the properties which still can't be saved.
+// Freeform items of previous_items which are not in the properties are removed.
+TagLib::PropertyMap SetMP4FreeformItems(TagLib::MP4::Tag *tag, const TagLib::PropertyMap &rejected, const QMap<QString, TagLib::String> &previous_items) {
+
+  TagLib::PropertyMap still_rejected;
+  QMap<QString, TagLib::String> items = previous_items;
+  for (TagLib::PropertyMap::ConstIterator it = rejected.begin(); it != rejected.end(); ++it) {
+    const QString key = TagReaderTagLib::TagLibStringToQString(it->first).toUpper();
+    // Keys with a colon, like "LYRICS:ENG" or "PERFORMER:VIOLIN" of ID3v2, would not be read back with the same key.
+    if (key.isEmpty() || key.contains(u':')) {
+      still_rejected.insert(it->first, it->second);
+      continue;
+    }
+    // An item is saved again with its name, which can have another case than the key.
+    const TagLib::String item_name = items.contains(key) ? items.take(key) : TagReaderTagLib::QStringToTagLibString(QLatin1String(kMP4_FreeformPrefix) + MP4FreeformName(key));
+    tag->setItem(item_name, TagLib::MP4::Item(it->second));
+  }
+
+  for (QMap<QString, TagLib::String>::const_iterator it = items.constBegin(); it != items.constEnd(); ++it) {
+    if (!IsNamedMP4FreeformKey(it.key())) tag->removeItem(it.value());
+  }
+
+  return still_rejected;
+
+}
+
+// Returns the properties of the output with the copied properties, the properties of the output which the input doesn't have are kept, except ReplayGain, R128 gain and lyrics.
+TagLib::PropertyMap PropertiesForCopy(const TagLib::PropertyMap &output_properties, const QMap<QString, QStringList> &properties) {
+
+  TagLib::PropertyMap map = output_properties;
+  TagLib::StringList removed_keys;
+  for (TagLib::PropertyMap::ConstIterator it = map.begin(); it != map.end(); ++it) {
+    const QString key = TagReaderTagLib::TagLibStringToQString(it->first).toUpper();
+    if (key.startsWith("REPLAYGAIN_"_L1) || key.startsWith("R128_"_L1) || key == QLatin1String(kVorbisComment_Lyrics) || key == QLatin1String(kVorbisComment_UnsyncedLyrics) || key == QLatin1String(kVorbisComment_SyncedLyrics)) {
+      removed_keys.append(it->first);
+    }
+  }
+  for (const TagLib::String &key : removed_keys) {
+    map.erase(key);
+  }
+
+  for (QMap<QString, QStringList>::const_iterator it = properties.constBegin(); it != properties.constEnd(); ++it) {
+    TagLib::StringList values;
+    for (const QString &value : it.value()) {
+      if (!value.isEmpty()) values.append(TagReaderTagLib::QStringToTagLibString(value));
+    }
+    if (values.isEmpty()) continue;
+    map.replace(TagReaderTagLib::QStringToTagLibString(it.key()), values);
+  }
+
+  return map;
+
+}
+
+// RFC 7845 has its own gain tags for Opus, with another reference loudness, and Opus files should not have ReplayGain tags.
+// There are no tags for the peaks, since peaks are different for each decoder of a lossy codec.
+void ConvertReplayGainToR128Gain(QMap<QString, QStringList> &properties, const bool r128_input) {
+
+  const QString reference_loudness = properties.value(u"REPLAYGAIN_REFERENCE_LOUDNESS"_s).value(0);
+  const auto convert_gain = [&properties, &reference_loudness, r128_input](const char *r128_key, const QString &replaygain_key) {
+    const std::optional<int> r128_gain = Utilities::ParseR128Gain(properties.value(QLatin1String(r128_key)).value(0));
+    const std::optional<int> replaygain = Utilities::ReplayGainToR128Gain(properties.value(replaygain_key).value(0), reference_loudness);
+    const std::optional<int> gain = r128_input || !replaygain ? (r128_gain ? r128_gain : replaygain) : replaygain;
+    properties.remove(QLatin1String(r128_key));
+    if (gain) properties.insert(QLatin1String(r128_key), QStringList() << QString::number(*gain));
+  };
+  convert_gain(kVorbisComment_R128_Track_Gain, u"REPLAYGAIN_TRACK_GAIN"_s);
+  convert_gain(kVorbisComment_R128_Album_Gain, u"REPLAYGAIN_ALBUM_GAIN"_s);
+  properties.removeIf([](const QMap<QString, QStringList>::iterator it) { return it.key().startsWith("REPLAYGAIN_"_L1); });
+
+}
+
+// The R128 gain tags of Opus are converted to ReplayGain for other formats, which don't have R128 gain tags.
+void ConvertR128GainToReplayGain(QMap<QString, QStringList> &properties, const bool r128_input) {
+
+  bool converted = false;
+  const auto convert_gain = [&properties, &converted, r128_input](const char *r128_key, const QString &replaygain_key) {
+    const std::optional<int> r128_gain = Utilities::ParseR128Gain(properties.take(QLatin1String(r128_key)).value(0));
+    if (!r128_gain) return;
+    // The R128 gain of an Opus input wins, other formats have the ReplayGain tags, the R128 gain is used only when they are missing.
+    if (!r128_input && Utilities::ParseReplayGainValue(properties.value(replaygain_key).value(0))) return;
+    properties.insert(replaygain_key, QStringList() << QString::asprintf("%+.2f dB", Utilities::R128GainToReplayGain(*r128_gain)));
+    converted = true;
+  };
+  convert_gain(kVorbisComment_R128_Track_Gain, u"REPLAYGAIN_TRACK_GAIN"_s);
+  convert_gain(kVorbisComment_R128_Album_Gain, u"REPLAYGAIN_ALBUM_GAIN"_s);
+  // The converted gains are relative to the reference of ReplayGain 2.0.
+  if (converted) properties.remove(u"REPLAYGAIN_REFERENCE_LOUDNESS"_s);
+
+}
+
+TagLib::MP4::CoverArt::Format MP4CoverArtFormat(const TagLib::String &mimetype) {
+
+  if (mimetype == "image/jpeg") return TagLib::MP4::CoverArt::JPEG;
+  if (mimetype == "image/png") return TagLib::MP4::CoverArt::PNG;
+  if (mimetype == "image/bmp") return TagLib::MP4::CoverArt::BMP;
+  if (mimetype == "image/gif") return TagLib::MP4::CoverArt::GIF;
+  return TagLib::MP4::CoverArt::Unknown;
+
+}
+
 }  // namespace
 
 class FileRefFactory {
@@ -1450,8 +1670,31 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
   // The track number with the total, which Tag::setTrack() removes, the total is written again with the track number for the tags which have it.
   QString previous_track;
   TagLib::Ogg::FieldListMap previous_fields;
+  TagLib::MP4::ItemMap previous_mp4_items;
   Song previous_song;
   if (save_tags) {
+    if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(fileref->file()); file_mp4 && file_mp4->tag()) {
+      TagLib::MP4::Tag *mp4_tag = file_mp4->tag();
+      previous_mp4_items = mp4_tag->itemMap();
+      QString disc;
+      QString compilation;
+      previous_song.set_title(mp4_tag->title());
+      previous_song.set_artist(mp4_tag->artist());
+      previous_song.set_album(mp4_tag->album());
+      previous_song.set_genre(mp4_tag->genre());
+      previous_song.set_year(static_cast<int>(mp4_tag->year()));
+      previous_song.set_comment(mp4_tag->comment());
+      ParseMP4Tags(mp4_tag, &disc, &compilation, &previous_song);
+      // With TagLib 1, MP4::Tag::item() adds an empty item for a name which the tag doesn't have, which would be saved.
+      TagLib::StringList invalid_items;
+      const TagLib::MP4::ItemMap items = mp4_tag->itemMap();
+      for (TagLib::MP4::ItemMap::ConstIterator it = items.begin(); it != items.end(); ++it) {
+        if (!it->second.isValid()) invalid_items.append(it->first);
+      }
+      for (const TagLib::String &name : invalid_items) {
+        mp4_tag->removeItem(name);
+      }
+    }
     TagLib::FLAC::File *file_flac = dynamic_cast<TagLib::FLAC::File*>(fileref->file());
     if (const TagLib::Ogg::XiphComment *vorbis_comment = file_flac ? file_flac->xiphComment() : dynamic_cast<TagLib::Ogg::XiphComment*>(fileref->file()->tag())) {
       previous_fields = vorbis_comment->fieldListMap();
@@ -1587,6 +1830,7 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
         if (!song.musicbrainz_recording_id().isEmpty()) {
           tag->setItem(kMP4_MusicBrainz_RecordingId, TagLib::StringList(QStringToTagLibString(song.musicbrainz_recording_id())));
         }
+        RestoreUnchangedMP4Items(tag, previous_mp4_items, previous_song, song);
       }
       if (save_playcount) {
         SetPlaycount(tag, song.playcount());
@@ -2009,6 +2253,37 @@ void TagReaderTagLib::RestoreUnchangedVorbisComments(TagLib::Ogg::XiphComment *v
   restore(kVorbisComment_PerformerSort, song.performersort() == previous_song.performersort());
   restore(kVorbisComment_Grouping1, song.grouping() == previous_song.grouping());
   restore(kVorbisComment_MusicBrainz_TackId, song.musicbrainz_recording_id() == previous_song.musicbrainz_recording_id());
+
+}
+
+void TagReaderTagLib::RestoreUnchangedMP4Items(TagLib::MP4::Tag *tag, const TagLib::MP4::ItemMap &previous_items, const Song &previous_song, const Song &song) const {
+
+  // An item which the file didn't have is removed again, the setters write empty items, like a composer without text, or the compilation flag.
+  const auto restore = [tag, &previous_items](const char *name, const bool unchanged) {
+    if (!unchanged) return;
+    if (previous_items.contains(name)) {
+      tag->setItem(name, previous_items[name]);
+    }
+    else {
+      tag->removeItem(name);
+    }
+  };
+
+  restore("\251nam", song.title() == previous_song.title());
+  restore("\251ART", song.artist() == previous_song.artist());
+  restore("\251alb", song.album() == previous_song.album());
+  restore("\251gen", song.genre() == previous_song.genre());
+  restore("\251day", std::max(0, song.year()) == std::max(0, previous_song.year()));
+  restore("\251cmt", song.comment() == previous_song.comment());
+  restore(kMP4_AlbumArtist, song.albumartist() == previous_song.albumartist());
+  restore(kMP4_Composer, song.composer() == previous_song.composer());
+  restore(kMP4_Grouping, song.grouping() == previous_song.grouping());
+  restore(kMP4_Compilation, song.compilation() == previous_song.compilation());
+  restore(kMP4_MusicBrainz_RecordingId, song.musicbrainz_recording_id() == previous_song.musicbrainz_recording_id());
+  // Synchronized lyrics in the lyrics item are read as synchronized lyrics, plain lyrics with multiple values are joined.
+  if (WriteLyricsToTags(song.lyrics_storage_type())) {
+    restore(kMP4_Lyrics, song.lyrics() == previous_song.lyrics() && song.synced_lyrics() == previous_song.synced_lyrics());
+  }
 
 }
 
@@ -3038,6 +3313,28 @@ TagReaderResult TagReaderTagLib::ReadProperties(const QString &filename, QMap<QS
     properties->insert(TagLibStringToQString(it->first).toUpper(), values);
   }
 
+  // TagLib 1 only reads the MP4 freeform items it knows as properties, the others, like ReplayGain and own fields of taggers, are added here.
+  if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(fileref->file())) {
+    const QMap<QString, TagLib::String> items = MP4UnsupportedFreeformItems(file_mp4);
+    for (QMap<QString, TagLib::String>::const_iterator it = items.constBegin(); it != items.constEnd(); ++it) {
+      if (properties->contains(it.key())) continue;
+      QStringList values;
+      const TagLib::StringList item_values = file_mp4->tag()->item(it.value()).toStringList();
+      for (const TagLib::String &value : item_values) {
+        values << TagLibStringToQString(value);
+      }
+      if (!values.isEmpty()) properties->insert(it.key(), values);
+    }
+    // TagLib 2 reads all freeform items as properties, with the item name as key, like "ACOUSTID ID" and "ORIGINAL YEAR".
+    const QMap<QString, QString> &names = MP4FreeformNames();
+    for (QMap<QString, QString>::const_iterator it = names.constBegin(); it != names.constEnd(); ++it) {
+      const QString name_key = it.value().toUpper();
+      if (name_key != it.key() && properties->contains(name_key) && !properties->contains(it.key())) {
+        properties->insert(it.key(), properties->take(name_key));
+      }
+    }
+  }
+
   return TagReaderResult::ErrorCode::Success;
 
 }
@@ -3078,7 +3375,15 @@ TagReaderResult TagReaderTagLib::WriteProperties(const QString &filename, const 
     map.insert(QStringToTagLibString(key), values);
   }
 
-  const TagLib::PropertyMap rejected = fileref->file()->setProperties(map);
+  TagLib::PropertyMap rejected;
+  if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(fileref->file()); file_mp4 && file_mp4->tag()) {
+    const QMap<QString, TagLib::String> previous_items = MP4UnsupportedFreeformItems(file_mp4);
+    SetNamedMP4FreeformItems(file_mp4->tag(), map);
+    rejected = SetMP4FreeformItems(file_mp4->tag(), file_mp4->setProperties(map), previous_items);
+  }
+  else {
+    rejected = fileref->file()->setProperties(map);
+  }
   if (unsupported_keys) {
     unsupported_keys->clear();
     for (TagLib::PropertyMap::ConstIterator it = rejected.begin(); it != rejected.end(); ++it) {
@@ -3102,7 +3407,7 @@ TagReaderResult TagReaderTagLib::WriteProperties(const QString &filename, const 
 
 }
 
-TagReaderResult TagReaderTagLib::CopyTagsToOpus(const QString &input, const QString &output, QStringList *unsupported_keys) const {
+TagReaderResult TagReaderTagLib::CopyTags(const QString &input, const QString &output, QStringList *unsupported_keys) const {
 
   if (unsupported_keys) unsupported_keys->clear();
 
@@ -3111,6 +3416,7 @@ TagReaderResult TagReaderTagLib::CopyTagsToOpus(const QString &input, const QStr
   const TagReaderResult song_result = ReadFile(input, &song);
   if (!song_result.success()) return song_result;
 
+  // With the MP4 freeform items which TagLib 1 doesn't read as properties, like ReplayGain and own fields of other taggers.
   QMap<QString, QStringList> properties;
   const TagReaderResult properties_result = ReadProperties(input, &properties);
   if (!properties_result.success()) return properties_result;
@@ -3124,25 +3430,10 @@ TagReaderResult TagReaderTagLib::CopyTagsToOpus(const QString &input, const QStr
       return TagReaderResult::ErrorCode::FileOpenError;
     }
     pictures = ReadPictures(fileref->file());
-    // TagLib 1 only reads the MP4 freeform items it knows as properties, the others, like ReplayGain and own fields of other taggers, are added here.
-    if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(fileref->file())) {
-      const TagLib::StringList unsupported = file_mp4->properties().unsupportedData();
-      for (const TagLib::String &name : unsupported) {
-        const QString item_name = TagLibStringToQString(name);
-        if (!item_name.startsWith("----:com.apple.iTunes:"_L1) || !file_mp4->tag()) continue;
-        const QString key = item_name.mid(22).toUpper();
-        if (key.isEmpty() || properties.contains(key)) continue;
-        QStringList values;
-        for (const TagLib::String &value : file_mp4->tag()->item(name).toStringList()) {
-          values << TagLibStringToQString(value);
-        }
-        if (!values.isEmpty()) properties.insert(key, values);
-      }
-    }
   }
 
   // These describe the encoding of the input, the gapless information would be wrong for the output.
-  static const QStringList kEncodingKeys = { u"ENCODER"_s, u"ENCODER_OPTIONS"_s, u"ENCODING"_s, u"ITUNSMPB"_s, u"ITUNNORM"_s, u"COMMENT:ITUNSMPB"_s, u"COMMENT:ITUNNORM"_s, u"COMMENT:ITUNPGAP"_s };
+  static const QStringList kEncodingKeys = { u"ENCODER"_s, u"ENCODER_OPTIONS"_s, u"ENCODING"_s, u"ITUNSMPB"_s, u"ITUNNORM"_s, u"ITUNPGAP"_s, u"COMMENT:ITUNSMPB"_s, u"COMMENT:ITUNNORM"_s, u"COMMENT:ITUNPGAP"_s };
   for (const QString &key : kEncodingKeys) {
     properties.remove(key);
   }
@@ -3153,7 +3444,7 @@ TagReaderResult TagReaderTagLib::CopyTagsToOpus(const QString &input, const QStr
   }
   properties.removeIf([&song](const QMap<QString, QStringList>::iterator it) { return it.key().startsWith("LYRICS:"_L1) && it.value() == QStringList(song.lyrics()); });
 
-  // TagLib reads the musician credits of ID3v2 as a field for each instrument, Vorbis comments have the instrument after the name.
+  // TagLib reads the musician credits of ID3v2 as a field for each instrument, Vorbis comments and MP4 have the instrument after the name.
   const QStringList keys = properties.keys();
   for (const QString &key : keys) {
     if (!key.startsWith("PERFORMER:"_L1)) continue;
@@ -3169,9 +3460,6 @@ TagReaderResult TagReaderTagLib::CopyTagsToOpus(const QString &input, const QStr
   if (!song.grouping().isEmpty() && !properties.contains(grouping_key) && properties.value(u"WORK"_s) == QStringList(song.grouping())) {
     properties.insert(grouping_key, properties.take(u"WORK"_s));
   }
-
-  SplitNumberTotal(properties, QLatin1String(kVorbisComment_Track), u"TRACKTOTAL"_s);
-  SplitNumberTotal(properties, QLatin1String(kVorbisComment_Disc), u"DISCTOTAL"_s);
 
   // Fields which are read from other frames, items or attributes than the ones TagLib knows.
   const auto add_missing = [&properties](const char *key, const QString &value) {
@@ -3201,19 +3489,6 @@ TagReaderResult TagReaderTagLib::CopyTagsToOpus(const QString &input, const QStr
   add_missing(kVorbisComment_FMPS_Playcount, song.playcount() > 0 ? QString::number(song.playcount()) : QString());
   add_missing(kVorbisComment_FMPS_Rating, song.rating() > 0 ? QString::number(song.rating()) : QString());
 
-  // RFC 7845 has its own gain tags for Opus, with another reference loudness, and Opus files should not have ReplayGain tags.
-  // There are no tags for the peaks, since peaks are different for each decoder of a lossy codec.
-  const QString reference_loudness = properties.value(u"REPLAYGAIN_REFERENCE_LOUDNESS"_s).value(0);
-  const auto convert_gain = [&properties, &reference_loudness](const char *r128_key, const QString &replaygain_key) {
-    std::optional<int> gain = Utilities::ParseR128Gain(properties.value(QLatin1String(r128_key)).value(0));
-    if (!gain) gain = Utilities::ReplayGainToR128Gain(properties.value(replaygain_key).value(0), reference_loudness);
-    properties.remove(QLatin1String(r128_key));
-    if (gain) properties.insert(QLatin1String(r128_key), QStringList() << QString::number(*gain));
-  };
-  convert_gain(kVorbisComment_R128_Track_Gain, u"REPLAYGAIN_TRACK_GAIN"_s);
-  convert_gain(kVorbisComment_R128_Album_Gain, u"REPLAYGAIN_ALBUM_GAIN"_s);
-  properties.removeIf([](const QMap<QString, QStringList>::iterator it) { return it.key().startsWith("REPLAYGAIN_"_L1); });
-
   // Write to the output.
   FileWriteGuard write_guard(output);
   if (!write_guard.Init()) {
@@ -3227,45 +3502,69 @@ TagReaderResult TagReaderTagLib::CopyTagsToOpus(const QString &input, const QStr
     return TagReaderResult::ErrorCode::FileOpenError;
   }
 
-  TagLib::Ogg::Opus::File *file_opus = dynamic_cast<TagLib::Ogg::Opus::File*>(fileref->file());
-  if (!file_opus || !file_opus->tag()) {
+  // The R128 gain tags of an Opus input are relative to the output gain, which the decoder applied to the audio of the output, ReplayGain tags in Opus files are not valid.
+  const bool r128_input = song.filetype() == Song::FileType::OggOpus;
+
+  TagLib::PropertyMap rejected;
+  TagLib::FLAC::File *file_flac = dynamic_cast<TagLib::FLAC::File*>(fileref->file());
+  TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(fileref->file());
+  TagLib::Ogg::XiphComment *vorbis_comment = file_flac ? file_flac->xiphComment(true) : dynamic_cast<TagLib::Ogg::XiphComment*>(fileref->file()->tag());
+  if (file_mp4 && file_mp4->tag()) {
+    TagLib::MP4::Tag *tag = file_mp4->tag();
+    JoinNumberTotal(properties, QLatin1String(kVorbisComment_Track), QStringList() << u"TRACKTOTAL"_s << u"TOTALTRACKS"_s);
+    JoinNumberTotal(properties, QLatin1String(kVorbisComment_Disc), QStringList() << u"DISCTOTAL"_s << u"TOTALDISCS"_s);
+    ConvertR128GainToReplayGain(properties, r128_input);
+
+    // GStreamer writes the tags to the track, where TagLib and most players don't read them, only the tags of an MP4 input are written where they are read.
+    // The lyrics and ReplayGain are removed, the other items are kept when the input doesn't have them.
+    TagLib::PropertyMap map = PropertiesForCopy(file_mp4->properties(), properties);
+    const QMap<QString, TagLib::String> previous_items = MP4UnsupportedFreeformItems(file_mp4);
+    SetNamedMP4FreeformItems(tag, map);
+    rejected = SetMP4FreeformItems(tag, file_mp4->setProperties(map), previous_items);
+
+    // MP4 has no picture types and descriptions, the first picture is the cover.
+    if (!pictures.empty()) {
+      std::stable_partition(pictures.begin(), pictures.end(), [](const std::unique_ptr<TagLib::FLAC::Picture> &picture) { return picture->type() == TagLib::FLAC::Picture::FrontCover; });
+      TagLib::MP4::CoverArtList covers;
+      for (const std::unique_ptr<TagLib::FLAC::Picture> &picture : pictures) {
+        if (picture->mimeType() == "-->") continue;
+        covers.append(TagLib::MP4::CoverArt(MP4CoverArtFormat(picture->mimeType()), picture->data()));
+      }
+      tag->setItem(kMP4_CoverArt, covers);
+    }
+  }
+  else if (vorbis_comment) {
+    const bool opus = dynamic_cast<TagLib::Ogg::Opus::File*>(fileref->file());
+    SplitNumberTotal(properties, QLatin1String(kVorbisComment_Track), u"TRACKTOTAL"_s);
+    SplitNumberTotal(properties, QLatin1String(kVorbisComment_Disc), u"DISCTOTAL"_s);
+    if (opus) {
+      ConvertReplayGainToR128Gain(properties, r128_input);
+    }
+    else {
+      ConvertR128GainToReplayGain(properties, r128_input);
+    }
+
+    // The fields which GStreamer wrote are kept when the input doesn't have them, except the ReplayGain it copied without converting it, and the lyrics.
+    rejected = vorbis_comment->setProperties(PropertiesForCopy(vorbis_comment->properties(), properties));
+
+    // GStreamer only copies some pictures, without their descriptions and with wrong types.
+    if (!pictures.empty()) {
+      vorbis_comment->removeAllPictures();
+      if (file_flac) file_flac->removePictures();
+      for (std::unique_ptr<TagLib::FLAC::Picture> &picture : pictures) {
+        // FLAC has picture blocks, other formats have the pictures in the Vorbis comment.
+        if (file_flac) file_flac->addPicture(picture.release());
+        else vorbis_comment->addPicture(picture.release());
+      }
+    }
+  }
+  else {
     return TagReaderResult::ErrorCode::Unsupported;
   }
-  TagLib::Ogg::XiphComment *vorbis_comment = file_opus->tag();
 
-  // The fields which GStreamer wrote are kept when the input doesn't have them, except the ReplayGain it copied without converting it, and the lyrics.
-  TagLib::PropertyMap map = vorbis_comment->properties();
-  TagLib::StringList removed_keys;
-  for (TagLib::PropertyMap::ConstIterator it = map.begin(); it != map.end(); ++it) {
-    const QString key = TagLibStringToQString(it->first).toUpper();
-    if (key.startsWith("REPLAYGAIN_"_L1) || key == QLatin1String(kVorbisComment_Lyrics) || key == QLatin1String(kVorbisComment_UnsyncedLyrics) || key == QLatin1String(kVorbisComment_SyncedLyrics)) {
-      removed_keys.append(it->first);
-    }
-  }
-  for (const TagLib::String &key : removed_keys) {
-    map.erase(key);
-  }
-  for (QMap<QString, QStringList>::const_iterator it = properties.constBegin(); it != properties.constEnd(); ++it) {
-    TagLib::StringList values;
-    for (const QString &value : it.value()) {
-      if (!value.isEmpty()) values.append(QStringToTagLibString(value));
-    }
-    if (values.isEmpty()) continue;
-    map.replace(QStringToTagLibString(it.key()), values);
-  }
-
-  const TagLib::PropertyMap rejected = vorbis_comment->setProperties(map);
   if (unsupported_keys) {
     for (TagLib::PropertyMap::ConstIterator it = rejected.begin(); it != rejected.end(); ++it) {
       *unsupported_keys << TagLibStringToQString(it->first);
-    }
-  }
-
-  // GStreamer only copies one picture, without its description.
-  if (!pictures.empty()) {
-    vorbis_comment->removeAllPictures();
-    for (std::unique_ptr<TagLib::FLAC::Picture> &picture : pictures) {
-      vorbis_comment->addPicture(picture.release());
     }
   }
 

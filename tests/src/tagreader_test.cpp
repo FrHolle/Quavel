@@ -4559,4 +4559,145 @@ TEST_F(TagReaderTest, TestReadWriteProperties) {
 
 }
 
+
+namespace {
+
+TagLib::StringList StringList(const std::initializer_list<const char*> values) {
+
+  TagLib::StringList list;
+  for (const char *value : values) list.append(TagLib::String(value, TagLib::String::UTF8));
+  return list;
+
+}
+
+void SetMP4Items(const QString &filename, const std::initializer_list<std::pair<const char*, TagLib::MP4::Item>> items) {
+
+  TagLib::MP4::File file(TagLibFileName(filename).data());
+  ASSERT_TRUE(file.isValid());
+  for (const auto &[name, item] : items) file.tag()->setItem(name, item);
+  ASSERT_TRUE(file.save());
+
+}
+
+TagLib::MP4::ItemMap MP4Items(const QString &filename) {
+
+  TagLib::MP4::File file(TagLibFileName(filename).data());
+  return file.isValid() && file.tag() ? file.tag()->itemMap() : TagLib::MP4::ItemMap();
+
+}
+
+}  // namespace
+
+// Regression test: saving one tag replaced items with multiple values by one value, the date by the year, and added empty items.
+TEST_F(TagReaderTest, TestMP4AudioFileSavingOneTagKeepsOtherTags) {
+
+  TemporaryResource r(u":/audio/strawberry.m4a"_s);
+  TagLib::MP4::CoverArtList covers;
+  for (const char *data : { "front", "back", "booklet" }) covers.append(TagLib::MP4::CoverArt(TagLib::MP4::CoverArt::PNG, data));
+  SetMP4Items(r.fileName(), {
+    { "\251ART", StringList({ "Artist 1", "Artist 2" }) },
+    { "\251gen", StringList({ "Rock", "Pop" }) },
+    { "\251wrt", StringList({ "Composer 1", "Composer 2" }) },
+    { "aART", StringList({ "Album artist 1", "Album artist 2" }) },
+    { "\251day", StringList({ "2020-05-17" }) },
+    { "\251lyr", StringList({ "Line one", "Line two" }) },
+    { "----:com.apple.iTunes:CONDUCTOR", StringList({ "Conductor" }) },
+    { "----:com.apple.iTunes:MY FIELD", StringList({ "Value 1", "Value 2" }) },
+    { "----:com.apple.iTunes:replaygain_track_gain", StringList({ "-7.00 dB" }) },
+    { "covr", covers },
+  });
+  {
+    TagLib::MP4::File file(TagLibFileName(r.fileName()).data());
+    file.tag()->removeItem("\251grp");
+    file.tag()->removeItem("cpil");
+    ASSERT_TRUE(file.save());
+  }
+  const TagLib::MP4::ItemMap expected = MP4Items(r.fileName());
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_title(u"New title"_s);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  const TagLib::MP4::ItemMap items = MP4Items(r.fileName());
+  EXPECT_EQ(StringList({ "New title" }), items["\251nam"].toStringList());
+  for (const char *name : { "\251ART", "\251gen", "\251wrt", "aART", "\251day", "\251lyr", "----:com.apple.iTunes:CONDUCTOR", "----:com.apple.iTunes:MY FIELD", "----:com.apple.iTunes:replaygain_track_gain" }) {
+    EXPECT_EQ(expected[name].toStringList(), items[name].toStringList()) << name;
+  }
+  EXPECT_FALSE(items.contains("\251grp"));
+  EXPECT_FALSE(items.contains("cpil"));
+  for (TagLib::MP4::ItemMap::ConstIterator it = items.begin(); it != items.end(); ++it) {
+    EXPECT_TRUE(expected.contains(it->first)) << it->first.to8Bit(true);
+  }
+  ASSERT_EQ(3U, items["covr"].toCoverArtList().size());
+  EXPECT_EQ(TagLib::ByteVector("booklet"), items["covr"].toCoverArtList()[2].data());
+
+}
+
+// An item which was changed is replaced, also when it had multiple values.
+TEST_F(TagReaderTest, TestMP4AudioFileSavingChangedTagReplacesAllValues) {
+
+  TemporaryResource r(u":/audio/strawberry.m4a"_s);
+  SetMP4Items(r.fileName(), { { "\251ART", StringList({ "Artist 1", "Artist 2" }) }, { "\251wrt", StringList({ "Composer 1", "Composer 2" }) }, { "\251day", StringList({ "2020-05-17" }) } });
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_artist(u"New artist"_s);
+  song.set_composer(QString());
+  song.set_year(2021);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  const TagLib::MP4::ItemMap items = MP4Items(r.fileName());
+  EXPECT_EQ(StringList({ "New artist" }), items["\251ART"].toStringList());
+  EXPECT_TRUE(!items.contains("\251wrt") || items["\251wrt"].toStringList().toString().isEmpty());
+  EXPECT_EQ(StringList({ "2021" }), items["\251day"].toStringList());
+
+}
+
+// Fields without an MP4 item are saved as iTunes freeform items, which TagLib 1 doesn't read and write as properties.
+TEST_F(TagReaderTest, TestMP4AudioFileFreeformProperties) {
+
+  TemporaryResource r(u":/audio/strawberry.m4a"_s);
+  SetMP4Items(r.fileName(), { { "----:com.apple.iTunes:replaygain_album_gain", StringList({ "+2.50 dB" }) } });
+
+  QMap<QString, QStringList> properties;
+  ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(r.fileName(), &properties).success());
+  EXPECT_EQ(QStringList(u"+2.50 dB"_s), properties.value(u"REPLAYGAIN_ALBUM_GAIN"_s));
+
+  properties.insert(u"MY OWN FIELD"_s, QStringList() << u"Value 1"_s << u"Value 2"_s);
+  properties.insert(u"REPLAYGAIN_TRACK_GAIN"_s, QStringList() << u"-7.00 dB"_s);
+  properties.insert(u"FMPS_RATING"_s, QStringList() << u"0.8"_s);
+  properties.insert(u"ORIGINALYEAR"_s, QStringList() << u"1999"_s);
+  properties.insert(u"ARTIST"_s, QStringList() << u"Artist 1"_s << u"Artist 2"_s);
+  properties.insert(u"LYRICS:ENG"_s, QStringList() << u"Lyrics"_s);
+  QStringList unsupported_keys;
+  ASSERT_TRUE(tagreader_client_->WritePropertiesBlocking(r.fileName(), properties, &unsupported_keys).success());
+  EXPECT_EQ(QStringList(u"LYRICS:ENG"_s), unsupported_keys);
+
+  TagLib::MP4::ItemMap items = MP4Items(r.fileName());
+  EXPECT_EQ(StringList({ "Value 1", "Value 2" }), items["----:com.apple.iTunes:MY OWN FIELD"].toStringList());
+  EXPECT_EQ(StringList({ "-7.00 dB" }), items["----:com.apple.iTunes:replaygain_track_gain"].toStringList());
+  EXPECT_EQ(StringList({ "+2.50 dB" }), items["----:com.apple.iTunes:replaygain_album_gain"].toStringList());
+  EXPECT_EQ(StringList({ "Artist 1", "Artist 2" }), items["\251ART"].toStringList());
+
+  // Strawberry reads the rating and the original year from these items.
+  const Song song = ReadSongFromFile(r.fileName());
+  EXPECT_FLOAT_EQ(0.8F, song.rating());
+  EXPECT_EQ(1999, song.originalyear());
+
+  QMap<QString, QStringList> read_properties;
+  ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(r.fileName(), &read_properties).success());
+  EXPECT_EQ(QStringList() << u"Value 1"_s << u"Value 2"_s, read_properties.value(u"MY OWN FIELD"_s));
+  EXPECT_EQ(QStringList(u"0.8"_s), read_properties.value(u"FMPS_RATING"_s));
+  EXPECT_EQ(QStringList(u"1999"_s), read_properties.value(u"ORIGINALYEAR"_s));
+
+  // A removed field removes the item.
+  read_properties.remove(u"MY OWN FIELD"_s);
+  read_properties.remove(u"REPLAYGAIN_ALBUM_GAIN"_s);
+  ASSERT_TRUE(tagreader_client_->WritePropertiesBlocking(r.fileName(), read_properties).success());
+  items = MP4Items(r.fileName());
+  EXPECT_FALSE(items.contains("----:com.apple.iTunes:MY OWN FIELD"));
+  EXPECT_FALSE(items.contains("----:com.apple.iTunes:replaygain_album_gain"));
+  EXPECT_TRUE(items.contains("----:com.apple.iTunes:replaygain_track_gain"));
+
+}
+
 }  // namespace

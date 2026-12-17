@@ -19,6 +19,8 @@
 
 #include "config.h"
 
+#include <tuple>
+
 #include <gst/gst.h>
 
 #include "gtest_include.h"
@@ -57,6 +59,7 @@
 #include "tagreader/tagreaderresult.h"
 #include "tagreader/tagreadertaglib.h"
 #include "transcoder/transcoder.h"
+#include "utilities/lrcutils.h"
 #include "utilities/replaygainutils.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -144,7 +147,10 @@ QMap<QString, QStringList> AllFields() {
 
 }
 
-class TranscoderTagsTest : public ::testing::TestWithParam<QString> {
+// The input extension and the output extension.
+using TranscoderTagsParam = std::tuple<QString, QString>;
+
+class TranscoderTagsTest : public ::testing::TestWithParam<TranscoderTagsParam> {
  protected:
   void SetUp() override {
     GstStartup::Initialize();
@@ -163,11 +169,17 @@ class TranscoderTagsTest : public ::testing::TestWithParam<QString> {
 
     const QString input = CopyResource(extension, u"input"_s);
     const QByteArray filename = QFile::encodeName(input);
-    // TagLib 1 only writes the fields it knows to MP4, other taggers write the other fields as freeform items, which TagLib reads.
+    // Taggers write the other fields of MP4 as freeform items with their own names, the ReplayGain items have lower case names.
     const QStringList freeform_keys = { u"MY OWN FIELD"_s, u"REPLAYGAIN_TRACK_GAIN"_s, u"REPLAYGAIN_TRACK_PEAK"_s, u"REPLAYGAIN_ALBUM_GAIN"_s, u"REPLAYGAIN_ALBUM_PEAK"_s };
     QMap<QString, QStringList> fields = AllFields();
     if (extension == "m4a"_L1) {
       for (const QString &key : freeform_keys) fields.remove(key);
+    }
+    // Opus files have the R128 gain tags instead of ReplayGain, these are the same gains.
+    if (extension == "opus"_L1) {
+      fields.removeIf([](const QMap<QString, QStringList>::iterator it) { return it.key().startsWith("REPLAYGAIN_"_L1); });
+      fields.insert(u"R128_TRACK_GAIN"_s, QStringList(u"-3072"_s));
+      fields.insert(u"R128_ALBUM_GAIN"_s, QStringList(u"-640"_s));
     }
     QStringList unsupported_keys;
     EXPECT_TRUE(tagreader_.WriteProperties(input, fields, &unsupported_keys).success());
@@ -204,6 +216,12 @@ class TranscoderTagsTest : public ::testing::TestWithParam<QString> {
       for (const PictureInfo &info : pictures) file.tag()->addPicture(NewFLACPicture(info));
       EXPECT_TRUE(file.save());
     }
+    else if (extension == "opus"_L1) {
+      TagLib::Ogg::Opus::File file(filename.constData());
+      file.tag()->removeAllPictures();
+      for (const PictureInfo &info : pictures) file.tag()->addPicture(NewFLACPicture(info));
+      EXPECT_TRUE(file.save());
+    }
     else if (extension == "m4a"_L1) {
       TagLib::MP4::File file(filename.constData());
       TagLib::MP4::CoverArtList covers;
@@ -214,7 +232,7 @@ class TranscoderTagsTest : public ::testing::TestWithParam<QString> {
       for (const QString &key : freeform_keys) {
         TagLib::StringList values;
         for (const QString &value : all_fields.value(key)) values.append(ToTString(value));
-        file.tag()->setItem(ToTString(u"----:com.apple.iTunes:"_s + key), values);
+        file.tag()->setItem(ToTString(u"----:com.apple.iTunes:"_s + (key.startsWith("REPLAYGAIN_"_L1) ? key.toLower() : key)), values);
       }
       EXPECT_TRUE(file.save());
     }
@@ -223,12 +241,31 @@ class TranscoderTagsTest : public ::testing::TestWithParam<QString> {
 
   }
 
-  static QList<PictureInfo> ReadOpusPictures(const QString &filename) {
+  static PictureInfo ToPictureInfo(const Picture *picture) {
+    return PictureInfo{ picture->type(), TagReaderTagLib::TagLibStringToQString(picture->description()), TagReaderTagLib::TagLibStringToQString(picture->mimeType()), QByteArray(picture->data().data(), picture->data().size()) };
+  }
+
+  static QList<PictureInfo> ReadPictures(const QString &filename) {
 
     QList<PictureInfo> pictures;
-    TagLib::Ogg::Opus::File file(QFile::encodeName(filename).constData());
-    for (const Picture *picture : file.tag()->pictureList()) {
-      pictures << PictureInfo{ picture->type(), TagReaderTagLib::TagLibStringToQString(picture->description()), TagReaderTagLib::TagLibStringToQString(picture->mimeType()), QByteArray(picture->data().data(), picture->data().size()) };
+    const QByteArray encoded_filename = QFile::encodeName(filename);
+    if (filename.endsWith(".opus"_L1)) {
+      TagLib::Ogg::Opus::File file(encoded_filename.constData());
+      for (const Picture *picture : file.tag()->pictureList()) pictures << ToPictureInfo(picture);
+    }
+    else if (filename.endsWith(".flac"_L1)) {
+      TagLib::FLAC::File file(encoded_filename.constData());
+      for (const Picture *picture : file.pictureList()) pictures << ToPictureInfo(picture);
+      // The pictures are picture blocks, not in the Vorbis comment.
+      EXPECT_TRUE(!file.hasXiphComment() || file.xiphComment()->pictureList().isEmpty());
+    }
+    else if (filename.endsWith(".m4a"_L1)) {
+      TagLib::MP4::File file(encoded_filename.constData());
+      const TagLib::MP4::CoverArtList covers = file.tag()->item("covr").toCoverArtList();
+      for (const TagLib::MP4::CoverArt &cover : covers) {
+        EXPECT_EQ(TagLib::MP4::CoverArt::PNG, cover.format());
+        pictures << PictureInfo{ pictures.isEmpty() ? Picture::FrontCover : Picture::Other, QString(), u"image/png"_s, QByteArray(cover.data().data(), cover.data().size()) };
+      }
     }
     return pictures;
 
@@ -242,36 +279,63 @@ class TranscoderTagsTest : public ::testing::TestWithParam<QString> {
 
   }
 
-  void CheckOutput(const QString &output, const QString &extension) const {
+  void CheckOutput(const QString &output, const QString &input_extension) const {
 
     const QMap<QString, QStringList> properties = ReadProperties(output);
 
     QMap<QString, QStringList> expected = AllFields();
-    expected.removeIf([](const QMap<QString, QStringList>::iterator it) { return it.key().startsWith("REPLAYGAIN_"_L1); });
-    expected[u"TRACKNUMBER"_s] = QStringList(u"3"_s);
-    expected[u"TRACKTOTAL"_s] = QStringList(u"12"_s);
-    expected[u"DISCNUMBER"_s] = QStringList(u"1"_s);
-    expected[u"DISCTOTAL"_s] = QStringList(u"2"_s);
-    // -18 LUFS to -23 LUFS is -5 dB, in 1/256 dB.
-    expected[u"R128_TRACK_GAIN"_s] = QStringList(u"-3072"_s);
-    expected[u"R128_ALBUM_GAIN"_s] = QStringList(u"-640"_s);
+    if (output.endsWith(".m4a"_L1)) {
+      // MP4 has the total in the item of the number.
+      EXPECT_FALSE(properties.contains(u"TRACKTOTAL"_s));
+    }
+    else {
+      expected[u"TRACKNUMBER"_s] = QStringList(u"3"_s);
+      expected[u"TRACKTOTAL"_s] = QStringList(u"12"_s);
+      expected[u"DISCNUMBER"_s] = QStringList(u"1"_s);
+      expected[u"DISCTOTAL"_s] = QStringList(u"2"_s);
+    }
+    if (output.endsWith(".opus"_L1)) {
+      expected.removeIf([](const QMap<QString, QStringList>::iterator it) { return it.key().startsWith("REPLAYGAIN_"_L1); });
+      // -18 LUFS to -23 LUFS is -5 dB, in 1/256 dB.
+      expected[u"R128_TRACK_GAIN"_s] = QStringList(u"-3072"_s);
+      expected[u"R128_ALBUM_GAIN"_s] = QStringList(u"-640"_s);
+      for (const QString &key : properties.keys()) {
+        EXPECT_FALSE(key.startsWith("REPLAYGAIN_"_L1)) << key.toStdString();
+      }
+    }
+    else {
+      // The R128 gain of an Opus input is converted to ReplayGain, there are no peaks.
+      if (input_extension == "opus"_L1) {
+        expected[u"REPLAYGAIN_TRACK_GAIN"_s] = QStringList(u"-7.00 dB"_s);
+        expected[u"REPLAYGAIN_ALBUM_GAIN"_s] = QStringList(u"+2.50 dB"_s);
+        expected.remove(u"REPLAYGAIN_TRACK_PEAK"_s);
+        expected.remove(u"REPLAYGAIN_ALBUM_PEAK"_s);
+      }
+      for (const QString &key : properties.keys()) {
+        EXPECT_FALSE(key.startsWith("R128_"_L1)) << key.toStdString();
+      }
+    }
     for (QMap<QString, QStringList>::const_iterator it = expected.constBegin(); it != expected.constEnd(); ++it) {
       EXPECT_EQ(it.value(), properties.value(it.key())) << it.key().toStdString();
     }
-    for (const QString &key : properties.keys()) {
-      EXPECT_FALSE(key.startsWith("REPLAYGAIN_"_L1)) << key.toStdString();
-      EXPECT_NE(u"ITUNSMPB"_s, key);
+    EXPECT_FALSE(properties.contains(u"ITUNSMPB"_s));
+
+    if (output.endsWith(".m4a"_L1)) {
+      // Like other taggers, ReplayGain items have lower case names.
+      TagLib::MP4::File file(QFile::encodeName(output).constData());
+      EXPECT_TRUE(file.tag()->contains("----:com.apple.iTunes:replaygain_track_gain"));
+      EXPECT_TRUE(file.tag()->contains("----:com.apple.iTunes:FMPS_Rating") || !properties.contains(u"FMPS_RATING"_s));
     }
 
     QList<PictureInfo> expected_pictures = AllPictures();
-    if (extension == "m4a"_L1) {
+    if (input_extension == "m4a"_L1 || output.endsWith(".m4a"_L1)) {
       // MP4 only has the pictures, without types and descriptions.
       for (PictureInfo &info : expected_pictures) {
         info.description.clear();
         if (info.type != Picture::FrontCover) info.type = Picture::Other;
       }
     }
-    EXPECT_EQ(expected_pictures, ReadOpusPictures(output));
+    EXPECT_EQ(expected_pictures, ReadPictures(output));
 
   }
 
@@ -279,54 +343,83 @@ class TranscoderTagsTest : public ::testing::TestWithParam<QString> {
   TagReaderTagLib tagreader_;
 };
 
+Song::FileType FileTypeForExtension(const QString &extension) {
+
+  if (extension == "opus"_L1) return Song::FileType::OggOpus;
+  if (extension == "flac"_L1) return Song::FileType::FLAC;
+  return Song::FileType::MP4;
+
+}
+
 }  // namespace
 
 // The whole transcode with GStreamer.
-TEST_P(TranscoderTagsTest, TranscodeToOpusKeepsTags) {
+TEST_P(TranscoderTagsTest, TranscodeKeepsTags) {
 
-  const TranscoderPreset preset = Transcoder::PresetForFileType(Song::FileType::OggOpus);
-  if (!gst_element_factory_find("opusenc") || !gst_element_factory_find("oggmux")) {
-    GTEST_SKIP() << "No GStreamer encoder for Opus is installed.";
+  const auto &[input_extension, output_extension] = GetParam();
+  TranscoderPreset preset = Transcoder::PresetForFileType(FileTypeForExtension(output_extension));
+  if (Transcoder::BestElementForMimeType(GST_ELEMENT_FACTORY_TYPE_ENCODER, preset.codec_mimetype_).isEmpty()) {
+    GTEST_SKIP() << "No GStreamer encoder for " << output_extension.toStdString() << " is installed.";
   }
 
-  const QString input = CreateInput(GetParam());
-  const QString output = temp_dir_.filePath(u"output.opus"_s);
+  const QString input = CreateInput(input_extension);
+  const QString output = temp_dir_.filePath(u"output."_s + output_extension);
   Transcoder transcoder(nullptr, u"_transcodertagstest"_s);
   QSignalSpy spy(&transcoder, &Transcoder::JobComplete);
   transcoder.AddJob(input, preset, output);
   transcoder.Start();
   ASSERT_TRUE(spy.count() > 0 || spy.wait(60000));
   if (!spy.at(0).at(2).toBool()) {
-    GTEST_SKIP() << "No GStreamer decoder for " << GetParam().toStdString() << " is installed.";
+    GTEST_SKIP() << "No GStreamer decoder for " << input_extension.toStdString() << " is installed.";
   }
 
-  CheckOutput(output, GetParam());
+  CheckOutput(output, input_extension);
 
-  const QMap<QString, QStringList> properties = ReadProperties(output);
-  if (GetParam() == "m4a"_L1) {
-    EXPECT_EQ(QStringList(kLyrics), properties.value(u"LYRICS"_s));
-    EXPECT_FALSE(properties.contains(u"UNSYNCEDLYRICS"_s));
+  Song song;
+  ASSERT_TRUE(tagreader_.ReadFile(output, &song).success());
+  EXPECT_EQ(kLyrics, song.lyrics());
+  if (input_extension == "m4a"_L1) {
+    EXPECT_TRUE(song.synced_lyrics().isEmpty());
+  }
+  else if (output_extension == "m4a"_L1) {
+    // MP4 can't store synchronized lyrics in its tags, they are saved in an LRC file next to the output.
+    EXPECT_EQ(kSyncedLyrics, Utilities::ReadLRCFile(Utilities::LRCFilename(output)));
   }
   else {
-    EXPECT_EQ(QStringList(kSyncedLyrics), properties.value(u"LYRICS"_s));
-    EXPECT_EQ(QStringList(kLyrics), properties.value(u"UNSYNCEDLYRICS"_s));
+    EXPECT_EQ(kSyncedLyrics, song.synced_lyrics());
+  }
+
+  const QMap<QString, QStringList> properties = ReadProperties(output);
+  if (output_extension == "opus"_L1) {
+    if (input_extension == "m4a"_L1) {
+      EXPECT_EQ(QStringList(kLyrics), properties.value(u"LYRICS"_s));
+      EXPECT_FALSE(properties.contains(u"UNSYNCEDLYRICS"_s));
+    }
+    else {
+      EXPECT_EQ(QStringList(kSyncedLyrics), properties.value(u"LYRICS"_s));
+      EXPECT_EQ(QStringList(kLyrics), properties.value(u"UNSYNCEDLYRICS"_s));
+    }
+  }
+  else if (output_extension == "m4a"_L1) {
+    EXPECT_EQ(QStringList(kLyrics), properties.value(u"LYRICS"_s));
   }
 
 }
 
-// The tags are copied without GStreamer too, the output is an Opus file with other tags.
-TEST_P(TranscoderTagsTest, CopyTagsToOpus) {
+// The tags are copied without GStreamer too, the output is a file with other tags.
+TEST_P(TranscoderTagsTest, CopyTags) {
 
-  const QString input = CreateInput(GetParam());
-  const QString output = CopyResource(u"opus"_s, u"output"_s);
+  const auto &[input_extension, output_extension] = GetParam();
+  const QString input = CreateInput(input_extension);
+  const QString output = CopyResource(output_extension, u"output"_s);
   QStringList unsupported_keys;
-  ASSERT_TRUE(tagreader_.CopyTagsToOpus(input, output, &unsupported_keys).success());
+  ASSERT_TRUE(tagreader_.CopyTags(input, output, &unsupported_keys).success());
   EXPECT_EQ(QStringList(), unsupported_keys);
-  CheckOutput(output, GetParam());
+  CheckOutput(output, input_extension);
 
 }
 
-INSTANTIATE_TEST_SUITE_P(Formats, TranscoderTagsTest, ::testing::Values(u"mp3"_s, u"flac"_s, u"m4a"_s, u"ogg"_s), [](const ::testing::TestParamInfo<QString> &info) { return info.param.toStdString(); });
+INSTANTIATE_TEST_SUITE_P(Formats, TranscoderTagsTest, ::testing::Combine(::testing::Values(u"mp3"_s, u"flac"_s, u"m4a"_s, u"ogg"_s, u"opus"_s), ::testing::Values(u"opus"_s, u"flac"_s, u"m4a"_s)), [](const ::testing::TestParamInfo<TranscoderTagsParam> &param_info) { return QString(std::get<0>(param_info.param) + u"_to_"_s + std::get<1>(param_info.param)).toStdString(); });
 
 // Frames which only ID3v2 has are saved in the fields which are used for them in Vorbis comments.
 TEST_F(TranscoderTagsTest, CopyID3v2Frames) {
@@ -353,7 +446,7 @@ TEST_F(TranscoderTagsTest, CopyID3v2Frames) {
     ASSERT_TRUE(file.save());
   }
   const QString output = CopyResource(u"opus"_s, u"output"_s);
-  ASSERT_TRUE(tagreader_.CopyTagsToOpus(input, output).success());
+  ASSERT_TRUE(tagreader_.CopyTags(input, output).success());
 
   const QMap<QString, QStringList> properties = ReadProperties(output);
   EXPECT_EQ(QStringList(u"Grouping"_s), properties.value(u"GROUPING"_s));
@@ -373,7 +466,7 @@ TEST_F(TranscoderTagsTest, KeepsR128GainOfOpusInput) {
   ASSERT_TRUE(tagreader_.WriteProperties(input, { { u"R128_TRACK_GAIN"_s, { u"-573"_s } }, { u"REPLAYGAIN_TRACK_GAIN"_s, { u"9.00 dB"_s } }, { u"R128_ALBUM_GAIN"_s, { u"invalid"_s } } }).success());
   const QString output = temp_dir_.filePath(u"output.opus"_s);
   ASSERT_TRUE(QFile::copy(input, output));
-  ASSERT_TRUE(tagreader_.CopyTagsToOpus(input, output).success());
+  ASSERT_TRUE(tagreader_.CopyTags(input, output).success());
 
   const QMap<QString, QStringList> properties = ReadProperties(output);
   EXPECT_EQ(QStringList(u"-573"_s), properties.value(u"R128_TRACK_GAIN"_s));
@@ -384,8 +477,8 @@ TEST_F(TranscoderTagsTest, KeepsR128GainOfOpusInput) {
 TEST_F(TranscoderTagsTest, FailsForOtherOutputs) {
 
   const QString input = CopyResource(u"mp3"_s, u"input"_s);
-  const QString output = CopyResource(u"flac"_s, u"output"_s);
-  EXPECT_FALSE(tagreader_.CopyTagsToOpus(input, output).success());
+  const QString output = CopyResource(u"mp3"_s, u"output"_s);
+  EXPECT_FALSE(tagreader_.CopyTags(input, output).success());
 
 }
 

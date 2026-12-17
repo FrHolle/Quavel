@@ -719,8 +719,8 @@ bool Transcoder::event(QEvent *e) {
     ReleaseOutput(output_key);
 
     if (finished_event->success_) {
-      if (output_filetype == Song::FileType::OggOpus) {
-        const QStringList tags_messages = CopyTagsToOpus(input, output);
+      if (CanCopyTags(output_filetype)) {
+        const QStringList tags_messages = CopyTags(input, output);
         for (const QString &message : tags_messages) {
           Q_EMIT LogLine(message);
         }
@@ -788,13 +788,30 @@ void Transcoder::Cancel() {
 
 }
 
-QStringList Transcoder::CopyTagsToOpus(const QString &input, const QString &output) {
+bool Transcoder::CanCopyTags(const Song::FileType filetype) {
+
+  switch (filetype) {
+    case Song::FileType::FLAC:
+    case Song::FileType::OggFlac:
+    case Song::FileType::OggVorbis:
+    case Song::FileType::OggOpus:
+    case Song::FileType::OggSpeex:
+    case Song::FileType::MP4:
+    case Song::FileType::ALAC:
+      return true;
+    default:
+      return false;
+  }
+
+}
+
+QStringList Transcoder::CopyTags(const QString &input, const QString &output) {
 
   QStringList messages;
   const TagReaderTagLib tagreader;
 
   QStringList unsupported_keys;
-  const TagReaderResult result = tagreader.CopyTagsToOpus(input, output, &unsupported_keys);
+  const TagReaderResult result = tagreader.CopyTags(input, output, &unsupported_keys);
   if (!result.success()) {
     messages << tr("Could not copy all tags to %1: %2").arg(QDir::toNativeSeparators(output), result.error_string());
   }
