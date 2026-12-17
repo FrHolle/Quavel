@@ -903,6 +903,7 @@ set(SOURCES
   src/tagtable/tagactions.cpp
   src/tagtable/tagactionsdialog.cpp
   src/tagtable/tagexport.cpp
+  src/tagtable/tagmultivalues.cpp
 
   src/resume/resumerecord.cpp
   src/resume/workkey.cpp

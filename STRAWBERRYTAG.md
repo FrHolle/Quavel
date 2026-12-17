@@ -50,6 +50,22 @@ löschen – auch für mehrere Dateien gleichzeitig (`<keep>`). Mehrere Werte
 werden mit `\\` getrennt. Eingebettete Cover und synchronisierte Lyrics
 bleiben erhalten.
 
+## Mehrere Werte in einem Feld
+
+Interpret, Album-Interpret, Genre, Komponist und Mitwirkende können in der
+Datei mehrere Werte haben (Vorbis Comments wiederholen das Feld, ID3v2.4 und
+APE trennen mit einem Nullzeichen, MP4 hat eine Liste). Ein Trennzeichen
+steht dabei nicht in der Datei. Die Tag-Tabelle zeigt solche Werte wie
+Mp3tag und die erweiterten Tags mit `\\` getrennt, z. B. `Rock\\Pop`.
+Eine Eingabe mit `\\` wird beim Speichern wieder als einzelne Werte
+geschrieben, eine Eingabe ohne `\\` als ein Wert. Felder mit mehreren
+Werten, die nicht geändert wurden, behalten beim Speichern ihre Werte.
+Bei WMA (ASF) und für die Mitwirkenden in MP4 geht das nicht; dort wird der
+Text so geschrieben, wie er eingegeben wurde. In ID3v2.3-Tags schreibt
+TagLib die Werte ebenfalls mit Nullzeichen getrennt; der Standard sieht das
+erst ab ID3v2.4 vor, gängige Programme lesen es trotzdem. Die Bibliothek
+bekommt die Werte weiterhin mit Leerzeichen verbunden, wie TagLib sie liefert.
+
 ## Online-Tag-Quellen (Alt+S)
 
 Textsuche nach Interpret + Album bei **MusicBrainz** (ohne Anmeldung) oder
@@ -84,6 +100,9 @@ Aktionsgruppen wie bei Mp3tag, gespeichert in den Einstellungen:
 **Export** schreibt die markierten Dateien (oder alle) in der aktuellen
 Sortierung mit den sichtbaren Spalten als CSV (Semikolon, Komma oder Tab,
 UTF-8 mit BOM für Excel/LibreOffice) oder als HTML-Tabelle.
+Mehrere Werte eines Feldes stehen wie in der Tabelle mit `\\` getrennt in
+der Zelle. Der Backslash ist in CSV kein Sonderzeichen und kollidiert mit
+keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.
 
 ## Lyrics und Cover
 

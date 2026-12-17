@@ -79,6 +79,7 @@
 #include "songeditor/tageditor.h"
 #include "songeditor/lyricseditor.h"
 #include "tagtablemodel.h"
+#include "tagmultivalues.h"
 #include "tagtablefiltermodel.h"
 #include "plaintextmessagebox.h"
 #include "tagconverterdialog.h"
@@ -425,7 +426,7 @@ bool TagTableEditor::SetSongs(const SongList &songs) {
     const QString filename = song.url().toLocalFile();
     if (filenames.contains(filename)) continue;
     filenames << filename;
-    supported << ReloadSong(song);
+    supported << TableSong(ReloadSong(song));
   }
 
   // The checks were selected for the previous files.
@@ -443,8 +444,11 @@ bool TagTableEditor::SetSongs(const SongList &songs) {
 
 }
 
-Song TagTableEditor::ReloadSong(const Song &song) const {
+Song TagTableEditor::ReloadSong(const Song &table_song) const {
 
+  // The song can be from the tag table, with the values of a field joined with the separator.
+  Song song(table_song);
+  TagMultiValues::Unjoin(&song);
   Song copy(song);
   // The tagreader only sets the embedded cover when the file has one, so a removed embedded cover would still be shown.
   copy.set_art_embedded(false);
@@ -464,6 +468,17 @@ Song TagTableEditor::ReloadSong(const Song &song) const {
     copy.set_synced_lyrics_storage_type(song.synced_lyrics_storage_type());
   }
   return copy;
+
+}
+
+Song TagTableEditor::TableSong(const Song &song) const {
+
+  Song table_song(song);
+  QMap<QString, QStringList> properties;
+  if (tagreader_client_->ReadPropertiesBlocking(song.url().toLocalFile(), &properties).success()) {
+    TagMultiValues::ApplyProperties(properties, &table_song);
+  }
+  return table_song;
 
 }
 
@@ -1301,7 +1316,7 @@ void TagTableEditor::SubEditorAccepted() {
 void TagTableEditor::ReloadRows(const QList<int> &rows) {
 
   for (const int row : rows) {
-    model_->ResetRow(row, ReloadSong(model_->entry(row).original));
+    model_->ResetRow(row, TableSong(ReloadSong(model_->entry(row).original)));
   }
   model_->undo_stack()->clear();
   SelectionChanged();
@@ -1401,7 +1416,7 @@ void TagTableEditor::Save() {
           }
         }
         song = ReloadSong(song);
-        model_->ResetRow(row, song);
+        model_->ResetRow(row, TableSong(song));
         saved_old_urls_ << old_url;
         saved_songs_ << song;
         if (song.is_local_collection_song()) saved_collection_songs_ << song;
@@ -1419,6 +1434,9 @@ void TagTableEditor::Save() {
     // Only the changed fields are written, the other tags are kept as they are in the file.
     const Song current = e.current;
     const QStringList changed_fields = item.changed_fields;
+    // The values of the fields with several values as they are in the file before saving.
+    QMap<QString, QStringList> properties_before;
+    tagreader_client_->ReadPropertiesBlocking(filename, &properties_before);
     TagReaderReplyPtr reply = tagreader_client_->UpdateFileAsync(filename, [current, changed_fields](Song *song) {
       for (const QString &field : changed_fields) {
         TagTableModel::SetFieldValue(song, field, TagTableModel::FieldValue(current, field));
@@ -1426,8 +1444,22 @@ void TagTableEditor::Save() {
       return true;
     });
     SharedPtr<QMetaObject::Connection> connection = make_shared<QMetaObject::Connection>();
-    *connection = QObject::connect(&*reply, &TagReaderReply::Finished, this, [reply, finish, connection]() {
-      finish(reply->success(), reply->error());
+    *connection = QObject::connect(&*reply, &TagReaderReply::Finished, this, [this, reply, finish, connection, filename, current, changed_fields, properties_before]() {
+      bool success = reply->success();
+      QString error = reply->error();
+      if (success) {
+        // The fields with several values were written as one text, they are written as separate values again.
+        QMap<QString, QStringList> properties;
+        TagReaderResult result = tagreader_client_->ReadPropertiesBlocking(filename, &properties);
+        if (result.success() && TagMultiValues::UpdateProperties(current, changed_fields, properties_before, &properties)) {
+          result = tagreader_client_->WritePropertiesBlocking(filename, properties);
+        }
+        if (!result.success()) {
+          success = false;
+          error = result.error_string();
+        }
+      }
+      finish(success, error);
       QObject::disconnect(*connection);
     }, Qt::QueuedConnection);
   }
