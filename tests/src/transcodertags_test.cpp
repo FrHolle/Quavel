@@ -518,6 +518,37 @@ TEST_F(TranscoderTagsTest, CopiesPicturesWithInvalidTypeAndDuplicates) {
 
 }
 
+// MP4 can't store links to pictures, the cover of the output is kept when the input only has links.
+TEST_F(TranscoderTagsTest, KeepsMP4CoverWithOnlyPictureLinks) {
+
+  const QString input = CopyResource(u"flac"_s, u"input"_s);
+  {
+    TagLib::FLAC::File file(QFile::encodeName(input).constData());
+    file.removePictures();
+    if (file.xiphComment()) file.xiphComment()->removeAllPictures();
+    file.addPicture(NewFLACPicture(PictureInfo{ Picture::FrontCover, u"Link"_s, u"-->"_s, QByteArray("https://example.org/cover.png") }));
+    ASSERT_TRUE(file.save());
+  }
+  const QString output = CopyResource(u"m4a"_s, u"output"_s);
+  const TagLib::ByteVector cover = ToByteVector(ColorPNG(Qt::green));
+  {
+    TagLib::MP4::File file(QFile::encodeName(output).constData());
+    ASSERT_TRUE(file.tag());
+    TagLib::MP4::CoverArtList covers;
+    covers.append(TagLib::MP4::CoverArt(TagLib::MP4::CoverArt::PNG, cover));
+    file.tag()->setItem("covr", covers);
+    ASSERT_TRUE(file.save());
+  }
+  ASSERT_TRUE(tagreader_.CopyTags(input, output).success());
+
+  TagLib::MP4::File file(QFile::encodeName(output).constData());
+  ASSERT_TRUE(file.tag() && file.tag()->contains("covr"));
+  const TagLib::MP4::CoverArtList covers = file.tag()->item("covr").toCoverArtList();
+  ASSERT_EQ(1U, covers.size());
+  EXPECT_EQ(cover, covers.front().data());
+
+}
+
 TEST_F(TranscoderTagsTest, FailsForOtherOutputs) {
 
   const QString input = CopyResource(u"mp3"_s, u"input"_s);

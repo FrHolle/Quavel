@@ -3703,7 +3703,8 @@ TagReaderResult TagReaderTagLib::CopyTags(const QString &input, const QString &o
         if (picture->mimeType() == "-->") continue;
         covers.append(TagLib::MP4::CoverArt(MP4CoverArtFormat(picture->mimeType()), picture->data()));
       }
-      tag->setItem(kMP4_CoverArt, covers);
+      // MP4 can't store links to pictures, with only links the cover GStreamer copied is kept.
+      if (!covers.isEmpty()) tag->setItem(kMP4_CoverArt, covers);
     }
   }
   else if (vorbis_comment) {
