@@ -281,6 +281,13 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 
 ### Desktop
 
+- Nächste Version: In den Online-Tag-Quellen standardmäßig nach Länge zuordnen („Nach Länge zuordnen“)
+  statt nach Titelnummer (heute `MatchMethod::TrackNumber` in `TagSourceDialog`).
+- Richtige Sortierung auch bei anderen Schriften wie Kyrillisch (Russisch): Russische Lieder, Alben
+  und Interpreten stehen heute am Ende der Liste und fangen dort ohne Hinweis noch einmal bei „А“ an.
+  Sie sollen in eine gemeinsame Liste einsortiert werden, zum Beispiel nach Umschrift, also „Кино“ unter K.
+- Filter nach Land in der Bibliothek, etwa um nur russische oder deutsche Musik zu zeigen. Offen ist,
+  woher das Land kommt (Tag, MusicBrainz-Land des Interpreten oder der Veröffentlichung, Schrift des Titels).
 - Windows-Release auf einem Windows-Rechner testen (Installer und portables ZIP).
 - Falls der Last.fm-Import zurückkommt: dessen Abgleich auch bei Umlauten ohne Groß-/Kleinschreibung (heute nur ASCII).
 - Entscheiden, welche Teile als einzelne Upstream-PRs eingereicht werden (`releases/PR-TEXTE.md`).
