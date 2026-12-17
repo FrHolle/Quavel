@@ -151,7 +151,10 @@ class TagTableEditor : public QDialog {
   // Asks to save unsaved changes before an action which reads the files again, returns false when cancelled.
   bool MaybeSave(const QString &question);
   // Reads the tags of a song again from its file, keeping the collection data like the ID and the play count.
-  Song ReloadSong(const Song &song) const;
+  // The result has the text of the fields as the tagreader reads it, also for a song of the tag table with the values joined with the separator.
+  Song ReloadSong(const Song &table_song) const;
+  // The song for the tag table, with the values of the fields with several values joined with the separator.
+  Song TableSong(const Song &song) const;
   void ReloadRows(const QList<int> &rows);
   void SaveFinished();
   void UpdateCoverPreview(const QList<int> &rows);

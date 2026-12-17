@@ -53,6 +53,8 @@
 #include <QList>
 #include <QStringList>
 #include <QByteArray>
+#include <QMap>
+#include <QPair>
 
 #ifdef Q_OS_UNIX
 #  include <sys/types.h>
@@ -68,6 +70,7 @@
 #include "tagtable/tagtablemodel.h"
 #include "tagtable/tagtablefiltermodel.h"
 #include "tagtable/tagconverterdialog.h"
+#include "tagtable/tagexport.h"
 
 using namespace Qt::Literals::StringLiterals;
 using std::make_shared;
@@ -285,6 +288,104 @@ TEST_F(TagTableEditorTest, TagToTagKeepsOtherFields) {
   EXPECT_EQ(saved.album(), u"Album"_s);
   EXPECT_EQ(saved.year(), 1998);
   EXPECT_EQ(saved.track(), 7);
+
+}
+
+// Fields with several values are shown with the separator \\ and are exported like this, saving keeps them as separate values in the file.
+TEST_F(TagTableEditorTest, SeveralValuesOfAField) {
+
+  const QList<QPair<QString, QString>> files = QList<QPair<QString, QString>>()
+    << qMakePair(u":/audio/strawberry.flac"_s, u"PERFORMER"_s)
+    << qMakePair(u":/audio/strawberry.opus"_s, u"PERFORMER"_s)
+    << qMakePair(u":/audio/strawberry.wv"_s, u"PERFORMER"_s)
+    << qMakePair(u":/audio/strawberry.mp3"_s, u"ORIGINALARTIST"_s)
+    << qMakePair(u":/audio/strawberry.m4a"_s, QString());
+
+  for (const QPair<QString, QString> &file_resource : files) {
+    const QString resource = file_resource.first;
+    const QString performer_key = file_resource.second;
+    SCOPED_TRACE(resource.toStdString());
+    const QString file = CopyResource(resource, u"several_"_s + QFileInfo(resource).fileName());
+
+    QMap<QString, QStringList> properties;
+    ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(file, &properties).success());
+    properties.insert(u"TITLE"_s, QStringList() << u"Title"_s);
+    properties.insert(u"ARTIST"_s, QStringList() << u"A1"_s << u"A2"_s);
+    properties.insert(u"GENRE"_s, QStringList() << u"Rock"_s << u"Pop"_s);
+    properties.insert(u"COMPOSER"_s, QStringList() << u"C1"_s << u"C2"_s);
+    if (!performer_key.isEmpty()) properties.insert(performer_key, QStringList() << u"P1"_s << u"P2"_s);
+    ASSERT_TRUE(tagreader_client_->WritePropertiesBlocking(file, properties).success());
+
+    TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+    ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+    TagTableModel *model = Model(&editor);
+    ASSERT_EQ(model->rowCount(), 1);
+    EXPECT_EQ(model->Value(0, u"artist"_s), u"A1\\\\A2"_s);
+    EXPECT_EQ(model->Value(0, u"genre"_s), u"Rock\\\\Pop"_s);
+    EXPECT_EQ(model->Value(0, u"composer"_s), u"C1\\\\C2"_s);
+    if (!performer_key.isEmpty()) {
+      EXPECT_EQ(model->Value(0, u"performer"_s), u"P1\\\\P2"_s);
+    }
+    EXPECT_FALSE(model->HasChanges());
+
+    // The export has the values with the separator too, it's not a special character in CSV.
+    const QList<int> columns = QList<int>() << TagTableModel::Column_Title << TagTableModel::Column_Artist << TagTableModel::Column_Genre;
+    EXPECT_EQ(TagExport::ToCsv(model, QList<int>() << 0, columns, u';').section(u"\r\n"_s, 1, 1), u"Title;A1\\\\A2;Rock\\\\Pop"_s);
+    EXPECT_TRUE(TagExport::ToHtml(model, QList<int>() << 0, columns, u"Export"_s).contains(u"<td>A1\\\\A2</td><td>Rock\\\\Pop</td>"_s));
+
+    // Saving another field keeps the values.
+    model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
+    SaveAndWait(&editor);
+    ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(file, &properties).success());
+    EXPECT_EQ(properties.value(u"TITLE"_s), QStringList() << u"New title"_s);
+    EXPECT_EQ(properties.value(u"ARTIST"_s), QStringList() << u"A1"_s << u"A2"_s);
+    EXPECT_EQ(properties.value(u"GENRE"_s), QStringList() << u"Rock"_s << u"Pop"_s);
+    EXPECT_EQ(properties.value(u"COMPOSER"_s), QStringList() << u"C1"_s << u"C2"_s);
+    if (!performer_key.isEmpty()) {
+      EXPECT_EQ(properties.value(performer_key), QStringList() << u"P1"_s << u"P2"_s);
+    }
+    EXPECT_EQ(model->Value(0, u"genre"_s), u"Rock\\\\Pop"_s);
+
+    // A value with the separator is written as several values, a value without it as one value.
+    SongList saved_songs;
+    QObject::connect(&editor, &TagTableEditor::SongsSaved, &editor, [&saved_songs](const QList<QUrl>&, const SongList &songs) { saved_songs = songs; });
+    model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"genre"_s, u"Jazz\\\\Blues\\\\Soul"_s} << TagTableModel::Change{0, u"artist"_s, u"Solo"_s}, u"test"_s);
+    SaveAndWait(&editor);
+    ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(file, &properties).success());
+    EXPECT_EQ(properties.value(u"GENRE"_s), QStringList() << u"Jazz"_s << u"Blues"_s << u"Soul"_s);
+    EXPECT_EQ(properties.value(u"ARTIST"_s), QStringList() << u"Solo"_s);
+    EXPECT_EQ(properties.value(u"COMPOSER"_s), QStringList() << u"C1"_s << u"C2"_s);
+    EXPECT_EQ(model->Value(0, u"genre"_s), u"Jazz\\\\Blues\\\\Soul"_s);
+    EXPECT_EQ(model->Value(0, u"artist"_s), u"Solo"_s);
+    EXPECT_FALSE(model->HasChanges());
+
+    // The collection gets the song as the tagreader reads it, without the separator.
+    ASSERT_EQ(saved_songs.count(), 1);
+    EXPECT_FALSE(saved_songs.first().genre().contains(u"\\\\"_s));
+    EXPECT_FALSE(saved_songs.first().composer().contains(u"\\\\"_s));
+  }
+
+}
+
+// A text with the separator which is one value in the file stays one value when it's not changed.
+TEST_F(TagTableEditorTest, UnchangedValueWithSeparatorStaysOneValue) {
+
+  const QString file = CopyResource(u":/audio/strawberry.flac"_s, u"separator.flac"_s);
+  QMap<QString, QStringList> properties;
+  ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(file, &properties).success());
+  properties.insert(u"ARTIST"_s, QStringList() << u"X\\\\Y"_s);
+  ASSERT_TRUE(tagreader_client_->WritePropertiesBlocking(file, properties).success());
+
+  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  TagTableModel *model = Model(&editor);
+  EXPECT_EQ(model->Value(0, u"artist"_s), u"X\\\\Y"_s);
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
+  SaveAndWait(&editor);
+
+  ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(file, &properties).success());
+  EXPECT_EQ(properties.value(u"ARTIST"_s), QStringList() << u"X\\\\Y"_s);
+  EXPECT_EQ(properties.value(u"TITLE"_s), QStringList() << u"New title"_s);
 
 }
 
