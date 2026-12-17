@@ -29,6 +29,7 @@
 #include <QByteArray>
 #include <QString>
 #include <QStringList>
+#include <QList>
 #include <QMap>
 
 #include <taglib/tstring.h>
@@ -58,6 +59,9 @@
 #undef QStringToTString
 
 class FileRefFactory;
+
+// Copies of ID3v2 frames as their rendered data, by frame ID.
+using ID3v2FrameData = QMap<QByteArray, QList<TagLib::ByteVector>>;
 
 class TagReaderTagLib : public TagReaderBase {
  public:
@@ -134,6 +138,8 @@ class TagReaderTagLib : public TagReaderBase {
 
   // Restores the fields which the song didn't change, since the song only has the first or the joined value of fields with multiple values, and only the year of the date.
   void RestoreUnchangedVorbisComments(TagLib::Ogg::XiphComment *vorbis_comment, const TagLib::Ogg::FieldListMap &previous_fields, const Song &previous_song, const Song &song) const;
+  // The same for ID3v2 frames, the previous frames are their rendered data by frame ID.
+  void RestoreUnchangedID3v2Frames(TagLib::ID3v2::Tag *tag, const ID3v2FrameData &previous_frames, const Song &previous_song, const Song &song) const;
   // The same for MP4 items, which the setters replace with one value, and the date with the year.
   void RestoreUnchangedMP4Items(TagLib::MP4::Tag *tag, const TagLib::MP4::ItemMap &previous_items, const Song &previous_song, const Song &song) const;
 

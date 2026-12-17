@@ -50,6 +50,7 @@
 #include <taglib/apeproperties.h>
 #include <taglib/id3v2tag.h>
 #include <taglib/id3v2frame.h>
+#include <taglib/id3v2framefactory.h>
 #include <taglib/id3v2header.h>
 #include <taglib/attachedpictureframe.h>
 #include <taglib/textidentificationframe.h>
@@ -480,6 +481,41 @@ void JoinNumberTotal(QMap<QString, QStringList> &properties, const QString &numb
   if (number.isEmpty() || total.isEmpty() || number.contains(u'/')) return;
 
   properties[number_key] = QStringList() << u"%1/%2"_s.arg(number, total);
+
+}
+
+// The frames which WriteFile() restores when the song didn't change them.
+const QList<QByteArray> &ID3v2FrameIDsToRestore() {
+
+  static const QList<QByteArray> kFrameIDs = { "TIT2", "TPE1", "TALB", "TCON", "TDRC", "COMM", kID3v2_Composer, kID3v2_ComposerSort, kID3v2_Grouping, kID3v2_Performer, kID3v2_AlbumArtist, kID3v2_AlbumArtistSort, kID3v2_AlbumSort, kID3v2_ArtistSort, kID3v2_TitleSort, kID3v2_UnsychronizedLyrics, kID3v2_SynchronizedLyrics };
+  return kFrameIDs;
+
+}
+
+// Returns the ID3v2 tag of a file which WriteFile() saves as ID3v2 tag, or nullptr.
+TagLib::ID3v2::Tag *ID3v2TagOfFile(TagLib::File *file) {
+
+  if (TagLib::MPEG::File *file_mpeg = dynamic_cast<TagLib::MPEG::File*>(file)) return file_mpeg->ID3v2Tag();
+  if (TagLib::RIFF::WAV::File *file_wav = dynamic_cast<TagLib::RIFF::WAV::File*>(file)) return file_wav->ID3v2Tag();
+  if (TagLib::RIFF::AIFF::File *file_aiff = dynamic_cast<TagLib::RIFF::AIFF::File*>(file)) return file_aiff->tag();
+  return nullptr;
+
+}
+
+// Returns copies of the frames to restore, as their rendered data, the frames themselves are deleted when they are replaced.
+ID3v2FrameData ID3v2FramesToRestore(const TagLib::ID3v2::Tag *tag) {
+
+  // ID3v2::Tag::frameList() would add an empty list for a frame ID which the tag doesn't have, which code reading the frames doesn't expect.
+  ID3v2FrameData frames;
+  const TagLib::ID3v2::FrameListMap &map = tag->frameListMap();
+  for (const QByteArray &id : ID3v2FrameIDsToRestore()) {
+    const TagLib::ID3v2::FrameListMap::ConstIterator it = map.find(TagLib::ByteVector(id.constData(), static_cast<uint>(id.size())));
+    if (it == map.end()) continue;
+    for (const TagLib::ID3v2::Frame *frame : it->second) {
+      frames[id] << frame->render();
+    }
+  }
+  return frames;
 
 }
 
@@ -1698,8 +1734,21 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
   QString previous_track;
   TagLib::Ogg::FieldListMap previous_fields;
   TagLib::MP4::ItemMap previous_mp4_items;
+  ID3v2FrameData previous_id3v2_frames;
   Song previous_song;
   if (save_tags) {
+    if (TagLib::ID3v2::Tag *id3v2_tag = ID3v2TagOfFile(fileref->file())) {
+      previous_id3v2_frames = ID3v2FramesToRestore(id3v2_tag);
+      QString disc;
+      QString compilation;
+      previous_song.set_title(id3v2_tag->title());
+      previous_song.set_artist(id3v2_tag->artist());
+      previous_song.set_album(id3v2_tag->album());
+      previous_song.set_genre(id3v2_tag->genre());
+      previous_song.set_year(static_cast<int>(id3v2_tag->year()));
+      previous_song.set_comment(id3v2_tag->comment());
+      ParseID3v2Tags(id3v2_tag, &disc, &compilation, &previous_song);
+    }
     if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(fileref->file()); file_mp4 && file_mp4->tag()) {
       TagLib::MP4::Tag *mp4_tag = file_mp4->tag();
       previous_mp4_items = mp4_tag->itemMap();
@@ -1826,6 +1875,9 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
       if (save_tags && !SetID3v2Tag(tag, song, previous_track)) {
         return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
       }
+      if (save_tags) {
+        RestoreUnchangedID3v2Frames(tag, previous_id3v2_frames, previous_song, song);
+      }
       if (save_playcount) {
         SetPlaycount(tag, song.playcount());
       }
@@ -1877,6 +1929,9 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
       if (save_tags && !SetID3v2Tag(tag, song, previous_track)) {
         return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
       }
+      if (save_tags) {
+        RestoreUnchangedID3v2Frames(tag, previous_id3v2_frames, previous_song, song);
+      }
       if (save_playcount) {
         SetPlaycount(tag, song.playcount());
       }
@@ -1894,6 +1949,9 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
     if (tag) {
       if (save_tags && !SetID3v2Tag(tag, song, previous_track)) {
         return TagReaderResult(TagReaderResult::ErrorCode::CustomError, QObject::tr("Synchronized lyrics are not valid LRC"));
+      }
+      if (save_tags) {
+        RestoreUnchangedID3v2Frames(tag, previous_id3v2_frames, previous_song, song);
       }
       if (save_playcount) {
         SetPlaycount(tag, song.playcount());
@@ -2317,6 +2375,53 @@ void TagReaderTagLib::RestoreUnchangedMP4Items(TagLib::MP4::Tag *tag, const TagL
   // Synchronized lyrics in the lyrics item are read as synchronized lyrics, plain lyrics with multiple values are joined.
   if (WriteLyricsToTags(song.lyrics_storage_type())) {
     restore(kMP4_Lyrics, song.lyrics() == previous_song.lyrics() && song.synced_lyrics() == previous_song.synced_lyrics());
+  }
+
+}
+
+void TagReaderTagLib::RestoreUnchangedID3v2Frames(TagLib::ID3v2::Tag *tag, const ID3v2FrameData &previous_frames, const Song &previous_song, const Song &song) const {
+
+  // A frame which the file didn't have is removed again.
+  const auto restore = [tag, &previous_frames](const char *id, const bool unchanged) {
+    if (!unchanged) return;
+    const TagLib::ByteVector id_vector(id);
+    const TagLib::ID3v2::FrameListMap::ConstIterator it = tag->frameListMap().find(id_vector);
+    if (it != tag->frameListMap().end()) {
+      const TagLib::ID3v2::FrameList frames = it->second;
+      for (TagLib::ID3v2::Frame *frame : frames) {
+        tag->removeFrame(frame);
+      }
+    }
+    const QList<TagLib::ByteVector> frame_data = previous_frames.value(QByteArray(id));
+    for (const TagLib::ByteVector &data : frame_data) {
+      if (TagLib::ID3v2::Frame *frame = TagLib::ID3v2::FrameFactory::instance()->createFrame(data, tag->header())) {
+        tag->addFrame(frame);
+      }
+    }
+  };
+
+  restore("TIT2", song.title() == previous_song.title());
+  restore("TPE1", song.artist() == previous_song.artist());
+  restore("TALB", song.album() == previous_song.album());
+  restore("TCON", song.genre() == previous_song.genre());
+  restore("TDRC", std::max(0, song.year()) == std::max(0, previous_song.year()));
+  restore("COMM", song.comment() == previous_song.comment());
+  restore(kID3v2_Composer, song.composer() == previous_song.composer());
+  restore(kID3v2_ComposerSort, song.composersort() == previous_song.composersort());
+  restore(kID3v2_Grouping, song.grouping() == previous_song.grouping());
+  restore(kID3v2_Performer, song.performer() == previous_song.performer());
+  restore(kID3v2_AlbumArtist, song.albumartist() == previous_song.albumartist());
+  restore(kID3v2_AlbumArtistSort, song.albumartistsort() == previous_song.albumartistsort());
+  restore(kID3v2_AlbumSort, song.albumsort() == previous_song.albumsort());
+  restore(kID3v2_ArtistSort, song.artistsort() == previous_song.artistsort());
+  restore(kID3v2_TitleSort, song.titlesort() == previous_song.titlesort());
+  // Lyrics in other languages or with other descriptions are kept with unchanged lyrics.
+  const bool lyrics_unchanged = song.lyrics() == previous_song.lyrics() && song.synced_lyrics() == previous_song.synced_lyrics();
+  if (WriteLyricsToTags(song.lyrics_storage_type())) {
+    restore(kID3v2_UnsychronizedLyrics, lyrics_unchanged);
+  }
+  if (WriteLyricsToTags(song.synced_lyrics_storage_type())) {
+    restore(kID3v2_SynchronizedLyrics, lyrics_unchanged);
   }
 
 }

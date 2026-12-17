@@ -166,9 +166,11 @@ die Schreibweise auf Wunsch beachten.
   R128-Felder aus. FLAC, Ogg Vorbis und M4A behalten `REPLAYGAIN_*` (bei M4A
   als `replaygain_*`); aus einer Opus-Quelle werden die R128-Felder in
   ReplayGain zurückgerechnet (ohne Spitzenwerte).
-- Beim Speichern einzelner Tags bleiben bei Opus, Ogg Vorbis, FLAC und M4A
-  mehrfache Werte und das volle Datum unveränderter Felder erhalten, ebenso
-  Bilder und eigene Felder.
+- Beim Speichern einzelner Tags bleiben bei Opus, Ogg Vorbis, FLAC, M4A und
+  MP3 (auch WAV und AIFF mit ID3v2) mehrfache Werte und das volle Datum
+  unveränderter Felder erhalten, ebenso Bilder und eigene Felder. Bei MP3
+  bleiben außerdem Lyrics in mehreren Sprachen und alle Kommentare erhalten,
+  solange sie nicht geändert werden.
 
 ## Miniplayer
 

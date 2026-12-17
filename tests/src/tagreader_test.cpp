@@ -58,6 +58,7 @@
 #include <taglib/id3v2header.h>
 #include <taglib/popularimeterframe.h>
 #include <taglib/textidentificationframe.h>
+#include <taglib/unsynchronizedlyricsframe.h>
 #include <taglib/flacfile.h>
 #include <taglib/xiphcomment.h>
 #include <taglib/wavpackfile.h>
@@ -4791,6 +4792,116 @@ TEST_F(TagReaderTest, TestMP4AudioFileFreeformProperties) {
   EXPECT_FALSE(items.contains("----:com.apple.iTunes:MY OWN FIELD"));
   EXPECT_FALSE(items.contains("----:com.apple.iTunes:replaygain_album_gain"));
   EXPECT_TRUE(items.contains("----:com.apple.iTunes:replaygain_track_gain"));
+
+}
+
+namespace {
+
+TagLib::ID3v2::TextIdentificationFrame *NewTextFrame(const char *id, const std::initializer_list<const char*> values) {
+
+  TagLib::ID3v2::TextIdentificationFrame *frame = new TagLib::ID3v2::TextIdentificationFrame(id, TagLib::String::UTF8);
+  TagLib::StringList text;
+  for (const char *value : values) text.append(TagLib::String(value, TagLib::String::UTF8));
+  frame->setText(text);
+  return frame;
+
+}
+
+TagLib::ID3v2::UnsynchronizedLyricsFrame *NewLyricsFrame(const char *language, const char *text) {
+
+  TagLib::ID3v2::UnsynchronizedLyricsFrame *frame = new TagLib::ID3v2::UnsynchronizedLyricsFrame(TagLib::String::UTF8);
+  frame->setLanguage(language);
+  frame->setText(text);
+  return frame;
+
+}
+
+// The rendered frames of the MP3 file with these IDs.
+QMap<QByteArray, QList<QByteArray>> MP3Frames(const QString &filename, const QList<QByteArray> &ids) {
+
+  QMap<QByteArray, QList<QByteArray>> frames;
+  TagLib::MPEG::File file(TagLibFileName(filename).data());
+  if (!file.hasID3v2Tag()) return frames;
+  for (const QByteArray &id : ids) {
+    for (const TagLib::ID3v2::Frame *frame : file.ID3v2Tag()->frameList(id.constData())) {
+      const TagLib::ByteVector data = frame->render();
+      frames[id] << QByteArray(data.data(), static_cast<qsizetype>(data.size()));
+    }
+  }
+  return frames;
+
+}
+
+}  // namespace
+
+// Regression test: saving one tag replaced frames with multiple values by one value, the date by the year, and removed lyrics in other languages.
+TEST_F(TagReaderTest, TestMP3AudioFileSavingOneTagKeepsOtherTags) {
+
+  TemporaryResource r(u":/audio/strawberry.mp3"_s);
+  {
+    TagLib::MPEG::File file(TagLibFileName(r.fileName()).data());
+    TagLib::ID3v2::Tag *tag = file.ID3v2Tag(true);
+    for (const char *id : { "TPE1", "TCON", "TCOM", "TDRC", "TPE2", "TIT1", "USLT", "SYLT", "COMM", "TXXX" }) tag->removeFrames(id);
+    tag->addFrame(NewTextFrame("TPE1", { "Artist 1", "Artist 2" }));
+    tag->addFrame(NewTextFrame("TCON", { "Rock", "Pop" }));
+    tag->addFrame(NewTextFrame("TCOM", { "Composer 1", "Composer 2" }));
+    tag->addFrame(NewTextFrame("TDRC", { "2020-05-17" }));
+    tag->addFrame(NewTextFrame("TPE2", { "Album artist 1", "Album artist 2" }));
+    tag->addFrame(NewTextFrame("TPE3", { "Conductor" }));
+    tag->addFrame(NewLyricsFrame("eng", "Lyrics"));
+    tag->addFrame(NewLyricsFrame("deu", "Liedtext"));
+    TagLib::ID3v2::UserTextIdentificationFrame *own = new TagLib::ID3v2::UserTextIdentificationFrame(TagLib::String::UTF8);
+    own->setDescription("MY FIELD");
+    TagLib::StringList own_values;
+    own_values.append("Value 1");
+    own_values.append("Value 2");
+    own->setText(own_values);
+    tag->addFrame(own);
+    ASSERT_TRUE(file.save(TagLib::MPEG::File::ID3v2, TagLib::File::StripNone, TagLib::ID3v2::v4));
+  }
+  const QList<QByteArray> ids = { "TPE1", "TCON", "TCOM", "TDRC", "TPE2", "TPE3", "TIT1", "USLT", "COMM", "TXXX" };
+  const QMap<QByteArray, QList<QByteArray>> expected = MP3Frames(r.fileName(), ids);
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_title(u"New title"_s);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  const QMap<QByteArray, QList<QByteArray>> frames = MP3Frames(r.fileName(), ids);
+  for (const QByteArray &id : ids) {
+    EXPECT_EQ(expected.value(id), frames.value(id)) << id.constData();
+  }
+  EXPECT_EQ(u"New title"_s, ReadSongFromFile(r.fileName()).title());
+
+}
+
+// A frame which was changed is replaced, also when it had multiple values.
+TEST_F(TagReaderTest, TestMP3AudioFileSavingChangedTagReplacesAllValues) {
+
+  TemporaryResource r(u":/audio/strawberry.mp3"_s);
+  {
+    TagLib::MPEG::File file(TagLibFileName(r.fileName()).data());
+    TagLib::ID3v2::Tag *tag = file.ID3v2Tag(true);
+    for (const char *id : { "TPE1", "TCOM", "TDRC" }) tag->removeFrames(id);
+    tag->addFrame(NewTextFrame("TPE1", { "Artist 1", "Artist 2" }));
+    tag->addFrame(NewTextFrame("TCOM", { "Composer 1", "Composer 2" }));
+    tag->addFrame(NewTextFrame("TDRC", { "2020-05-17" }));
+    ASSERT_TRUE(file.save(TagLib::MPEG::File::ID3v2, TagLib::File::StripNone, TagLib::ID3v2::v4));
+  }
+
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_artist(u"New artist"_s);
+  song.set_composer(QString());
+  song.set_year(2021);
+  EXPECT_TRUE(WriteSongToFile(song, r.fileName()).success());
+
+  TagLib::MPEG::File file(TagLibFileName(r.fileName()).data());
+  TagLib::ID3v2::Tag *tag = file.ID3v2Tag();
+  ASSERT_TRUE(tag);
+  ASSERT_EQ(1U, tag->frameList("TPE1").size());
+  EXPECT_EQ(TagLib::String("New artist"), tag->frameList("TPE1").front()->toString());
+  EXPECT_TRUE(tag->frameList("TCOM").isEmpty());
+  ASSERT_EQ(1U, tag->frameList("TDRC").size());
+  EXPECT_EQ(TagLib::String("2021"), tag->frameList("TDRC").front()->toString());
 
 }
 
