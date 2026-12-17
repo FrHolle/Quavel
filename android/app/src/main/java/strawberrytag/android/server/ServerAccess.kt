@@ -1,0 +1,147 @@
+package strawberrytag.android.server
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.core.content.edit
+import strawberrytag.android.data.ImageData
+import strawberrytag.android.data.SecretStore
+import strawberrytag.android.data.Song
+
+/**
+ * Anbindung an einen eigenen Subsonic-kompatiblen Server (z. B. Funkwhale). Aus, bis man sie in den Einstellungen einschaltet.
+ *
+ * Adresse, Benutzername und Passwort liegen nur verschlüsselt im [SecretStore] (Schlüssel im Android-Keystore, nicht
+ * sicherbar, nicht übertragbar). Titel in Warteschlange, Widget und Medien-Sitzung tragen nur `strawberrytag-server://`-Adressen
+ * mit der ID des Titels; die Adresse mit Anmeldung entsteht erst beim Abspielen im Player und wird nirgends gespeichert.
+ */
+object ServerAccess {
+    const val SCHEME = "strawberrytag-server"
+    private const val TRACK = "track"
+    private const val COVER = "cover"
+
+    private const val PREFS = "server"
+    private const val KEY_ENABLED = "enabled"
+    private const val SECRET_URL = "server_url"
+    private const val SECRET_USER = "server_user"
+    private const val SECRET_PASSWORD = "server_password"
+
+    @Volatile
+    private var appContext: Context? = null
+    private val secrets by lazy { SecretStore(requireNotNull(appContext)) }
+
+    fun init(context: Context) {
+        if (appContext == null) appContext = context.applicationContext
+    }
+
+    private fun prefs() = requireNotNull(appContext).getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    val enabled: Boolean get() = appContext != null && prefs().getBoolean(KEY_ENABLED, false) && credentials().complete
+
+    fun credentials(): ServerCredentials =
+        ServerCredentials(secrets.get(SECRET_URL), secrets.get(SECRET_USER), secrets.get(SECRET_PASSWORD))
+
+    /** Client für den eingerichteten Server oder null, wenn die Anbindung aus ist. */
+    fun client(): SubsonicClient? = if (enabled) SubsonicClient(credentials()) else null
+
+    /** Speichert geprüfte Zugangsdaten und schaltet die Anbindung ein. */
+    fun save(credentials: ServerCredentials) {
+        secrets.set(SECRET_URL, credentials.url)
+        secrets.set(SECRET_USER, credentials.user)
+        secrets.set(SECRET_PASSWORD, credentials.password)
+        prefs().edit { putBoolean(KEY_ENABLED, true) }
+        covers.evictAll()
+    }
+
+    fun disable() {
+        prefs().edit { putBoolean(KEY_ENABLED, false) }
+    }
+
+    /** Ausschalten und alle Zugangsdaten vom Gerät löschen. */
+    fun forget() {
+        prefs().edit { putBoolean(KEY_ENABLED, false) }
+        secrets.set(SECRET_URL, "")
+        secrets.set(SECRET_USER, "")
+        secrets.set(SECRET_PASSWORD, "")
+        covers.evictAll()
+    }
+
+    // --- Adressen ohne Zugangsdaten ---
+
+    fun trackUri(id: String, coverArt: String): Uri = Uri.Builder().scheme(SCHEME).authority(TRACK)
+        .appendQueryParameter("id", id)
+        .apply { if (coverArt.isNotEmpty()) appendQueryParameter("cover", coverArt) }
+        .build()
+
+    fun coverUri(coverArt: String): Uri? =
+        coverArt.takeIf { it.isNotEmpty() }?.let { Uri.Builder().scheme(SCHEME).authority(COVER).appendQueryParameter("id", it).build() }
+
+    fun isServerUri(uri: Uri?): Boolean = uri?.scheme == SCHEME
+
+    fun trackId(uri: Uri): String? = uri.takeIf { it.scheme == SCHEME && it.authority == TRACK }?.getQueryParameter("id")
+
+    /** Cover-ID aus einer Titel- oder Cover-Adresse. */
+    fun coverId(uri: Uri): String? = when {
+        uri.scheme != SCHEME -> null
+        uri.authority == TRACK -> uri.getQueryParameter("cover")
+        uri.authority == COVER -> uri.getQueryParameter("id")
+        else -> null
+    }
+
+    // --- Cover, nur im Speicher ---
+
+    private val covers = object : android.util.LruCache<String, Bitmap>(24 * 1024 * 1024) {
+        override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
+    }
+
+    suspend fun cover(uri: Uri, sizePx: Int): Bitmap? {
+        val id = coverId(uri) ?: return null
+        // Gerundet, damit verschiedene Größen in der Oberfläche nicht jeweils einen eigenen Abruf auslösen.
+        val size = if (sizePx <= 160) 160 else if (sizePx <= 512) 512 else 1024
+        val key = "$id@$size"
+        covers.get(key)?.let { return it }
+        val client = client() ?: return null
+        val data = runCatching { client.coverArt(id, size) }.getOrNull() ?: return null
+        return ImageData.decode(data, size)?.also { covers.put(key, it) }
+    }
+
+    // --- Titel als Song ---
+
+    fun toSong(t: ServerTrack): Song = Song(
+        id = localId(t.id),
+        uri = trackUri(t.id, t.coverArt),
+        title = t.title.ifBlank { t.id },
+        artist = t.artist,
+        album = t.album,
+        albumArtist = t.albumArtist,
+        albumId = localId("album:" + t.albumId),
+        genre = t.genre,
+        composer = "",
+        track = t.track,
+        disc = t.disc,
+        year = t.year,
+        durationMs = t.durationMs,
+        displayName = t.title.ifBlank { t.id } + if (t.suffix.isNotEmpty()) ".${t.suffix}" else "",
+        relativePath = "",
+        mimeType = t.contentType,
+        bitrate = t.bitrate,
+        dateAdded = 0,
+        isAudiobook = t.genre.contains("hörbuch", true) || t.genre.contains("audiobook", true),
+        isPodcast = t.genre.contains("podcast", true),
+    )
+
+    /**
+     * Stabile, negative ID für Titel vom Server (FNV-1a über die Server-ID), damit sie sich nie mit
+     * MediaStore-IDs (positiv) überschneiden und an der Media-ID erkennbar sind.
+     */
+    fun localId(serverId: String): Long {
+        var h = -0x340d631b7bdddcdbL
+        for (b in serverId.toByteArray(Charsets.UTF_8)) {
+            h = h xor (b.toLong() and 0xff)
+            h *= 0x100000001b3L
+        }
+        return -(h and Long.MAX_VALUE) - 1
+    }
+}
+
+val Song.isServer: Boolean get() = ServerAccess.isServerUri(uri)

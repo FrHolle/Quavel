@@ -1,0 +1,119 @@
+package strawberrytag.android.server
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class SubsonicTest {
+
+    @Test
+    fun tokenMatchesSubsonicDocumentation() {
+        // Beispiel aus der Subsonic-API-Dokumentation: Passwort "sesame", Salt "c19b2d".
+        assertEquals("26719a1196d2a940705a59634eb18eab", SubsonicClient.token("sesame", "c19b2d"))
+    }
+
+    @Test
+    fun urlCarriesTokenButNeverThePassword() {
+        val credentials = ServerCredentials("https://musik.example.org", "anna maria", "geheim&pw")
+        val url = SubsonicClient.buildUrl(credentials, "getAlbum", listOf("id" to "a/1"), "abc123")
+        assertTrue(url.startsWith("https://musik.example.org/rest/getAlbum?"))
+        assertFalse(url.contains("geheim"))
+        assertFalse(url.contains("&p="))
+        assertTrue(url.contains("u=anna+maria"))
+        assertTrue(url.contains("&t=" + SubsonicClient.token("geheim&pw", "abc123")))
+        assertTrue(url.contains("&s=abc123"))
+        assertTrue(url.contains("&v=1.13.0"))
+        assertTrue(url.contains("&id=a%2F1"))
+    }
+
+    @Test
+    fun saltIsFreshForEveryRequest() {
+        val salts = (1..50).map { SubsonicClient.randomSalt() }.toSet()
+        assertEquals(50, salts.size)
+        assertTrue(salts.all { it.length == 32 })
+    }
+
+    @Test
+    fun credentialsDoNotLeakThroughToString() {
+        val text = ServerCredentials("https://musik.example.org", "anna", "geheim").toString()
+        assertFalse(text.contains("anna"))
+        assertFalse(text.contains("geheim"))
+    }
+
+    @Test
+    fun serverUrlIsNormalizedAndHttpsOnly() {
+        assertEquals("https://musik.example.org", SubsonicClient.normalizeServerUrl("musik.example.org"))
+        assertEquals("https://musik.example.org", SubsonicClient.normalizeServerUrl(" https://Musik.Example.org/ "))
+        assertEquals("https://musik.example.org/funkwhale", SubsonicClient.normalizeServerUrl("https://musik.example.org/funkwhale/rest/"))
+        assertEquals("https://musik.example.org:8443", SubsonicClient.normalizeServerUrl("https://musik.example.org:8443"))
+        assertEquals("https://musik.example.org", SubsonicClient.normalizeServerUrl("https://musik.example.org:443"))
+        assertNull(SubsonicClient.normalizeServerUrl("http://musik.example.org"))
+        assertNull(SubsonicClient.normalizeServerUrl("https://anna:geheim@musik.example.org"))
+        assertNull(SubsonicClient.normalizeServerUrl("https://musik.example.org/?u=anna"))
+        assertNull(SubsonicClient.normalizeServerUrl("ftp://musik.example.org"))
+        assertNull(SubsonicClient.normalizeServerUrl(""))
+    }
+
+    @Test
+    fun errorsAreTranslated() {
+        val body = """{"subsonic-response":{"status":"failed","version":"1.16.0","error":{"code":40,"message":"Wrong username or password."}}}"""
+        try {
+            SubsonicClient.parseResponse(body)
+            fail()
+        } catch (e: SubsonicException) {
+            assertEquals(40, e.code)
+            assertTrue(e.message!!.contains("Passwort falsch"))
+        }
+        try {
+            SubsonicClient.parseResponse("<html>Funkwhale</html>")
+            fail()
+        } catch (e: SubsonicException) {
+            assertTrue(e.message!!.contains("Keine Subsonic-Antwort"))
+        }
+    }
+
+    @Test
+    fun parsesFunkwhaleAlbumAndSongs() {
+        // Aufbau wie in Funkwhales Subsonic-Serializern (getAlbumList2, getAlbum).
+        val list = SubsonicClient.parseResponse(
+            """{"subsonic-response":{"status":"ok","version":"1.16.0","type":"funkwhale","albumList2":{"album":[
+                {"id":12,"isDir":"true","name":"Abbey Road","artist":"The Beatles","artistId":3,"created":"2024-01-01T00:00:00Z","songCount":17,"duration":2827,"coverArt":"al-12","year":1969}
+            ]}}}""",
+        )
+        val albums = SubsonicClient.parseAlbums(list.getJSONObject("albumList2").getJSONArray("album"))
+        assertEquals(1, albums.size)
+        assertEquals(ServerAlbum("12", "Abbey Road", "The Beatles", 1969, "al-12", 17), albums[0])
+
+        val album = JSONObject(
+            """{"song":[
+                {"id":101,"isDir":"false","title":"Something","album":"Abbey Road","artist":"The Beatles","track":2,"discNumber":1,"year":1969,"genre":null,"coverArt":"al-12","contentType":"audio/flac","suffix":"flac","duration":182,"bitRate":900,"albumId":12,"artistId":3,"type":"music"},
+                {"id":"","title":"ohne ID"},
+                {"id":102,"title":"Video","isVideo":true}
+            ]}""",
+        )
+        val tracks = SubsonicClient.parseTracks(album.getJSONArray("song"))
+        assertEquals(1, tracks.size)
+        val t = tracks[0]
+        assertEquals("101", t.id)
+        assertEquals("Something", t.title)
+        assertEquals(2, t.track)
+        assertEquals(1, t.disc)
+        assertEquals("", t.genre)
+        assertEquals(182_000L, t.durationMs)
+        assertEquals("12", t.albumId)
+        assertEquals("flac", t.suffix)
+    }
+
+    @Test
+    fun localIdsAreNegativeAndStable() {
+        val a = ServerAccess.localId("101")
+        assertTrue(a < 0)
+        assertEquals(a, ServerAccess.localId("101"))
+        assertTrue(ServerAccess.localId("102") != a)
+        assertTrue(ServerAccess.localId("") < 0)
+    }
+}

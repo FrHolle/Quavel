@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import strawberrytag.android.server.ServerAccess
 
 /** Lädt Cover über die Vorschaubilder des Systems (eingebettet oder cover.jpg), mit kleinem Speicher-Cache. */
 object Artwork {
@@ -18,6 +19,11 @@ object Artwork {
     }
 
     suspend fun load(context: Context, uri: Uri, sizePx: Int): Bitmap? {
+        // Titel vom eigenen Server: Cover über die Server-Anbindung, mit eigenem Cache.
+        if (ServerAccess.isServerUri(uri)) {
+            ServerAccess.init(context)
+            return ServerAccess.cover(uri, sizePx)
+        }
         val key = "$uri@$sizePx"
         cache.get(key)?.let { return it }
         return withContext(Dispatchers.IO) {

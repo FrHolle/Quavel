@@ -96,8 +96,8 @@ import strawberrytag.android.playback.PlayerState
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Inhalts-URI eines MediaStore-Titels aus der Media-ID. */
-fun artworkUriFor(mediaId: String?): Uri? = mediaId?.toLongOrNull()?.let {
+/** Inhalts-URI eines MediaStore-Titels aus der Media-ID; null für Titel vom Server (negative IDs). */
+fun artworkUriFor(mediaId: String?): Uri? = mediaId?.toLongOrNull()?.takeIf { it > 0 }?.let {
     ContentUris.withAppendedId(MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL), it)
 }
 
@@ -337,7 +337,7 @@ fun QueueList(state: PlayerState, player: PlayerConnection) {
                     Modifier.fillMaxWidth().clickable { player.skipTo(i) }.padding(horizontal = 16.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    ArtworkImage(artworkUriFor(e.mediaId), Modifier.size(44.dp), RoundedCornerShape(8.dp), sizePx = 128)
+                    ArtworkImage(artworkUriFor(e.mediaId) ?: e.uri, Modifier.size(44.dp), RoundedCornerShape(8.dp), sizePx = 128)
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(e.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal, color = if (current) MaterialTheme.colorScheme.primary else Color.Unspecified)

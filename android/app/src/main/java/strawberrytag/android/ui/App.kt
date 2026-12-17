@@ -41,6 +41,8 @@ import strawberrytag.android.AppModel
 import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.Song
+import strawberrytag.android.server.ServerAlbum
+import strawberrytag.android.server.isServer
 import strawberrytag.android.tagging.TagEditorModel
 import strawberrytag.android.ui.theme.StrawberryTheme
 import strawberrytag.android.ui.theme.seedFromCover
@@ -48,6 +50,7 @@ import strawberrytag.android.ui.theme.seedFromCover
 private sealed interface Page {
     data class AlbumPage(val album: Album) : Page
     data class GroupPage(val title: String, val group: Group) : Page
+    data class ServerAlbumPage(val album: ServerAlbum) : Page
 }
 
 @Composable
@@ -59,6 +62,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     var nowPlaying by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var syncSettings by rememberSaveable { mutableStateOf(false) }
+    var serverSettings by rememberSaveable { mutableStateOf(false) }
+    val serverState by app.server.state.collectAsState()
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
     val tagState by tagModel.state.collectAsState()
 
@@ -77,7 +82,11 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
             override fun play(songs: List<Song>, index: Int, shuffle: Boolean) = app.player.play(songs, index, shuffle)
             override fun playNext(songs: List<Song>) = app.player.playNext(songs)
             override fun enqueue(songs: List<Song>) = app.player.enqueue(songs)
-            override fun editTags(songs: List<Song>) { if (songs.isNotEmpty()) { tagModel.open(songs); editing = true } }
+            override fun editTags(songs: List<Song>) {
+                // Titel vom Server lassen sich nicht bearbeiten, nur Dateien auf dem Gerät.
+                val local = songs.filterNot { it.isServer }
+                if (local.isNotEmpty()) { tagModel.open(local); editing = true }
+            }
             override fun openAlbum(album: Album) { stack.add(Page.AlbumPage(album)) }
             override fun openGroup(title: String, group: Group) { stack.add(Page.GroupPage(title, group)) }
         }
@@ -100,6 +109,10 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                         onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
                                     )
                                 }
+                                is Page.ServerAlbumPage -> ServerAlbumScreen(
+                                    app.server, page.album, playerState.current?.mediaId, actions,
+                                    onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
+                                )
                                 is Page.GroupPage -> {
                                     val ids = page.group.songs.map { it.id }.toSet()
                                     val songs = snapshot.songs.filter { it.id in ids }.ifEmpty { page.group.songs }
@@ -109,7 +122,18 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                     )
                                 }
                                 null -> when (t) {
-                                    0 -> LibraryScreen(snapshot, playerState.current?.mediaId, actions, bottomPadding, onOpenSync = { syncSettings = true })
+                                    0 -> LibraryScreen(
+                                        snapshot, playerState.current?.mediaId, actions, bottomPadding,
+                                        onOpenSync = { syncSettings = true },
+                                        onOpenServerSettings = { serverSettings = true },
+                                        server = if (!serverState.enabled) null else { query, padding ->
+                                            ServerLibraryTab(
+                                                app.server, serverState, query, playerState.current?.mediaId, actions, padding,
+                                                onOpenAlbum = { stack.add(Page.ServerAlbumPage(it)) },
+                                                onOpenSettings = { serverSettings = true },
+                                            )
+                                        },
+                                    )
                                     else -> TagWorkshopScreen(snapshot, onOpen = { title, g -> stack.add(Page.GroupPage(title, g)) }, bottomPadding)
                                 }
                             }
@@ -148,11 +172,17 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                         SyncScreen(onClose = { syncSettings = false })
                     }
                 }
+
+                AnimatedVisibility(serverSettings, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
+                        ServerSettingsScreen(onClose = { serverSettings = false }, onChanged = { app.server.settingsChanged() })
+                    }
+                }
             }
         }
 
-        BackHandler(enabled = !editing && (syncSettings || nowPlaying || stack.isNotEmpty())) {
-            if (syncSettings) syncSettings = false else if (nowPlaying) nowPlaying = false else stack.removeAt(stack.lastIndex)
+        BackHandler(enabled = !editing && (serverSettings || syncSettings || nowPlaying || stack.isNotEmpty())) {
+            if (serverSettings) serverSettings = false else if (syncSettings) syncSettings = false else if (nowPlaying) nowPlaying = false else stack.removeAt(stack.lastIndex)
         }
     }
 }

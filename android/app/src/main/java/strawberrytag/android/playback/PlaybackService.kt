@@ -6,6 +6,9 @@ import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.annotation.OptIn
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
@@ -20,6 +23,7 @@ import strawberrytag.android.BuildConfig
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.ResumeTracker
+import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.widget.PlayerWidget
 import strawberrytag.android.widget.WidgetState
@@ -36,9 +40,13 @@ class PlaybackService : MediaSessionService() {
     private var cover: Bitmap? = null
     private var resumeTracker: ResumeTracker? = null
 
+    @OptIn(UnstableApi::class)
     override fun onCreate() {
         super.onCreate()
+        ServerAccess.init(this)
         val player = ExoPlayer.Builder(this)
+            // Titel vom eigenen Server erst hier in die Adresse mit Anmeldung übersetzen.
+            .setMediaSourceFactory(DefaultMediaSourceFactory(ServerStreams.dataSourceFactory(this)))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -50,7 +58,10 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
-        session = MediaSession.Builder(this, player).setCallback(ForeignControllers).build()
+        session = MediaSession.Builder(this, player)
+            .setCallback(ForeignControllers)
+            .setBitmapLoader(ServerStreams.bitmapLoader(this, scope))
+            .build()
         Companion.player = player
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {

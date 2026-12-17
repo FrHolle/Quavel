@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -80,7 +81,7 @@ interface LibraryActions {
     fun openGroup(title: String, group: Group)
 }
 
-private val tabs = listOf("Titel", "Alben", "Interpreten", "Genres", "Ordner")
+private val localTabs = listOf("Titel", "Alben", "Interpreten", "Genres", "Ordner")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,7 +91,11 @@ fun LibraryScreen(
     actions: LibraryActions,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onOpenSync: () -> Unit = {},
+    onOpenServerSettings: () -> Unit = {},
+    server: (@Composable (query: String, padding: PaddingValues) -> Unit)? = null,
 ) {
+    // Der Bereich „Server“ erscheint nur, wenn die Anbindung eingeschaltet ist.
+    val tabs = if (server != null) localTabs + "Server" else localTabs
     var tab by rememberSaveable { mutableStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -117,6 +122,7 @@ fun LibraryScreen(
         } else {
             Row(Modifier.statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Bibliothek", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                IconButton(onClick = onOpenServerSettings) { Icon(Icons.Rounded.Dns, "Eigener Server") }
                 IconButton(onClick = onOpenSync) { Icon(Icons.Rounded.Sync, "Hörpositionen abgleichen") }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, "Suchen")
@@ -129,12 +135,13 @@ fun LibraryScreen(
             OutlinedTextField(
                 query, { query = it },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(focus),
-                placeholder = { Text("Titel, Interpret, Album, Dateiname") },
+                placeholder = { Text(if (tab == localTabs.size) "Auf dem Server suchen" else "Titel, Interpret, Album, Dateiname") },
                 singleLine = true, shape = RoundedCornerShape(28.dp),
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
             )
         }
-        PrimaryScrollableTabRow(selectedTabIndex = tab, edgePadding = 16.dp, containerColor = Color.Transparent, divider = {}) {
+        LaunchedEffect(tabs.size) { if (tab >= tabs.size) tab = 0 }
+        PrimaryScrollableTabRow(selectedTabIndex = tab.coerceAtMost(tabs.lastIndex), edgePadding = 16.dp, containerColor = Color.Transparent, divider = {}) {
             tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) }) }
         }
         val contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = bottomPadding + 16.dp)
@@ -166,6 +173,7 @@ fun LibraryScreen(
             1 -> AlbumGrid(snapshot.albums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, contentPadding, actions)
             2 -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Person, contentPadding) { actions.openGroup(it.name, it) }
             3 -> GroupList(snapshot.genres.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Style, contentPadding) { actions.openGroup(it.name, it) }
+            5 -> server?.invoke(q, contentPadding)
             4 -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Folder, contentPadding, isPath = true) { actions.openGroup(it.name.substringAfterLast('/'), it) }
         }
     }
@@ -251,6 +259,8 @@ fun SongListScreen(
     actions: LibraryActions,
     onBack: () -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
+    /** Aus bei Titeln vom Server: Deren Tags lassen sich hier nicht bearbeiten. */
+    canEditTags: Boolean = true,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding + 16.dp)) {
         item {
@@ -267,7 +277,7 @@ fun SongListScreen(
                 Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { actions.play(songs) }) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(4.dp)); Text("Abspielen") }
                     FilledTonalButton(onClick = { actions.play(songs, shuffle = true) }) { Icon(Icons.Rounded.Shuffle, null) }
-                    FilledTonalButton(onClick = { actions.editTags(songs) }) {
+                    if (canEditTags) FilledTonalButton(onClick = { actions.editTags(songs) }) {
                         Icon(Icons.Rounded.Sell, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Tags")
                     }
                 }
@@ -278,7 +288,7 @@ fun SongListScreen(
                 s, Modifier.padding(horizontal = 8.dp),
                 playing = s.id.toString() == currentMediaId, showArt = !numbered,
                 onClick = { actions.play(songs, songs.indexOf(s)) },
-                onLongClick = { actions.editTags(listOf(s)) },
+                onLongClick = { if (canEditTags) actions.editTags(listOf(s)) },
             )
         }
     }

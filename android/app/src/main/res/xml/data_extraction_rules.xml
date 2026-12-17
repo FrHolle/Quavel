@@ -16,5 +16,7 @@
         <exclude domain="sharedpref" path="resume_sync.xml" />
         <!-- Verschlüsselte Geheimnisse (API-Schlüssel): Der Keystore-Schlüssel bleibt auf dem alten Gerät. -->
         <exclude domain="sharedpref" path="geheim.xml" />
+        <!-- Server-Anbindung: Die Zugangsdaten stehen in geheim.xml, eingeschaltet wird sie auf dem neuen Gerät neu. -->
+        <exclude domain="sharedpref" path="server.xml" />
     </device-transfer>
 </data-extraction-rules>

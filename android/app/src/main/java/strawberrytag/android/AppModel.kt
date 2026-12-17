@@ -16,6 +16,8 @@ import strawberrytag.android.data.MediaStoreLibrary
 import strawberrytag.android.data.SecretStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.playback.PlayerConnection
+import strawberrytag.android.server.ServerAccess
+import strawberrytag.android.server.ServerLibrary
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.tagging.TagActions
 import strawberrytag.android.tagging.TagFormat
@@ -65,7 +67,7 @@ class Prefs(context: Context) {
 }
 
 class AppModel(app: Application) : AndroidViewModel(app) {
-    val prefs = Prefs(app)
+    val prefs = Prefs(app).also { ServerAccess.init(app) }
     private val library = MediaStoreLibrary(app)
 
     private val _snapshot = MutableStateFlow(LibrarySnapshot())
@@ -75,6 +77,9 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
     val player = PlayerConnection(app, viewModelScope)
+
+    /** Eigener Subsonic-/Funkwhale-Server, nur wenn in den Einstellungen eingeschaltet. */
+    val server = ServerLibrary(viewModelScope)
 
     init {
         AppSync.start(app)

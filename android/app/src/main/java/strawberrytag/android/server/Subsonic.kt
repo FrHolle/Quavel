@@ -1,0 +1,264 @@
+package strawberrytag.android.server
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import strawberrytag.android.BuildConfig
+import strawberrytag.android.data.ImageData
+import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URI
+import java.net.URL
+import java.net.URLEncoder
+import java.security.MessageDigest
+import java.security.SecureRandom
+
+/**
+ * Zugangsdaten für einen Subsonic-kompatiblen Server (Funkwhale, Navidrome, Gonic, …).
+ * [toString] verrät nur die Adresse, damit die Daten nicht versehentlich in Logs oder Fehlermeldungen landen.
+ */
+class ServerCredentials(val url: String, val user: String, val password: String) {
+    val complete: Boolean get() = url.isNotEmpty() && user.isNotEmpty() && password.isNotEmpty()
+    override fun toString() = "ServerCredentials($url)"
+}
+
+data class ServerAlbum(
+    val id: String,
+    val name: String,
+    val artist: String,
+    val year: Int,
+    val coverArt: String,
+    val songCount: Int,
+)
+
+data class ServerTrack(
+    val id: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val albumId: String,
+    val albumArtist: String,
+    val genre: String,
+    val track: Int,
+    val disc: Int,
+    val year: Int,
+    val durationMs: Long,
+    val coverArt: String,
+    val suffix: String,
+    val contentType: String,
+    val bitrate: Int,
+)
+
+data class ServerSearch(val albums: List<ServerAlbum> = emptyList(), val tracks: List<ServerTrack> = emptyList())
+
+/** Fehler des Servers oder der Verbindung. Die Meldung enthält nie Adresse mit Anfrage oder Zugangsdaten. */
+class SubsonicException(message: String, val code: Int = -1) : IOException(message)
+
+/**
+ * Subsonic-API (https://www.subsonic.org/pages/api.jsp) mit Token-Anmeldung: Jede Anfrage bekommt ein neues zufälliges
+ * Salt, gesendet werden nur `t = md5(Passwort + Salt)` und das Salt, nie das Passwort selbst.
+ * Bei Funkwhale ist das Passwort das eigene „Subsonic-API-Passwort“ aus den Kontoeinstellungen, nicht das Kontopasswort.
+ *
+ * Nur HTTPS, Weiterleitungen werden nicht verfolgt (sie würden die Anmeldung an eine andere Adresse tragen),
+ * Antworten sind in der Größe begrenzt.
+ */
+class SubsonicClient(private val credentials: ServerCredentials) {
+
+    /**
+     * Prüft Adresse und Anmeldung. Nicht über `ping`: Funkwhale beantwortet `ping` ohne Benutzernamen mit „ok“,
+     * deshalb eine Abfrage, die immer eine Anmeldung verlangt.
+     */
+    suspend fun verify() {
+        albums(0, 1)
+    }
+
+    /** Alben alphabetisch, seitenweise (Funkwhale liefert höchstens 500 je Seite). */
+    suspend fun albums(offset: Int, size: Int = PAGE_SIZE): List<ServerAlbum> {
+        val json = call("getAlbumList2", listOf("type" to "alphabeticalByName", "size" to size.toString(), "offset" to offset.toString()))
+        return parseAlbums(json.optJSONObject("albumList2")?.optJSONArray("album"))
+    }
+
+    suspend fun album(id: String): List<ServerTrack> {
+        val json = call("getAlbum", listOf("id" to id))
+        return parseTracks(json.optJSONObject("album")?.optJSONArray("song"))
+            .sortedWith(compareBy({ it.disc }, { it.track }, { it.title }))
+    }
+
+    suspend fun search(query: String): ServerSearch {
+        val json = call("search3", listOf("query" to query, "artistCount" to "0", "albumCount" to "40", "songCount" to "100"))
+        val result = json.optJSONObject("searchResult3") ?: return ServerSearch()
+        return ServerSearch(parseAlbums(result.optJSONArray("album")), parseTracks(result.optJSONArray("song")))
+    }
+
+    /** Cover als Bilddaten oder null, wenn der Server keines hat. */
+    suspend fun coverArt(id: String, sizePx: Int): ByteArray? = withContext(Dispatchers.IO) {
+        val conn = open(url("getCoverArt", listOf("id" to id, "size" to sizePx.toString())))
+        try {
+            when (val code = conn.responseCode) {
+                200 -> {
+                    // Fehler kommen bei Subsonic als JSON mit Status 200.
+                    if (conn.contentType.orEmpty().startsWith("application/json") || conn.contentType.orEmpty().startsWith("text/")) return@withContext null
+                    conn.inputStream.use { ImageData.readLimited(it) }
+                }
+                404 -> null
+                else -> throw httpError(code)
+            }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** Adresse zum Abspielen. Nur im Player auflösen, nie speichern oder anzeigen: Sie enthält die Anmeldung. */
+    fun streamUrl(id: String): String = url("stream", listOf("id" to id))
+
+    private suspend fun call(endpoint: String, params: List<Pair<String, String>> = emptyList()): JSONObject = withContext(Dispatchers.IO) {
+        val conn = open(url(endpoint, params))
+        val body = try {
+            val code = conn.responseCode
+            if (code != 200) throw httpError(code)
+            conn.inputStream.use { ImageData.readLimited(it, MAX_JSON) }?.toString(Charsets.UTF_8)
+                ?: throw SubsonicException("Antwort des Servers ist zu groß")
+        } finally {
+            conn.disconnect()
+        }
+        parseResponse(body)
+    }
+
+    private fun open(url: String): HttpURLConnection {
+        val u = URL(url)
+        if (u.protocol != "https") throw SubsonicException("Nur HTTPS ist erlaubt")
+        return (u.openConnection() as HttpURLConnection).apply {
+            instanceFollowRedirects = false
+            useCaches = false
+            setRequestProperty("User-Agent", USER_AGENT)
+            connectTimeout = 15000
+            readTimeout = 30000
+        }
+    }
+
+    internal fun url(endpoint: String, params: List<Pair<String, String>>): String =
+        buildUrl(credentials, endpoint, params, randomSalt())
+
+    companion object {
+        const val PAGE_SIZE = 500
+        private const val MAX_JSON = 16 * 1024 * 1024
+        const val CLIENT_NAME = "Strawberrytag-Android"
+
+        /** Token-Anmeldung gibt es ab API 1.13.0. */
+        const val API_VERSION = "1.13.0"
+        private val USER_AGENT = "Strawberrytag-Android/${BuildConfig.VERSION_NAME}"
+        private val random = SecureRandom()
+
+        private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
+
+        internal fun randomSalt(): String {
+            val bytes = ByteArray(16)
+            random.nextBytes(bytes)
+            return bytes.joinToString("") { "%02x".format(it) }
+        }
+
+        internal fun token(password: String, salt: String): String =
+            MessageDigest.getInstance("MD5").digest((password + salt).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+
+        internal fun buildUrl(credentials: ServerCredentials, endpoint: String, params: List<Pair<String, String>>, salt: String): String = buildString {
+            append(credentials.url).append("/rest/").append(endpoint)
+            append("?u=").append(enc(credentials.user))
+            append("&t=").append(token(credentials.password, salt))
+            append("&s=").append(salt)
+            append("&v=").append(API_VERSION)
+            append("&c=").append(CLIENT_NAME)
+            append("&f=json")
+            for ((k, v) in params) append('&').append(enc(k)).append('=').append(enc(v))
+        }
+
+        /**
+         * Eingegebene Adresse vereinheitlichen: ohne Schema wird HTTPS angenommen, `/rest` und `/` am Ende fallen weg.
+         * Null, wenn die Adresse nicht HTTPS ist, Zugangsdaten, Anfrage oder Anker enthält.
+         */
+        fun normalizeServerUrl(input: String): String? {
+            var s = input.trim()
+            if (s.isEmpty()) return null
+            if (!s.contains("://")) s = "https://$s"
+            val uri = runCatching { URI(s) }.getOrNull() ?: return null
+            if (!uri.scheme.equals("https", ignoreCase = true)) return null
+            if (uri.host.isNullOrEmpty() || uri.rawUserInfo != null || uri.rawQuery != null || uri.rawFragment != null) return null
+            var path = uri.rawPath.orEmpty().trimEnd('/')
+            if (path.endsWith("/rest")) path = path.removeSuffix("/rest")
+            val port = if (uri.port in 1..65535 && uri.port != 443) ":${uri.port}" else ""
+            return "https://${uri.host.lowercase()}$port$path"
+        }
+
+        private fun httpError(code: Int) = when (code) {
+            401, 403 -> SubsonicException("Anmeldung abgelehnt (HTTP $code)", code)
+            404 -> SubsonicException("Keine Subsonic-Schnittstelle unter dieser Adresse gefunden", code)
+            // Funkwhale antwortet so, wenn die Subsonic-Schnittstelle auf dem Server ausgeschaltet ist.
+            405 -> SubsonicException("Die Subsonic-Schnittstelle ist auf diesem Server ausgeschaltet", code)
+            in 300..399 -> SubsonicException("Der Server leitet um; bitte die endgültige Adresse eintragen", code)
+            else -> SubsonicException("Server antwortet mit HTTP $code", code)
+        }
+
+        /** Prüft den Status der Antwort und liefert ihren Inhalt. */
+        internal fun parseResponse(body: String): JSONObject {
+            val root = runCatching { JSONObject(body) }.getOrNull()?.optJSONObject("subsonic-response")
+                ?: throw SubsonicException("Keine Subsonic-Antwort; stimmt die Adresse?")
+            if (root.optString("status") != "ok") {
+                val error = root.optJSONObject("error")
+                val code = error?.optInt("code", -1) ?: -1
+                throw SubsonicException(
+                    when (code) {
+                        10 -> "Anfrage unvollständig"
+                        20, 30 -> "Server und App passen in der Version nicht zusammen"
+                        40 -> "Benutzername oder Passwort falsch (bei Funkwhale das Subsonic-API-Passwort)"
+                        41 -> "Der Server erlaubt keine Token-Anmeldung"
+                        50 -> "Keine Berechtigung"
+                        70 -> "Nicht gefunden"
+                        // Die Meldung des Servers kann Eingaben wiederholen, deshalb gekürzt und ohne Steuerzeichen.
+                        else -> "Fehler vom Server: " + error?.optString("message").orEmpty().filter { !it.isISOControl() }.take(200)
+                    },
+                    code,
+                )
+            }
+            return root
+        }
+
+        private fun JSONArray?.objects(): List<JSONObject> =
+            if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
+
+        private fun JSONObject.str(name: String) = if (isNull(name)) "" else optString(name).trim()
+
+        internal fun parseAlbums(array: JSONArray?): List<ServerAlbum> = array.objects().mapNotNull { o ->
+            val id = o.str("id").ifEmpty { return@mapNotNull null }
+            ServerAlbum(
+                id = id,
+                name = o.str("name").ifEmpty { o.str("title") },
+                artist = o.str("artist"),
+                year = o.optInt("year", 0),
+                coverArt = o.str("coverArt"),
+                songCount = o.optInt("songCount", 0),
+            )
+        }
+
+        internal fun parseTracks(array: JSONArray?): List<ServerTrack> = array.objects().mapNotNull { o ->
+            val id = o.str("id").ifEmpty { return@mapNotNull null }
+            if (o.optBoolean("isVideo", false)) return@mapNotNull null
+            ServerTrack(
+                id = id,
+                title = o.str("title"),
+                artist = o.str("artist"),
+                album = o.str("album"),
+                albumId = o.str("albumId"),
+                albumArtist = o.str("displayAlbumArtist").ifEmpty { o.optJSONArray("albumArtists")?.optJSONObject(0)?.str("name").orEmpty() },
+                genre = o.str("genre"),
+                track = o.optInt("track", 0),
+                disc = o.optInt("discNumber", 0),
+                year = o.optInt("year", 0),
+                durationMs = o.optLong("duration", 0) * 1000,
+                coverArt = o.str("coverArt"),
+                suffix = o.str("suffix"),
+                contentType = o.str("contentType"),
+                bitrate = o.optInt("bitRate", 0),
+            )
+        }
+    }
+}

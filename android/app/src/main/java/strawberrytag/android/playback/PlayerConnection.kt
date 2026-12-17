@@ -21,6 +21,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import strawberrytag.android.data.Song
 import strawberrytag.android.resume.ResumeTracker
+import strawberrytag.android.server.ServerAccess
 
 data class QueueEntry(val index: Int, val mediaId: String, val title: String, val artist: String, val uri: Uri?)
 
@@ -184,6 +185,8 @@ fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
             .setReleaseYear(year.takeIf { it > 0 })
             .setIsPlayable(true)
             .setIsBrowsable(false)
+            // Cover vom eigenen Server: eine Adresse ohne Zugangsdaten, die der Dienst selbst auflöst.
+            .setArtworkUri(ServerAccess.coverId(uri)?.let(ServerAccess::coverUri))
             .setExtras(
                 Bundle().apply {
                     putLong(EXTRA_SONG_ID, id)
