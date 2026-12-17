@@ -152,9 +152,12 @@ class TagTableEditor : public QDialog {
   bool MaybeSave(const QString &question);
   // Reads the tags of a song again from its file, keeping the collection data like the ID and the play count.
   // The result has the text of the fields as the tagreader reads it, also for a song of the tag table with the values joined with the separator.
-  Song ReloadSong(const Song &table_song) const;
-  // The song for the tag table, with the values of the fields with several values joined with the separator.
-  Song TableSong(const Song &song) const;
+  // When properties is set, it gets the text tags of the file from the same reading, for TableSong().
+  Song ReloadSong(const Song &table_song, QMap<QString, QStringList> *properties = nullptr) const;
+  // The song for the tag table, with the values of the fields with several values joined with the separator, properties are the text tags of the file.
+  static Song TableSong(const Song &song, const QMap<QString, QStringList> &properties);
+  // Reads the song again from its file for the tag table, the file is read once.
+  Song ReloadTableSong(const Song &table_song, Song *song = nullptr) const;
   void ReloadRows(const QList<int> &rows);
   void SaveFinished();
   void UpdateCoverPreview(const QList<int> &rows);

@@ -255,10 +255,17 @@ void TagReaderClient::ProcessRequest(TagReaderRequestPtr request) {
       const TagReaderFileLocks::Locker l(&file_locks_, write_file_request->filename, TagReaderFileLocks::Mode::Write);
       // Read without the values of a song, so the tags which are not in the file are not written.
       Song song;
-      result = tagreader_.ReadFile(write_file_request->filename, &song);
+      // The text tags are read and written with the song, so the file is only read and written once.
+      QMap<QString, QStringList> properties_before;
+      const TagReaderClient::UpdateProperties update_properties = write_file_request->update_properties;
+      result = tagreader_.ReadFile(write_file_request->filename, &song, update_properties ? &properties_before : nullptr);
       if (result.success()) {
         if (write_file_request->update_song(&song)) {
-          result = tagreader_.WriteFile(write_file_request->filename, song, write_file_request->save_tags_options, write_file_request->save_tag_cover_data, write_file_request->tag_id3v2_version);
+          TagReaderTagLib::UpdateProperties update;
+          if (update_properties) {
+            update = [update_properties, properties_before](QMap<QString, QStringList> *properties) { return update_properties(properties_before, properties); };
+          }
+          result = tagreader_.WriteFile(write_file_request->filename, song, write_file_request->save_tags_options, write_file_request->save_tag_cover_data, write_file_request->tag_id3v2_version, update);
         }
         else {
           result = TagReaderResult(TagReaderResult::ErrorCode::Unsupported);
@@ -342,8 +349,14 @@ TagReaderReplyPtr TagReaderClient::IsMediaFileAsync(const QString &filename) {
 
 TagReaderResult TagReaderClient::ReadFileBlocking(const QString &filename, Song *song) {
 
+  return ReadFileBlocking(filename, song, nullptr);
+
+}
+
+TagReaderResult TagReaderClient::ReadFileBlocking(const QString &filename, Song *song, QMap<QString, QStringList> *properties) {
+
   const TagReaderFileLocks::Locker l(&file_locks_, filename, TagReaderFileLocks::Mode::Read);
-  const TagReaderResult result = tagreader_.ReadFile(filename, song);
+  const TagReaderResult result = tagreader_.ReadFile(filename, song, properties);
   if (result.error_code == TagReaderResult::ErrorCode::FileOpenError || result.error_code == TagReaderResult::ErrorCode::Unsupported) {
     return gmereader_.ReadFile(filename, song);
   }
@@ -423,7 +436,7 @@ TagReaderReplyPtr TagReaderClient::WriteFileAsync(const QString &filename, const
 
 }
 
-TagReaderReplyPtr TagReaderClient::UpdateFileAsync(const QString &filename, const std::function<bool(Song *song)> &update_song) {
+TagReaderReplyPtr TagReaderClient::UpdateFileAsync(const QString &filename, const std::function<bool(Song *song)> &update_song, const UpdateProperties &update_properties) {
 
   Q_ASSERT(exited_ || QThread::currentThread() != thread());
 
@@ -434,6 +447,7 @@ TagReaderReplyPtr TagReaderClient::UpdateFileAsync(const QString &filename, cons
   request->filename = filename;
   request->save_tags_options = SaveTagsOption::Tags;
   request->update_song = update_song;
+  request->update_properties = update_properties;
 
   EnqueueRequest(request);
 

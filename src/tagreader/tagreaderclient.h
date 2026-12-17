@@ -71,6 +71,8 @@ class TagReaderClient : public QObject {
   [[nodiscard]] TagReaderReplyPtr IsMediaFileAsync(const QString &filename);
 
   TagReaderResult ReadFileBlocking(const QString &filename, Song *song);
+  // Also reads all text tags like ReadPropertiesBlocking(), from the same opening of the file, properties stay empty for files TagLib can't read.
+  TagReaderResult ReadFileBlocking(const QString &filename, Song *song, QMap<QString, QStringList> *properties);
   [[nodiscard]] TagReaderReadFileReplyPtr ReadFileAsync(const QString &filename, const Song &song = Song());
 
 #ifdef HAVE_STREAMTAGREADER
@@ -83,7 +85,9 @@ class TagReaderClient : public QObject {
   // Reads the tags from the file, changes them with update_song, and writes them, so only the changed tags are written, the other tags are kept as they are in the file.
   // update_song is called in the tagreader thread, it returns false when the tags can't be changed, then the file is not written.
   // The file is read when the request is processed, after the requests enqueued before, and the request is processed when exiting like the other writes.
-  [[nodiscard]] TagReaderReplyPtr UpdateFileAsync(const QString &filename, const std::function<bool(Song *song)> &update_song);
+  // update_properties, when set, gets the text tags of the file read with the song and the text tags with the updated song, it returns true when it changed them, then they are written in the same write.
+  using UpdateProperties = std::function<bool(const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties)>;
+  [[nodiscard]] TagReaderReplyPtr UpdateFileAsync(const QString &filename, const std::function<bool(Song *song)> &update_song, const UpdateProperties &update_properties = UpdateProperties());
 
   TagReaderResult LoadCoverDataBlocking(const QString &filename, QByteArray &data);
   TagReaderResult LoadCoverImageBlocking(const QString &filename, QImage &image);

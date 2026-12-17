@@ -426,7 +426,7 @@ bool TagTableEditor::SetSongs(const SongList &songs) {
     const QString filename = song.url().toLocalFile();
     if (filenames.contains(filename)) continue;
     filenames << filename;
-    supported << TableSong(ReloadSong(song));
+    supported << ReloadTableSong(song);
   }
 
   // The checks were selected for the previous files.
@@ -444,7 +444,7 @@ bool TagTableEditor::SetSongs(const SongList &songs) {
 
 }
 
-Song TagTableEditor::ReloadSong(const Song &table_song) const {
+Song TagTableEditor::ReloadSong(const Song &table_song, QMap<QString, QStringList> *properties) const {
 
   // The song can be from the tag table, with the values of a field joined with the separator.
   Song song(table_song);
@@ -452,8 +452,9 @@ Song TagTableEditor::ReloadSong(const Song &table_song) const {
   Song copy(song);
   // The tagreader only sets the embedded cover when the file has one, so a removed embedded cover would still be shown.
   copy.set_art_embedded(false);
-  const TagReaderResult result = tagreader_client_->ReadFileBlocking(copy.url().toLocalFile(), &copy);
+  const TagReaderResult result = tagreader_client_->ReadFileBlocking(copy.url().toLocalFile(), &copy, properties);
   if (!result.success() || !copy.is_valid()) {
+    if (properties) properties->clear();
     qLog(Warning) << "Could not reload" << song.url().toLocalFile() << result.error_string();
     return song;
   }
@@ -471,14 +472,20 @@ Song TagTableEditor::ReloadSong(const Song &table_song) const {
 
 }
 
-Song TagTableEditor::TableSong(const Song &song) const {
+Song TagTableEditor::TableSong(const Song &song, const QMap<QString, QStringList> &properties) {
 
   Song table_song(song);
-  QMap<QString, QStringList> properties;
-  if (tagreader_client_->ReadPropertiesBlocking(song.url().toLocalFile(), &properties).success()) {
-    TagMultiValues::ApplyProperties(properties, &table_song);
-  }
+  TagMultiValues::ApplyProperties(properties, &table_song);
   return table_song;
+
+}
+
+Song TagTableEditor::ReloadTableSong(const Song &table_song, Song *song) const {
+
+  QMap<QString, QStringList> properties;
+  const Song reloaded = ReloadSong(table_song, &properties);
+  if (song) *song = reloaded;
+  return TableSong(reloaded, properties);
 
 }
 
@@ -1316,7 +1323,7 @@ void TagTableEditor::SubEditorAccepted() {
 void TagTableEditor::ReloadRows(const QList<int> &rows) {
 
   for (const int row : rows) {
-    model_->ResetRow(row, TableSong(ReloadSong(model_->entry(row).original)));
+    model_->ResetRow(row, ReloadTableSong(model_->entry(row).original));
   }
   model_->undo_stack()->clear();
   SelectionChanged();
@@ -1415,8 +1422,7 @@ void TagTableEditor::Save() {
             save_errors_ << tr("Could not rename %1 to %2").arg(fileinfo.fileName(), QFileInfo(new_path).fileName());
           }
         }
-        song = ReloadSong(song);
-        model_->ResetRow(row, TableSong(song));
+        model_->ResetRow(row, ReloadTableSong(song, &song));
         saved_old_urls_ << old_url;
         saved_songs_ << song;
         if (song.is_local_collection_song()) saved_collection_songs_ << song;
@@ -1434,32 +1440,19 @@ void TagTableEditor::Save() {
     // Only the changed fields are written, the other tags are kept as they are in the file.
     const Song current = e.current;
     const QStringList changed_fields = item.changed_fields;
-    // The values of the fields with several values as they are in the file before saving.
-    QMap<QString, QStringList> properties_before;
-    tagreader_client_->ReadPropertiesBlocking(filename, &properties_before);
+    // The fields with several values are set as one text with the song, they are set as separate values again in the same write,
+    // with the values the file had before saving for the unchanged fields.
     TagReaderReplyPtr reply = tagreader_client_->UpdateFileAsync(filename, [current, changed_fields](Song *song) {
       for (const QString &field : changed_fields) {
         TagTableModel::SetFieldValue(song, field, TagTableModel::FieldValue(current, field));
       }
       return true;
+    }, [current, changed_fields](const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties) {
+      return TagMultiValues::UpdateProperties(current, changed_fields, properties_before, properties);
     });
     SharedPtr<QMetaObject::Connection> connection = make_shared<QMetaObject::Connection>();
-    *connection = QObject::connect(&*reply, &TagReaderReply::Finished, this, [this, reply, finish, connection, filename, current, changed_fields, properties_before]() {
-      bool success = reply->success();
-      QString error = reply->error();
-      if (success) {
-        // The fields with several values were written as one text, they are written as separate values again.
-        QMap<QString, QStringList> properties;
-        TagReaderResult result = tagreader_client_->ReadPropertiesBlocking(filename, &properties);
-        if (result.success() && TagMultiValues::UpdateProperties(current, changed_fields, properties_before, &properties)) {
-          result = tagreader_client_->WritePropertiesBlocking(filename, properties);
-        }
-        if (!result.success()) {
-          success = false;
-          error = result.error_string();
-        }
-      }
-      finish(success, error);
+    *connection = QObject::connect(&*reply, &TagReaderReply::Finished, this, [reply, finish, connection]() {
+      finish(reply->success(), reply->error());
       QObject::disconnect(*connection);
     }, Qt::QueuedConnection);
   }

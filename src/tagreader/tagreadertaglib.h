@@ -24,6 +24,7 @@
 #include "config.h"
 
 #include <optional>
+#include <functional>
 
 #include <QByteArray>
 #include <QString>
@@ -74,11 +75,17 @@ class TagReaderTagLib : public TagReaderBase {
   TagReaderResult IsMediaFile(const QString &filename) const override;
 
   TagReaderResult ReadFile(const QString &filename, Song *song) const override;
+  // Reads the song and, when properties is set, all text tags as with ReadProperties(), from one opening of the file.
+  TagReaderResult ReadFile(const QString &filename, Song *song, QMap<QString, QStringList> *properties) const;
 #ifdef HAVE_STREAMTAGREADER
   TagReaderResult ReadStream(const QUrl &url, const QString &filename, const quint64 size, const quint64 mtime, const QString &token_type, const QString &access_token, Song *song) const override;
 #endif
 
   TagReaderResult WriteFile(const QString &filename, const Song &song, const SaveTagsOptions save_tags_options, const SaveTagCoverData &save_tag_cover_data, const TagID3v2Version tag_id3v2_version) const override;
+  // Changes the text tags after the song is set, before the file is saved, so both are saved at once.
+  // update_properties gets the text tags with the song set, as with ReadProperties(), and returns true when it changed them, then they are set like with WriteProperties().
+  using UpdateProperties = std::function<bool(QMap<QString, QStringList> *properties)>;
+  TagReaderResult WriteFile(const QString &filename, const Song &song, const SaveTagsOptions save_tags_options, const SaveTagCoverData &save_tag_cover_data, const TagID3v2Version tag_id3v2_version, const UpdateProperties &update_properties) const;
 
   TagReaderResult LoadEmbeddedCover(const QString &filename, QByteArray &data) const override;
   TagReaderResult SaveEmbeddedCover(const QString &filename, const SaveTagCoverData &save_tag_cover_data) const override;
@@ -108,6 +115,8 @@ class TagReaderTagLib : public TagReaderBase {
   static TagLib::ID3v2::Version ID3v2VersionToSave(const TagLib::ID3v2::Tag *tag, const TagID3v2Version tag_id3v2_version);
   static bool SaveFile(TagLib::FileRef *fileref, const TagID3v2Version tag_id3v2_version = TagID3v2Version::Default);
   TagReaderResult Read(SharedPtr<TagLib::FileRef> fileref, Song *song) const;
+  static void ReadProperties(TagLib::File *file, QMap<QString, QStringList> *properties);
+  static TagLib::PropertyMap SetProperties(TagLib::File *file, const QMap<QString, QStringList> &properties);
 
   void ParseID3v2Tags(TagLib::ID3v2::Tag *tag, QString *disc, QString *compilation, Song *song) const;
   void ParseVorbisComments(const TagLib::Ogg::FieldListMap &map, QString *disc, QString *compilation, Song *song) const;

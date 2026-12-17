@@ -23,6 +23,8 @@
 #include <functional>
 
 #include <QString>
+#include <QStringList>
+#include <QMap>
 
 #include "includes/shared_ptr.h"
 #include "core/song.h"
@@ -43,6 +45,8 @@ class TagReaderWriteFileRequest : public TagReaderRequest {
   Song song;
   // When set, the song is read from the file and updated with this instead of writing the song above, see TagReaderClient::UpdateFileAsync().
   std::function<bool(Song *song)> update_song;
+  // When set with update_song, changes the text tags of the file in the same write, it gets the text tags read with the song and the text tags with the updated song.
+  std::function<bool(const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties)> update_properties;
   SaveTagCoverData save_tag_cover_data;
   TagID3v2Version tag_id3v2_version;
 };

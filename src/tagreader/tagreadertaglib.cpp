@@ -1014,6 +1014,14 @@ TagReaderResult TagReaderTagLib::Read(SharedPtr<TagLib::FileRef> fileref, Song *
 
 TagReaderResult TagReaderTagLib::ReadFile(const QString &filename, Song *song) const {
 
+  return ReadFile(filename, song, nullptr);
+
+}
+
+TagReaderResult TagReaderTagLib::ReadFile(const QString &filename, Song *song, QMap<QString, QStringList> *properties) const {
+
+  if (properties) properties->clear();
+
   if (filename.isEmpty()) {
     return TagReaderResult::ErrorCode::FilenameMissing;
   }
@@ -1047,11 +1055,18 @@ TagReaderResult TagReaderTagLib::ReadFile(const QString &filename, Song *song) c
     return TagReaderResult::ErrorCode::FileOpenError;
   }
 
+  // Before reading the song, with TagLib 1 MP4::Tag::item() adds an empty item for a name which the tag doesn't have.
+  if (properties && fileref->file()) {
+    ReadProperties(fileref->file(), properties);
+  }
+
   const TagReaderResult result = Read(fileref, song);
   if (result.error_code == TagReaderResult::ErrorCode::Unsupported) {
     qLog(Error) << "Unknown audio filetype reading file" << filename;
+    if (properties) properties->clear();
     return TagReaderResult::ErrorCode::Unsupported;
   }
+  if (properties && !result.success()) properties->clear();
 
   qLog(Debug) << "Got tags for" << filename;
 
@@ -1623,6 +1638,12 @@ void TagReaderTagLib::ParseASFAttribute(const TagLib::ASF::AttributeListMap &att
 
 TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &song, const SaveTagsOptions save_tags_options, const SaveTagCoverData &save_tag_cover_data, const TagID3v2Version tag_id3v2_version) const {
 
+  return WriteFile(filename, song, save_tags_options, save_tag_cover_data, tag_id3v2_version, UpdateProperties());
+
+}
+
+TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &song, const SaveTagsOptions save_tags_options, const SaveTagCoverData &save_tag_cover_data, const TagID3v2Version tag_id3v2_version, const UpdateProperties &update_properties) const {
+
   if (filename.isEmpty()) {
     return TagReaderResult::ErrorCode::FilenameMissing;
   }
@@ -1922,6 +1943,14 @@ TagReaderResult TagReaderTagLib::WriteFile(const QString &filename, const Song &
           SetEmbeddedCover(vorbis_comment, cover.data, cover.mimetype);
         }
       }
+    }
+  }
+
+  if (update_properties && fileref->file()) {
+    QMap<QString, QStringList> properties;
+    ReadProperties(fileref->file(), &properties);
+    if (update_properties(&properties)) {
+      SetProperties(fileref->file(), properties);
     }
   }
 
@@ -3291,25 +3320,10 @@ TagReaderResult TagReaderTagLib::SaveLyricsToFile(const QString &filename, const
 
 }
 
-TagReaderResult TagReaderTagLib::ReadProperties(const QString &filename, QMap<QString, QStringList> *properties) const {
-
-  if (filename.isEmpty()) {
-    return TagReaderResult::ErrorCode::FilenameMissing;
-  }
-
-  if (!QFile::exists(filename)) {
-    return TagReaderResult::ErrorCode::FileDoesNotExist;
-  }
-
-  ScopedPtr<TagLib::IOStream> stream(factory_->GetReadOnlyStream(filename));
-  ScopedPtr<TagLib::FileRef> fileref(factory_->GetFileRef(&*stream));
-  if (!fileref || fileref->isNull() || !fileref->file()) {
-    qLog(Error) << "TagLib could not open file" << filename;
-    return TagReaderResult::ErrorCode::FileOpenError;
-  }
+void TagReaderTagLib::ReadProperties(TagLib::File *file, QMap<QString, QStringList> *properties) {
 
   properties->clear();
-  const TagLib::PropertyMap map = fileref->file()->properties();
+  const TagLib::PropertyMap map = file->properties();
   for (TagLib::PropertyMap::ConstIterator it = map.begin(); it != map.end(); ++it) {
     QStringList values;
     for (const TagLib::String &value : it->second) {
@@ -3319,7 +3333,7 @@ TagReaderResult TagReaderTagLib::ReadProperties(const QString &filename, QMap<QS
   }
 
   // TagLib 1 only reads the MP4 freeform items it knows as properties, the others, like ReplayGain and own fields of taggers, are added here.
-  if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(fileref->file())) {
+  if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(file)) {
     const QMap<QString, TagLib::String> items = MP4UnsupportedFreeformItems(file_mp4);
     for (QMap<QString, TagLib::String>::const_iterator it = items.constBegin(); it != items.constEnd(); ++it) {
       if (properties->contains(it.key())) continue;
@@ -3339,6 +3353,55 @@ TagReaderResult TagReaderTagLib::ReadProperties(const QString &filename, QMap<QS
       }
     }
   }
+
+}
+
+TagLib::PropertyMap TagReaderTagLib::SetProperties(TagLib::File *file, const QMap<QString, QStringList> &properties) {
+
+  TagLib::PropertyMap map;
+  for (QMap<QString, QStringList>::const_iterator it = properties.constBegin(); it != properties.constEnd(); ++it) {
+    const QString key = it.key().trimmed().toUpper();
+    if (key.isEmpty()) continue;
+    TagLib::StringList values;
+    for (const QString &value : it.value()) {
+      values.append(QStringToTagLibString(value));
+    }
+    if (values.isEmpty()) continue;
+    map.insert(QStringToTagLibString(key), values);
+  }
+
+  TagLib::PropertyMap rejected;
+  if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(file); file_mp4 && file_mp4->tag()) {
+    const QMap<QString, TagLib::String> previous_items = MP4UnsupportedFreeformItems(file_mp4);
+    SetNamedMP4FreeformItems(file_mp4->tag(), map);
+    rejected = SetMP4FreeformItems(file_mp4->tag(), file_mp4->setProperties(map), previous_items);
+  }
+  else {
+    rejected = file->setProperties(map);
+  }
+
+  return rejected;
+
+}
+
+TagReaderResult TagReaderTagLib::ReadProperties(const QString &filename, QMap<QString, QStringList> *properties) const {
+
+  if (filename.isEmpty()) {
+    return TagReaderResult::ErrorCode::FilenameMissing;
+  }
+
+  if (!QFile::exists(filename)) {
+    return TagReaderResult::ErrorCode::FileDoesNotExist;
+  }
+
+  ScopedPtr<TagLib::IOStream> stream(factory_->GetReadOnlyStream(filename));
+  ScopedPtr<TagLib::FileRef> fileref(factory_->GetFileRef(&*stream));
+  if (!fileref || fileref->isNull() || !fileref->file()) {
+    qLog(Error) << "TagLib could not open file" << filename;
+    return TagReaderResult::ErrorCode::FileOpenError;
+  }
+
+  ReadProperties(fileref->file(), properties);
 
   return TagReaderResult::ErrorCode::Success;
 
@@ -3368,27 +3431,7 @@ TagReaderResult TagReaderTagLib::WriteProperties(const QString &filename, const 
     return TagReaderResult::ErrorCode::FileOpenError;
   }
 
-  TagLib::PropertyMap map;
-  for (QMap<QString, QStringList>::const_iterator it = properties.constBegin(); it != properties.constEnd(); ++it) {
-    const QString key = it.key().trimmed().toUpper();
-    if (key.isEmpty()) continue;
-    TagLib::StringList values;
-    for (const QString &value : it.value()) {
-      values.append(QStringToTagLibString(value));
-    }
-    if (values.isEmpty()) continue;
-    map.insert(QStringToTagLibString(key), values);
-  }
-
-  TagLib::PropertyMap rejected;
-  if (TagLib::MP4::File *file_mp4 = dynamic_cast<TagLib::MP4::File*>(fileref->file()); file_mp4 && file_mp4->tag()) {
-    const QMap<QString, TagLib::String> previous_items = MP4UnsupportedFreeformItems(file_mp4);
-    SetNamedMP4FreeformItems(file_mp4->tag(), map);
-    rejected = SetMP4FreeformItems(file_mp4->tag(), file_mp4->setProperties(map), previous_items);
-  }
-  else {
-    rejected = fileref->file()->setProperties(map);
-  }
+  const TagLib::PropertyMap rejected = SetProperties(fileref->file(), properties);
   if (unsupported_keys) {
     unsupported_keys->clear();
     for (TagLib::PropertyMap::ConstIterator it = rejected.begin(); it != rejected.end(); ++it) {

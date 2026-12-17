@@ -4604,6 +4604,55 @@ TEST_F(TagReaderTest, TestReadWriteProperties) {
 
 }
 
+// The song and the text tags are read from one opening of the file, and an update of the text tags is written with the song in the same write.
+TEST_F(TagReaderTest, TestUpdateFileWithProperties) {
+
+  for (const QString &resource : {u":/audio/strawberry.mp3"_s, u":/audio/strawberry.flac"_s, u":/audio/strawberry.opus"_s, u":/audio/strawberry.m4a"_s}) {
+    SCOPED_TRACE(resource.toStdString());
+    TemporaryResource r(resource);
+
+    QMap<QString, QStringList> properties;
+    properties.insert(u"TITLE"_s, QStringList() << u"Title"_s);
+    properties.insert(u"GENRE"_s, QStringList() << u"Rock"_s << u"Pop"_s);
+    ASSERT_TRUE(tagreader_client_->WritePropertiesBlocking(r.fileName(), properties).success());
+
+    Song song;
+    QMap<QString, QStringList> read_properties;
+    ASSERT_TRUE(tagreader_client_->ReadFileBlocking(r.fileName(), &song, &read_properties).success());
+    EXPECT_EQ(song.title(), u"Title"_s);
+    QMap<QString, QStringList> expected_properties;
+    ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(r.fileName(), &expected_properties).success());
+    EXPECT_EQ(read_properties, expected_properties);
+    EXPECT_EQ(read_properties.value(u"GENRE"_s), QStringList() << u"Rock"_s << u"Pop"_s);
+
+    QMap<QString, QStringList> properties_before_update;
+    TagReaderReplyPtr reply = tagreader_client_->UpdateFileAsync(r.fileName(), [](Song *update_song) {
+      update_song->set_title(u"New title"_s);
+      update_song->set_artist(u"Artist A Artist B"_s);
+      return true;
+    }, [&properties_before_update](const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *update_properties) {
+      properties_before_update = properties_before;
+      EXPECT_EQ(update_properties->value(u"TITLE"_s), QStringList() << u"New title"_s);
+      update_properties->insert(u"ARTIST"_s, QStringList() << u"Artist A"_s << u"Artist B"_s);
+      // Like the tag table, the values of an unchanged field are written as the file had them.
+      update_properties->insert(u"GENRE"_s, properties_before.value(u"GENRE"_s));
+      return true;
+    });
+    QEventLoop loop;
+    QObject::connect(&*reply, &TagReaderReply::Finished, &loop, &QEventLoop::quit);
+    loop.exec();
+    ASSERT_TRUE(reply->success()) << reply->error().toStdString();
+    EXPECT_EQ(properties_before_update.value(u"GENRE"_s), QStringList() << u"Rock"_s << u"Pop"_s);
+
+    QMap<QString, QStringList> updated_properties;
+    ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(r.fileName(), &updated_properties).success());
+    EXPECT_EQ(updated_properties.value(u"TITLE"_s), QStringList() << u"New title"_s);
+    EXPECT_EQ(updated_properties.value(u"ARTIST"_s), QStringList() << u"Artist A"_s << u"Artist B"_s);
+    EXPECT_EQ(updated_properties.value(u"GENRE"_s), QStringList() << u"Rock"_s << u"Pop"_s);
+  }
+
+}
+
 
 namespace {
 
