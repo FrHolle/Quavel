@@ -1005,4 +1005,10 @@ TEST_F(TagSourceDialogTokenTest, SavedTokenReplacedByPasting) {
   checkbox_show->setChecked(false);
   EXPECT_EQ(lineedit_token->echoMode(), QLineEdit::Password);
 
+  // It's hidden again and the checkbox is reset when the field is left.
+  checkbox_show->setChecked(true);
+  Q_EMIT lineedit_token->editingFinished();
+  EXPECT_FALSE(checkbox_show->isChecked());
+  EXPECT_EQ(lineedit_token->echoMode(), QLineEdit::Password);
+
 }

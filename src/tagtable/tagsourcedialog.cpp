@@ -49,6 +49,7 @@
 #include <QMenu>
 #include <QAction>
 #include <QEvent>
+#include <QApplication>
 #include <functional>
 #include <limits>
 
@@ -198,6 +199,10 @@ TagSourceDialog::TagSourceDialog(QNetworkAccessManager *network, CredentialsMana
   search_layout->addWidget(checkbox_show_discogs_token_, 1, 4);
   QObject::connect(checkbox_show_discogs_token_, &QCheckBox::toggled, this, [this](const bool show) {
     lineedit_discogs_token_->setEchoMode(show ? QLineEdit::Normal : QLineEdit::Password);
+  });
+  // The token is only shown for a moment: it's hidden again when the field is left, except to the checkbox, and when a search starts.
+  QObject::connect(lineedit_discogs_token_, &QLineEdit::editingFinished, this, [this]() {
+    if (QApplication::focusWidget() != checkbox_show_discogs_token_) checkbox_show_discogs_token_->setChecked(false);
   });
   label_discogs_hint_->setWordWrap(true);
   search_layout->addWidget(label_discogs_hint_, 1, 5, 1, 4);
@@ -583,6 +588,7 @@ void TagSourceDialog::Search() {
     }
   }
 
+  checkbox_show_discogs_token_->setChecked(false);
   search_->set_discogs_token(token);
   SaveDiscogsToken();
   tree_releases_->clear();
