@@ -221,17 +221,17 @@
           </column>
           <column>
            <property name="text">
-            <string>Album artist</string>
-           </property>
-          </column>
-          <column>
-           <property name="text">
             <string>Artist</string>
            </property>
           </column>
           <column>
            <property name="text">
             <string>Album</string>
+           </property>
+          </column>
+          <column>
+           <property name="text">
+            <string>Album artist</string>
            </property>
           </column>
          </widget>

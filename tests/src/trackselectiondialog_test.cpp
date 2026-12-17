@@ -19,6 +19,8 @@
 
 #include "gtest_include.h"
 
+#include <utility>
+
 #include <QString>
 #include <QUrl>
 #include <QFile>
@@ -35,6 +37,7 @@
 #include <QSignalSpy>
 #include <QTest>
 #include <QDialog>
+#include <QList>
 
 #include "includes/shared_ptr.h"
 #include "constants/timeconstants.h"
@@ -164,6 +167,45 @@ TEST(TrackSelectionDialogTest, ResultSelectedForFileSelectedTwice) {
   dialog.accept();
   ASSERT_EQ(1, spy_song_chosen.count());
   EXPECT_EQ(u"Second guess"_s, spy_song_chosen.at(0).at(1).value<Song>().title());
+
+}
+
+// Each column of the results shows the value its header names.
+TEST(TrackSelectionDialogTest, ResultColumnsMatchTheirHeaders) {
+
+  TrackSelectionDialog dialog(make_shared<TagReaderClient>());
+  QListWidget *song_list = dialog.findChild<QListWidget*>(u"song_list"_s);
+  QTreeWidget *results = dialog.findChild<QTreeWidget*>(u"results"_s);
+  ASSERT_TRUE(song_list);
+  ASSERT_TRUE(results);
+
+  const Song song = SongWithFile(u"/music/01.flac"_s, u"Title"_s);
+  Song result = SongWithFile(u"/music/01.flac"_s, u"Result title"_s);
+  result.set_track(3);
+  result.set_year(2004);
+  result.set_artist(u"Result artist"_s);
+  result.set_album(u"Result album"_s);
+  result.set_albumartist(u"Result album artist"_s);
+  dialog.Init(SongList() << song);
+  dialog.FetchTagFinished(song, SongList() << result);
+  song_list->setCurrentRow(0);
+
+  QTreeWidgetItem *result_item = ResultItem(results, 0);
+  ASSERT_TRUE(result_item);
+
+  const QList<std::pair<QString, QString>> expected_columns = {
+    { u"Track"_s, u"3"_s },
+    { u"Year"_s, u"2004"_s },
+    { u"Title"_s, u"Result title"_s },
+    { u"Artist"_s, u"Result artist"_s },
+    { u"Album"_s, u"Result album"_s },
+    { u"Album artist"_s, u"Result album artist"_s },
+  };
+  ASSERT_EQ(expected_columns.count(), results->columnCount());
+  for (int column = 0; column < expected_columns.count(); ++column) {
+    EXPECT_EQ(expected_columns[column].first, results->headerItem()->text(column));
+    EXPECT_EQ(expected_columns[column].second, result_item->text(column));
+  }
 
 }
 
