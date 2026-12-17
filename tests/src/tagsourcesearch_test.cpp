@@ -385,7 +385,7 @@ TEST(TagSourceSearchTest, DialogAssignsSecondDisc) {
   TagSourceSearch::Release release = TwoDiscRelease();
   ASSERT_TRUE(QMetaObject::invokeMethod(&dialog, "ReleaseLoaded", Qt::DirectConnection, Q_ARG(TagSourceSearch::Release, release), Q_ARG(QString, QString())));
 
-  // Disc 2 is chosen from the file names, only its four tracks are shown, with the files by track number.
+  // Disc 2 is chosen from the file names, only its four tracks are shown, the files are matched by length as default.
   QComboBox *combobox_disc = nullptr;
   for (QComboBox *combobox : dialog.findChildren<QComboBox*>()) {
     if (combobox->findData(2) >= 0) combobox_disc = combobox;
@@ -418,6 +418,7 @@ TEST(TagSourceSearchTest, DialogAssignsSecondDisc) {
   EXPECT_EQ(title_of(3), u"Title 2-1"_s);
 
   // With all discs, a file can be moved into an empty track.
+  ASSERT_TRUE(QMetaObject::invokeMethod(&dialog, "MatchByTrackNumber", Qt::DirectConnection));
   combobox_disc->setCurrentIndex(combobox_disc->findData(0));
   ASSERT_EQ(tree->topLevelItemCount(), 8);
   // Without disc tags the files get the tracks of disc 1 by track number.
@@ -434,6 +435,65 @@ TEST(TagSourceSearchTest, DialogAssignsSecondDisc) {
   changes = dialog.Changes();
   EXPECT_EQ(title_of(1), u"Title 2-1"_s);
   EXPECT_EQ(title_of(2), u"Title 2-4"_s);
+
+}
+
+TEST(TagSourceSearchTest, DialogMatchesByLengthAsDefault) {
+
+  // The files of disc 2, their track numbers are wrong, their lengths are right.
+  TagTableModel model;
+  SongList songs;
+  for (const int track : {3, 1, 4, 2}) {
+    Song song;
+    song.set_url(QUrl::fromLocalFile(u"/music/%1.mp3"_s.arg(track)));
+    song.set_track(5 - track);
+    song.set_disc(2);
+    song.set_length_nanosec((60 + track * 60) * 1000000000LL);
+    song.set_valid(true);
+    songs << song;
+  }
+  model.SetSongs(songs);
+  const QList<int> rows = {0, 1, 2, 3};
+  const TagSourceSearch::Release release = TwoDiscRelease();
+  EXPECT_TRUE(TagSourceDialog::LengthsKnown(&model, rows, release, 2));
+  // Disc 1 has a track for each file too, but all tracks of all discs need a length.
+  TagSourceSearch::Release release_partly = release;
+  release_partly.tracks[0].length_msec = 0;
+  EXPECT_TRUE(TagSourceDialog::LengthsKnown(&model, rows, release_partly, 2));
+  EXPECT_FALSE(TagSourceDialog::LengthsKnown(&model, rows, release_partly, 0));
+  EXPECT_FALSE(TagSourceDialog::LengthsKnown(&model, {}, release, 2));
+
+  QNetworkAccessManager network;
+  TagSourceDialog dialog(&network, nullptr, &model, rows);
+  ASSERT_TRUE(QMetaObject::invokeMethod(&dialog, "ReleaseLoaded", Qt::DirectConnection, Q_ARG(TagSourceSearch::Release, release), Q_ARG(QString, QString())));
+  const QList<TagTableModel::Change> changes = dialog.Changes();
+  const auto title_of = [&changes](const int row) {
+    for (const TagTableModel::Change &change : changes) {
+      if (change.row == row && change.field == u"title"_s) return change.value;
+    }
+    return QString();
+  };
+  // Each file gets the track with its length, not the one with its wrong track number.
+  EXPECT_EQ(title_of(0), u"Title 2-3"_s);
+  EXPECT_EQ(title_of(1), u"Title 2-1"_s);
+  EXPECT_EQ(title_of(2), u"Title 2-4"_s);
+  EXPECT_EQ(title_of(3), u"Title 2-2"_s);
+  bool status_found = false;
+  for (QLabel *label : dialog.findChildren<QLabel*>()) {
+    if (label->text().contains(u"Matched by length:"_s)) status_found = true;
+  }
+  EXPECT_TRUE(status_found);
+
+  // Without the lengths of the tracks, the files are matched by track number.
+  TagSourceSearch::Release release_no_lengths = release;
+  for (TagSourceSearch::Track &track : release_no_lengths.tracks) track.length_msec = 0;
+  TagSourceDialog dialog2(&network, nullptr, &model, rows);
+  ASSERT_TRUE(QMetaObject::invokeMethod(&dialog2, "ReleaseLoaded", Qt::DirectConnection, Q_ARG(TagSourceSearch::Release, release_no_lengths), Q_ARG(QString, QString())));
+  bool track_number_found = false;
+  for (QLabel *label : dialog2.findChildren<QLabel*>()) {
+    if (label->text().contains(u"Matched by track number:"_s)) track_number_found = true;
+  }
+  EXPECT_TRUE(track_number_found);
 
 }
 

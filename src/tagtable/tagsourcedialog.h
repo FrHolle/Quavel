@@ -88,6 +88,8 @@ class TagSourceDialog : public QDialog {
   // Gives the file the track, the file it had before is removed from it, the previous file of the track gets no track.
   // With row -1 the track gets no file.
   static void AssignFileToTrack(Assignment *assignment, const int row, const int track_index);
+  // Whether the files and the tracks of the given disc all have a length, so the files can be assigned by length.
+  static bool LengthsKnown(const TagTableModel *model, const QList<int> &rows, const TagSourceSearch::Release &release, const int disc);
   // Assigns the files to the tracks of the given disc by the smallest differences of the lengths.
   static Assignment AssignByDuration(const TagTableModel *model, const QList<int> &rows, const TagSourceSearch::Release &release, const int disc);
   // The tags for the files in track_rows, the file at an index gets the track of the release with the same index.

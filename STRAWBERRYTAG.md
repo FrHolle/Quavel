@@ -104,8 +104,9 @@ Textsuche nach Interpret + Album bei **MusicBrainz** (ohne Anmeldung) oder
 **Discogs** (persönlicher Token von discogs.com → Settings → Developers).
 
 - Release-Liste mit Jahr, Land, Format, Titelanzahl und Label.
-- Zuordnung der markierten Dateien zu den Titeln: nach Titelnummer, nach
-  Dateiname, nach Länge, mit Nach oben/unten oder per Drag & Drop.
+- Zuordnung der markierten Dateien zu den Titeln: nach Länge (Standard, wenn
+  Dateien und Titel eine Länge haben), nach Titelnummer, nach Dateiname, mit
+  Nach oben/unten oder per Drag & Drop.
 - Auswahl der zu übernehmenden Felder (Titel, Interpret, Album,
   Album-Interpret, Titel-Nr., CD-Nr. bei mehreren CDs, Jahr, Genre).
 - Cover der Release: in alle Dateien einbetten und/oder als `cover.jpg` im

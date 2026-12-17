@@ -144,7 +144,7 @@ TagSourceDialog::TagSourceDialog(QNetworkAccessManager *network, CredentialsMana
       model_(model),
       rows_(rows),
       disc_(0),
-      match_method_(MatchMethod::TrackNumber),
+      match_method_(MatchMethod::Duration),
       release_loaded_(false),
       release_loading_(false),
       found_track_index_(-1),
@@ -705,9 +705,15 @@ void TagSourceDialog::ReleaseLoaded(const TagSourceSearch::Release &release, con
     label_status_->setText(tr("The file got the found track \"%1\".").arg(track.title));
   }
   else {
-    // The titles are used when they give more files a track than the track numbers, for example when the release is split differently.
-    const bool by_title = AssignByTitle(model_, rows_, release_, disc_).assigned_count() > AssignByTrackNumber(model_, rows_, release_, disc_).assigned_count();
-    ApplyMatch(by_title ? MatchMethod::Title : MatchMethod::TrackNumber, message);
+    // The files are assigned by length when the files and the tracks have lengths, this works also when the track numbers or titles of the files are wrong.
+    // Otherwise the titles are used when they give more files a track than the track numbers, for example when the release is split differently.
+    if (LengthsKnown(model_, rows_, release_, disc_)) {
+      ApplyMatch(MatchMethod::Duration, message);
+    }
+    else {
+      const bool by_title = AssignByTitle(model_, rows_, release_, disc_).assigned_count() > AssignByTrackNumber(model_, rows_, release_, disc_).assigned_count();
+      ApplyMatch(by_title ? MatchMethod::Title : MatchMethod::TrackNumber, message);
+    }
   }
 
   if (release.cover_url.isValid() && !release.cover_url.isEmpty()) {
@@ -873,6 +879,20 @@ TagSourceDialog::Assignment TagSourceDialog::AssignInOrder(const TagTableModel *
   assignment.track_rows = QList<int>(release.tracks.count(), -1);
   FillFreeTracks(&assignment, TrackIndices(release, disc), ordered);
   return assignment;
+
+}
+
+bool TagSourceDialog::LengthsKnown(const TagTableModel *model, const QList<int> &rows, const TagSourceSearch::Release &release, const int disc) {
+
+  const QList<int> track_indices = TrackIndices(release, disc);
+  if (rows.isEmpty() || track_indices.isEmpty()) return false;
+  for (const int row : rows) {
+    if (model->entry(row).current.length_nanosec() <= 0) return false;
+  }
+  for (const int i : track_indices) {
+    if (release.tracks.at(i).length_msec <= 0) return false;
+  }
+  return true;
 
 }
 

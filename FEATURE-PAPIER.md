@@ -77,7 +77,8 @@ synchronisierte Lyrics bleiben erhalten.
 - **MusicBrainz** (ohne Anmeldung, gedrosselt auf 1 Anfrage/s) und **Discogs** (persönlicher
   Token). Suche nach Interpret + Album, auch nach Titel.
 - Release-Liste (Jahr, Land, Format, Titelanzahl, Label); Zuordnung Datei ↔ Titel nach
-  Titelnummer, Dateiname, Länge, manuell (hoch/runter, Drag & Drop), mit Disc-Auswahl.
+  Länge (Standard, wenn Dateien und Titel eine Länge haben, sonst Titelnummer oder Titel),
+  Titelnummer, Dateiname, manuell (hoch/runter, Drag & Drop), mit Disc-Auswahl.
 - Auswahl der Felder: Titel, Interpret, Album, Album-Interpret, Track, Disc, Jahr, Genre.
 - Cover: in alle Dateien einbetten und/oder als `cover.jpg` im Albumordner speichern;
   nur von Web-URLs geladen. Tags landen in der Tabelle und werden mit Save geschrieben.
@@ -281,8 +282,6 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 
 ### Desktop
 
-- Nächste Version: In den Online-Tag-Quellen standardmäßig nach Länge zuordnen („Nach Länge zuordnen“)
-  statt nach Titelnummer (heute `MatchMethod::TrackNumber` in `TagSourceDialog`).
 - Richtige Sortierung auch bei anderen Schriften wie Kyrillisch (Russisch): Russische Lieder, Alben
   und Interpreten stehen heute am Ende der Liste und fangen dort ohne Hinweis noch einmal bei „А“ an.
   Sie sollen in eine gemeinsame Liste einsortiert werden, zum Beispiel nach Umschrift, also „Кино“ unter K.
