@@ -67,6 +67,7 @@
 #include "core/song.h"
 #include "tagreader/tagreaderclient.h"
 #include "tagtable/tagtableeditor.h"
+#include "tagtable/tagmultivalues.h"
 #include "tagtable/tagtablemodel.h"
 #include "tagtable/tagtablefiltermodel.h"
 #include "tagtable/tagconverterdialog.h"
@@ -154,6 +155,20 @@ class TagTableEditorTest : public ::testing::Test {
   SharedPtr<TagReaderClient> tagreader_client_;
   QThread *thread_ = nullptr;
 };
+
+// TagLib 1 joins several values with a space, TagLib 2 with " / ", the table shows the separator in both cases.
+TEST(TagMultiValuesTest, JoinedValuesOfTheTagReader) {
+
+  const QStringList joined = QStringList() << u"A1 A2"_s << u"A1, A2"_s << u"A1 / A2"_s << u"A1"_s;
+  for (const QString &artist : joined) {
+    Song song;
+    song.set_filetype(Song::FileType::FLAC);
+    song.set_artist(artist);
+    TagMultiValues::ApplyProperties({ { u"ARTIST"_s, QStringList() << u"A1"_s << u"A2"_s } }, &song);
+    EXPECT_EQ(song.artist(), u"A1\\\\A2"_s);
+  }
+
+}
 
 TEST_F(TagTableEditorTest, FilenameToTagAndRename) {
 
