@@ -292,13 +292,13 @@ TranscoderPreset Transcoder::PresetForFileType(const Song::FileType filetype) {
     case Song::FileType::WavPack:
       return TranscoderPreset(filetype, u"WavPack"_s,                u"wv"_s,   u"audio/x-wavpack"_s);
     case Song::FileType::OggFlac:
-      return TranscoderPreset(filetype, u"Ogg FLAC"_s,               u"ogg"_s,  u"audio/x-flac"_s, u"application/ogg"_s);
+      return TranscoderPreset(filetype, u"FLAC (Ogg)"_s,             u"ogg"_s,  u"audio/x-flac"_s, u"application/ogg"_s);
     case Song::FileType::OggVorbis:
-      return TranscoderPreset(filetype, u"Ogg Vorbis"_s,             u"ogg"_s,  u"audio/x-vorbis"_s, u"application/ogg"_s);
+      return TranscoderPreset(filetype, u"Vorbis (Ogg)"_s,           u"ogg"_s,  u"audio/x-vorbis"_s, u"application/ogg"_s);
     case Song::FileType::OggOpus:
-      return TranscoderPreset(filetype, u"Ogg Opus"_s,               u"opus"_s, u"audio/x-opus"_s, u"application/ogg"_s);
+      return TranscoderPreset(filetype, u"Opus (Ogg)"_s,             u"opus"_s, u"audio/x-opus"_s, u"application/ogg"_s);
     case Song::FileType::OggSpeex:
-      return TranscoderPreset(filetype, u"Ogg Speex"_s,              u"spx"_s,  u"audio/x-speex"_s, u"application/ogg"_s);
+      return TranscoderPreset(filetype, u"Speex (Ogg)"_s,            u"spx"_s,  u"audio/x-speex"_s, u"application/ogg"_s);
     case Song::FileType::MPEG:
       return TranscoderPreset(filetype, u"MP3"_s,                    u"mp3"_s,  u"audio/mpeg, mpegversion=(int)1, layer=(int)3"_s);
     case Song::FileType::MP4:

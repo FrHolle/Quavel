@@ -115,7 +115,11 @@ TranscodeDialog::TranscodeDialog(QMainWindow *mainwindow, QWidget *parent)
   QList<TranscoderPreset> presets = Transcoder::GetAllPresets();
   std::sort(presets.begin(), presets.end(), ComparePresetsByName);
   for (const TranscoderPreset &preset : std::as_const(presets)) {
-    ui_->format->addItem(QStringLiteral("%1 (.%2)").arg(preset.name_, preset.extension_), QVariant::fromValue(preset));
+    // "Opus (Ogg)" + "opus" -> "Opus (Ogg, .opus)", keine doppelte Klammer
+    const QString label = preset.name_.endsWith(u')')
+                            ? QStringLiteral("%1, .%2)").arg(preset.name_.chopped(1), preset.extension_)
+                            : QStringLiteral("%1 (.%2)").arg(preset.name_, preset.extension_);
+    ui_->format->addItem(label, QVariant::fromValue(preset));
   }
 
   // Load settings
