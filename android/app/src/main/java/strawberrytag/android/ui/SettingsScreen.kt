@@ -80,6 +80,14 @@ fun SettingsScreen(
         )
         QualityRow("WLAN", ServerAccess.qualityWifi) { ServerAccess.qualityWifi = it }
         QualityRow("Mobile Daten", ServerAccess.qualityMobile) { ServerAccess.qualityMobile = it }
+        Text(
+            "Berechtigung „Netzwerkstatus“: Nur dafür prüft die App vor jedem Titel vom Server, ob die Verbindung " +
+                "über WLAN oder über mobile Daten läuft (getaktete Netze wie ein Hotspot zählen als mobil). Sie liest " +
+                "dabei keine Netzwerknamen, Standorte oder anderen Daten. Android erteilt diese Berechtigung ohne Rückfrage.",
+            Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
         Section("Hörpositionen")
         ListItem(
@@ -89,8 +97,32 @@ fun SettingsScreen(
             trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
             modifier = Modifier.clickable(onClick = onOpenSync),
         )
+
+        Section("Berechtigungen")
+        Text(
+            "Wofür die App die Berechtigungen von Android braucht:",
+            Modifier.padding(horizontal = 20.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        PERMISSIONS.forEach { (name, purpose) ->
+            ListItem(
+                headlineContent = { Text(name, style = MaterialTheme.typography.bodyMedium) },
+                supportingContent = { Text(purpose, style = MaterialTheme.typography.bodySmall) },
+            )
+        }
     }
 }
+
+/** Alle Berechtigungen aus dem Manifest mit ihrem Zweck; bei neuen Berechtigungen hier ergänzen. */
+private val PERMISSIONS = listOf(
+    "Musik und Audio" to "Deine Musikdateien finden, abspielen und auf Wunsch ihre Tags bearbeiten.",
+    "Benachrichtigungen" to "Die Wiedergabe-Steuerung in der Benachrichtigung und auf dem Sperrbildschirm.",
+    "Wiedergabe im Hintergrund" to "Weiterspielen, wenn die App nicht im Vordergrund ist oder der Bildschirm aus ist.",
+    "Internet" to "Nur für Suchen bei MusicBrainz und LRCLIB, Fingerabdrücke an AcoustID (alles nur, wenn du es startest) " +
+        "und deinen eigenen Server, wenn du ihn eingerichtet hast.",
+    "Netzwerkstatus" to "Nur um WLAN und mobile Daten für die Streaming-Qualität zu unterscheiden.",
+)
 
 @Composable
 private fun Section(title: String) {
