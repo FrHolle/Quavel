@@ -11,6 +11,8 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Für MusicBrainz, AcoustID und LRCLIB (nur auf Knopfdruck) und den eigenen Server (nur wenn eingeschaltet). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Nur um WLAN und mobile Daten für die Streaming-Qualität zu unterscheiden; ohne Rückfrage, liest keine Daten. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <application
         android:allowBackup="false"

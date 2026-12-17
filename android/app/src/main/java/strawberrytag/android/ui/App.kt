@@ -63,6 +63,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var syncSettings by rememberSaveable { mutableStateOf(false) }
     var serverSettings by rememberSaveable { mutableStateOf(false) }
+    var settings by rememberSaveable { mutableStateOf(false) }
     val serverState by app.server.state.collectAsState()
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
     val tagState by tagModel.state.collectAsState()
@@ -125,7 +126,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                     0 -> LibraryScreen(
                                         snapshot, playerState.current?.mediaId, actions, bottomPadding,
                                         onOpenSync = { syncSettings = true },
-                                        onOpenServerSettings = { serverSettings = true },
+                                        onOpenSettings = { settings = true },
                                         server = if (!serverState.enabled) null else { query, padding ->
                                             ServerLibraryTab(
                                                 app.server, serverState, query, playerState.current?.mediaId, actions, padding,
@@ -167,6 +168,18 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                     }
                 }
 
+                AnimatedVisibility(settings, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
+                        SettingsScreen(
+                            serverEnabled = serverState.enabled,
+                            onClose = { settings = false },
+                            onOpenServer = { serverSettings = true },
+                            onOpenSync = { syncSettings = true },
+                            onSettingsChanged = { app.server.settingsChanged() },
+                        )
+                    }
+                }
+
                 AnimatedVisibility(syncSettings, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
                         SyncScreen(onClose = { syncSettings = false })
@@ -181,8 +194,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
             }
         }
 
-        BackHandler(enabled = !editing && (serverSettings || syncSettings || nowPlaying || stack.isNotEmpty())) {
-            if (serverSettings) serverSettings = false else if (syncSettings) syncSettings = false else if (nowPlaying) nowPlaying = false else stack.removeAt(stack.lastIndex)
+        BackHandler(enabled = !editing && (serverSettings || syncSettings || settings || nowPlaying || stack.isNotEmpty())) {
+            if (serverSettings) serverSettings = false else if (syncSettings) syncSettings = false else if (settings) settings = false else if (nowPlaying) nowPlaying = false else stack.removeAt(stack.lastIndex)
         }
     }
 }

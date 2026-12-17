@@ -27,7 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -91,7 +91,7 @@ fun LibraryScreen(
     actions: LibraryActions,
     bottomPadding: androidx.compose.ui.unit.Dp,
     onOpenSync: () -> Unit = {},
-    onOpenServerSettings: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     server: (@Composable (query: String, padding: PaddingValues) -> Unit)? = null,
 ) {
     // Der Bereich „Server“ erscheint nur, wenn die Anbindung eingeschaltet ist.
@@ -122,7 +122,7 @@ fun LibraryScreen(
         } else {
             Row(Modifier.statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Bibliothek", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                IconButton(onClick = onOpenServerSettings) { Icon(Icons.Rounded.Dns, "Eigener Server") }
+                IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, "Einstellungen") }
                 IconButton(onClick = onOpenSync) { Icon(Icons.Rounded.Sync, "Hörpositionen abgleichen") }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
                     Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, "Suchen")

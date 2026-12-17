@@ -109,8 +109,12 @@ class SubsonicClient(private val credentials: ServerCredentials) {
         }
     }
 
-    /** Adresse zum Abspielen. Nur im Player auflösen, nie speichern oder anzeigen: Sie enthält die Anmeldung. */
-    fun streamUrl(id: String): String = url("stream", listOf("id" to id))
+    /**
+     * Adresse zum Abspielen. Nur im Player auflösen, nie speichern oder anzeigen: Sie enthält die Anmeldung.
+     * Mit [maxBitRate] (kbps, > 0) wandelt der Server um, wenn die Datei mehr hat; 0 liefert das Original.
+     */
+    fun streamUrl(id: String, maxBitRate: Int = 0): String =
+        url("stream", listOf("id" to id) + if (maxBitRate > 0) listOf("maxBitRate" to maxBitRate.toString()) else emptyList())
 
     private suspend fun call(endpoint: String, params: List<Pair<String, String>> = emptyList()): JSONObject = withContext(Dispatchers.IO) {
         val conn = open(url(endpoint, params))

@@ -2,6 +2,7 @@ package strawberrytag.android.server
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
 import android.net.Uri
 import androidx.core.content.edit
 import strawberrytag.android.data.ImageData
@@ -22,6 +23,8 @@ object ServerAccess {
 
     private const val PREFS = "server"
     private const val KEY_ENABLED = "enabled"
+    private const val KEY_QUALITY_WIFI = "quality_wifi"
+    private const val KEY_QUALITY_MOBILE = "quality_mobile"
     private const val SECRET_URL = "server_url"
     private const val SECRET_USER = "server_user"
     private const val SECRET_PASSWORD = "server_password"
@@ -51,6 +54,27 @@ object ServerAccess {
         secrets.set(SECRET_PASSWORD, credentials.password)
         prefs().edit { putBoolean(KEY_ENABLED, true) }
         covers.evictAll()
+    }
+
+    // --- Streaming-Qualität ---
+
+    /** Wählbare Höchst-Bitraten in kbps; 0 = Original, ohne Umwandlung auf dem Server. */
+    val QUALITIES = listOf(0, 320, 256, 192, 128, 96, 64)
+
+    var qualityWifi: Int
+        get() = prefs().getInt(KEY_QUALITY_WIFI, 0)
+        set(v) = prefs().edit { putInt(KEY_QUALITY_WIFI, v) }
+
+    var qualityMobile: Int
+        get() = prefs().getInt(KEY_QUALITY_MOBILE, 128)
+        set(v) = prefs().edit { putInt(KEY_QUALITY_MOBILE, v) }
+
+    /** Höchst-Bitrate für den nächsten Titel: Mobile Daten und andere getaktete Netze zählen als „mobil“. */
+    fun currentMaxBitRate(): Int {
+        val context = appContext ?: return 0
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        val metered = cm?.isActiveNetworkMetered ?: true
+        return if (metered) qualityMobile else qualityWifi
     }
 
     fun disable() {

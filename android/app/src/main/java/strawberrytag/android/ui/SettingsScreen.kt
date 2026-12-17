@@ -1,0 +1,124 @@
+package strawberrytag.android.ui
+
+import android.net.Uri
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import strawberrytag.android.server.ServerAccess
+
+/** Einstellungen der App: eigener Server, Streaming-Qualität, Abgleich der Hörpositionen. */
+@Composable
+fun SettingsScreen(
+    serverEnabled: Boolean,
+    onClose: () -> Unit,
+    onOpenServer: () -> Unit,
+    onOpenSync: () -> Unit,
+    onSettingsChanged: () -> Unit,
+) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
+        Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
+            Text("Einstellungen", style = MaterialTheme.typography.headlineSmall)
+        }
+
+        Section("Eigener Server")
+        val host = remember(serverEnabled) {
+            if (serverEnabled) runCatching { Uri.parse(ServerAccess.credentials().url).host }.getOrNull().orEmpty() else ""
+        }
+        ListItem(
+            headlineContent = { Text("Server einrichten") },
+            supportingContent = { Text(if (serverEnabled) "Verbunden mit $host" else "Aus") },
+            leadingContent = { Icon(Icons.Rounded.Dns, null) },
+            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+            modifier = Modifier.clickable(onClick = onOpenServer),
+        )
+
+        Section("Streaming-Qualität")
+        Text(
+            "Höchste Bitrate beim Abspielen vom Server. Liegt eine Datei darüber, wandelt der Server sie um; " +
+                "das spart Datenvolumen, Springen im Titel kann dann aber länger dauern. „Original“ schickt die Datei unverändert.",
+            Modifier.padding(horizontal = 20.dp),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        QualityRow("WLAN", ServerAccess.qualityWifi) { ServerAccess.qualityWifi = it }
+        QualityRow("Mobile Daten", ServerAccess.qualityMobile) { ServerAccess.qualityMobile = it }
+
+        Section("Hörpositionen")
+        ListItem(
+            headlineContent = { Text("Mit anderen Geräten abgleichen") },
+            supportingContent = { Text("Über einen Ordner, den Syncthing, Nextcloud oder OpenCloud abgleicht") },
+            leadingContent = { Icon(Icons.Rounded.Sync, null) },
+            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+            modifier = Modifier.clickable(onClick = onOpenSync),
+        )
+    }
+}
+
+@Composable
+private fun Section(title: String) {
+    HorizontalDivider(Modifier.padding(top = 12.dp))
+    Text(
+        title, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+    )
+}
+
+@Composable
+private fun QualityRow(label: String, initial: Int, onChange: (Int) -> Unit) {
+    var value by remember { mutableIntStateOf(initial) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyLarge)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            ServerAccess.QUALITIES.forEach { q ->
+                FilterChip(
+                    selected = value == q,
+                    onClick = { value = q; onChange(q) },
+                    label = { Text(if (q == 0) "Original" else "$q kbps") },
+                )
+            }
+        }
+    }
+}
+
+/** Schalter mit Text als Zeile. */
+@Composable
+fun SwitchRow(title: String, description: String, initial: Boolean, onChange: (Boolean) -> Unit) {
+    var checked by remember { mutableStateOf(initial) }
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(description) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = { checked = it; onChange(it) }) },
+        modifier = Modifier.clickable { checked = !checked; onChange(checked) },
+    )
+}
