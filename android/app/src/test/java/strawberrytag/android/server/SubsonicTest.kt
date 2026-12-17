@@ -116,4 +116,20 @@ class SubsonicTest {
         assertTrue(ServerAccess.localId("102") != a)
         assertTrue(ServerAccess.localId("") < 0)
     }
+
+    @Test
+    fun spokenWordFromServerGetsTheSameKeysAsLocalFiles() {
+        // Ein Hörbuch vom Server (ohne Ordner) und dieselbe Datei auf dem Gerät müssen dieselben Schlüssel haben,
+        // sonst passen die Hörpositionen beim Abgleich nicht zusammen.
+        val server = strawberrytag.android.resume.WorkInput(
+            title = "Kapitel 1", album = "Der Process", albumArtist = "Franz Kafka", artist = "Sprecher", genre = "Hörbuch",
+            track = 1, disc = 1, durationMs = 1_801_000, fileName = "Kapitel 1.mp3", folder = "",
+        )
+        val local = server.copy(fileName = "01 Kapitel 1.mp3", folder = "Music/Hörbücher/Kafka")
+        val kind = strawberrytag.android.resume.WorkKey.detectKind(server)
+        assertEquals(strawberrytag.android.resume.ResumeRecord.KIND_AUDIOBOOK, kind)
+        assertEquals(strawberrytag.android.resume.WorkKey.forSong(local, kind), strawberrytag.android.resume.WorkKey.forSong(server, kind))
+        assertEquals(strawberrytag.android.resume.WorkKey.songKey(local), strawberrytag.android.resume.WorkKey.songKey(server))
+        assertEquals("", strawberrytag.android.resume.WorkKey.detectKind(server.copy(genre = "Rock")))
+    }
 }

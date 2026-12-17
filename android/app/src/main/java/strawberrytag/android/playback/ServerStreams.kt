@@ -40,7 +40,7 @@ object ServerStreams {
         override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
             val id = ServerAccess.trackId(dataSpec.uri) ?: return dataSpec
             val client = ServerAccess.client() ?: throw IOException("Die Server-Anbindung ist ausgeschaltet")
-            val url = Uri.parse(client.streamUrl(id, ServerAccess.currentMaxBitRate()))
+            val url = Uri.parse(client.streamUrl(id, if (ServerAccess.wantsOriginal(dataSpec.uri)) 0 else ServerAccess.currentMaxBitRate()))
             if (url.scheme != "https") throw IOException("Nur HTTPS ist erlaubt")
             return dataSpec.withUri(url)
         }

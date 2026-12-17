@@ -8,6 +8,8 @@ import androidx.core.content.edit
 import strawberrytag.android.data.ImageData
 import strawberrytag.android.data.SecretStore
 import strawberrytag.android.data.Song
+import strawberrytag.android.resume.WorkInput
+import strawberrytag.android.resume.WorkKey
 
 /**
  * Anbindung an einen eigenen Subsonic-kompatiblen Server (z. B. Funkwhale). Aus, bis man sie in den Einstellungen einschaltet.
@@ -109,10 +111,14 @@ object ServerAccess {
 
     // --- Adressen ohne Zugangsdaten ---
 
-    fun trackUri(id: String, coverArt: String): Uri = Uri.Builder().scheme(SCHEME).authority(TRACK)
+    /** [original]: immer ohne Umwandlung abspielen, damit sich im Titel springen lässt (Hörwerke). */
+    fun trackUri(id: String, coverArt: String, original: Boolean = false): Uri = Uri.Builder().scheme(SCHEME).authority(TRACK)
         .appendQueryParameter("id", id)
         .apply { if (coverArt.isNotEmpty()) appendQueryParameter("cover", coverArt) }
+        .apply { if (original) appendQueryParameter("original", "1") }
         .build()
+
+    fun wantsOriginal(uri: Uri): Boolean = uri.scheme == SCHEME && uri.getQueryParameter("original") == "1"
 
     fun coverUri(coverArt: String): Uri? =
         coverArt.takeIf { it.isNotEmpty() }?.let { Uri.Builder().scheme(SCHEME).authority(COVER).appendQueryParameter("id", it).build() }
@@ -148,9 +154,24 @@ object ServerAccess {
 
     // --- Titel als Song ---
 
-    fun toSong(t: ServerTrack): Song = Song(
+    fun toSong(t: ServerTrack): Song {
+        // Hörbücher, Hörspiele und Podcasts wie lokale Dateien erkennen (gleiche Regeln wie am Desktop, damit die Schlüssel
+        // der Hörpositionen beim Abgleich zusammenpassen). Umgewandelte Datenströme lassen sich oft nicht durchsuchen,
+        // deshalb kommen Hörwerke immer im Original, sonst ginge das Weiterhören an der gemerkten Stelle nicht.
+        val spoken = WorkKey.detectKind(
+            WorkInput(
+                title = t.title, album = t.album, albumArtist = t.albumArtist, artist = t.artist, genre = t.genre,
+                track = t.track, disc = t.disc, durationMs = t.durationMs, fileName = fileName(t), folder = "",
+            ),
+        ).isNotEmpty()
+        return toSong(t, spoken)
+    }
+
+    private fun fileName(t: ServerTrack) = t.title.ifBlank { t.id } + if (t.suffix.isNotEmpty()) ".${t.suffix}" else ""
+
+    private fun toSong(t: ServerTrack, spoken: Boolean): Song = Song(
         id = localId(t.id),
-        uri = trackUri(t.id, t.coverArt),
+        uri = trackUri(t.id, t.coverArt, original = spoken),
         title = t.title.ifBlank { t.id },
         artist = t.artist,
         album = t.album,
@@ -162,13 +183,11 @@ object ServerAccess {
         disc = t.disc,
         year = t.year,
         durationMs = t.durationMs,
-        displayName = t.title.ifBlank { t.id } + if (t.suffix.isNotEmpty()) ".${t.suffix}" else "",
+        displayName = fileName(t),
         relativePath = "",
         mimeType = t.contentType,
         bitrate = t.bitrate,
         dateAdded = 0,
-        isAudiobook = t.genre.contains("hörbuch", true) || t.genre.contains("audiobook", true),
-        isPodcast = t.genre.contains("podcast", true),
     )
 
     /**
