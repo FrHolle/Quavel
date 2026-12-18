@@ -1634,6 +1634,35 @@ TEST_F(PlaylistTest, UndoingASortAlsoRevertsSortState) {
 
 // Regression test: moving non-contiguous rows to another playlist must remove exactly those rows from the source playlist.
 // The rows used to be removed in ascending order, so every removal shifted the rows after it and the wrong items were removed.
+
+// Regression test: the playlist pointer in dragged playlist rows was used when the process ID was the ID of this process, but a drag from another program can contain any pointer and process ID.
+TEST_F(PlaylistTest, DropOfForgedPlaylistRowsDoesNotUsePointer) {
+
+  playlist_.InsertItems(PlaylistItemPtrList() << MakeMockItemP(u"One"_s) << MakeMockItemP(u"Two"_s));
+  ASSERT_EQ(2, playlist_.rowCount(QModelIndex()));
+
+  const qint64 pid = QCoreApplication::applicationPid();
+  for (const quintptr address : { static_cast<quintptr>(0x10), reinterpret_cast<quintptr>(&playlist_) }) {
+    QByteArray data;
+    {
+      QDataStream stream(&data, QIODevice::WriteOnly);
+      const void *pointer = reinterpret_cast<const void*>(address);
+      stream.writeRawData(reinterpret_cast<const char*>(&pointer), sizeof(pointer));
+      stream << (QList<int>() << 1);
+      stream.writeRawData(reinterpret_cast<const char*>(&pid), sizeof(pid));
+    }
+    QMimeData mimedata;
+    mimedata.setData(QLatin1String(Playlist::kRowsMimetype), data);
+
+    EXPECT_FALSE(playlist_.IsDraggedFromThisPlaylist(&mimedata));
+    playlist_.dropMimeData(&mimedata, Qt::MoveAction, 0, 0, QModelIndex());
+
+    ASSERT_EQ(2, playlist_.rowCount(QModelIndex()));
+    EXPECT_EQ(u"One"_s, playlist_.data(playlist_.index(0, static_cast<int>(Playlist::Column::Title))));
+    EXPECT_EQ(u"Two"_s, playlist_.data(playlist_.index(1, static_cast<int>(Playlist::Column::Title))));
+  }
+
+}
 TEST_F(PlaylistTest, MoveNonContiguousRowsToAnotherPlaylist) {
 
   Playlist source_playlist(nullptr, nullptr, nullptr, nullptr, tagger_client_, 2);

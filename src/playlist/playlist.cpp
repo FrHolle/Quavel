@@ -137,7 +137,7 @@ QHash<const PlaylistItem*, int> FirstRowsOfItems(const PlaylistItemPtrList &item
 
 }
 
-// Reads the playlist rows dragged from a playlist, the source playlist is only valid when the process ID is the ID of this process.
+// Reads the playlist rows dragged from a playlist, the source playlist is only set for a drag from a playlist of this process.
 // Returns false if the data is incomplete, Playlist::mimeData() always writes the process ID, so data without it could be from another instance, and the source playlist is not valid.
 bool ReadRowsMimeData(const QMimeData *data, Playlist *&source_playlist, QList<int> &source_rows, qint64 &pid) {
 
@@ -154,6 +154,9 @@ bool ReadRowsMimeData(const QMimeData *data, Playlist *&source_playlist, QList<i
     return false;
   }
 
+  // The pointer in the data is never used: a drag from another program can contain any pointer and the process ID of this process.
+  // The source playlist is only known for a drag from this process, which drops the mime data object it created itself.
+  source_playlist = nullptr;
   // The rows can have changed during the drag, use the rows of the dragged items now, and the source playlist only if it's still open.
   if (pid == QCoreApplication::applicationPid()) {
     if (const PlaylistRowsMimeData *rows_mimedata = qobject_cast<const PlaylistRowsMimeData*>(data)) {
