@@ -216,15 +216,27 @@ void ResumeSync::SyncNow() {
 
 }
 
+bool ResumeSync::CheckFolderKey(const SyncFolder &folder, const QByteArray &identity, QString *error) {
+
+  if (folder.encryption() == SyncFolder::Encryption::Age && !folder.IsKeyOfFolder(identity)) {
+    if (error) *error = QCoreApplication::translate("ResumeSync", "The saved key doesn't belong to the sync folder anymore. Enter the passphrase again.");
+    return false;
+  }
+  // Someone who can change the files in the folder could otherwise turn the encryption off, and the resume positions would be written readable.
+  if (folder.encryption() != SyncFolder::Encryption::Age && !identity.isEmpty()) {
+    if (error) *error = QCoreApplication::translate("ResumeSync", "The sync folder was set up with encryption, but is now unencrypted. Nothing is synced, set up syncing again if this was intended.");
+    return false;
+  }
+
+  return true;
+
+}
+
 ResumeSync::Result ResumeSync::RunSync(const QString &folder_path, const QString &device_id, const QList<ResumeRecord> &records, const QByteArray &identity, const QString &app) {
 
   Result result;
   SyncFolder folder(folder_path);
-  if (!folder.Open(&result.error)) return result;
-  if (folder.encryption() == SyncFolder::Encryption::Age && !folder.IsKeyOfFolder(identity)) {
-    result.error = QCoreApplication::translate("ResumeSync", "The saved key doesn't belong to the sync folder anymore. Enter the passphrase again.");
-    return result;
-  }
+  if (!folder.Open(&result.error) || !CheckFolderKey(folder, identity, &result.error)) return result;
   result.devices = folder.ReadOtherDevices(device_id, identity);
   bool changed = false;
   if (!folder.WriteOwnDevice(device_id, records, identity, app, &changed, &result.error)) return result;
@@ -290,7 +302,7 @@ void ResumeSync::WriteOnQuit() {
   SyncFolder folder(folder_);
   QString error;
   bool changed = false;
-  if (!folder.Open(&error) || !folder.WriteOwnDevice(store_->device_id(), store_->Records(), identity_, AppName(), &changed, &error)) {
+  if (!folder.Open(&error) || !CheckFolderKey(folder, identity_, &error) || !folder.WriteOwnDevice(store_->device_id(), store_->Records(), identity_, AppName(), &changed, &error)) {
     qLog(Error) << "Resume sync:" << error;
   }
 

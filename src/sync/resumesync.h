@@ -80,6 +80,10 @@ class ResumeSync : public QObject {
 
   static QString StateText(const State state);
 
+  // Whether the opened folder may be read and written with the identity: an encrypted folder only with its key, and a folder set up with
+  // encryption here is never written unencrypted, also when its manifest now says so.
+  static bool CheckFolderKey(const SyncFolder &folder, const QByteArray &identity, QString *error);
+
  public Q_SLOTS:
   void SyncNow();
 

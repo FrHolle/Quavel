@@ -103,6 +103,16 @@ class SyncFolder(private val dir: SyncDir) {
         return encrypted && identity != null && identity.size == X25519.KEY_SIZE && Age.recipientOf(identity).contentEquals(r)
     }
 
+    /**
+     * Wirft [SyncException], wenn ein Gerät mit Schlüssel einen Ordner vorfindet, der jetzt unverschlüsselt ist: Wer die Dateien im Ordner
+     * ändern kann, könnte sonst die Verschlüsselung abschalten, und die Hörpositionen würden lesbar geschrieben.
+     */
+    fun checkEncryptionKept(identity: ByteArray?) {
+        if (!encrypted && identity != null) {
+            throw SyncException("Der Sync-Ordner wurde verschlüsselt eingerichtet, ist jetzt aber unverschlüsselt. Es wird nichts abgeglichen; den Sync neu einrichten, wenn das gewollt ist.")
+        }
+    }
+
     fun readDevice(deviceId: String, identity: ByteArray?): List<ResumeRecord> {
         var data = read(deviceFile(deviceId)) ?: return emptyList()
         if (encrypted) data = Age.decryptWithIdentity(data, identity ?: throw SyncException("Der Sync-Ordner ist gesperrt."))
