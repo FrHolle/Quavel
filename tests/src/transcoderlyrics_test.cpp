@@ -359,6 +359,8 @@ TEST_F(TranscoderLyricsTest, TranscodeCopiesLyrics) {
     ASSERT_TRUE(spy.count() > 0 || spy.wait(60000));
     QStringList log;
     for (const QList<QVariant> &arguments : std::as_const(log_spy)) log << arguments.value(0).toString();
+    // An encoder can be installed without the plugins it needs for the input, then the format is not tested here.
+    if (!spy.at(0).at(2).toBool() && log.join(u'\n').contains(u"missing a plug-in"_s)) continue;
     ASSERT_TRUE(spy.at(0).at(2).toBool()) << log.join(u'\n').toStdString();
 
     const Song song = ReadSong(output);
@@ -368,7 +370,7 @@ TEST_F(TranscoderLyricsTest, TranscodeCopiesLyrics) {
   }
 
   if (transcoded == 0) {
-    GTEST_SKIP() << "No GStreamer encoder for MP3, Ogg Vorbis or FLAC is installed.";
+    GTEST_SKIP() << "No GStreamer encoder for MP3, Ogg Vorbis or FLAC with all needed plugins is installed.";
   }
 
 }
