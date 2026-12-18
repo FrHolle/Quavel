@@ -383,8 +383,7 @@ void SubsonicSettingsPage::TestFailure(const QString &failure_reason) {
   if (!isVisible()) return;
   ui_->button_test->setEnabled(service_running());
 
-  QMessageBox messagebox(QMessageBox::Warning, tr("Test failed!"), failure_reason, QMessageBox::Ok, this);
-  messagebox.setTextFormat(Qt::RichText);
-  messagebox.exec();
+  // The reason can contain text from the server.
+  ShowPlainTextWarning(this, tr("Test failed!"), failure_reason);
 
 }

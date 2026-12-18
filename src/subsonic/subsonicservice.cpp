@@ -620,15 +620,17 @@ void SubsonicService::PingError(const QString &error, const QVariant &debug) {
 
   if (!error.isEmpty()) errors_ << error;
 
-  QString error_html;
+  // The errors can contain text from the server, so they're plain text and shown as such.
+  QString error_text;
   for (const QString &e : std::as_const(errors_)) {
     qLog(Error) << "Subsonic:" << e;
-    error_html += e + "<br />"_L1;
+    if (!error_text.isEmpty()) error_text += u'\n';
+    error_text += e;
   }
   if (debug.isValid()) qLog(Debug) << debug;
 
-  Q_EMIT TestFailure(error_html);
-  Q_EMIT TestComplete(false, error_html);
+  Q_EMIT TestFailure(error_text);
+  Q_EMIT TestComplete(false, error_text);
 
   errors_.clear();
 

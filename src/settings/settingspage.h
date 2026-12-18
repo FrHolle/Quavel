@@ -82,6 +82,9 @@ class SettingsPage : public QWidget {
   virtual void Cancel() {}
 
  protected:
+  // Shows a warning with a text which can come from a server, always as plain text, never as rich text.
+  static void ShowPlainTextWarning(QWidget *parent, const QString &title, const QString &text);
+
   bool eventFilter(QObject *obj, QEvent *e) override;
 
  Q_SIGNALS:

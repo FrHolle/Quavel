@@ -27,6 +27,7 @@
 #include <QRadioButton>
 #include <QSlider>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QSettings>
 #include <QShowEvent>
 
@@ -215,5 +216,13 @@ bool SettingsPage::eventFilter(QObject *obj, QEvent *e) {
   }
 
   return false;
+
+}
+
+void SettingsPage::ShowPlainTextWarning(QWidget *parent, const QString &title, const QString &text) {
+
+  QMessageBox messagebox(QMessageBox::Warning, title, text, QMessageBox::Ok, parent);
+  messagebox.setTextFormat(Qt::PlainText);
+  messagebox.exec();
 
 }

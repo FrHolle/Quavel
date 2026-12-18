@@ -283,7 +283,7 @@ void PlexSettingsPage::LoginFailure(const QString &failure_reason) {
   login_pending_ = false;
   ui_->button_login->setEnabled(service_running());
   if (!isVisible()) return;
-  QMessageBox::warning(this, tr("Authentication failed"), failure_reason);
+  ShowPlainTextWarning(this, tr("Authentication failed"), failure_reason);
 
 }
 
@@ -389,8 +389,7 @@ void PlexSettingsPage::TestFailure(const QString &failure_reason) {
   ui_->button_test->setEnabled(service_running());
   if (!isVisible()) return;
 
-  QMessageBox messagebox(QMessageBox::Warning, tr("Test failed!"), failure_reason, QMessageBox::Ok, this);
-  messagebox.setTextFormat(Qt::RichText);
-  messagebox.exec();
+  // The reason can contain text from the server.
+  ShowPlainTextWarning(this, tr("Test failed!"), failure_reason);
 
 }
