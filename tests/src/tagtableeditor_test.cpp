@@ -65,7 +65,7 @@
 
 #include "includes/shared_ptr.h"
 #include "core/song.h"
-#include "tagreader/tagreaderclient.h"
+#include "tagger/taggerclient.h"
 #include "tagtable/tagtableeditor.h"
 #include "tagtable/tagmultivalues.h"
 #include "tagtable/tagtablemodel.h"
@@ -108,9 +108,9 @@ class TagTableEditorTest : public ::testing::Test {
  protected:
   void SetUp() override {
     ASSERT_TRUE(dir_.isValid());
-    tagreader_client_ = make_shared<TagReaderClient>();
+    tagger_client_ = make_shared<TaggerClient>();
     thread_ = new QThread();
-    tagreader_client_->moveToThread(thread_);
+    tagger_client_->moveToThread(thread_);
     thread_->start();
   }
 
@@ -129,7 +129,7 @@ class TagTableEditorTest : public ::testing::Test {
 
   Song ReadSong(const QString &filename) const {
     Song song;
-    tagreader_client_->ReadFileBlocking(filename, &song);
+    tagger_client_->ReadFileBlocking(filename, song);
     return song;
   }
 
@@ -152,12 +152,12 @@ class TagTableEditorTest : public ::testing::Test {
   }
 
   QTemporaryDir dir_;
-  SharedPtr<TagReaderClient> tagreader_client_;
+  SharedPtr<TaggerClient> tagger_client_;
   QThread *thread_ = nullptr;
 };
 
 // TagLib 1 joins several values with a space, TagLib 2 with " / ", the table shows the separator in both cases.
-TEST(TagMultiValuesTest, JoinedValuesOfTheTagReader) {
+TEST(TagMultiValuesTest, JoinedValuesOfTheTagger) {
 
   const QStringList joined = QStringList() << u"A1 A2"_s << u"A1, A2"_s << u"A1 / A2"_s << u"A1"_s;
   for (const QString &artist : joined) {
@@ -175,7 +175,7 @@ TEST_F(TagTableEditorTest, FilenameToTagAndRename) {
   const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"03 - Air - Sexy Boy.mp3"_s);
   const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"04 - Air - Kelly Watch the Stars.flac"_s);
 
-  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b)));
   TagTableModel *model = Model(&editor);
   ASSERT_EQ(model->rowCount(), 2);
@@ -222,7 +222,7 @@ TEST_F(TagTableEditorTest, FilenameCantLeaveTheDirectory) {
 
   const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
 
-  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a)));
   TagTableModel *model = Model(&editor);
 
@@ -243,7 +243,7 @@ TEST_F(TagTableEditorTest, TagToFilenameReplacesCharacters) {
 
   const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
 
-  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
   TagTableModel *model = Model(&editor);
   model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"Live: Who?"_s}, u"test"_s);
@@ -279,9 +279,9 @@ TEST_F(TagTableEditorTest, TagToTagKeepsOtherFields) {
   song.set_title(u"Title"_s);
   song.set_album(u"Album"_s);
   song.set_year(1998);
-  ASSERT_TRUE(tagreader_client_->WriteFileBlocking(file, song).success());
+  ASSERT_TRUE(tagger_client_->WriteFileBlocking(file, song).success());
 
-  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
   TagTableModel *model = Model(&editor);
 
@@ -324,15 +324,15 @@ TEST_F(TagTableEditorTest, SeveralValuesOfAField) {
     const QString file = CopyResource(resource, u"several_"_s + QFileInfo(resource).fileName());
 
     QMap<QString, QStringList> properties;
-    ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(file, &properties).success());
+    ASSERT_TRUE(tagger_client_->ReadPropertiesBlocking(file, &properties).success());
     properties.insert(u"TITLE"_s, QStringList() << u"Title"_s);
     properties.insert(u"ARTIST"_s, QStringList() << u"A1"_s << u"A2"_s);
     properties.insert(u"GENRE"_s, QStringList() << u"Rock"_s << u"Pop"_s);
     properties.insert(u"COMPOSER"_s, QStringList() << u"C1"_s << u"C2"_s);
     if (!performer_key.isEmpty()) properties.insert(performer_key, QStringList() << u"P1"_s << u"P2"_s);
-    ASSERT_TRUE(tagreader_client_->WritePropertiesBlocking(file, properties).success());
+    ASSERT_TRUE(tagger_client_->WritePropertiesBlocking(file, properties).success());
 
-    TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+    TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
     ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
     TagTableModel *model = Model(&editor);
     ASSERT_EQ(model->rowCount(), 1);
@@ -352,7 +352,7 @@ TEST_F(TagTableEditorTest, SeveralValuesOfAField) {
     // Saving another field keeps the values.
     model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
     SaveAndWait(&editor);
-    ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(file, &properties).success());
+    ASSERT_TRUE(tagger_client_->ReadPropertiesBlocking(file, &properties).success());
     EXPECT_EQ(properties.value(u"TITLE"_s), QStringList() << u"New title"_s);
     EXPECT_EQ(properties.value(u"ARTIST"_s), QStringList() << u"A1"_s << u"A2"_s);
     EXPECT_EQ(properties.value(u"GENRE"_s), QStringList() << u"Rock"_s << u"Pop"_s);
@@ -367,7 +367,7 @@ TEST_F(TagTableEditorTest, SeveralValuesOfAField) {
     QObject::connect(&editor, &TagTableEditor::SongsSaved, &editor, [&saved_songs](const QList<QUrl>&, const SongList &songs) { saved_songs = songs; });
     model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"genre"_s, u"Jazz\\\\Blues\\\\Soul"_s} << TagTableModel::Change{0, u"artist"_s, u"Solo"_s}, u"test"_s);
     SaveAndWait(&editor);
-    ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(file, &properties).success());
+    ASSERT_TRUE(tagger_client_->ReadPropertiesBlocking(file, &properties).success());
     EXPECT_EQ(properties.value(u"GENRE"_s), QStringList() << u"Jazz"_s << u"Blues"_s << u"Soul"_s);
     EXPECT_EQ(properties.value(u"ARTIST"_s), QStringList() << u"Solo"_s);
     EXPECT_EQ(properties.value(u"COMPOSER"_s), QStringList() << u"C1"_s << u"C2"_s);
@@ -375,7 +375,7 @@ TEST_F(TagTableEditorTest, SeveralValuesOfAField) {
     EXPECT_EQ(model->Value(0, u"artist"_s), u"Solo"_s);
     EXPECT_FALSE(model->HasChanges());
 
-    // The collection gets the song as the tagreader reads it, without the separator.
+    // The collection gets the song as the tagger reads it, without the separator.
     ASSERT_EQ(saved_songs.count(), 1);
     EXPECT_FALSE(saved_songs.first().genre().contains(u"\\\\"_s));
     EXPECT_FALSE(saved_songs.first().composer().contains(u"\\\\"_s));
@@ -388,18 +388,18 @@ TEST_F(TagTableEditorTest, UnchangedValueWithSeparatorStaysOneValue) {
 
   const QString file = CopyResource(u":/audio/strawberry.flac"_s, u"separator.flac"_s);
   QMap<QString, QStringList> properties;
-  ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(file, &properties).success());
+  ASSERT_TRUE(tagger_client_->ReadPropertiesBlocking(file, &properties).success());
   properties.insert(u"ARTIST"_s, QStringList() << u"X\\\\Y"_s);
-  ASSERT_TRUE(tagreader_client_->WritePropertiesBlocking(file, properties).success());
+  ASSERT_TRUE(tagger_client_->WritePropertiesBlocking(file, properties).success());
 
-  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
   TagTableModel *model = Model(&editor);
   EXPECT_EQ(model->Value(0, u"artist"_s), u"X\\\\Y"_s);
   model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
   SaveAndWait(&editor);
 
-  ASSERT_TRUE(tagreader_client_->ReadPropertiesBlocking(file, &properties).success());
+  ASSERT_TRUE(tagger_client_->ReadPropertiesBlocking(file, &properties).success());
   EXPECT_EQ(properties.value(u"ARTIST"_s), QStringList() << u"X\\\\Y"_s);
   EXPECT_EQ(properties.value(u"TITLE"_s), QStringList() << u"New title"_s);
 
@@ -476,7 +476,7 @@ TEST_F(TagTableEditorTest, ChecksLimitTheTable) {
   for (int i = 0; i < 4; ++i) {
     songs << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"%1.mp3"_s.arg(i)));
   }
-  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   ASSERT_TRUE(editor.SetSongs(songs));
   TagTableModel *model = Model(&editor);
   TagTableFilterModel *proxy = TagTableEditorTestAccess::Proxy(editor);
@@ -549,7 +549,7 @@ TEST_F(TagTableEditorTest, CheckManyFiles) {
     if (i % 2 == 0) song.set_genre(u"Pop"_s);
     songs << song;
   }
-  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   Model(&editor)->SetSongs(songs);
   TagTableFilterModel *proxy = TagTableEditorTestAccess::Proxy(editor);
   editor.findChild<QTableView*>()->selectAll();
@@ -566,7 +566,7 @@ TEST_F(TagTableEditorTest, CoverCanBeDroppedAndRemoved) {
 
   const QString file = CopyResource(u":/audio/strawberry.ogg"_s, u"song.ogg"_s);
 
-  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
   QTableView *table = editor.findChild<QTableView*>();
   ASSERT_NE(nullptr, table);
@@ -592,7 +592,7 @@ TEST_F(TagTableEditorTest, CoverCanBeDroppedAndRemoved) {
   QCoreApplication::sendEvent(label_cover, &drop_event);
 
   QImage saved_cover;
-  ASSERT_TRUE(tagreader_client_->LoadCoverImageBlocking(file, saved_cover).success());
+  ASSERT_TRUE(tagger_client_->LoadCoverImageBlocking(file, saved_cover).success());
   ASSERT_FALSE(saved_cover.isNull());
   EXPECT_EQ(dropped_cover.size(), saved_cover.size());
   EXPECT_TRUE(Model(&editor)->entry(0).current.art_embedded());
@@ -609,7 +609,7 @@ TEST_F(TagTableEditorTest, CoverCanBeDroppedAndRemoved) {
   timer.stop();
 
   QImage removed_cover;
-  tagreader_client_->LoadCoverImageBlocking(file, removed_cover);
+  tagger_client_->LoadCoverImageBlocking(file, removed_cover);
   EXPECT_TRUE(removed_cover.isNull());
   EXPECT_FALSE(Model(&editor)->entry(0).current.art_embedded());
 
@@ -631,7 +631,7 @@ TEST_F(TagTableEditorTest, CoverFileIsOnlyReplacedAfterAsking) {
 
   const QString file = CopyResource(u":/audio/strawberry.ogg"_s, u"song.ogg"_s);
 
-  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
 
   // The answer is given from a timer in the event loop of the question, the questions are counted.
@@ -804,7 +804,7 @@ TEST_F(TagTableEditorTest, OpenFolderAndCreatePlaylist) {
   broken.write("no audio");
   broken.close();
 
-  TagTableEditor editor(nullptr, tagreader_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   bool folder_opened = false;
   QObject::connect(&editor, &TagTableEditor::FolderOpened, &editor, [&folder_opened]() { folder_opened = true; });
   ASSERT_TRUE(editor.OpenFolder(dir_.filePath(u"Album"_s), true));

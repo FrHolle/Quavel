@@ -30,6 +30,7 @@
 #include <QAbstractItemModel>
 #include <QList>
 #include <QHash>
+#include <QSet>
 #include <QMap>
 #include <QPointer>
 #include <QMultiMap>
@@ -53,7 +54,7 @@ class QPersistentModelIndex;
 
 class TaskManager;
 class Database;
-class TagReaderClient;
+class TaggerClient;
 class AlbumCoverLoader;
 class ConnectedDevice;
 class DeviceLister;
@@ -67,7 +68,7 @@ class DeviceManager : public SimpleTreeModel<DeviceInfo> {
  public:
   explicit DeviceManager(const SharedPtr<TaskManager> task_manager,
                          const SharedPtr<Database> database,
-                         const SharedPtr<TagReaderClient> tagreader_client,
+                         const SharedPtr<TaggerClient> tagger_client,
                          const SharedPtr<AlbumCoverLoader> albumcover_loader,
                          QObject *parent = nullptr);
 
@@ -162,19 +163,21 @@ class DeviceManager : public SimpleTreeModel<DeviceInfo> {
 
   DeviceDatabaseBackend::Device InfoToDatabaseDevice(const DeviceInfo &info) const;
 
-  void RemoveFromDB(DeviceInfo *device_info, const QModelIndex &idx);
+  void RemoveFromDB(DeviceInfo *device_info, const SharedPtr<ConnectedDevice> connected_device = SharedPtr<ConnectedDevice>());
+  // Removes a device which was removed from the database from the list when it's not attached, otherwise sets the name and icon back to the ones from the lister.
+  void RemoveForgottenDevice(DeviceInfo *device_info, const QModelIndex &idx);
   bool UnmountPending(const DeviceInfo *device_info) const;
   void FinishPendingUnmount(ConnectedDevice *connected_device);
 
   void CloseDevices();
   void CloseListers();
   void CloseBackend();
-  void CloseFailedDevice(SharedPtr<ConnectedDevice> connected_device);
+  void CloseFailedDevice(SharedPtr<ConnectedDevice> connected_device, const int remove_database_id = -1);
 
  private:
   const SharedPtr<TaskManager> task_manager_;
   const SharedPtr<Database> database_;
-  const SharedPtr<TagReaderClient> tagreader_client_;
+  const SharedPtr<TaggerClient> tagger_client_;
   const SharedPtr<AlbumCoverLoader> albumcover_loader_;
 
   ScopedPtr<DeviceDatabaseBackend> backend_;
@@ -205,6 +208,10 @@ class DeviceManager : public SimpleTreeModel<DeviceInfo> {
   };
   // The devices are not owned here, the key is only used to find the unmount when the device was deleted.
   QHash<ConnectedDevice*, PendingUnmount> pending_unmounts_;
+
+  // A device which was forgotten, but is still used, like for copying files, it is removed from the database when it was deleted.
+  // The devices are not owned here, they're removed when they were deleted.
+  QSet<ConnectedDevice*> forgotten_devices_in_use_;
 };
 
 template<typename T>

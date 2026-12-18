@@ -113,11 +113,13 @@ class SettingsDialog : public QDialog {
   };
 
   bool is_loading_settings() const { return loading_settings_; }
+  bool is_exiting() const { return exiting_; }
 
   void OpenAtPage(const Page page);
 
   // Strawberrytag: a page asks to restart Strawberrytag (settings import or reset).
   void RequestRestart() { Q_EMIT RestartRequested(); }
+  void Exit();
 
  protected:
   void showEvent(QShowEvent *e) override;
@@ -156,6 +158,7 @@ class SettingsDialog : public QDialog {
   QMainWindow *mainwindow_;
   Ui_SettingsDialog *ui_;
   bool loading_settings_;
+  bool exiting_;
   QMap<Page, PageData> pages_;
 };
 

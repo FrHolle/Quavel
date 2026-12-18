@@ -24,6 +24,7 @@
 #include <gst/gst.h>
 
 #include "gtest_include.h"
+#include "gststartup_test_utils.h"
 
 #include <taglib/attachedpictureframe.h>
 #include <taglib/flacfile.h>
@@ -56,8 +57,8 @@
 
 #include "core/song.h"
 #include "engine/gststartup.h"
-#include "tagreader/tagreaderresult.h"
-#include "tagreader/tagreadertaglib.h"
+#include "tagger/taggerresult.h"
+#include "tagger/taggertaglib.h"
 #include "transcoder/transcoder.h"
 #include "utilities/lrcutils.h"
 #include "utilities/replaygainutils.h"
@@ -106,7 +107,7 @@ QList<PictureInfo> AllPictures() {
 
 TagLib::ByteVector ToByteVector(const QByteArray &data) { return TagLib::ByteVector(data.constData(), static_cast<uint>(data.size())); }
 
-TagLib::String ToTString(const QString &text) { return TagReaderTagLib::QStringToTagLibString(text); }
+TagLib::String ToTString(const QString &text) { return TaggerTagLib::QStringToTagLibString(text); }
 
 Picture *NewFLACPicture(const PictureInfo &info) {
 
@@ -153,7 +154,7 @@ using TranscoderTagsParam = std::tuple<QString, QString>;
 class TranscoderTagsTest : public ::testing::TestWithParam<TranscoderTagsParam> {
  protected:
   void SetUp() override {
-    GstStartup::Initialize();
+    InitializeGStreamer();
     ASSERT_TRUE(temp_dir_.isValid());
   }
 
@@ -182,11 +183,11 @@ class TranscoderTagsTest : public ::testing::TestWithParam<TranscoderTagsParam> 
       fields.insert(u"R128_ALBUM_GAIN"_s, QStringList(u"-640"_s));
     }
     QStringList unsupported_keys;
-    EXPECT_TRUE(tagreader_.WriteProperties(input, fields, &unsupported_keys).success());
+    EXPECT_TRUE(tagger_.WriteProperties(input, fields, &unsupported_keys).success());
     EXPECT_EQ(QStringList(), unsupported_keys);
-    EXPECT_TRUE(tagreader_.SaveSongLyrics(input, kLyrics).success());
+    EXPECT_TRUE(tagger_.SaveSongLyrics(input, kLyrics).success());
     if (extension != "m4a"_L1) {
-      EXPECT_TRUE(tagreader_.SaveSongSyncedLyrics(input, kSyncedLyrics).success());
+      EXPECT_TRUE(tagger_.SaveSongSyncedLyrics(input, kSyncedLyrics).success());
     }
 
     const QList<PictureInfo> pictures = AllPictures();
@@ -242,7 +243,7 @@ class TranscoderTagsTest : public ::testing::TestWithParam<TranscoderTagsParam> 
   }
 
   static PictureInfo ToPictureInfo(const Picture *picture) {
-    return PictureInfo{ picture->type(), TagReaderTagLib::TagLibStringToQString(picture->description()), TagReaderTagLib::TagLibStringToQString(picture->mimeType()), QByteArray(picture->data().data(), picture->data().size()) };
+    return PictureInfo{ picture->type(), TaggerTagLib::TagLibStringToQString(picture->description()), TaggerTagLib::TagLibStringToQString(picture->mimeType()), QByteArray(picture->data().data(), picture->data().size()) };
   }
 
   static QList<PictureInfo> ReadPictures(const QString &filename) {
@@ -274,7 +275,7 @@ class TranscoderTagsTest : public ::testing::TestWithParam<TranscoderTagsParam> 
   QMap<QString, QStringList> ReadProperties(const QString &filename) const {
 
     QMap<QString, QStringList> properties;
-    EXPECT_TRUE(tagreader_.ReadProperties(filename, &properties).success());
+    EXPECT_TRUE(tagger_.ReadProperties(filename, &properties).success());
     return properties;
 
   }
@@ -340,7 +341,7 @@ class TranscoderTagsTest : public ::testing::TestWithParam<TranscoderTagsParam> 
   }
 
   QTemporaryDir temp_dir_;
-  TagReaderTagLib tagreader_;
+  TaggerTagLib tagger_;
 };
 
 Song::FileType FileTypeForExtension(const QString &extension) {
@@ -376,7 +377,7 @@ TEST_P(TranscoderTagsTest, TranscodeKeepsTags) {
   CheckOutput(output, input_extension);
 
   Song song;
-  ASSERT_TRUE(tagreader_.ReadFile(output, &song).success());
+  ASSERT_TRUE(tagger_.ReadFile(output, song).success());
   EXPECT_EQ(kLyrics, song.lyrics());
   if (input_extension == "m4a"_L1) {
     EXPECT_TRUE(song.synced_lyrics().isEmpty());
@@ -414,7 +415,7 @@ TEST_P(TranscoderTagsTest, CopyTags) {
   const QString input = CreateInput(input_extension);
   const QString output = CopyResource(output_extension, u"output"_s);
   QStringList unsupported_keys;
-  ASSERT_TRUE(tagreader_.CopyTags(input, output, &unsupported_keys).success());
+  ASSERT_TRUE(tagger_.CopyTags(input, output, &unsupported_keys).success());
   EXPECT_EQ(QStringList(), unsupported_keys);
   CheckOutput(output, input_extension);
 
@@ -447,14 +448,14 @@ TEST_F(TranscoderTagsTest, CopyID3v2Frames) {
     ASSERT_TRUE(file.save());
   }
   const QString output = CopyResource(u"opus"_s, u"output"_s);
-  ASSERT_TRUE(tagreader_.CopyTags(input, output).success());
+  ASSERT_TRUE(tagger_.CopyTags(input, output).success());
 
   const QMap<QString, QStringList> properties = ReadProperties(output);
   EXPECT_EQ(QStringList(u"Grouping"_s), properties.value(u"GROUPING"_s));
   EXPECT_EQ(QStringList(u"Violinist (violin)"_s), properties.value(u"PERFORMER"_s));
 
   Song song;
-  ASSERT_TRUE(tagreader_.ReadFile(output, &song).success());
+  ASSERT_TRUE(tagger_.ReadFile(output, song).success());
   EXPECT_FLOAT_EQ(1.0F, song.rating());
   EXPECT_EQ(7U, song.playcount());
 
@@ -464,10 +465,10 @@ TEST_F(TranscoderTagsTest, CopyID3v2Frames) {
 TEST_F(TranscoderTagsTest, KeepsR128GainOfOpusInput) {
 
   const QString input = CopyResource(u"opus"_s, u"input"_s);
-  ASSERT_TRUE(tagreader_.WriteProperties(input, { { u"R128_TRACK_GAIN"_s, { u"-573"_s } }, { u"REPLAYGAIN_TRACK_GAIN"_s, { u"9.00 dB"_s } }, { u"R128_ALBUM_GAIN"_s, { u"invalid"_s } } }).success());
+  ASSERT_TRUE(tagger_.WriteProperties(input, { { u"R128_TRACK_GAIN"_s, { u"-573"_s } }, { u"REPLAYGAIN_TRACK_GAIN"_s, { u"9.00 dB"_s } }, { u"R128_ALBUM_GAIN"_s, { u"invalid"_s } } }).success());
   const QString output = temp_dir_.filePath(u"output.opus"_s);
   ASSERT_TRUE(QFile::copy(input, output));
-  ASSERT_TRUE(tagreader_.CopyTags(input, output).success());
+  ASSERT_TRUE(tagger_.CopyTags(input, output).success());
 
   const QMap<QString, QStringList> properties = ReadProperties(output);
   EXPECT_EQ(QStringList(u"-573"_s), properties.value(u"R128_TRACK_GAIN"_s));
@@ -491,7 +492,7 @@ TEST_F(TranscoderTagsTest, CopiesPicturesWithInvalidTypeAndDuplicates) {
     ASSERT_TRUE(file.save());
   }
   const QString flac_output = CopyResource(u"flac"_s, u"output"_s);
-  ASSERT_TRUE(tagreader_.CopyTags(mp3_input, flac_output).success());
+  ASSERT_TRUE(tagger_.CopyTags(mp3_input, flac_output).success());
   {
     TagLib::FLAC::File file(QFile::encodeName(flac_output).constData());
     ASSERT_EQ(1U, file.pictureList().size());
@@ -509,7 +510,7 @@ TEST_F(TranscoderTagsTest, CopiesPicturesWithInvalidTypeAndDuplicates) {
     ASSERT_TRUE(file.save());
   }
   const QString opus_output = CopyResource(u"opus"_s, u"output"_s);
-  ASSERT_TRUE(tagreader_.CopyTags(flac_input, opus_output).success());
+  ASSERT_TRUE(tagger_.CopyTags(flac_input, opus_output).success());
   {
     TagLib::Ogg::Opus::File file(QFile::encodeName(opus_output).constData());
     ASSERT_EQ(1U, file.tag()->pictureList().size());
@@ -539,7 +540,7 @@ TEST_F(TranscoderTagsTest, KeepsMP4CoverWithOnlyPictureLinks) {
     file.tag()->setItem("covr", covers);
     ASSERT_TRUE(file.save());
   }
-  ASSERT_TRUE(tagreader_.CopyTags(input, output).success());
+  ASSERT_TRUE(tagger_.CopyTags(input, output).success());
 
   TagLib::MP4::File file(QFile::encodeName(output).constData());
   ASSERT_TRUE(file.tag() && file.tag()->contains("covr"));
@@ -553,7 +554,7 @@ TEST_F(TranscoderTagsTest, FailsForOtherOutputs) {
 
   const QString input = CopyResource(u"mp3"_s, u"input"_s);
   const QString output = CopyResource(u"mp3"_s, u"output"_s);
-  EXPECT_FALSE(tagreader_.CopyTags(input, output).success());
+  EXPECT_FALSE(tagger_.CopyTags(input, output).success());
 
 }
 

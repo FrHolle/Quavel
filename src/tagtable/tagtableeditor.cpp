@@ -75,9 +75,9 @@
 #include "utilities/coverutils.h"
 #include "core/logging.h"
 #include "core/iconloader.h"
-#include "tagreader/tagreaderclient.h"
-#include "tagreader/tagreaderreply.h"
-#include "tagreader/tagreaderresult.h"
+#include "tagger/taggerclient.h"
+#include "tagger/taggerreply.h"
+#include "tagger/taggerresult.h"
 #include "collection/collectionbackend.h"
 #include "songeditor/tageditor.h"
 #include "songeditor/lyricseditor.h"
@@ -95,7 +95,7 @@
 #include "tagplaylist.h"
 #include "core/mimedata.h"
 #include "core/networkaccessmanager.h"
-#include "tagreader/savetagcoverdata.h"
+#include "tagger/savetagcoverdata.h"
 
 using namespace Qt::Literals::StringLiterals;
 using std::make_shared;
@@ -112,7 +112,7 @@ QString BlankText() { return QObject::tr("<blank>"); }
 }  // namespace
 
 TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
-                               const SharedPtr<TagReaderClient> tagreader_client,
+                               const SharedPtr<TaggerClient> tagger_client,
                                const SharedPtr<CollectionBackend> collection_backend,
                                const SharedPtr<AlbumCoverLoader> albumcover_loader,
                                const SharedPtr<CurrentAlbumCoverLoader> current_albumcover_loader,
@@ -123,7 +123,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
                                QWidget *parent)
     : QDialog(parent),
       network_(network),
-      tagreader_client_(tagreader_client),
+      tagger_client_(tagger_client),
       collection_backend_(collection_backend),
       albumcover_loader_(albumcover_loader),
       current_albumcover_loader_(current_albumcover_loader),
@@ -595,9 +595,9 @@ Song TagTableEditor::ReloadSong(const Song &table_song, QMap<QString, QStringLis
   Song song(table_song);
   TagMultiValues::Unjoin(&song);
   Song copy(song);
-  // The tagreader only sets the embedded cover when the file has one, so a removed embedded cover would still be shown.
+  // The tagger only sets the embedded cover when the file has one, so a removed embedded cover would still be shown.
   copy.set_art_embedded(false);
-  const TagReaderResult result = tagreader_client_->ReadFileBlocking(copy.url().toLocalFile(), &copy, properties);
+  const TaggerResult result = tagger_client_->ReadFileBlocking(copy.url().toLocalFile(), copy, properties);
   if (!result.success() || !copy.is_valid()) {
     if (properties) properties->clear();
     qLog(Warning) << "Could not reload" << song.url().toLocalFile() << result.error_string();
@@ -801,7 +801,7 @@ void TagTableEditor::UpdateCoverPreview(const QList<int> &rows) {
   const Song &song = model_->entry(rows.first()).current;
   QImage image;
   if (song.art_embedded()) {
-    tagreader_client_->LoadCoverImageBlocking(song.url().toLocalFile(), image);
+    tagger_client_->LoadCoverImageBlocking(song.url().toLocalFile(), image);
   }
   if (image.isNull()) {
     label_cover_->setText(tr("No embedded cover"));
@@ -906,7 +906,7 @@ void TagTableEditor::ExtendedTags() {
     filenames << model_->entry(row).current.url().toLocalFile();
   }
 
-  ExtendedTagsDialog dialog(tagreader_client_, filenames, this);
+  ExtendedTagsDialog dialog(tagger_client_, filenames, this);
   if (dialog.exec() != QDialog::Accepted || dialog.written_files().isEmpty()) return;
 
   ReloadRows(rows);
@@ -974,7 +974,7 @@ QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray 
     for (int i = 0; i < rows.count(); ++i) {
       progress.setValue(i);
       const QString filename = model_->entry(rows.at(i)).current.url().toLocalFile();
-      const TagReaderResult result = tagreader_client_->SaveCoverBlocking(filename, SaveTagCoverData(cover_data, cover_mimetype));
+      const TaggerResult result = tagger_client_->SaveCoverBlocking(filename, SaveTagCoverData(cover_data, cover_mimetype));
       if (!result.success()) errors << tr("Could not embed the cover in %1: %2").arg(filename, result.error_string());
     }
     progress.setValue(static_cast<int>(rows.count()));
@@ -1237,7 +1237,7 @@ void TagTableEditor::CopyCover() {
   if (rows.isEmpty()) return;
 
   QImage image;
-  tagreader_client_->LoadCoverImageBlocking(model_->entry(rows.first()).current.url().toLocalFile(), image);
+  tagger_client_->LoadCoverImageBlocking(model_->entry(rows.first()).current.url().toLocalFile(), image);
   if (!image.isNull()) QGuiApplication::clipboard()->setImage(image);
 
 }
@@ -1249,7 +1249,7 @@ void TagTableEditor::SaveCoverToFile() {
 
   const Song &song = model_->entry(rows.first()).current;
   QByteArray image_data;
-  tagreader_client_->LoadCoverDataBlocking(song.url().toLocalFile(), image_data);
+  tagger_client_->LoadCoverDataBlocking(song.url().toLocalFile(), image_data);
   if (image_data.isEmpty()) return;
 
   // The cover is saved as it is embedded, in its own format.
@@ -1282,7 +1282,7 @@ void TagTableEditor::RemoveCover() {
   for (const int row : std::as_const(rows)) {
     const QString filename = model_->entry(row).current.url().toLocalFile();
     // Empty cover data removes the embedded cover.
-    const TagReaderResult result = tagreader_client_->SaveCoverBlocking(filename, SaveTagCoverData());
+    const TaggerResult result = tagger_client_->SaveCoverBlocking(filename, SaveTagCoverData());
     if (!result.success()) errors << tr("Could not remove the cover from %1: %2").arg(filename, result.error_string());
   }
   ReloadRows(rows);
@@ -1510,7 +1510,7 @@ void TagTableEditor::EditLyrics() {
   if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before editing the lyrics. Save them now?"))) return;
 
   if (!lyrics_editor_) {
-    lyrics_editor_.reset(new LyricsEditor(tagreader_client_, collection_backend_, lyrics_providers_, this));
+    lyrics_editor_.reset(new LyricsEditor(tagger_client_, collection_backend_, lyrics_providers_, this));
     QObject::connect(&*lyrics_editor_, &LyricsEditor::Error, this, &TagTableEditor::Error);
     QObject::connect(&*lyrics_editor_, &LyricsEditor::accepted, this, &TagTableEditor::SubEditorAccepted);
   }
@@ -1532,7 +1532,7 @@ void TagTableEditor::EditCoverAndDetails() {
   if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before editing the cover. Save them now?"))) return;
 
   if (!tag_editor_) {
-    tag_editor_.reset(new TagEditor(network_, tagreader_client_, collection_backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this));
+    tag_editor_.reset(new TagEditor(network_, tagger_client_, collection_backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this));
     QObject::connect(&*tag_editor_, &TagEditor::Error, this, &TagTableEditor::Error);
     QObject::connect(&*tag_editor_, &TagEditor::accepted, this, &TagTableEditor::SubEditorAccepted);
   }
@@ -1684,16 +1684,16 @@ void TagTableEditor::Save() {
     const QStringList changed_fields = item.changed_fields;
     // The fields with several values are set as one text with the song, they are set as separate values again in the same write,
     // with the values the file had before saving for the unchanged fields.
-    TagReaderReplyPtr reply = tagreader_client_->UpdateFileAsync(filename, [current, changed_fields](Song *song) {
+    TaggerReplyPtr reply = tagger_client_->UpdateFileAsync(filename, [current, changed_fields](Song &song) {
       for (const QString &field : changed_fields) {
-        TagTableModel::SetFieldValue(song, field, TagTableModel::FieldValue(current, field));
+        TagTableModel::SetFieldValue(&song, field, TagTableModel::FieldValue(current, field));
       }
       return true;
     }, [current, changed_fields](const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties) {
       return TagMultiValues::UpdateProperties(current, changed_fields, properties_before, properties);
     });
     SharedPtr<QMetaObject::Connection> connection = make_shared<QMetaObject::Connection>();
-    *connection = QObject::connect(&*reply, &TagReaderReply::Finished, this, [reply, finish, connection]() {
+    *connection = QObject::connect(&*reply, &TaggerReply::Finished, this, [reply, finish, connection]() {
       finish(reply->success(), reply->error());
       QObject::disconnect(*connection);
     }, Qt::QueuedConnection);

@@ -73,7 +73,6 @@ class FancyTabWidget : public QTabWidget {
   // Removes the tab added with AddTab(), the widget is not deleted, it's without a parent after this.
   bool RemoveTab(QWidget *widget_view);
 
-  void AddSpacer();
   void AddBottomWidget(QWidget *widget_view);
   void SetBackgroundPixmap(const QPixmap &pixmap);
   int IndexOfTab(QWidget *widget);
@@ -94,6 +93,7 @@ class FancyTabWidget : public QTabWidget {
 
  private:
   void addMenuItem(QActionGroup *group, const QString &text, Mode mode);
+  void UpdateIconSize();
 
  Q_SIGNALS:
   void ModeChanged(const FancyTabWidget::Mode mode);

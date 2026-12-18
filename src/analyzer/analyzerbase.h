@@ -38,6 +38,10 @@
 #include <QBasicTimer>
 #include <QString>
 #include <QPainter>
+#include <QColor>
+#include <QPixmap>
+#include <QRectF>
+#include <QSize>
 
 #include "includes/shared_ptr.h"
 #include "analyzer/fht.h"
@@ -78,10 +82,7 @@ class AnalyzerBase : public QWidget {
   void timerEvent(QTimerEvent *e) override;
   void changeEvent(QEvent *e) override;
 
-  int resizeExponent(int exp);
-  int resizeForBands(const int bands);
-  virtual void init() {}
-  virtual void transform(Scope &scope);
+  virtual void transform(Scope &scope) = 0;
   virtual void analyze(QPainter &p, const Scope &s, const bool new_frame) = 0;
   virtual void demo(QPainter &p);
 
@@ -93,15 +94,27 @@ class AnalyzerBase : public QWidget {
   bool FollowMoodColor(QColor &built);
   // Draws a layer of bars on a transparent background with a soft glow around them.
   static void DrawLayerWithBloom(QPainter &p, const QPixmap &layer);
+  // Returns a pixmap with the size in device independent pixels and the device pixel ratio of the widget, so what's drawn on it is sharp on high DPI screens.
+  QPixmap CreatePixmap(const QSize &size);
+  QPixmap CreatePixmap(const int pixmap_width, const int pixmap_height) { return CreatePixmap(QSize(pixmap_width, pixmap_height)); }
+
+  // The source rectangle of QPainter::drawPixmap() is in the pixels of the pixmap, not in device independent pixels, so it's scaled with the device pixel ratio of the pixmap.
+  // A width or height of 0 or below means the rest of the pixmap, like for QPainter::drawPixmap(), and is kept.
+  static QRectF PixmapRect(const QPixmap &pixmap, const qreal source_x, const qreal source_y, const qreal source_width, const qreal source_height);
+
+  // Draw the outline of a rectangle and a horizontal line with the same pixels as QPainter::drawRect() and QPainter::drawLine() with a pen of width 1 without scaling, from x to x + outline_width and from y to y + outline_height.
+  // A pen is centered on the edges of the pixels on high DPI screens, so it covers half of two pixels, the rectangles which are filled cover the pixels exactly.
+  static void DrawPixelOutline(QPainter &p, const int x, const int y, const int outline_width, const int outline_height, const QColor &color);
+  static void DrawPixelLine(QPainter &p, const int x1, const int x2, const int y, const QColor &color);
 
   void interpolate(const Scope &in_scope, Scope &out_scope);
-  void initSin(Scope &v, const uint size = 6000);
 
  protected:
   QBasicTimer timer_;
   FHT *fht_;
   SharedPtr<EngineBase> engine_;
   Scope lastscope_;
+  Scope paused_scope_;
 
   QList<QColor> mood_colors_;
   bool mood_enabled_;
@@ -110,6 +123,10 @@ class AnalyzerBase : public QWidget {
   bool new_frame_;
   bool is_playing_;
   int timeout_;
+
+ private:
+  // The device pixel ratio of the pixmaps, they're made again when the widget gets another one, like when the window is moved to a screen with another scale factor.
+  qreal pixmap_device_pixel_ratio_;
 };
 
 #endif  // ANALYZERBASE_H

@@ -59,8 +59,8 @@
 #include "core/musicstorage.h"
 #include "core/song.h"
 #include "core/taskmanager.h"
-#include "tagreader/tagreaderclient.h"
-#include "tagreader/savetagcoverdata.h"
+#include "tagger/taggerclient.h"
+#include "tagger/savetagcoverdata.h"
 #include "organize/organize.h"
 #include "organize/organizeformat.h"
 #include "organize/organizedialog.h"
@@ -259,7 +259,8 @@ class AlbumCoverStorage : public MusicStorage {
     if (!destination_is_source) {
       if (!QFile::copy(job.source_, destination)) return false;
       // QFile::copy() sets the permissions for the current user as the permissions of the owner, which makes the copy of a read-only song writable as root, the copy gets the permissions like in FilesystemMusicStorage.
-      QFile::setPermissions(destination, Utilities::FilePermissions(job.source_));
+      const std::optional<QFileDevice::Permissions> permissions = Utilities::FilePermissions(job.source_);
+      if (permissions.has_value()) QFile::setPermissions(destination, permissions.value());
     }
     // Storage without a directory only gets the song file, like MTP devices, the cover file is not written.
     if (job.albumcover_ && !job.cover_source_.isEmpty() && !job.cover_dest_.isEmpty() && !without_directory_) {
@@ -327,7 +328,7 @@ class OrganizeAlbumCoverTest : public ::testing::Test {
   void SetUp() override {
     ASSERT_TRUE(source_dir_.isValid());
     ASSERT_TRUE(destination_dir_.isValid());
-    tagreader_client_ = make_shared<TagReaderClient>();
+    tagger_client_ = make_shared<TaggerClient>();
     song_filename_ = source_dir_.filePath(u"song.flac"_s);
     ASSERT_TRUE(QFile::copy(u":/audio/strawberry.flac"_s, song_filename_));
     ASSERT_TRUE(QFile::setPermissions(song_filename_, QFile::permissions(song_filename_) | QFileDevice::WriteOwner));
@@ -348,7 +349,7 @@ class OrganizeAlbumCoverTest : public ::testing::Test {
   }
 
   void EmbedCover(const int width, const int height, const char *format = "JPEG") {
-    ASSERT_TRUE(tagreader_client_->SaveCoverBlocking(song_filename_, SaveTagCoverData(CreateImageData(width, height, format))).success());
+    ASSERT_TRUE(tagger_client_->SaveCoverBlocking(song_filename_, SaveTagCoverData(CreateImageData(width, height, format))).success());
     song_.set_art_embedded(true);
   }
 
@@ -372,7 +373,7 @@ class OrganizeAlbumCoverTest : public ::testing::Test {
 
   QImage EmbeddedCover(const QString &filename) const {
     QImage image;
-    tagreader_client_->LoadCoverImageBlocking(filename, image);
+    tagger_client_->LoadCoverImageBlocking(filename, image);
     return image;
   }
 
@@ -384,7 +385,7 @@ class OrganizeAlbumCoverTest : public ::testing::Test {
     storage->set_without_directory(without_directory);
     storage->set_storage_source(storage_source);
     storage->set_transcode_format(transcode_format_);
-    ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagreader_client_, storage, OrganizeFormat(), true, overwrite, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, new_filename, false), QStringList(), false, QString());
+    ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagger_client_, storage, OrganizeFormat(), true, overwrite, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, new_filename, false), QStringList(), false, QString());
     OrganizeFinishedWaiter waiter(organize);
     organize->Start();
     const bool finished = waiter.Wait(30000);
@@ -422,7 +423,7 @@ class OrganizeAlbumCoverTest : public ::testing::Test {
 
   QTemporaryDir source_dir_;
   QTemporaryDir destination_dir_;
-  SharedPtr<TagReaderClient> tagreader_client_;
+  SharedPtr<TaggerClient> tagger_client_;
   QString song_filename_;
   Song song_;
   QStringList files_with_errors_;
@@ -920,7 +921,7 @@ TEST_F(OrganizeAlbumCoverTest, ReplacedCoverFileIsScaledAgain) {
     image.save(cover_filename, "PNG");
   });
 
-  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagreader_client_, storage, OrganizeFormat(), true, false, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"song2.flac"_s, false), QStringList(), false, QString());
+  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagger_client_, storage, OrganizeFormat(), true, false, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"song2.flac"_s, false), QStringList(), false, QString());
   OrganizeFinishedWaiter waiter(organize);
   organize->Start();
   ASSERT_TRUE(waiter.Wait(30000));
@@ -969,7 +970,7 @@ TEST_F(OrganizeAlbumCoverTest, ReplacedCoverFileWithSameSizeAndTimeIsScaledAgain
     *cover_has_same_size_and_time = cover_info.size() == size && cover_info.lastModified() == modification_time;
   });
 
-  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagreader_client_, storage, OrganizeFormat(), true, false, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"song2.flac"_s, false), QStringList(), false, QString());
+  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagger_client_, storage, OrganizeFormat(), true, false, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"song2.flac"_s, false), QStringList(), false, QString());
   OrganizeFinishedWaiter waiter(organize);
   organize->Start();
   ASSERT_TRUE(waiter.Wait(30000));
@@ -1089,7 +1090,7 @@ TEST_F(OrganizeAlbumCoverTest, AlbumDirectoryDoesNotReplaceCoverOfSongOrganizedB
   EmbedCover(300, 200);
   const QString song2_filename = source_dir_.filePath(u"song2.flac"_s);
   ASSERT_TRUE(QFile::copy(song_filename_, song2_filename));
-  ASSERT_TRUE(tagreader_client_->SaveCoverBlocking(song2_filename, SaveTagCoverData(CreateImageData(200, 300))).success());
+  ASSERT_TRUE(tagger_client_->SaveCoverBlocking(song2_filename, SaveTagCoverData(CreateImageData(200, 300))).success());
   Song song2 = song_;
   song2.set_url(QUrl::fromLocalFile(song2_filename));
   song2.set_basefilename(u"song2.flac"_s);
@@ -1098,7 +1099,7 @@ TEST_F(OrganizeAlbumCoverTest, AlbumDirectoryDoesNotReplaceCoverOfSongOrganizedB
   MusicStorage::AlbumCoverOptions albumcover_options;
   albumcover_options.type = MusicStorage::AlbumCoverType::AlbumDirectory;
   SharedPtr<AlbumCoverStorage> storage = make_shared<AlbumCoverStorage>(destination_dir_.path(), albumcover_options);
-  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagreader_client_, storage, OrganizeFormat(), true, true, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"song2.flac"_s, false), QStringList(), false, QString());
+  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagger_client_, storage, OrganizeFormat(), true, true, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"song2.flac"_s, false), QStringList(), false, QString());
   OrganizeFinishedWaiter waiter(organize);
   organize->Start();
   ASSERT_TRUE(waiter.Wait(30000));
@@ -1135,7 +1136,7 @@ TEST_F(OrganizeAlbumCoverTest, PreserveAsIsDoesNotReplaceScaledCoverOfSongOrgani
   MusicStorage::AlbumCoverOptions albumcover_options;
   albumcover_options.max_size = 500;
   SharedPtr<AlbumCoverStorage> storage = make_shared<AlbumCoverStorage>(destination_dir_.path(), albumcover_options);
-  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagreader_client_, storage, OrganizeFormat(), true, true, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"song2.flac"_s, false), QStringList(), false, QString());
+  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagger_client_, storage, OrganizeFormat(), true, true, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"song2.flac"_s, false), QStringList(), false, QString());
   OrganizeFinishedWaiter waiter(organize);
   organize->Start();
   ASSERT_TRUE(waiter.Wait(30000));
@@ -1154,7 +1155,7 @@ TEST_F(OrganizeAlbumCoverTest, AlbumDirectoryDoesNotReplaceCoverOfSongCopiedWith
   EmbedCover(300, 200);
   const QString song2_filename = source_dir_.filePath(u"song2.flac"_s);
   ASSERT_TRUE(QFile::copy(song_filename_, song2_filename));
-  ASSERT_TRUE(tagreader_client_->SaveCoverBlocking(song2_filename, SaveTagCoverData(CreateImageData(200, 300))).success());
+  ASSERT_TRUE(tagger_client_->SaveCoverBlocking(song2_filename, SaveTagCoverData(CreateImageData(200, 300))).success());
   Song song2 = song_;
   song2.set_url(QUrl::fromLocalFile(song2_filename));
   song2.set_basefilename(u"song2.flac"_s);
@@ -1164,7 +1165,7 @@ TEST_F(OrganizeAlbumCoverTest, AlbumDirectoryDoesNotReplaceCoverOfSongCopiedWith
   albumcover_options.type = MusicStorage::AlbumCoverType::AlbumDirectory;
   SharedPtr<AlbumCoverStorage> storage = make_shared<AlbumCoverStorage>(destination_dir_.path(), albumcover_options);
   storage->set_fail_first_song_after_copy(true);
-  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagreader_client_, storage, OrganizeFormat(), true, true, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"song2.flac"_s, false), QStringList(), false, QString());
+  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagger_client_, storage, OrganizeFormat(), true, true, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"song2.flac"_s, false), QStringList(), false, QString());
   OrganizeFinishedWaiter waiter(organize);
   organize->Start();
   ASSERT_TRUE(waiter.Wait(30000));
@@ -1207,7 +1208,7 @@ TEST_F(OrganizeAlbumCoverTest, AlbumDirectoryDoesNotReplaceCoverOfSongOrganizedB
   EmbedCover(300, 200);
   const QString song2_filename = source_dir_.filePath(u"song2.flac"_s);
   ASSERT_TRUE(QFile::copy(song_filename_, song2_filename));
-  ASSERT_TRUE(tagreader_client_->SaveCoverBlocking(song2_filename, SaveTagCoverData(CreateImageData(200, 300))).success());
+  ASSERT_TRUE(tagger_client_->SaveCoverBlocking(song2_filename, SaveTagCoverData(CreateImageData(200, 300))).success());
   Song song2 = song_;
   song2.set_url(QUrl::fromLocalFile(song2_filename));
   song2.set_basefilename(u"song2.flac"_s);
@@ -1221,7 +1222,7 @@ TEST_F(OrganizeAlbumCoverTest, AlbumDirectoryDoesNotReplaceCoverOfSongOrganizedB
   MusicStorage::AlbumCoverOptions albumcover_options;
   albumcover_options.type = MusicStorage::AlbumCoverType::AlbumDirectory;
   SharedPtr<AlbumCoverStorage> storage = make_shared<AlbumCoverStorage>(destination_dir_.path(), albumcover_options);
-  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagreader_client_, storage, OrganizeFormat(), true, true, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"Album/song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"Alias/song2.flac"_s, false), QStringList(), false, QString());
+  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagger_client_, storage, OrganizeFormat(), true, true, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"Album/song.flac"_s, false) << ::Organize::NewSongInfo(song2, u"Alias/song2.flac"_s, false), QStringList(), false, QString());
   OrganizeFinishedWaiter waiter(organize);
   organize->Start();
   ASSERT_TRUE(waiter.Wait(30000));
@@ -1275,7 +1276,7 @@ TEST_F(OrganizeAlbumCoverTest, AlbumDirectoryUsesCoverFileOnStorageWithoutDirect
   SharedPtr<AlbumCoverStorage> storage = make_shared<AlbumCoverStorage>(destination_dir_.path(), albumcover_options);
   storage->set_without_directory(true);
   storage->set_uses_album_cover_files(true);
-  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagreader_client_, storage, OrganizeFormat(), true, false, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false), QStringList(), false, QString());
+  ::Organize *organize = new ::Organize(make_shared<TaskManager>(), tagger_client_, storage, OrganizeFormat(), true, false, true, ::Organize::NewSongInfoList() << ::Organize::NewSongInfo(song_, u"song.flac"_s, false), QStringList(), false, QString());
   OrganizeFinishedWaiter waiter(organize);
   organize->Start();
   ASSERT_TRUE(waiter.Wait(30000));

@@ -254,6 +254,10 @@ void AnalyzerContainer::Load() {
   mood_enabled_ = s.value(MoodbarSettings::kAnalyzerColors, MoodbarSettings::kDefaultAnalyzerColors).toBool();
   s.endGroup();
   if (mood_action_) mood_action_->setChecked(mood_enabled_);
+  // A framerate which isn't in the menu, like from an edited or damaged settings file, gives a timer interval of 0 or below, so the analyzer was drawn all the time or never, and no framerate was checked in the menu.
+  if (!framerate_list_.contains(current_framerate_)) {
+    current_framerate_ = kMediumFramerate;
+  }
 
   // Analyzer
   if (type.isEmpty()) {

@@ -48,7 +48,7 @@
 #include "core/urlhandlers.h"
 #include "credentialsmanager/credentialsmanager.h"
 #include "engine/audiodevicelisters.h"
-#include "tagreader/tagreaderclient.h"
+#include "tagger/taggerclient.h"
 #include "collection/collectionmanager.h"
 #include "playlist/playlistbackend.h"
 #include "playlist/playlistmanager.h"
@@ -134,8 +134,8 @@ using namespace std::chrono_literals;
 class ApplicationImpl {
  public:
   explicit ApplicationImpl(Application *app)
-      : tagreader_client_([app]() {
-          TagReaderClient *client = new TagReaderClient();
+      : tagger_client_([app]() {
+          TaggerClient *client = new TaggerClient();
           app->MoveToNewThread(client);
           return client;
         }),
@@ -154,14 +154,14 @@ class ApplicationImpl {
         credentials_manager_([]() { return new CredentialsManager(); }),
         audio_device_listers_([]() { return new AudioDeviceListers(); }),
         url_handlers_([]() { return new UrlHandlers(); }),
-        device_manager_([app]() { return new DeviceManager(app->task_manager(), app->database(), app->tagreader_client(), app->albumcover_loader()); }),
-        collection_([app]() { return new CollectionManager(app->database(), app->task_manager(), app->tagreader_client(), app->albumcover_loader()); }),
+        device_manager_([app]() { return new DeviceManager(app->task_manager(), app->database(), app->tagger_client(), app->albumcover_loader()); }),
+        collection_([app]() { return new CollectionManager(app->database(), app->task_manager(), app->tagger_client(), app->albumcover_loader()); }),
         playlist_backend_([this, app]() {
-          PlaylistBackend *playlist_backend = new PlaylistBackend(app->database(), app->tagreader_client(), app->collection_backend());
+          PlaylistBackend *playlist_backend = new PlaylistBackend(app->database(), app->tagger_client(), app->collection_backend());
           app->MoveToThread(playlist_backend, database_->thread());
           return playlist_backend;
         }),
-        playlist_manager_([app]() { return new PlaylistManager(app->task_manager(), app->tagreader_client(), app->url_handlers(), app->playlist_backend(), app->collection_backend(), app->current_albumcover_loader()); }),
+        playlist_manager_([app]() { return new PlaylistManager(app->task_manager(), app->tagger_client(), app->url_handlers(), app->playlist_backend(), app->collection_backend(), app->current_albumcover_loader()); }),
         cover_providers_([app]() {
           CoverProviders *cover_providers = new CoverProviders();
           // Initialize the repository of cover providers.
@@ -183,13 +183,13 @@ class ApplicationImpl {
           return cover_providers;
         }),
         albumcover_loader_([app]() {
-          AlbumCoverLoader *loader = new AlbumCoverLoader(app->tagreader_client());
+          AlbumCoverLoader *loader = new AlbumCoverLoader(app->tagger_client());
           app->MoveToNewThread(loader);
           return loader;
         }),
         current_albumcover_loader_([app]() { return new CurrentAlbumCoverLoader(app->albumcover_loader()); }),
         lyrics_providers_([app]() {
-          LyricsProviders *lyrics_providers = new LyricsProviders(app);
+          LyricsProviders *lyrics_providers = new LyricsProviders();
           // Initialize the repository of lyrics providers.
           lyrics_providers->AddProvider(new GeniusLyricsProvider(app->network()));
           lyrics_providers->AddProvider(new OVHLyricsProvider(app->network()));
@@ -204,22 +204,22 @@ class ApplicationImpl {
         streaming_services_([app]() { return new StreamingServices(app->url_handlers()); }),
         radio_services_([app]() { return new RadioServices(app->task_manager(), app->network(), app->database(), app->albumcover_loader()); }),
 #ifdef HAVE_MOODBAR
-        moodbar_loader_([app]() { return new MoodbarLoader(app); }),
+        moodbar_loader_([]() { return new MoodbarLoader(); }),
         moodbar_controller_([app]() { return new MoodbarController(app->player(), app->moodbar_loader()); }),
 #endif
 #ifdef HAVE_WAVEFORM
-        waveform_loader_([app]() { return new WaveformLoader(app); }),
+        waveform_loader_([]() { return new WaveformLoader(); }),
         waveform_controller_([app]() { return new WaveformController(app->player(), app->waveform_loader()); }),
 #endif
         scrobbler_([app]() {
-          AudioScrobbler *scrobbler = new AudioScrobbler(app);
+          AudioScrobbler *scrobbler = new AudioScrobbler();
           scrobbler->AddService(make_shared<LastFMScrobbler>(scrobbler->settings(), app->network()));
           scrobbler->AddService(make_shared<ListenBrainzScrobbler>(scrobbler->settings(), app->network()));
 #ifdef HAVE_SUBSONIC
-          scrobbler->AddService(make_shared<SubsonicScrobbler>(scrobbler->settings(), app->network(), app->streaming_services(), app));
+          scrobbler->AddService(make_shared<SubsonicScrobbler>(scrobbler->settings(), app->network(), app->streaming_services()));
 #endif
 #ifdef HAVE_JELLYFIN
-          scrobbler->AddService(make_shared<JellyfinScrobbler>(scrobbler->settings(), app->network(), app->streaming_services(), app->player(), app->playlist_manager(), app));
+          scrobbler->AddService(make_shared<JellyfinScrobbler>(scrobbler->settings(), app->network(), app->streaming_services(), app->player(), app->playlist_manager()));
 #endif
           return scrobbler;
         }),
@@ -228,7 +228,7 @@ class ApplicationImpl {
         resume_sync_([app]() { return new ResumeSync(app->resume_store(), app->credentials_manager()); })
   {}
 
-  Lazy<TagReaderClient> tagreader_client_;
+  Lazy<TaggerClient> tagger_client_;
   Lazy<Database> database_;
   Lazy<TaskManager> task_manager_;
   Lazy<Player> player_;
@@ -278,7 +278,7 @@ Application::Application(QObject *parent)
 
   audio_device_listers()->Init();
   collection()->Init();
-  tagreader_client();
+  tagger_client();
 
 }
 
@@ -336,7 +336,7 @@ void Application::MoveToThread(QObject *object, QThread *thread) {
 
 void Application::Exit() {
 
-  wait_for_exit_ << &*tagreader_client()
+  wait_for_exit_ << &*tagger_client()
                  << &*collection()
                  << &*playlist_backend()
                  << &*albumcover_loader()
@@ -344,10 +344,10 @@ void Application::Exit() {
                  << &*streaming_services()
                  << &*radio_services()->radio_backend();
 
-  // The tagreader exits after the collection, which saves the playcounts, ratings and lyrics deferred for the playing song when exiting.
+  // The tagger exits after the collection, which saves the playcounts, ratings and lyrics deferred for the playing song when exiting.
   // Reading files is not needed anymore, so a large number of queued reads doesn't delay the writes and exiting.
-  tagreader_client()->AbortReads();
-  QObject::connect(&*tagreader_client(), &TagReaderClient::ExitFinished, this, &Application::ExitReceived);
+  tagger_client()->AbortReads();
+  QObject::connect(&*tagger_client(), &TaggerClient::ExitFinished, this, &Application::ExitReceived);
 
   QObject::connect(&*collection(), &CollectionManager::ExitFinished, this, &Application::ExitReceived);
   collection()->Exit();
@@ -387,7 +387,7 @@ void Application::ExitReceived() {
   wait_for_exit_.removeAll(obj);
 
   if (obj == &*collection()) {
-    tagreader_client()->ExitAsync();
+    tagger_client()->ExitAsync();
   }
 
   if (wait_for_exit_.isEmpty()) {
@@ -398,7 +398,7 @@ void Application::ExitReceived() {
 
 }
 
-SharedPtr<TagReaderClient> Application::tagreader_client() const { return p_->tagreader_client_.ptr(); }
+SharedPtr<TaggerClient> Application::tagger_client() const { return p_->tagger_client_.ptr(); }
 SharedPtr<Database> Application::database() const { return p_->database_.ptr(); }
 SharedPtr<TaskManager> Application::task_manager() const { return p_->task_manager_.ptr(); }
 SharedPtr<Player> Application::player() const { return p_->player_.ptr(); }

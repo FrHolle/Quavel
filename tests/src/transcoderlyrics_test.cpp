@@ -22,6 +22,7 @@
 #include <gst/gst.h>
 
 #include "gtest_include.h"
+#include "gststartup_test_utils.h"
 
 #include <QString>
 #include <QStringList>
@@ -38,8 +39,8 @@
 #include "includes/shared_ptr.h"
 #include "core/song.h"
 #include "engine/gststartup.h"
-#include "tagreader/tagreadertaglib.h"
-#include "tagreader/tagreaderresult.h"
+#include "tagger/taggertaglib.h"
+#include "tagger/taggerresult.h"
 #include "transcoder/transcoder.h"
 
 using std::make_shared;
@@ -88,7 +89,7 @@ const QString kOtherSyncedLyrics = u"[00:03.00]Living is easy\n[00:04.00]With ey
 class TranscoderLyricsTest : public ::testing::Test {
  protected:
   void SetUp() override {
-    GstStartup::Initialize();
+    InitializeGStreamer();
     ASSERT_TRUE(temp_dir_.isValid());
   }
 
@@ -102,7 +103,7 @@ class TranscoderLyricsTest : public ::testing::Test {
 
   Song ReadSong(const QString &filename) const {
     Song song;
-    const TagReaderResult result = tagreader_.ReadFile(filename, &song);
+    const TaggerResult result = tagger_.ReadFile(filename, song);
     EXPECT_TRUE(result.success()) << filename.toStdString() << ": " << result.error_string().toStdString();
     return song;
   }
@@ -112,9 +113,9 @@ class TranscoderLyricsTest : public ::testing::Test {
   QString CreateInput(const QString &lyrics, const QString &synced_lyrics) const {
     const QString input = CopyResource(u"flac"_s, u"input"_s);
     if (input.isEmpty()) return QString();
-    EXPECT_TRUE(tagreader_.SaveSongLyrics(input, lyrics).success());
+    EXPECT_TRUE(tagger_.SaveSongLyrics(input, lyrics).success());
     if (!synced_lyrics.isEmpty()) {
-      EXPECT_TRUE(tagreader_.SaveSongSyncedLyrics(input, synced_lyrics).success());
+      EXPECT_TRUE(tagger_.SaveSongSyncedLyrics(input, synced_lyrics).success());
     }
     return input;
   }
@@ -134,7 +135,7 @@ class TranscoderLyricsTest : public ::testing::Test {
   }
 
   QTemporaryDir temp_dir_;
-  TagReaderTagLib tagreader_;
+  TaggerTagLib tagger_;
 };
 
 }  // namespace
@@ -299,7 +300,7 @@ TEST_F(TranscoderLyricsTest, ClearsSyncedLyricsCopiedAsPlainLyrics) {
   ASSERT_FALSE(input.isEmpty());
   const QString output = CopyResource(u"mp3"_s, u"output"_s);
   ASSERT_FALSE(output.isEmpty());
-  ASSERT_TRUE(tagreader_.SaveSongLyrics(output, kSyncedLyrics).success());
+  ASSERT_TRUE(tagger_.SaveSongLyrics(output, kSyncedLyrics).success());
   ASSERT_EQ(kSyncedLyrics, ReadSong(output).lyrics());
 
   EXPECT_EQ(QStringList(), TranscoderTest::CopyLyrics(input, output));

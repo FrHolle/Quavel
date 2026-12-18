@@ -47,7 +47,7 @@
 
 #include "includes/shared_ptr.h"
 #include "core/song.h"
-#include "tagreader/tagreaderclient.h"
+#include "tagger/taggerclient.h"
 #include "covermanager/albumcoverloaderresult.h"
 #include "playlistitem.h"
 #include "playlistsequence.h"
@@ -95,7 +95,7 @@ class Playlist : public QAbstractListModel {
                     const SharedPtr<UrlHandlers> url_handlers,
                     const SharedPtr<PlaylistBackend> playlist_backend,
                     const SharedPtr<CollectionBackend> collection_backend,
-                    const SharedPtr<TagReaderClient> tagreader_client,
+                    const SharedPtr<TaggerClient> tagger_client,
                     const int id,
                     const QString &special_type = QString(),
                     const bool favorite = false,
@@ -212,6 +212,9 @@ class Playlist : public QAbstractListModel {
 
   bool stop_after_current() const;
   bool is_dynamic() const { return static_cast<bool>(dynamic_playlist_); }
+  bool is_sorted() const { return is_sorted_; }
+  Column sort_column() const { return sort_column_; }
+  Qt::SortOrder sort_order() const { return sort_order_; }
   // True while the saved items are loaded, the playlist is not saved until they are inserted.
   bool is_restoring() const { return restoring_; }
   int dynamic_history_length() const;
@@ -249,6 +252,10 @@ class Playlist : public QAbstractListModel {
   int PercentInterestSong() const { return !is_dynamic() && playlist_sequence_ ? playlist_sequence_->percent_interest_song() : 0; }
 
   QUndoStack *undo_stack() const { return undo_stack_; }
+
+  // Rows removed in several parts, like the ranges of a selection, are undone as one step, the parts are removed between these calls.
+  void BeginRemoveItemsUndoStep(const int count);
+  void EndRemoveItemsUndoStep();
 
   bool scrobbled() const { return scrobbled_; }
   void set_scrobbled(const bool state) { scrobbled_ = state; }
@@ -315,7 +322,7 @@ class Playlist : public QAbstractListModel {
 
   void set_auto_sort(const bool auto_sort) { auto_sort_ = auto_sort; }
 
-  void ReloadItem(const QPersistentModelIndex &idx, PlaylistItemPtr item, const bool saved = false, const quint64 save_generation = -1, const Song &fallback_metadata = Song(), const bool editing_finished = true);
+  void ReloadItem(const QPersistentModelIndex &idx, PlaylistItemPtr item, const bool saved = false, const quint64 save_generation = -1, const Song &fallback_metadata = Song());
 
   // Writes the value of the column to the file of the song in the row, like when renumbering tracks.
   // The other tags are read from the file when writing, so tags changed in the file since the song was added to the playlist are not overwritten.
@@ -362,7 +369,7 @@ class Playlist : public QAbstractListModel {
   void RestoreDone();
   void CurrentSongChanged(const Song &metadata);
   void CurrentSongMetadataChanged(const Song &metadata);
-  void EditingFinished(const int playlist_id, const QModelIndex idx);
+  void EditingFinished(const int playlist_id, const QModelIndex idx, const QVariant &value);
   void PlayRequested(const QModelIndex idx, const Playlist::AutoScroll autoscroll);
   void MaybeAutoscroll(const Playlist::AutoScroll autoscroll);
 
@@ -405,6 +412,8 @@ class Playlist : public QAbstractListModel {
   void MoveItemWithoutUndo(const int source, const int dest);
   void MoveItemsWithoutUndo(int start, const QList<int> &dest_rows);
   void ReOrderWithoutUndo(const PlaylistItemPtrList &new_items);
+  // Used by the sort undo command.
+  void SetSortState(const bool is_sorted, const Column sort_column, const Qt::SortOrder sort_order);
 
   // Returns the rows of the item in ascending order, using item_rows_.
   QList<int> ItemRows(const PlaylistItem *item) const;
@@ -435,8 +444,8 @@ class Playlist : public QAbstractListModel {
   void TracksDequeued();
   void TracksEnqueued(const QModelIndex &parent_idx, const int begin, const int end);
   void QueueLayoutChanged();
-  void SaveItemComplete(TagReaderReplyPtr reply, const QPersistentModelIndex &idx, PlaylistItemPtr item, const quint64 save_generation, const Song &pre_edit_metadata, const bool editing_finished = true);
-  void ReloadItemComplete(const QPersistentModelIndex &idx, PlaylistItemPtr item, const Song &new_metadata, const bool saved, const quint64 save_generation, const Song &fallback_metadata, const bool editing_finished = true);
+  void SaveItemComplete(TaggerReplyPtr reply, const QPersistentModelIndex &idx, PlaylistItemPtr item, const quint64 save_generation, const Song &pre_edit_metadata);
+  void ReloadItemComplete(const QPersistentModelIndex &idx, PlaylistItemPtr item, const Song &new_metadata, const quint64 save_generation, const Song &fallback_metadata, const bool saved);
   void ItemsLoaded();
   void ForceScheduleSave();
   void ScheduleSaveItem(const PlaylistItemPtr &item);
@@ -455,7 +464,7 @@ class Playlist : public QAbstractListModel {
   const SharedPtr<UrlHandlers> url_handlers_;
   const SharedPtr<PlaylistBackend> playlist_backend_;
   const SharedPtr<CollectionBackend> collection_backend_;
-  const SharedPtr<TagReaderClient> tagreader_client_;
+  const SharedPtr<TaggerClient> tagger_client_;
 
   int id_;
   QString ui_path_;
@@ -499,6 +508,8 @@ class Playlist : public QAbstractListModel {
   bool ignore_sorting_;
 
   QUndoStack *undo_stack_;
+  int remove_items_undo_step_depth_;
+  bool clear_undo_stack_;
 
   ColumnAlignmentMap column_alignments_;
 
@@ -524,6 +535,8 @@ class Playlist : public QAbstractListModel {
   bool is_sorted_;
   Column sort_column_;
   Qt::SortOrder sort_order_;
+  // The sort state was changed, so the saved sort state is not restored.
+  bool sort_state_changed_;
   bool closed_;
   quint64 save_generation_;
 };

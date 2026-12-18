@@ -547,7 +547,6 @@ set(SOURCES
   src/core/signalchecker.cpp
   src/core/song.cpp
   src/core/songloader.cpp
-  src/core/stylehelper.cpp
   src/core/stylesheetloader.cpp
   src/core/taskmanager.cpp
   src/core/thread.cpp
@@ -555,7 +554,6 @@ set(SOURCES
   src/core/urlhandlers.cpp
   src/core/iconloader.cpp
   src/core/iconmapper.cpp
-  src/core/standarditemiconloader.cpp
   src/core/scopedflag.cpp
   src/core/scopedtransaction.cpp
   src/core/translations.cpp
@@ -575,7 +573,7 @@ set(SOURCES
   src/utilities/urlpolicy.cpp
   src/utilities/envutils.cpp
   src/utilities/colorutils.cpp
-  src/utilities/cryptutils.cpp
+  src/utilities/credentialsutils.cpp
   src/utilities/fileutils.cpp
   src/utilities/diskutils.cpp
   src/utilities/imageutils.cpp
@@ -602,28 +600,31 @@ set(SOURCES
   src/credentialsmanager/credentialsblockingbackend.cpp
   src/credentialsmanager/credentialsbackendsettings.cpp
 
-  src/tagreader/tagreaderclient.cpp
-  src/tagreader/tagreaderfilelocks.cpp
-  src/tagreader/tagreaderresult.cpp
-  src/tagreader/tagreaderbase.cpp
-  src/tagreader/tagreadertaglib.cpp
-  src/tagreader/tagreadergme.cpp
-  src/tagreader/tagreaderrequest.cpp
-  src/tagreader/tagreaderismediafilerequest.cpp
-  src/tagreader/tagreaderreadfilerequest.cpp
-  src/tagreader/tagreaderwritefilerequest.cpp
-  src/tagreader/tagreaderloadcoverdatarequest.cpp
-  src/tagreader/tagreaderloadcoverimagerequest.cpp
-  src/tagreader/tagreadersavecoverrequest.cpp
-  src/tagreader/tagreadersaveplaycountrequest.cpp
-  src/tagreader/tagreadersaveratingrequest.cpp
-  src/tagreader/tagreadersavelyricsrequest.cpp
-  src/tagreader/albumcovertagdata.cpp
-  src/tagreader/savetagcoverdata.cpp
-  src/tagreader/tagreaderreply.cpp
-  src/tagreader/tagreaderreadfilereply.cpp
-  src/tagreader/tagreaderloadcoverdatareply.cpp
-  src/tagreader/tagreaderloadcoverimagereply.cpp
+  src/tagger/taggerclient.cpp
+  src/tagger/taggerfilelocks.cpp
+  src/tagger/taggerresult.cpp
+  src/tagger/taggerbase.cpp
+  src/tagger/taggertaglib.cpp
+  src/tagger/filereffactory.cpp
+  src/tagger/taglibfilereffactory.cpp
+  src/tagger/taggerfilestream.cpp
+  src/tagger/taggergme.cpp
+  src/tagger/taggerrequest.cpp
+  src/tagger/taggerismediafilerequest.cpp
+  src/tagger/taggerreadfilerequest.cpp
+  src/tagger/taggerwritefilerequest.cpp
+  src/tagger/taggerloadcoverdatarequest.cpp
+  src/tagger/taggerloadcoverimagerequest.cpp
+  src/tagger/taggersavecoverrequest.cpp
+  src/tagger/taggersaveplaycountrequest.cpp
+  src/tagger/taggersaveratingrequest.cpp
+  src/tagger/taggersavelyricsrequest.cpp
+  src/tagger/albumcovertagdata.cpp
+  src/tagger/savetagcoverdata.cpp
+  src/tagger/taggerreply.cpp
+  src/tagger/taggerreadfilereply.cpp
+  src/tagger/taggerloadcoverdatareply.cpp
+  src/tagger/taggerloadcoverimagereply.cpp
 
   src/filterparser/filterparser.cpp
   src/filterparser/filtertree.cpp
@@ -667,6 +668,7 @@ set(SOURCES
   src/engine/audiodevicelisters.cpp
   src/engine/audiodevicelister.cpp
   src/engine/gststartup.cpp
+  src/engine/gstthreadtaskpool.cpp
   src/engine/gstengine.cpp
   src/engine/streammetadataparser.cpp
   src/engine/gstenginepipeline.cpp
@@ -873,7 +875,6 @@ set(SOURCES
   src/widgets/miniplayerlyrics.cpp
   src/widgets/renametablineedit.cpp
   src/widgets/sliderslider.cpp
-  src/widgets/prettyslider.cpp
   src/widgets/volumeslider.cpp
   src/widgets/stickyslider.cpp
   src/widgets/stretchheaderview.cpp
@@ -1020,7 +1021,6 @@ set(HEADERS
   src/core/thread.h
   src/core/urlhandlers.h
   src/core/urlhandler.h
-  src/core/standarditemiconloader.h
   src/core/mimedata.h
   src/core/stylesheetloader.h
   src/core/localredirectserver.h
@@ -1035,11 +1035,11 @@ set(HEADERS
   src/credentialsmanager/credentialsbackendinterface.h
   src/credentialsmanager/credentialsblockingbackend.h
 
-  src/tagreader/tagreaderclient.h
-  src/tagreader/tagreaderreply.h
-  src/tagreader/tagreaderreadfilereply.h
-  src/tagreader/tagreaderloadcoverdatareply.h
-  src/tagreader/tagreaderloadcoverimagereply.h
+  src/tagger/taggerclient.h
+  src/tagger/taggerreply.h
+  src/tagger/taggerreadfilereply.h
+  src/tagger/taggerloadcoverdatareply.h
+  src/tagger/taggerloadcoverimagereply.h
 
   src/engine/enginebase.h
   src/engine/audiodevicelisters.h
@@ -1218,7 +1218,6 @@ set(HEADERS
   src/widgets/miniplayerlyrics.h
   src/widgets/renametablineedit.h
   src/widgets/sliderslider.h
-  src/widgets/prettyslider.h
   src/widgets/volumeslider.h
   src/widgets/stickyslider.h
   src/widgets/stretchheaderview.h
@@ -1443,11 +1442,13 @@ if(APPLE)
     src/osd/osdmac.mm
     src/widgets/searchfield_mac.mm
     src/engine/macosaudiodevicelister.cpp
+    src/device/scopedioobject.cpp
     src/device/macosdevicelister.mm
   )
   list(APPEND HEADERS
     src/systemtrayicon/macsystemtrayicon.h
     src/osd/osdmac.h
+    src/device/scopedioobject.h
     src/device/macosdevicelister.h
   )
   if(HAVE_SPARKLE)
@@ -1476,8 +1477,8 @@ if(WIN32)
 endif()
 
 if(HAVE_STREAMTAGREADER)
-  list(APPEND SOURCES src/tagreader/streamtagreader.cpp src/tagreader/tagreaderreadstreamrequest.cpp src/tagreader/tagreaderreadstreamreply.cpp)
-  list(APPEND HEADERS src/tagreader/tagreaderreadstreamreply.h)
+  list(APPEND SOURCES src/tagger/streamtagreader.cpp src/tagger/taggerreadstreamrequest.cpp src/tagger/taggerreadstreamreply.cpp)
+  list(APPEND HEADERS src/tagger/taggerreadstreamreply.h)
 endif()
 
 if(HAVE_DISCORD_RPC)
