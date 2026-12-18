@@ -1916,7 +1916,8 @@ int PlayerImporter::CopyDirectory(const QString &source, const QString &destinat
     const QString source_file = it.next();
     const QFileInfo source_info = it.fileInfo();
     const QString relative_path = source_dir.relativeFilePath(source_file);
-    if (!source_info.isFile() || source_info.isSymLink() || relative_path.isEmpty() || QDir::isAbsolutePath(relative_path) || relative_path == ".."_L1 || relative_path.startsWith("../"_L1) || relative_path.contains("/../"_L1)) {
+    // The resolved path must be inside the source directory too, so no link of any kind in the path is followed, like a junction on Windows.
+    if (!source_info.isFile() || source_info.isSymLink() || source_info.isJunction() || !PathInside(source_file, source) || relative_path.isEmpty() || QDir::isAbsolutePath(relative_path) || relative_path == ".."_L1 || relative_path.startsWith("../"_L1) || relative_path.contains("/../"_L1)) {
       if (skipped) ++*skipped;
       continue;
     }
@@ -1947,7 +1948,7 @@ bool PlayerImporter::ImportCovers(const Installation &installation, Result *resu
   int skipped = 0;
   for (const QString &source : installation.cover_dirs) {
     // A cover directory that is a link could point anywhere, only real directories inside the data directory are copied.
-    if (QFileInfo(source).isSymLink() || !PathInside(source, installation.data_dir)) {
+    if (QFileInfo(source).isSymLink() || QFileInfo(source).isJunction() || !PathInside(source, installation.data_dir)) {
       result->skipped << tr("The album cover directory %1 is a link or outside of %2, it was not copied.").arg(QDir::toNativeSeparators(source), QDir::toNativeSeparators(installation.data_dir));
       continue;
     }
