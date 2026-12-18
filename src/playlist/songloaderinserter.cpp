@@ -84,13 +84,13 @@ void SongLoaderInserter::Load(Playlist *destination, const int row, const bool p
       songs_ << loader->songs();
       playlist_name_ = loader->playlist_name();
     }
-    
+
     // Always check for errors, even on success (e.g., playlist parsed but some songs failed to load)
     const QStringList errors = loader->errors();
     for (const QString &error : errors) {
       Q_EMIT Error(error);
     }
-    
+
     delete loader;
   }
 
