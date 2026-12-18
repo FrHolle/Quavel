@@ -352,10 +352,14 @@ TEST_F(TranscoderLyricsTest, TranscodeCopiesLyrics) {
     const QString output = temp_dir_.filePath(u"transcoded."_s + preset.extension_);
     Transcoder transcoder(nullptr, u"_transcoderlyricstest"_s);
     QSignalSpy spy(&transcoder, &Transcoder::JobComplete);
+    // The messages of GStreamer, for a failed job.
+    QSignalSpy log_spy(&transcoder, &Transcoder::LogLine);
     transcoder.AddJob(input, preset, output);
     transcoder.Start();
     ASSERT_TRUE(spy.count() > 0 || spy.wait(60000));
-    ASSERT_TRUE(spy.at(0).at(2).toBool());
+    QStringList log;
+    for (const QList<QVariant> &arguments : std::as_const(log_spy)) log << arguments.value(0).toString();
+    ASSERT_TRUE(spy.at(0).at(2).toBool()) << log.join(u'\n').toStdString();
 
     const Song song = ReadSong(output);
     EXPECT_EQ(kLyrics, song.lyrics());
