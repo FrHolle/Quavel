@@ -39,6 +39,7 @@
 #include <QLibraryInfo>
 #include <QVersionNumber>
 
+#include "core/logging.h"
 #include "utilities/useragent.h"
 #include "networkaccessmanager.h"
 #include "threadsafenetworkdiskcache.h"
@@ -185,6 +186,26 @@ void NetworkAccessManager::CancelUnusedSavings() {
 
 }
 
+void NetworkAccessManager::AbortTooLargeReply(QNetworkReply *reply, const qint64 max_reply_size) {
+
+  if (!reply->isRunning()) return;
+
+  qLog(Warning) << "Aborting the reply from" << reply->url().host() << "which is larger than" << max_reply_size << "bytes";
+  reply->abort();
+
+}
+
+qint64 NetworkAccessManager::MaxReplySize(const QNetworkRequest &network_request) {
+
+  const QVariant max_reply_size = network_request.attribute(kMaxReplySizeAttribute);
+  if (max_reply_size.isValid() && max_reply_size.toLongLong() > 0) {
+    return max_reply_size.toLongLong();
+  }
+
+  return kDefaultMaxReplySize;
+
+}
+
 QNetworkReply *NetworkAccessManager::createRequest(Operation op, const QNetworkRequest &network_request, QIODevice *outgoing_data) {
 
   const QVariant user_agent_header = network_request.header(QNetworkRequest::UserAgentHeader);
@@ -225,6 +246,23 @@ QNetworkReply *NetworkAccessManager::createRequest(Operation op, const QNetworkR
   QMetaObject::Connection destroyed_connection = QObject::connect(reply, &QObject::destroyed, this, &NetworkAccessManager::ReplyDone);
   running_replies_.insert(reply, QList<QMetaObject::Connection>{finished_connection, destroyed_connection});
   replies_.insert(reply, QObject::connect(reply, &QObject::destroyed, this, &NetworkAccessManager::ReplyDeleted));
+
+  // A reply which announces a larger size is aborted before the data is received, and a reply without the size is aborted when the data which was not read yet gets too large.
+  // The progress signals can't be used, they are only emitted every 150 ms, the last one after the reply has finished.
+  // An aborted reply finishes with QNetworkReply::OperationCanceledError, which the receivers handle like other errors.
+  // These are connected before the receivers of the reply connect to it, so the reply is aborted before they read the data.
+  const qint64 max_reply_size = MaxReplySize(new_network_request);
+  QObject::connect(reply, &QNetworkReply::metaDataChanged, this, [reply, max_reply_size]() {
+    const QVariant content_length = reply->header(QNetworkRequest::ContentLengthHeader);
+    if (content_length.isValid() && content_length.toLongLong() > max_reply_size) {
+      AbortTooLargeReply(reply, max_reply_size);
+    }
+  });
+  QObject::connect(reply, &QNetworkReply::readyRead, this, [reply, max_reply_size]() {
+    if (reply->bytesAvailable() > max_reply_size) {
+      AbortTooLargeReply(reply, max_reply_size);
+    }
+  });
 
   return reply;
 
