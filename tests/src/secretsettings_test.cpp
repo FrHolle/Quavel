@@ -1,0 +1,445 @@
+/*
+ * Strawberry Music Player
+ * Copyright 2026, Strawberrytag contributors
+ *
+ * Strawberry is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Strawberry is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Strawberry.  If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+#include "gtest_include.h"
+
+#include <QMap>
+#include <QList>
+#include <QString>
+#include <QStringList>
+#include <QByteArray>
+#include <QFile>
+#include <QSettings>
+#include <QCoreApplication>
+#include <QElapsedTimer>
+
+#include "includes/scoped_ptr.h"
+#include "includes/shared_ptr.h"
+#include "core/settings.h"
+#include "core/secretsettings.h"
+#include "credentialsmanager/credentialsmanager.h"
+#include "credentialsmanager/credentialsbackendinterface.h"
+#include "credentialsmanager/credentialsresult.h"
+#include "import/playerimporter.h"
+
+using std::make_shared;
+using namespace Qt::Literals::StringLiterals;
+
+namespace {
+
+using BackendType = CredentialsManager::BackendType;
+
+struct FakeKeyring {
+  QMap<QString, QString> passwords;
+  int reads = 0;
+  bool writes_fail = false;
+  bool reads_fail = false;
+};
+
+// A system keyring which keeps the passwords in memory.
+class FakeKeyringBackend : public CredentialsBackendInterface {
+ public:
+  explicit FakeKeyringBackend(FakeKeyring *keyring) : keyring_(keyring) {}
+
+  QString name() const override { return u"kwallet"_s; }
+
+  void CheckAvailable(const AvailableCallback &available_callback) override { available_callback(true); }
+
+  void ReadPassword(const QString &service, const ResultCallback &callback) override {
+    ++keyring_->reads;
+    if (keyring_->reads_fail) {
+      callback(CredentialsResult::Error(u"Read failed."_s));
+      return;
+    }
+    callback(keyring_->passwords.contains(service) ? CredentialsResult::Success(keyring_->passwords.value(service)) : CredentialsResult::NotFound());
+  }
+
+  void SavePassword(const QString &service, const QString &password, const ResultCallback &callback) override {
+    if (keyring_->writes_fail) {
+      callback(CredentialsResult::Error(u"Save failed."_s));
+      return;
+    }
+    keyring_->passwords.insert(service, password);
+    callback(CredentialsResult::Success());
+  }
+
+  void DeletePassword(const QString &service, const ResultCallback &callback) override {
+    if (keyring_->writes_fail) {
+      callback(CredentialsResult::Error(u"Delete failed."_s));
+      return;
+    }
+    keyring_->passwords.remove(service);
+    callback(CredentialsResult::Success());
+  }
+
+ private:
+  FakeKeyring *keyring_;
+};
+
+class FakeKeyringCredentialsManager : public CredentialsManager {
+ public:
+  explicit FakeKeyringCredentialsManager(FakeKeyring *keyring) : keyring_(keyring) {}
+
+ protected:
+  QList<BackendType> AutoBackendTypes() const override { return QList<BackendType>() << BackendType::KWallet; }
+
+  ScopedPtr<CredentialsBackendInterface> CreateBackend(const BackendType backend_type) override {
+    // The other backends are the real ones, the settings file backend is used when a password is moved or deleted.
+    if (backend_type != BackendType::KWallet) return CredentialsManager::CreateBackend(backend_type);
+    return ScopedPtr<CredentialsBackendInterface>(new FakeKeyringBackend(keyring_));
+  }
+
+ private:
+  FakeKeyring *keyring_;
+};
+
+// Lets the credentials manager run the requests which were made, the replies are queued.
+// Waits until the requests of the active instance are finished, slow machines can need more than a moment for many requests.
+void ProcessRequests() {
+
+  QElapsedTimer timer;
+  timer.start();
+  while (timer.elapsed() < 200 || (SecretSettings::Instance() && SecretSettings::Instance()->busy() && timer.elapsed() < 30000)) {
+    QCoreApplication::processEvents();
+  }
+
+}
+
+bool SettingsFileContains(const QString &text) {
+
+  Settings s;
+  s.sync();
+  QFile file(s.fileName());
+  if (!file.open(QIODevice::ReadOnly)) return false;
+  return file.readAll().contains(text.toUtf8());
+
+}
+
+QVariant FileValue(const QString &key) {
+
+  QSettings s(Settings().fileName(), Settings().format());
+  return s.value(key);
+
+}
+
+void SetFileValue(const QString &key, const QVariant &value) {
+
+  QSettings s(Settings().fileName(), Settings().format());
+  s.setValue(key, value);
+  s.sync();
+
+}
+
+QStringList StoredKeys() {
+
+  QSettings s(Settings().fileName(), Settings().format());
+  s.beginGroup(QLatin1String(SecretSettings::kSettingsGroup));
+  const QStringList keys = s.value(QLatin1String(SecretSettings::kStoredKeys)).toStringList();
+  s.endGroup();
+  return keys;
+
+}
+
+QString SettingsValue(const char *group, const char *key) {
+
+  Settings s;
+  s.beginGroup(QLatin1String(group));
+  const QString value = s.value(QLatin1String(key)).toString();
+  s.endGroup();
+  return value;
+
+}
+
+class SecretSettingsTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
+    // Settings without an organization name always have an access error.
+    organization_name_ = QCoreApplication::organizationName();
+    QCoreApplication::setOrganizationName(u"Strawberry"_s);
+    QSettings s(Settings().fileName(), Settings().format());
+    s.clear();
+    s.sync();
+    credentials_manager_ = make_shared<FakeKeyringCredentialsManager>(&keyring_);
+  }
+
+  void TearDown() override {
+    secret_settings_.reset();
+    credentials_manager_.reset();
+    ProcessRequests();
+    QCoreApplication::setOrganizationName(organization_name_);
+  }
+
+  // Starts like the program does, and waits until the secrets are read and the secrets from the settings file are stored.
+  void Start() {
+    secret_settings_.reset(new SecretSettings(credentials_manager_));
+    secret_settings_->Load();
+    ASSERT_TRUE(secret_settings_->WaitForLoad(5000));
+    ProcessRequests();
+  }
+
+  void Restart() {
+    secret_settings_.reset();
+    ProcessRequests();
+    credentials_manager_ = make_shared<FakeKeyringCredentialsManager>(&keyring_);
+    Start();
+  }
+
+  FakeKeyring keyring_;
+  SharedPtr<CredentialsManager> credentials_manager_;
+  ScopedPtr<SecretSettings> secret_settings_;
+  QString organization_name_;
+};
+
+}  // namespace
+
+// The secrets are not exported or kept when settings are imported, also when they are still in the settings file because storing them failed.
+TEST_F(SecretSettingsTest, AllSecretsAreLeftOutOfSettingsTransfer) {
+
+  for (const QString &key : SecretSettings::Keys()) {
+    EXPECT_TRUE(PlayerImporter::IsSecretSettingKey(key)) << key.toStdString();
+  }
+
+}
+
+TEST_F(SecretSettingsTest, ServiceNamesAreUnique) {
+
+  QStringList services;
+  for (const QString &key : SecretSettings::Keys()) {
+    const QString service = SecretSettings::CredentialsService(key);
+    EXPECT_FALSE(services.contains(service)) << service.toStdString();
+    EXPECT_FALSE(service.contains(u'/')) << service.toStdString();
+    services << service;
+  }
+
+}
+
+TEST_F(SecretSettingsTest, NetworkProxyPasswordIsSecret) {
+
+  EXPECT_TRUE(SecretSettings::IsSecretKey(u"NetworkProxy/password"_s));
+  EXPECT_FALSE(SecretSettings::IsSecretKey(u"NetworkProxy/username"_s));
+
+}
+
+// An older version wrote the secret to the settings file, it's moved to the keyring and the login keeps working.
+TEST_F(SecretSettingsTest, PlainTextSecretIsMovedToKeyring) {
+
+  SetFileValue(u"NetworkProxy/password"_s, u"proxy-secret-1"_s);
+  SetFileValue(u"NetworkProxy/username"_s, u"proxyuser"_s);
+
+  Start();
+
+  EXPECT_EQ(u"proxy-secret-1"_s, SettingsValue("NetworkProxy", "password"));
+  EXPECT_EQ(u"proxy-secret-1"_s, keyring_.passwords.value(u"setting_networkproxy_password"_s));
+  EXPECT_FALSE(FileValue(u"NetworkProxy/password"_s).isValid());
+  EXPECT_FALSE(SettingsFileContains(u"proxy-secret-1"_s));
+  EXPECT_TRUE(StoredKeys().contains(u"NetworkProxy/password"_s));
+  // Other settings stay in the settings file.
+  EXPECT_EQ(u"proxyuser"_s, FileValue(u"NetworkProxy/username"_s).toString());
+
+  // On the next start the secret is read from the keyring.
+  Restart();
+  EXPECT_EQ(u"proxy-secret-1"_s, SettingsValue("NetworkProxy", "password"));
+  EXPECT_FALSE(SettingsFileContains(u"proxy-secret-1"_s));
+
+}
+
+// When the keyring can't store the secret, it stays in the settings file, so the login keeps working, and it's moved on the next start.
+TEST_F(SecretSettingsTest, SecretStaysInSettingsFileWhenStoringFails) {
+
+  SetFileValue(u"NetworkProxy/password"_s, u"proxy-secret-2"_s);
+  keyring_.writes_fail = true;
+
+  Start();
+
+  EXPECT_EQ(u"proxy-secret-2"_s, SettingsValue("NetworkProxy", "password"));
+  EXPECT_EQ(u"proxy-secret-2"_s, FileValue(u"NetworkProxy/password"_s).toString());
+  EXPECT_TRUE(keyring_.passwords.isEmpty());
+
+  keyring_.writes_fail = false;
+  Restart();
+
+  EXPECT_EQ(u"proxy-secret-2"_s, keyring_.passwords.value(u"setting_networkproxy_password"_s));
+  EXPECT_FALSE(FileValue(u"NetworkProxy/password"_s).isValid());
+
+}
+
+TEST_F(SecretSettingsTest, SavedSecretIsNotWrittenToSettingsFile) {
+
+  Start();
+
+  {
+    Settings s;
+    s.beginGroup(u"NetworkProxy"_s);
+    s.setValue(u"password"_s, u"proxy-secret-3"_s);
+    EXPECT_TRUE(s.contains(u"password"_s));
+    s.endGroup();
+  }
+  ProcessRequests();
+
+  EXPECT_EQ(u"proxy-secret-3"_s, SettingsValue("NetworkProxy", "password"));
+  EXPECT_EQ(u"proxy-secret-3"_s, keyring_.passwords.value(u"setting_networkproxy_password"_s));
+  EXPECT_FALSE(SettingsFileContains(u"proxy-secret-3"_s));
+
+  Restart();
+  EXPECT_EQ(u"proxy-secret-3"_s, SettingsValue("NetworkProxy", "password"));
+
+}
+
+TEST_F(SecretSettingsTest, RemovedSecretIsDeletedFromKeyring) {
+
+  Start();
+
+  {
+    Settings s;
+    s.setValue(u"NetworkProxy/password"_s, u"proxy-secret-4"_s);
+  }
+  ProcessRequests();
+  ASSERT_TRUE(keyring_.passwords.contains(u"setting_networkproxy_password"_s));
+
+  {
+    Settings s;
+    s.beginGroup(u"NetworkProxy"_s);
+    s.remove(u"password"_s);
+    EXPECT_FALSE(s.contains(u"password"_s));
+    s.endGroup();
+  }
+  ProcessRequests();
+
+  EXPECT_TRUE(SettingsValue("NetworkProxy", "password").isEmpty());
+  EXPECT_FALSE(keyring_.passwords.contains(u"setting_networkproxy_password"_s));
+  EXPECT_FALSE(StoredKeys().contains(u"NetworkProxy/password"_s));
+
+}
+
+// Saving an empty value, like a settings page with an empty field, removes the secret.
+TEST_F(SecretSettingsTest, EmptySecretIsDeleted) {
+
+  Start();
+
+  {
+    Settings s;
+    s.setValue(u"NetworkProxy/password"_s, u"proxy-secret-5"_s);
+  }
+  ProcessRequests();
+  {
+    Settings s;
+    s.setValue(u"NetworkProxy/password"_s, QString());
+  }
+  ProcessRequests();
+
+  EXPECT_FALSE(keyring_.passwords.contains(u"setting_networkproxy_password"_s));
+  EXPECT_FALSE(FileValue(u"NetworkProxy/password"_s).isValid());
+
+}
+
+TEST_F(SecretSettingsTest, RemovingGroupDeletesItsSecrets) {
+
+  Start();
+
+  {
+    Settings s;
+    s.setValue(u"NetworkProxy/password"_s, u"proxy-secret-6"_s);
+  }
+  ProcessRequests();
+  {
+    Settings s;
+    s.beginGroup(u"NetworkProxy"_s);
+    s.remove(QString());
+    s.endGroup();
+  }
+  ProcessRequests();
+
+  EXPECT_TRUE(SettingsValue("NetworkProxy", "password").isEmpty());
+  EXPECT_TRUE(keyring_.passwords.isEmpty());
+
+}
+
+// Without stored secrets the keyring is not read on the start, reading it can show a keyring prompt.
+TEST_F(SecretSettingsTest, KeyringNotReadWithoutStoredSecrets) {
+
+  Start();
+  EXPECT_EQ(0, keyring_.reads);
+
+}
+
+// A secret which is saved while the stored secrets are read is not replaced with the older stored secret.
+TEST_F(SecretSettingsTest, SecretSavedWhileLoadingIsKept) {
+
+  Start();
+  {
+    Settings s;
+    s.setValue(u"NetworkProxy/password"_s, u"old-proxy-secret"_s);
+  }
+  ProcessRequests();
+
+  secret_settings_.reset();
+  ProcessRequests();
+  credentials_manager_ = make_shared<FakeKeyringCredentialsManager>(&keyring_);
+  secret_settings_.reset(new SecretSettings(credentials_manager_));
+  secret_settings_->Load();
+  ASSERT_TRUE(secret_settings_->loading());
+  {
+    Settings s;
+    s.setValue(u"NetworkProxy/password"_s, u"new-proxy-secret"_s);
+  }
+  ASSERT_TRUE(secret_settings_->WaitForLoad(5000));
+  ProcessRequests();
+
+  EXPECT_EQ(u"new-proxy-secret"_s, SettingsValue("NetworkProxy", "password"));
+  EXPECT_EQ(u"new-proxy-secret"_s, keyring_.passwords.value(u"setting_networkproxy_password"_s));
+
+}
+
+// When the keyring can't be read, the secret is not lost, it's still stored and read on the next start.
+TEST_F(SecretSettingsTest, StoredSecretKeptWhenReadingFails) {
+
+  Start();
+  {
+    Settings s;
+    s.setValue(u"NetworkProxy/password"_s, u"proxy-secret-7"_s);
+  }
+  ProcessRequests();
+
+  keyring_.reads_fail = true;
+  Restart();
+  EXPECT_TRUE(SettingsValue("NetworkProxy", "password").isEmpty());
+  EXPECT_TRUE(StoredKeys().contains(u"NetworkProxy/password"_s));
+  EXPECT_FALSE(SettingsFileContains(u"proxy-secret-7"_s));
+
+  keyring_.reads_fail = false;
+  Restart();
+  EXPECT_EQ(u"proxy-secret-7"_s, SettingsValue("NetworkProxy", "password"));
+
+}
+
+// Settings for another file, like an export, are not changed.
+TEST_F(SecretSettingsTest, OtherSettingsFilesKeepValues) {
+
+  Start();
+
+  const QString filename = Settings().fileName() + u".other.ini"_s;
+  {
+    Settings s(filename, QSettings::IniFormat);
+    s.setValue(u"NetworkProxy/password"_s, u"file-value"_s);
+    EXPECT_EQ(u"file-value"_s, s.value(u"NetworkProxy/password"_s).toString());
+  }
+  QFile::remove(filename);
+  EXPECT_TRUE(keyring_.passwords.isEmpty());
+
+}
