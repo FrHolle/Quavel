@@ -48,6 +48,7 @@
 #include "utilities/mimeutils.h"
 #include "utilities/strutils.h"
 #include "utilities/coverutils.h"
+#include "utilities/urlpolicy.h"
 #include "qobuzservice.h"
 #include "qobuzurlhandler.h"
 #include "qobuzbaserequest.h"
@@ -971,9 +972,10 @@ void QobuzRequest::SongsReceived(QNetworkReply *reply, const Artist &artist_requ
       Error(u"Invalid Json reply, album image is missing large."_s, obj_image);
       return;
     }
-    QString album_image = obj_image["large"_L1].toString();
-    if (!album_image.isEmpty()) {
-      album.cover_url = QUrl(album_image);
+    // The cover is downloaded, or loaded as the cover of the song, so only covers from the web are used, not for example local files.
+    const QUrl album_image(obj_image["large"_L1].toString());
+    if (UrlPolicy::IsSecureWebUrl(album_image)) {
+      album.cover_url = album_image;
     }
   }
 
@@ -1190,9 +1192,9 @@ void QobuzRequest::ParseSong(Song &song, const QJsonObject &json_obj, const Arti
         Error(u"Invalid Json reply, album image is missing large."_s, obj_image);
         return;
       }
-      QString album_image = obj_image["large"_L1].toString();
-      if (!album_image.isEmpty()) {
-        song_album.cover_url.setUrl(album_image);
+      const QUrl album_image(obj_image["large"_L1].toString());
+      if (UrlPolicy::IsSecureWebUrl(album_image)) {
+        song_album.cover_url = album_image;
       }
     }
 
