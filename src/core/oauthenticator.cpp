@@ -206,9 +206,23 @@ void OAuthenticator::set_use_pkce(const bool use_pkce) {
 
 }
 
+bool OAuthenticator::AccessTokenExpired() const {
+
+  // With client credentials a new access token can be requested without the user, so an expired one isn't used until the server rejects it.
+  // With a refresh token it's refreshed by the timer instead.
+  return type_ == Type::Client_Credentials && refresh_token_.isEmpty() && login_time_ > 0 && expires_in_ > 0 && QDateTime::currentSecsSinceEpoch() - login_time_ >= expires_in_ - RefreshMarginSecs(expires_in_);
+
+}
+
+bool OAuthenticator::authenticated() const {
+
+  return !token_type_.isEmpty() && !access_token_.isEmpty() && !AccessTokenExpired();
+
+}
+
 QByteArray OAuthenticator::authorization_header() const {
 
-  if (token_type_.isEmpty() || access_token_.isEmpty()) {
+  if (!authenticated()) {
     return QByteArray();
   }
 
@@ -399,6 +413,9 @@ void OAuthenticator::Authenticate() {
   state_ = Utilities::CryptographicRandomString(32);
   if (port_type_ == PortType::PassInState && !local_redirect_server_.isNull()) {
     state_ += u'-' + QString::number(local_redirect_server_->port());
+  }
+  if (!local_redirect_server_.isNull()) {
+    local_redirect_server_->set_state(state_);
   }
 
   if (use_pkce_) {

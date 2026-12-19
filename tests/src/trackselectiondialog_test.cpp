@@ -42,7 +42,7 @@
 #include "includes/shared_ptr.h"
 #include "constants/timeconstants.h"
 #include "core/song.h"
-#include "tagreader/tagreaderclient.h"
+#include "tagger/taggerclient.h"
 #include "songeditor/trackselectiondialog.h"
 
 using std::make_shared;
@@ -62,7 +62,7 @@ Song SongWithFile(const QString &filename, const QString &title) {
 // The same file can be selected twice, for example when it's in the playlist twice, the results are for all its rows.
 TEST(TrackSelectionDialogTest, ResultsForFileSelectedTwice) {
 
-  TrackSelectionDialog dialog(make_shared<TagReaderClient>());
+  TrackSelectionDialog dialog(make_shared<TaggerClient>());
   QListWidget *song_list = dialog.findChild<QListWidget*>(u"song_list"_s);
   QStackedWidget *stacked_widget = dialog.findChild<QStackedWidget*>(u"stacked_widget"_s);
   ASSERT_TRUE(song_list);
@@ -97,7 +97,7 @@ Song SongOfCueSheet(const QString &filename, const QString &title, const qint64 
 // Regression test: songs of a CUE sheet have the same file, the results of one song were also shown for the other songs, and only the first song was chosen.
 TEST(TrackSelectionDialogTest, SongsOfCueSheetHaveTheirOwnResults) {
 
-  TrackSelectionDialog dialog(make_shared<TagReaderClient>());
+  TrackSelectionDialog dialog(make_shared<TaggerClient>());
   QListWidget *song_list = dialog.findChild<QListWidget*>(u"song_list"_s);
   QStackedWidget *stacked_widget = dialog.findChild<QStackedWidget*>(u"stacked_widget"_s);
   ASSERT_TRUE(song_list);
@@ -142,7 +142,7 @@ QTreeWidgetItem *ResultItem(QTreeWidget *results, const int result_index) {
 // The result selected in one row of a file is selected in all its rows, and the file is only chosen once.
 TEST(TrackSelectionDialogTest, ResultSelectedForFileSelectedTwice) {
 
-  TrackSelectionDialog dialog(make_shared<TagReaderClient>());
+  TrackSelectionDialog dialog(make_shared<TaggerClient>());
   QListWidget *song_list = dialog.findChild<QListWidget*>(u"song_list"_s);
   QTreeWidget *results = dialog.findChild<QTreeWidget*>(u"results"_s);
   ASSERT_TRUE(song_list);
@@ -173,7 +173,7 @@ TEST(TrackSelectionDialogTest, ResultSelectedForFileSelectedTwice) {
 // Each column of the results shows the value its header names.
 TEST(TrackSelectionDialogTest, ResultColumnsMatchTheirHeaders) {
 
-  TrackSelectionDialog dialog(make_shared<TagReaderClient>());
+  TrackSelectionDialog dialog(make_shared<TaggerClient>());
   QListWidget *song_list = dialog.findChild<QListWidget*>(u"song_list"_s);
   QTreeWidget *results = dialog.findChild<QTreeWidget*>(u"results"_s);
   ASSERT_TRUE(song_list);
@@ -212,7 +212,7 @@ TEST(TrackSelectionDialogTest, ResultColumnsMatchTheirHeaders) {
 // Selecting the original tags in one row of a file means its other rows don't change it either.
 TEST(TrackSelectionDialogTest, OriginalTagsSelectedForFileSelectedTwice) {
 
-  TrackSelectionDialog dialog(make_shared<TagReaderClient>());
+  TrackSelectionDialog dialog(make_shared<TaggerClient>());
   QListWidget *song_list = dialog.findChild<QListWidget*>(u"song_list"_s);
   QTreeWidget *results = dialog.findChild<QTreeWidget*>(u"results"_s);
   ASSERT_TRUE(song_list);
@@ -238,7 +238,7 @@ TEST(TrackSelectionDialogTest, DeletingWhileSavingWritesAllTags) {
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
-  SharedPtr<TagReaderClient> tagreader_client = make_shared<TagReaderClient>();
+  SharedPtr<TaggerClient> tagger_client = make_shared<TaggerClient>();
 
   SongList songs;
   for (int i = 0; i < 50; ++i) {
@@ -246,7 +246,7 @@ TEST(TrackSelectionDialogTest, DeletingWhileSavingWritesAllTags) {
     ASSERT_TRUE(QFile::copy(u":/audio/strawberry.mp3"_s, filename));
     ASSERT_TRUE(QFile::setPermissions(filename, QFile::ReadOwner | QFile::WriteOwner));
     Song song(Song::Source::LocalFile);
-    ASSERT_TRUE(tagreader_client->ReadFileBlocking(filename, &song).success());
+    ASSERT_TRUE(tagger_client->ReadFileBlocking(filename, song).success());
     songs << song;
   }
 
@@ -258,7 +258,7 @@ TEST(TrackSelectionDialogTest, DeletingWhileSavingWritesAllTags) {
     ASSERT_TRUE(file.setFileTime(old_mtime, QFileDevice::FileModificationTime));
   }
 
-  TrackSelectionDialog *dialog = new TrackSelectionDialog(tagreader_client);
+  TrackSelectionDialog *dialog = new TrackSelectionDialog(tagger_client);
   dialog->set_save_on_close(true);
   dialog->Init(songs);
   for (const Song &song : std::as_const(songs)) {
@@ -280,7 +280,7 @@ TEST(TrackSelectionDialogTest, DeletingWhileSavingWritesAllTags) {
   EXPECT_TRUE(QThreadPool::globalInstance()->waitForDone(10000));
   for (const Song &song : std::as_const(songs)) {
     Song saved_song(Song::Source::LocalFile);
-    ASSERT_TRUE(tagreader_client->ReadFileBlocking(song.url().toLocalFile(), &saved_song).success());
+    ASSERT_TRUE(tagger_client->ReadFileBlocking(song.url().toLocalFile(), saved_song).success());
     EXPECT_EQ(u"Guessed title"_s, saved_song.title());
   }
 
@@ -303,7 +303,7 @@ TEST(TrackSelectionDialogTest, RejectWhileSavingIsIgnored) {
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
-  TrackSelectionDialog dialog(make_shared<TagReaderClient>());
+  TrackSelectionDialog dialog(make_shared<TaggerClient>());
   QSignalSpy spy_accepted(&dialog, &QDialog::accepted);
   QSignalSpy spy_rejected(&dialog, &QDialog::rejected);
 
@@ -330,7 +330,7 @@ TEST(TrackSelectionDialogTest, AcceptWhileSavingIsIgnored) {
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
-  TrackSelectionDialog dialog(make_shared<TagReaderClient>());
+  TrackSelectionDialog dialog(make_shared<TaggerClient>());
   QSignalSpy spy_accepted(&dialog, &QDialog::accepted);
 
   AcceptWithSaving(&dialog, temp_dir.filePath(u"missing.mp3"_s));

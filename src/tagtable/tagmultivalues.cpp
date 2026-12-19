@@ -60,7 +60,7 @@ QString PropertyKey(const Song::FileType filetype, const QString &field) {
       case Song::FileType::DSDIFF:
       case Song::FileType::TrueAudio:
         return u"ORIGINALARTIST"_s;
-      // The tagreader doesn't read or write a performer for MP4 files.
+      // The tagger doesn't read or write a performer for MP4 files.
       case Song::FileType::MP4:
       case Song::FileType::ALAC:
         return QString();
@@ -91,7 +91,7 @@ void ApplyProperties(const QMap<QString, QStringList> &properties, Song *song) {
     if (key.isEmpty()) continue;
     const QStringList values = properties.value(key);
     if (values.count() < 2) continue;
-    // Only when the properties are the values the song has from the tagreader, which joins them with a space, a comma or a slash (TagLib 2), or takes the first value.
+    // Only when the properties are the values the song has from the tagger, which joins them with a space, a comma or a slash (TagLib 2), or takes the first value.
     const QString value = TagTableModel::FieldValue(*song, field);
     if (value != values.join(u' ') && value != values.join(u", "_s) && value != values.join(u" / "_s) && value != values.first()) continue;
     TagTableModel::SetFieldValue(song, field, values.join(Separator()));

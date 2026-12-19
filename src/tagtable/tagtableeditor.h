@@ -45,7 +45,7 @@ class QEvent;
 class QPoint;
 
 class NetworkAccessManager;
-class TagReaderClient;
+class TaggerClient;
 class CollectionBackend;
 class AlbumCoverLoader;
 class CurrentAlbumCoverLoader;
@@ -68,7 +68,7 @@ class TagTableEditor : public QDialog {
 
  public:
   explicit TagTableEditor(const SharedPtr<NetworkAccessManager> network,
-                          const SharedPtr<TagReaderClient> tagreader_client,
+                          const SharedPtr<TaggerClient> tagger_client,
                           const SharedPtr<CollectionBackend> collection_backend,
                           const SharedPtr<AlbumCoverLoader> albumcover_loader,
                           const SharedPtr<CurrentAlbumCoverLoader> current_albumcover_loader,
@@ -171,7 +171,7 @@ class TagTableEditor : public QDialog {
   // Asks to save unsaved changes before an action which reads the files again, returns false when cancelled.
   bool MaybeSave(const QString &question);
   // Reads the tags of a song again from its file, keeping the collection data like the ID and the play count.
-  // The result has the text of the fields as the tagreader reads it, also for a song of the tag table with the values joined with the separator.
+  // The result has the text of the fields as the tagger reads it, also for a song of the tag table with the values joined with the separator.
   // When properties is set, it gets the text tags of the file from the same reading, for TableSong().
   Song ReloadSong(const Song &table_song, QMap<QString, QStringList> *properties = nullptr) const;
   // The song for the tag table, with the values of the fields with several values joined with the separator, properties are the text tags of the file.
@@ -189,7 +189,7 @@ class TagTableEditor : public QDialog {
   void SaveSettings();
 
   const SharedPtr<NetworkAccessManager> network_;
-  const SharedPtr<TagReaderClient> tagreader_client_;
+  const SharedPtr<TaggerClient> tagger_client_;
   const SharedPtr<CollectionBackend> collection_backend_;
   const SharedPtr<AlbumCoverLoader> albumcover_loader_;
   const SharedPtr<CurrentAlbumCoverLoader> current_albumcover_loader_;

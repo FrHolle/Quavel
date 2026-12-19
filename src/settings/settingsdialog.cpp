@@ -137,7 +137,8 @@ SettingsDialog::SettingsDialog(const SharedPtr<Player> player,
     : QDialog(parent),
       mainwindow_(mainwindow),
       ui_(new Ui_SettingsDialog),
-      loading_settings_(false) {
+      loading_settings_(false),
+      exiting_(false) {
 
   ui_->setupUi(this);
   ui_->list->setItemDelegate(new SettingsItemDelegate(this));
@@ -233,6 +234,13 @@ void SettingsDialog::showEvent(QShowEvent *e) {
 
 }
 
+void SettingsDialog::Exit() {
+
+  exiting_ = true;
+  hide();
+
+}
+
 void SettingsDialog::accept() {
 
   const QList<PageData> pages = pages_.values();
@@ -270,7 +278,7 @@ void SettingsDialog::LoadGeometry() {
   s.endGroup();
 
   // Center the dialog on the same screen as mainwindow.
-  Utilities::CenterWidgetOnScreen(Utilities::GetScreen(mainwindow_), this);
+  Utilities::CenterWidgetOnScreen(mainwindow_->screen(), this);
 
 }
 

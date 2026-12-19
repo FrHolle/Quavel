@@ -296,7 +296,9 @@ void SubsonicSettingsPage::SavePasswordFinished() {
     password_save_failed_ = true;
     unsaved_password_ = saving_password_;
     set_changed();
-    QMessageBox::warning(this, tr("Failed to save password"), tr("Failed to save the Subsonic password: %1").arg(save_password_reply_->error()));
+    if (!exiting()) {
+      QMessageBox::warning(this, tr("Failed to save password"), tr("Failed to save the Subsonic password: %1").arg(save_password_reply_->error()));
+    }
   }
 
   save_password_reply_.reset();
@@ -381,6 +383,7 @@ void SubsonicSettingsPage::TestFailure(const QString &failure_reason) {
   if (!isVisible()) return;
   ui_->button_test->setEnabled(service_running());
 
-  QMessageBox::warning(this, tr("Test failed!"), failure_reason);
+  // The reason can contain text from the server.
+  ShowPlainTextWarning(this, tr("Test failed!"), failure_reason);
 
 }

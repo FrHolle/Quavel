@@ -33,7 +33,7 @@
 
 #include "includes/shared_ptr.h"
 #include "core/song.h"
-#include "tagreader/tagreaderclient.h"
+#include "tagger/taggerclient.h"
 #include "covermanager/albumcoverloaderoptions.h"
 #include "covermanager/albumcoverloaderresult.h"
 #include "covermanager/albumcoverimageresult.h"
@@ -66,7 +66,7 @@ class TagEditor : public SongEditor {
 
  public:
   explicit TagEditor(const SharedPtr<NetworkAccessManager> network,
-                     const SharedPtr<TagReaderClient> tagreader_client,
+                     const SharedPtr<TaggerClient> tagger_client,
                      const SharedPtr<CollectionBackend> collection_backend,
                      const SharedPtr<AlbumCoverLoader> albumcover_loader,
                      const SharedPtr<CurrentAlbumCoverLoader> current_albumcover_loader,
@@ -106,7 +106,7 @@ class TagEditor : public SongEditor {
   void DeleteCover();
   void ShowCover();
 
-  void SongSaveTagsComplete(TagReaderReplyPtr reply, const QString &filename, Song song, const SongEditor::UpdateCoverAction cover_action, const bool cover_embedded, const Song &song_lyrics_not_in_tags);
+  void SongSaveTagsComplete(TaggerReplyPtr reply, const QString &filename, Song song, const SongEditor::UpdateCoverAction cover_action, const bool cover_saved_to_tags, const Song &song_lyrics_not_in_tags);
 
  private:
   Song *GetFirstSelected();
@@ -115,7 +115,8 @@ class TagEditor : public SongEditor {
   void UpdateCover(const UpdateCoverAction cover_action, const AlbumCoverImageResult &cover_result = AlbumCoverImageResult());
   void UpdateCover(const QList<int> &rows, const UpdateCoverAction cover_action, const AlbumCoverImageResult &cover_result = AlbumCoverImageResult());
   // Restores the cover of the song when saving the new cover failed, or a cover file to delete changed, the cover is not changed.
-  static void RestoreOriginalCover(Data *tag_data);
+  static void RestoreOriginalCover(Data &tag_data);
+  static bool IsSameCoverResult(const AlbumCoverImageResult &cover_result1, const AlbumCoverImageResult &cover_result2);
   // Shows where a new cover of the first selected song is saved, and when another cover is shown before it.
   void UpdateCoverHint();
 
@@ -126,8 +127,8 @@ class TagEditor : public SongEditor {
   QString GetArtSummary(const UpdateCoverAction cover_action);
 
   // Updates the cover of the saved song, then the collection is updated when all songs are saved.
-  // cover_embedded is true when the cover was written to the tags, a new cover saved to a file is already the manual cover of the song.
-  void SongSaveTagsFinished(const bool success, const QString &error, const QString &filename, Song song, const UpdateCoverAction cover_action, const bool cover_embedded, const Song &song_lyrics_not_in_tags);
+  // The cover action only changes the cover of the song when the cover was saved to the tags, otherwise the cover was already set on the song when saving.
+  void SongSaveTagsFinished(const bool success, const QString &error, const QString &filename, Song song, const UpdateCoverAction cover_action, const bool cover_saved_to_tags, const Song &song_lyrics_not_in_tags);
 
   static void SetText(QLabel *label, const int value, const QString &suffix, const QString &def = QString());
   static void SetDate(QLabel *label, const qint64 time);

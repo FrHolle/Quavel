@@ -131,6 +131,7 @@ object AppSync {
         try {
             val folder = folderFor(uri)
             folder.open()
+            folder.checkEncryptionKept(identity)
             if (folder.encrypted && !folder.isKeyOfFolder(identity)) {
                 _state.value = base.copy(status = Status.NEEDS_PASSPHRASE, encrypted = true, message = "Bitte die Passphrase des Sync-Ordners eingeben.")
                 return

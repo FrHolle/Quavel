@@ -47,6 +47,7 @@
 #include "core/settings.h"
 #include "constants/filenameconstants.h"
 #include "utilities/timeutils.h"
+#include "utilities/fileutils.h"
 #include "collection/collectionbackend.h"
 #include "covermanager/currentalbumcoverloader.h"
 #include "constants/playlistsettings.h"
@@ -65,7 +66,7 @@ using namespace Qt::Literals::StringLiterals;
 class ParserBase;
 
 PlaylistManager::PlaylistManager(const SharedPtr<TaskManager> task_manager,
-                                 const SharedPtr<TagReaderClient> tagreader_client,
+                                 const SharedPtr<TaggerClient> tagger_client,
                                  const SharedPtr<UrlHandlers> url_handlers,
                                  const SharedPtr<PlaylistBackend> playlist_backend,
                                  const SharedPtr<CollectionBackend> collection_backend,
@@ -73,7 +74,7 @@ PlaylistManager::PlaylistManager(const SharedPtr<TaskManager> task_manager,
                                  QObject *parent)
     : PlaylistManagerInterface(parent),
       task_manager_(task_manager),
-      tagreader_client_(tagreader_client),
+      tagger_client_(tagger_client),
       url_handlers_(url_handlers),
       playlist_backend_(playlist_backend),
       collection_backend_(collection_backend),
@@ -103,7 +104,7 @@ void PlaylistManager::Init(PlaylistSequence *sequence, PlaylistContainer *playli
   sequence_ = sequence;
   playlist_container_ = playlist_container;
 
-  parser_ = new PlaylistParser(tagreader_client_, collection_backend_, this);
+  parser_ = new PlaylistParser(tagger_client_, collection_backend_, this);
 
   QObject::connect(&*collection_backend_, &CollectionBackend::SongsChanged, this, &PlaylistManager::UpdateCollectionSongs);
   QObject::connect(&*collection_backend_, &CollectionBackend::SongsStatisticsChanged, this, &PlaylistManager::UpdateCollectionSongs);
@@ -219,7 +220,7 @@ QItemSelection PlaylistManager::selection(const int id) const {
 
 Playlist *PlaylistManager::AddPlaylist(const int id, const QString &name, const QString &special_type, const QString &ui_path, const bool favorite) {
 
-  Playlist *ret = new Playlist(task_manager_, url_handlers_, playlist_backend_, collection_backend_, tagreader_client_, id, special_type, favorite);
+  Playlist *ret = new Playlist(task_manager_, url_handlers_, playlist_backend_, collection_backend_, tagger_client_, id, special_type, favorite);
   ret->set_sequence(sequence_);
   ret->set_ui_path(ui_path);
 
@@ -299,7 +300,14 @@ void PlaylistManager::Load(const QString &filename) {
 void PlaylistManager::Save(const int id, const QString &playlist_name, const QString &filename, const PlaylistSettings::PathType path_type) {
 
   if (playlists_.contains(id)) {
-    parser_->Save(playlist_name, playlist(id)->GetAllSongs(), filename, path_type);
+    Playlist *playlist = playlists_.value(id).p;
+    // The restored items are only inserted when the playlist is restored, so the playlist is saved then, otherwise the file would only have the items added while restoring.
+    if (playlist->is_restoring()) {
+      QObject::connect(playlist, &Playlist::RestoreDone, this, [this, playlist, playlist_name, filename, path_type]() { parser_->Save(playlist_name, playlist->GetAllSongs(), filename, path_type); }, Qt::SingleShotConnection);
+    }
+    else {
+      parser_->Save(playlist_name, playlist->GetAllSongs(), filename, path_type);
+    }
   }
   else {
     // Playlist is not in the playlist manager: probably save action was triggered from the left sidebar and the playlist isn't loaded.
@@ -341,7 +349,7 @@ void PlaylistManager::SaveWithUI(const int id, const QString &playlist_name) {
 
   QFileInfo fileinfo;
   Q_FOREVER {
-    filename = GetSaveFileName(filename, filters, &last_save_filter);
+    filename = GetSaveFileName(filename, filters, last_save_filter);
     if (filename.isEmpty()) return;
     fileinfo.setFile(filename);
 
@@ -386,7 +394,7 @@ void PlaylistManager::SaveWithUI(const int id, const QString &playlist_name) {
 
 }
 
-QString PlaylistManager::GetSaveFileName(const QString &filename, const QString &filters, QString *selected_filter) const {
+QString PlaylistManager::GetSaveFileName(const QString &filename, const QString &filters, QString &selected_filter) const {
 
   QFileDialog dialog(nullptr, tr("Save playlist", "Title of the playlist save dialog."));
 #ifdef Q_OS_MACOS
@@ -397,7 +405,7 @@ QString PlaylistManager::GetSaveFileName(const QString &filename, const QString 
   dialog.setAcceptMode(QFileDialog::AcceptSave);
   dialog.setFileMode(QFileDialog::AnyFile);
   dialog.setNameFilters(filters.split(u";;"_s));
-  dialog.selectNameFilter(*selected_filter);
+  dialog.selectNameFilter(selected_filter);
   const QFileInfo fileinfo(filename);
   dialog.setDirectory(fileinfo.path());
   dialog.selectFile(fileinfo.fileName());
@@ -416,7 +424,7 @@ QString PlaylistManager::GetSaveFileName(const QString &filename, const QString 
 
   if (dialog.exec() != QDialog::Accepted) return QString();
 
-  *selected_filter = dialog.selectedNameFilter();
+  selected_filter = dialog.selectedNameFilter();
 
   return dialog.selectedFiles().value(0);
 
@@ -852,7 +860,7 @@ void PlaylistManager::SaveAllPlaylists() {
   }
 
   const QString path = dialog.path();
-  if (path.isEmpty() || !QDir().exists(path)) return;
+  if (path.isEmpty() || !QFileInfo(path).isDir()) return;
 
   QString extension = dialog.extension();
   if (extension.isEmpty()) extension = parser()->default_extension();
@@ -871,9 +879,6 @@ void PlaylistManager::SaveAllPlaylists() {
   static const QRegularExpression regex_invalid_dir_characters(QString::fromLatin1(kInvalidDirCharactersRegex));
   static const QRegularExpression regex_problematic_characters(QLatin1String(kProblematicCharactersRegex), QRegularExpression::CaseInsensitiveOption);
   static const QRegularExpression regex_control_characters(u"[\\x00-\\x1F]"_s);
-  // Windows doesn't allow these device names as filenames, also not with an extension, so "CON.m3u" can't be created.
-  // This includes the superscript digits ¹, ² and ³ (U+00B9, U+00B2, U+00B3) after COM and LPT.
-  static const QRegularExpression regex_windows_reserved_names(u"^(CON|PRN|AUX|NUL|COM[0-9\\x{00B9}\\x{00B2}\\x{00B3}]|LPT[0-9\\x{00B9}\\x{00B2}\\x{00B3}])(\\.|$)"_s, QRegularExpression::CaseInsensitiveOption);
 
   // Playlists can have the same name, use a unique filename for each, so they don't overwrite each other.
   // Compared case and normalization insensitive, since the filesystem might be, for example "é" can be one or two characters.
@@ -903,15 +908,16 @@ void PlaylistManager::SaveAllPlaylists() {
     // The playlist name can contain characters that are not valid in a filename, a "/" would point to a directory that doesn't exist.
     QString filename = data.name;
     filename.remove(regex_invalid_dir_characters).remove(regex_problematic_characters).remove(regex_control_characters);
-    filename = filename.trimmed();
-    while (filename.startsWith(QLatin1String(kInvalidPrefixCharacters))) {
-      filename = filename.mid(1).trimmed();
-    }
+    filename = Utilities::RemoveInvalidFilenamePrefix(filename).trimmed();
     if (filename.isEmpty()) {
       filename = tr("Playlist");
     }
+    // Windows doesn't allow device names as filenames, also not with an extension, so "CON.m3u" can't be created, an underscore is added after the device name, like "CON_".
     // Done on all platforms, since the playlists can be copied to Windows.
-    filename.replace(regex_windows_reserved_names, u"\\1_\\2"_s);
+    if (Utilities::IsWindowsReservedFilename(filename)) {
+      const qsizetype dot = filename.indexOf(u'.');
+      filename.insert(dot == -1 ? filename.size() : dot, u'_');
+    }
 
     QString unique_filename = shorten_filename(filename, kMaxFilenameBytes - extension_bytes);
     for (int i = 2; filename_keys.contains(filename_key(unique_filename)); ++i) {

@@ -38,7 +38,7 @@
 
 #include "includes/shared_ptr.h"
 #include "core/standardpaths.h"
-#include "engine/gststartup.h"
+#include "gststartup_test_utils.h"
 #include "transcoder/transcoder.h"
 #include "transcoder/transcodedialog.h"
 
@@ -134,7 +134,7 @@ void CountCritical(const gchar *log_domain, GLogLevelFlags log_level, const gcha
 // Regression test: the transcoder tried to link every pad the decoder added, a video pad after the audio pad caused a GStreamer critical warning when unlinking the audio pad.
 TEST(TranscoderTest, OnlyAudioPadIsLinked) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
   if (!gst_element_factory_find("audioconvert")) {
     GTEST_SKIP() << "The GStreamer audioconvert element is missing.";
   }
@@ -167,7 +167,7 @@ TEST(TranscoderTest, OnlyAudioPadIsLinked) {
 // Regression test: a pipeline posting two error messages posted two finished events, the second one could finish another job which was allocated at the address of the finished job, as failed.
 TEST(TranscoderTest, JobIsOnlyFinishedOnce) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   Transcoder transcoder;
   QSignalSpy spy(&transcoder, &Transcoder::JobComplete);
@@ -187,7 +187,7 @@ TEST(TranscoderTest, JobIsOnlyFinishedOnce) {
 // Regression test: a finished event which was handled after its job was removed finished the next job if the next job was allocated at the same address.
 TEST(TranscoderTest, LateFinishedEventDoesNotFinishNextJob) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   Transcoder transcoder;
   QSignalSpy spy(&transcoder, &Transcoder::JobComplete);
@@ -350,7 +350,7 @@ bool CreateFile(const QString &filename) {
 // Regression test: the partially written output file of a job which failed was kept.
 TEST(TranscoderTest, FailedJobRemovesOutput) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -368,7 +368,7 @@ TEST(TranscoderTest, FailedJobRemovesOutput) {
 
 TEST(TranscoderTest, SuccessfulJobKeepsOutput) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -387,7 +387,7 @@ TEST(TranscoderTest, SuccessfulJobKeepsOutput) {
 // The tags and lyrics of a finished job are copied in another thread, the job completes after that, and its output stays reserved until then.
 TEST(TranscoderTest, FinishedJobCompletesAfterCopyingTags) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -421,7 +421,7 @@ TEST(TranscoderTest, FinishedJobCompletesAfterCopyingTags) {
 // A job whose tags are copied when transcoding is canceled keeps its complete output, but doesn't complete anymore.
 TEST(TranscoderTest, CancelWhileCopyingTagsKeepsOutput) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -446,7 +446,7 @@ TEST(TranscoderTest, CancelWhileCopyingTagsKeepsOutput) {
 // The transcoder waits for the copying of the tags when it's destroyed, the output is complete.
 TEST(TranscoderTest, DestroyWhileCopyingTags) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -468,7 +468,7 @@ TEST(TranscoderTest, DestroyWhileCopyingTags) {
 // Regression test: the partially written output files of the running jobs were kept when transcoding was canceled.
 TEST(TranscoderTest, CanceledJobRemovesOutput) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -487,7 +487,7 @@ TEST(TranscoderTest, CanceledJobRemovesOutput) {
 // An output file which existed before the job started is not removed, since the job might have failed before writing it.
 TEST(TranscoderTest, FailedJobKeepsOutputWhichExisted) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -506,7 +506,7 @@ TEST(TranscoderTest, FailedJobKeepsOutputWhichExisted) {
 // Regression test: a job which finished successfully, but its finished event was not handled yet when transcoding was canceled, was handled as canceled, so its output file was removed.
 TEST(TranscoderTest, CancelKeepsOutputOfJobWhichFinished) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -535,7 +535,7 @@ TEST(TranscoderTest, FailedJobKeepsSymbolicLink) {
   GTEST_SKIP() << "QFile::link() creates a shortcut with the .lnk suffix on Windows, not a link at the output path.";
 #endif
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -579,7 +579,7 @@ class CacheLocation {
 // Regression test: only existing files were checked when choosing the output filename, so files with the same name, like tracks from different albums, were transcoded to the same output file.
 TEST(TranscoderTest, GetFileNotUsedByAnotherJob) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -613,7 +613,7 @@ TEST(TranscoderTest, GetFileNotUsedByAnotherJob) {
 // Regression test: all the numbers were tried again for each file with the same name, so choosing the output filenames for many files with the same name was slow.
 TEST(TranscoderTest, GetFileNumbersContinue) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -647,7 +647,7 @@ TEST(TranscoderTest, GetFileNumbersContinue) {
 // The output of a job is not used by a job anymore when the job is finished or canceled.
 TEST(TranscoderTest, OutputNotUsedAfterJobFinished) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   Transcoder transcoder;
   const quint64 first_job_id = TranscoderTest::AddRunningJob(transcoder, u"01.flac"_s, u"/output/01.mp3"_s);
@@ -678,7 +678,7 @@ TEST(TranscoderTest, OutputNotUsedAfterJobFinished) {
 // The output of a job which failed to start is not used by a job anymore.
 TEST(TranscoderTest, OutputNotUsedAfterJobFailedToStart) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   TranscoderPreset preset;
   preset.codec_mimetype_ = u"audio/x-strawberry-unknown"_s;
@@ -697,7 +697,7 @@ TEST(TranscoderTest, OutputNotUsedAfterJobFailedToStart) {
 // Regression test: outputs were only compared case-insensitively, so the same output written differently, like through a symbolic link, as a relative path, or with a decomposed character, could be used by two jobs.
 TEST(TranscoderTest, OutputUsedByJobWrittenDifferently) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -731,7 +731,7 @@ TEST(TranscoderTest, OutputUsedByJobWrittenDifferently) {
 // Regression test: the output files were only reserved for the jobs of the same transcoder, so organizing to several devices at once could use the same output file for different files, then a job which failed could remove the output file of a job which finished.
 TEST(TranscoderTest, GetFileNotUsedByAnotherTranscoder) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -755,7 +755,7 @@ TEST(TranscoderTest, GetFileNotUsedByAnotherTranscoder) {
 // The directory for the output files of a transcoder is removed with the transcoder, with the files which were not removed.
 TEST(TranscoderTest, CacheDirectoryRemovedWithTranscoder) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -798,7 +798,7 @@ TEST(TranscoderTest, OutputUsedByJobParentOfSymbolicLink) {
   GTEST_SKIP() << "QFile::link() creates a shortcut with the .lnk suffix on Windows, not a link.";
 #endif
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -816,7 +816,7 @@ TEST(TranscoderTest, OutputUsedByJobParentOfSymbolicLink) {
 // Regression test: the partial output files of the running jobs were kept when the transcoder was destroyed, like when closing the application while transcoding.
 TEST(TranscoderTest, DestroyingTranscoderRemovesOutput) {
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -839,7 +839,7 @@ TEST(TranscoderTest, OutputUsedByJobMissingDirectoryInSymbolicLink) {
   GTEST_SKIP() << "QFile::link() creates a shortcut with the .lnk suffix on Windows, not a link.";
 #endif
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -866,7 +866,7 @@ TEST(TranscoderTest, OutputUsedByJobSymbolicLinkAfterMissingDirectory) {
   GTEST_SKIP() << "QFile::link() creates a shortcut with the .lnk suffix on Windows, not a link.";
 #endif
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -892,7 +892,7 @@ TEST(TranscoderTest, GetFileFailsWithoutCacheDirectory) {
   GTEST_SKIP() << "The cache location is only set with XDG_CACHE_HOME on Unix, except macOS.";
 #endif
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -940,7 +940,7 @@ TEST(TranscoderTest, GetFileNotDanglingSymbolicLink) {
   GTEST_SKIP() << "QFile::link() creates a shortcut with the .lnk suffix on Windows, not a link.";
 #endif
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -966,7 +966,7 @@ TEST(TranscoderTest, OutputUsedByJobDoubleSlash) {
   GTEST_SKIP() << "Paths starting with \"//\" are network paths on Windows.";
 #endif
 
-  GstStartup::Initialize();
+  InitializeGStreamer();
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());

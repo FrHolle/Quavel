@@ -19,6 +19,8 @@
  *
  */
 
+#include <algorithm>
+
 #include <QtGlobal>
 
 #include <functional>
@@ -53,8 +55,8 @@
 #include "utilities/strutils.h"
 #include "utilities/imageutils.h"
 #include "utilities/fileutils.h"
-#include "tagreader/tagreaderclient.h"
-#include "tagreader/savetagcoverdata.h"
+#include "tagger/taggerclient.h"
+#include "tagger/savetagcoverdata.h"
 #include "organize.h"
 #include "transcoder/transcoder.h"
 
@@ -84,7 +86,7 @@ QString AlbumCoverDestinationForFile(const QString &cover_dest, const QString &c
 }  // namespace
 
 Organize::Organize(const SharedPtr<TaskManager> task_manager,
-                   const SharedPtr<TagReaderClient> tagreader_client,
+                   const SharedPtr<TaggerClient> tagger_client,
                    const SharedPtr<MusicStorage> destination,
                    const OrganizeFormat &format,
                    const bool copy,
@@ -99,7 +101,7 @@ Organize::Organize(const SharedPtr<TaskManager> task_manager,
     : QObject(parent),
       thread_(nullptr),
       task_manager_(task_manager),
-      tagreader_client_(tagreader_client),
+      tagger_client_(tagger_client),
       transcoder_(new Transcoder(this)),
       process_files_timer_(new QTimer(this)),
       destination_(destination),
@@ -179,7 +181,7 @@ void Organize::ProcessSomeFiles() {
   if (finished_) return;
 
   if (!started_) {
-    if (!destination_->StartCopy(&supported_filetypes_)) {
+    if (!destination_->StartCopy(supported_filetypes_)) {
       // Failed to start - mark everything as failed :(
       for (const Task &task : std::as_const(tasks_pending_)) {
         files_with_errors_ << task.song_info_.song_.url().toLocalFile();
@@ -324,7 +326,8 @@ void Organize::ProcessSomeFiles() {
     job.source_ = task.transcoded_filename_.isEmpty() ? task.song_info_.song_.url().toLocalFile() : task.transcoded_filename_;
     // The source of a transcoded file is a temporary file, which is removed below, so the original is removed instead.
     job.original_source_ = task.song_info_.song_.url().toLocalFile();
-    job.original_root_ = OriginalRoot(original_roots_, job.original_source_);
+    // The original root is only used for removing the directories left by moving the song.
+    if (!copy_) job.original_root_ = OriginalRootOfMovedSong(job.original_source_);
     job.destination_ = task.song_info_.new_filename_;
     job.metadata_ = song;
     job.overwrite_ = overwrite_;
@@ -349,7 +352,7 @@ void Organize::ProcessSomeFiles() {
       }
     }
     else if (destination_->source() == Song::Source::Device) {
-      const TagReaderResult result = tagreader_client_->LoadCoverImageBlocking(task.song_info_.song_.url().toLocalFile(), job.cover_image_);
+      const TaggerResult result = tagger_client_->LoadCoverImageBlocking(task.song_info_.song_.url().toLocalFile(), job.cover_image_);
       if (!result.success()) {
         qLog(Error) << "Could not load embedded art from" << task.song_info_.song_.url() << result.error_string();
       }
@@ -368,7 +371,7 @@ void Organize::ProcessSomeFiles() {
         QFile::remove(task.transcoded_filename_);
       }
       if (!task.albumcover_filename_.isEmpty()) {
-        Utilities::RemoveTemporaryFile(task.albumcover_filename_);
+        Utilities::RemoveFileAlsoReadOnly(task.albumcover_filename_);
       }
       tasks_complete_++;
       continue;
@@ -415,7 +418,7 @@ void Organize::ProcessSomeFiles() {
       QFile::remove(task.transcoded_filename_);
     }
     if (!task.albumcover_filename_.isEmpty()) {
-      Utilities::RemoveTemporaryFile(task.albumcover_filename_);
+      Utilities::RemoveFileAlsoReadOnly(task.albumcover_filename_);
     }
 
     tasks_complete_++;
@@ -447,7 +450,7 @@ QString Organize::OriginalRoot(const QStringList &roots, const QString &filename
   const QString directory = QFileInfo(filename).absolutePath();
   QString original_root;
   for (const QString &root : roots) {
-    if (!Utilities::IsSameDirectory(directory, root) && !Utilities::PathIsInsideDirectory(directory, root)) continue;
+    if (!Utilities::PathIsSameOrInsideDirectory(directory, root)) continue;
     const QString canonical_root = QFileInfo(root).canonicalFilePath();
     if (canonical_root.length() > original_root.length()) {
       original_root = canonical_root;
@@ -455,6 +458,19 @@ QString Organize::OriginalRoot(const QStringList &roots, const QString &filename
   }
 
   return original_root;
+
+}
+
+QString Organize::OriginalRootOfMovedSong(const QString &filename) {
+
+  // OriginalRoot() uses the directory of the file, so the root is the same for all the files in the directory.
+  const QString directory = QFileInfo(filename).absolutePath();
+  QHash<QString, QString>::const_iterator it = original_root_by_directory_.constFind(directory);
+  if (it == original_root_by_directory_.cend()) {
+    it = original_root_by_directory_.insert(directory, OriginalRoot(original_roots_, filename));
+  }
+
+  return it.value();
 
 }
 
@@ -882,12 +898,12 @@ bool Organize::PrepareAlbumCover(Task &task, Song &song, MusicStorage::CopyJob &
   // The file could not be read, which is not the same as a file without an embedded cover, the song can have one although it was not loaded.
   bool embedded_cover_read_failed = false;
   const auto load_embedded_cover = [this, &embedded_cover_data, &embedded_cover_loaded, &embedded_cover_read_failed, has_embedded_cover, &original_filename]() {
-    if (!embedded_cover_loaded && has_embedded_cover && tagreader_client_) {
+    if (!embedded_cover_loaded && has_embedded_cover && tagger_client_) {
       embedded_cover_loaded = true;
-      const TagReaderResult result = tagreader_client_->LoadCoverDataBlocking(original_filename, embedded_cover_data);
+      const TaggerResult result = tagger_client_->LoadCoverDataBlocking(original_filename, embedded_cover_data);
       if (!result.success()) {
         qLog(Error) << "Could not load the embedded album cover from" << original_filename << result.error_string();
-        embedded_cover_read_failed = result.error_code == TagReaderResult::ErrorCode::FileOpenError || result.error_code == TagReaderResult::ErrorCode::FileDoesNotExist;
+        embedded_cover_read_failed = result.error_code == TaggerResult::ErrorCode::FileOpenError || result.error_code == TaggerResult::ErrorCode::FileDoesNotExist;
       }
     }
     return embedded_cover_data;
@@ -1093,7 +1109,7 @@ bool Organize::PrepareAlbumCover(Task &task, Song &song, MusicStorage::CopyJob &
 
   if (!embedded_cover.has_value()) return true;
 
-  if (!tagreader_client_) {
+  if (!tagger_client_) {
     error_text = tr("Could not change the album cover of %1 without a tag reader.").arg(QDir::toNativeSeparators(original_filename));
     return false;
   }
@@ -1110,7 +1126,7 @@ bool Organize::PrepareAlbumCover(Task &task, Song &song, MusicStorage::CopyJob &
     }
     // The file keeps its extension, the tag reader uses it to find the type of the file.
     filename = temp_directory + u"/song-"_s + QString::number(tasks_complete_) + u'.' + QFileInfo(original_filename).suffix();
-    Utilities::RemoveTemporaryFile(filename);
+    Utilities::RemoveFileAlsoReadOnly(filename);
     if (!QFile::copy(job.source_, filename)) {
       error_text = tr("Could not copy %1 for changing the album cover").arg(QDir::toNativeSeparators(original_filename));
       return false;
@@ -1118,13 +1134,15 @@ bool Organize::PrepareAlbumCover(Task &task, Song &song, MusicStorage::CopyJob &
     // The original can be read-only, so the copy is made writable for changing the album cover.
     // The permissions are from the original, QFile::copy() sets the permissions for the current user as the permissions of the owner, so a copy made as root is writable.
     original_permissions = Utilities::FilePermissions(job.source_);
-    QFile::setPermissions(filename, original_permissions.value() | QFileDevice::WriteOwner);
+    if (original_permissions.has_value()) {
+      QFile::setPermissions(filename, original_permissions.value() | QFileDevice::WriteOwner);
+    }
     task.albumcover_filename_ = filename;
   }
 
-  const TagReaderResult result = tagreader_client_->SaveCoverBlocking(filename, SaveTagCoverData(embedded_cover.value()));
+  const TaggerResult result = tagger_client_->SaveCoverBlocking(filename, SaveTagCoverData(embedded_cover.value()));
   // When the format doesn't support saving album covers, the song is copied as it is, the album cover options don't prevent copying it.
-  if (result.error_code == TagReaderResult::ErrorCode::Unsupported) {
+  if (result.error_code == TaggerResult::ErrorCode::Unsupported) {
     qLog(Warning) << "Could not change the album cover of" << original_filename << "since saving album covers is not supported for the format";
     // The song keeps the embedded cover it has, which can't be scaled, so with a maximum size the song is only copied when that cover is not larger, otherwise the device would get a cover larger than the maximum size.
     // The maximum size is not used when album covers are not copied, then the embedded cover could not be removed, and the song is copied with it.
@@ -1209,7 +1227,7 @@ Song::FileType Organize::CheckTranscode(const Song::FileType original_type) cons
 void Organize::SetSongProgress(const float progress, const bool transcoded) {
 
   const int max = transcoded ? 50 : 100;
-  current_copy_progress_ = (transcoded ? 50 : 0) + qBound(0, static_cast<int>(progress * static_cast<float>(max)), max - 1);
+  current_copy_progress_ = (transcoded ? 50 : 0) + std::clamp(static_cast<int>(progress * static_cast<float>(max)), 0, max - 1);
   UpdateProgress();
 
 }
@@ -1231,12 +1249,12 @@ void Organize::UpdateProgress() {
   int progress = tasks_complete_ * 100;
 
   for (const Task &task : std::as_const(tasks_pending_)) {
-    progress += qBound(0, static_cast<int>(task.transcode_progress_ * 50), 50);
+    progress += std::clamp(static_cast<int>(task.transcode_progress_ * 50), 0, 50);
   }
 
   const QList<Task> tasks_transcoding = tasks_transcoding_.values();
   for (const Task &task : tasks_transcoding) {
-    progress += qBound(0, static_cast<int>(task.transcode_progress_ * 50), 50);
+    progress += std::clamp(static_cast<int>(task.transcode_progress_ * 50), 0, 50);
   }
 
   // Add the progress of the track that's currently copying

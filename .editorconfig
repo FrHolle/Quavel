@@ -1,0 +1,35 @@
+# The style of the code, for editors. Strawberry doesn't use clang-format for the whole code, so the editors keep the existing style.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+
+[*.{cpp,h,mm,cmake,txt}]
+indent_size = 2
+
+[*.{kt,kts}]
+indent_size = 4
+max_line_length = off
+
+[*.{yaml,yml,xml,ui,qrc,ts}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+# A header from Microsoft, kept as it is.
+[src/engine/AsyncOperations.h]
+end_of_line = crlf
+trim_trailing_whitespace = false
+
+# Test files are data, they are kept byte for byte.
+[tests/data/**]
+charset = unset
+end_of_line = unset
+insert_final_newline = unset
+trim_trailing_whitespace = unset
+indent_style = unset

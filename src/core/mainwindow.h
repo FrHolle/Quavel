@@ -54,10 +54,11 @@
 #include "core/platforminterface.h"
 #include "core/song.h"
 #include "core/commandlineoptions.h"
-#include "tagreader/tagreaderclient.h"
+#include "tagger/taggerclient.h"
 #include "osd/osdbase.h"
 #include "playlist/playlist.h"
 #include "playlist/playlistitem.h"
+#include "collection/collectionfilteroptions.h"
 #include "settings/settingsdialog.h"
 #include "constants/behavioursettings.h"
 #include "covermanager/albumcoverloaderresult.h"
@@ -174,7 +175,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void PlaylistQueuePlayNext();
   void PlaylistSkip();
   void PlaylistRemoveCurrent();
-  void PlaylistEditFinished(const int playlist_id, const QModelIndex &idx);
+  void PlaylistEditFinished(const int playlist_id, const QModelIndex &idx, const QVariant &value);
   void PlaylistClearCurrent();
   void RescanSongs();
   void EditTracks();
@@ -203,6 +204,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void ShowInCollection();
 
   void ChangeCollectionFilterMode(QAction *action);
+  void CollectionFilterModeChanged(const CollectionFilterOptions::FilterMode filter_mode);
 
   void PlayIndex(const QModelIndex &idx, Playlist::AutoScroll autoscroll);
   void PlaylistDoubleClick(const QModelIndex &idx);
@@ -265,11 +267,10 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   LyricsEditor *CreateLyricsEditor();
   TagTableEditor *CreateTagTableEditor();
   // Gets the selected songs in the current playlist which can be edited, returns false when there are none.
-  bool GetSelectedPlaylistSongs(SongList *songs, PlaylistItemPtrList *items) const;
+  bool GetSelectedPlaylistSongs(SongList &songs, PlaylistItemPtrList &items) const;
   // Updates the playlist items of the songs saved by the tag editor or the lyrics editor.
   void UpdateEditedPlaylistItems(SongEditor *song_editor, Playlist *playlist);
   void OpenSettingsDialog();
-  void OpenSettingsDialogAtPage(const SettingsDialog::Page page);
 
   void TabSwitched();
   void ToggleSidebar(const bool checked);
@@ -356,6 +357,8 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 
   bool IsActivePlaylistCurrentRow(const int row) const;
   QModelIndex PlaylistMenuIndex() const;
+
+  void SetSelectionColumnValue(const Playlist::Column column, const QVariant &value, const int edited_row = -1);
 
 #ifdef HAVE_DBUS
   void UpdateTaskbarProgress(const bool visible, const double progress = 0);

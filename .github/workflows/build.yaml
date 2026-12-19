@@ -8,6 +8,21 @@ on:
 
 jobs:
 
+  check-whitespace:
+    name: Check whitespace
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: No tabs, trailing spaces or Windows line endings in the code
+        run: |
+          files=$(git ls-files 'src/*.cpp' 'src/*.h' 'src/*.mm' 'tests/src/*.cpp' 'tests/src/*.h' 'android/*.kt' 'android/*.kts' | grep -v '^src/engine/AsyncOperations.h$')
+          if grep -n -P '\t|[ \t]+$|\r$' $files; then
+            echo "The lines above have tabs, trailing spaces or Windows line endings."
+            exit 1
+          fi
+
   build-opensuse:
     name: Build openSUSE
     if: (github.event_name == 'push' && github.repository == 'strawberrymusicplayer/strawberry' && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||

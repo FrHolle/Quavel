@@ -31,10 +31,10 @@
 
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
-#include "tagreader/tagreaderbase.h"
-#include "tagreader/savetagcoverdata.h"
-#include "tagreader/albumcovertagdata.h"
-#include "tagreader/tagreadertaglib.h"
+#include "tagger/taggerbase.h"
+#include "tagger/savetagcoverdata.h"
+#include "tagger/albumcovertagdata.h"
+#include "tagger/taggertaglib.h"
 #include "test_utils.h"
 
 #ifdef HAVE_AVIF
@@ -49,9 +49,9 @@ using namespace Qt::Literals::StringLiterals;
 namespace {
 
 // Gives the test access to the conversion of covers for embedding in tags.
-class CoverTagReader : public TagReaderBase {
+class CoverTagReader : public TaggerBase {
  public:
-  using TagReaderBase::LoadAlbumCoverTagData;
+  using TaggerBase::LoadAlbumCoverTagData;
 };
 
 QImage MakeImage(const bool alpha) {
@@ -226,11 +226,11 @@ TEST_P(EmbeddedAvifCoverTest, CoverIsEmbeddedAndRead) {
   save_tag_cover_data.cover_format = u"avif"_s;
   save_tag_cover_data.cover_quality = 70;
 
-  const TagReaderTagLib tagreader;
-  ASSERT_TRUE(tagreader.SaveEmbeddedCover(r.fileName(), save_tag_cover_data).success());
+  const TaggerTagLib tagger;
+  ASSERT_TRUE(tagger.SaveEmbeddedCover(r.fileName(), save_tag_cover_data).success());
 
   QByteArray data;
-  ASSERT_TRUE(tagreader.LoadEmbeddedCover(r.fileName(), data).success());
+  ASSERT_TRUE(tagger.LoadEmbeddedCover(r.fileName(), data).success());
   EXPECT_EQ(mp4 ? u"image/jpeg"_s : u"image/avif"_s, Utilities::MimeTypeFromData(data));
 
   QImage image;

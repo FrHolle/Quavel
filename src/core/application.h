@@ -39,7 +39,7 @@ class QThread;
 
 class TaskManager;
 class ApplicationImpl;
-class TagReaderClient;
+class TaggerClient;
 class Database;
 class AudioDeviceListers;
 class UrlHandlers;
@@ -80,7 +80,7 @@ class Application : public QObject {
   explicit Application(QObject *parent = nullptr);
   ~Application() override;
 
-  SharedPtr<TagReaderClient> tagreader_client() const;
+  SharedPtr<TaggerClient> tagger_client() const;
   SharedPtr<Database> database() const;
   SharedPtr<TaskManager> task_manager() const;
   SharedPtr<Player> player() const;

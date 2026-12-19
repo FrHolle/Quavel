@@ -26,6 +26,8 @@
 #include <QEvent>
 #include <QEventLoop>
 #include <QFile>
+#include <QHeaderView>
+#include <QIODevice>
 #include <QList>
 #include <QMimeData>
 #include <QModelIndex>
@@ -46,6 +48,7 @@
 #include "core/song.h"
 #include "core/taskmanager.h"
 #include "core/urlhandlers.h"
+#include "constants/playlistsettings.h"
 #include "collection/collectionbackend.h"
 #include "collection/collectionmanager.h"
 #include "covermanager/albumcoverloader.h"
@@ -60,7 +63,7 @@
 #include "playlist/playlistfilter.h"
 #include "playlist/playlistview.h"
 #include "playlist/songloaderinserter.h"
-#include "tagreader/tagreaderclient.h"
+#include "tagger/taggerclient.h"
 #include "mock_settingsprovider.h"
 
 using std::make_shared;
@@ -71,17 +74,17 @@ namespace {
 class PlaylistManagerTest : public ::testing::Test {
  protected:
   PlaylistManagerTest()
-      : tagreader_client_(new TagReaderClient()),
-        tagreader_client_thread_(new QThread()),
+      : tagger_client_(new TaggerClient()),
+        tagger_client_thread_(new QThread()),
         sequence_(nullptr, new DummySettingsProvider) {
-    tagreader_client_->moveToThread(tagreader_client_thread_);
-    tagreader_client_thread_->start();
+    tagger_client_->moveToThread(tagger_client_thread_);
+    tagger_client_thread_->start();
   }
 
   ~PlaylistManagerTest() override {
-    tagreader_client_thread_->exit();
-    tagreader_client_thread_->wait(5000);
-    delete tagreader_client_thread_;
+    tagger_client_thread_->exit();
+    tagger_client_thread_->wait(5000);
+    delete tagger_client_thread_;
   }
 
   void SetUp() override {
@@ -93,10 +96,10 @@ class PlaylistManagerTest : public ::testing::Test {
     database_ = make_shared<Database>(nullptr, nullptr, temp_dir_.filePath(u"strawberry.db"_s));
     collection_backend_ = make_shared<CollectionBackend>();
     collection_backend_->Init(database_, task_manager_, Song::Source::Collection, QLatin1String(CollectionManager::kSongsTable), QLatin1String(CollectionManager::kDirsTable), QLatin1String(CollectionManager::kSubdirsTable));
-    playlist_backend_ = make_shared<PlaylistBackend>(database_, tagreader_client_, collection_backend_);
-    current_albumcover_loader_ = make_shared<CurrentAlbumCoverLoader>(make_shared<AlbumCoverLoader>(tagreader_client_));
+    playlist_backend_ = make_shared<PlaylistBackend>(database_, tagger_client_, collection_backend_);
+    current_albumcover_loader_ = make_shared<CurrentAlbumCoverLoader>(make_shared<AlbumCoverLoader>(tagger_client_));
 
-    playlist_manager_ = std::make_unique<PlaylistManager>(task_manager_, tagreader_client_, make_shared<UrlHandlers>(), playlist_backend_, collection_backend_, current_albumcover_loader_);
+    playlist_manager_ = std::make_unique<PlaylistManager>(task_manager_, tagger_client_, make_shared<UrlHandlers>(), playlist_backend_, collection_backend_, current_albumcover_loader_);
     playlist_manager_->Init(&sequence_, &playlist_container_);
 
   }
@@ -110,7 +113,7 @@ class PlaylistManagerTest : public ::testing::Test {
   // Creates the playlist manager again, which restores the open playlists from the database like when starting.
   void RestartPlaylistManager() {
     playlist_manager_.reset();
-    playlist_manager_ = std::make_unique<PlaylistManager>(task_manager_, tagreader_client_, make_shared<UrlHandlers>(), playlist_backend_, collection_backend_, current_albumcover_loader_);
+    playlist_manager_ = std::make_unique<PlaylistManager>(task_manager_, tagger_client_, make_shared<UrlHandlers>(), playlist_backend_, collection_backend_, current_albumcover_loader_);
     playlist_manager_->Init(&sequence_, &playlist_container_);
   }
 
@@ -174,7 +177,7 @@ class PlaylistManagerTest : public ::testing::Test {
     WaitForOpenPlaylistsRestored();
     Playlist *playlist = playlist_manager_->current();
     playlist->InsertItems(PlaylistItemPtrList() << MakeStreamItem(u"Stream"_s));
-    SongLoaderInserter *inserter = new SongLoaderInserter(task_manager_, tagreader_client_, make_shared<UrlHandlers>(), collection_backend_);
+    SongLoaderInserter *inserter = new SongLoaderInserter(task_manager_, tagger_client_, make_shared<UrlHandlers>(), collection_backend_);
     inserter->Load(playlist, -1, false, false, false, QList<QUrl>());
     if (cancel) Q_EMIT playlist->PendingInsertsCancelled();
     Song loaded_song = playlist->item_at(0)->EffectiveMetadata();
@@ -220,8 +223,8 @@ class PlaylistManagerTest : public ::testing::Test {
   }
 
   QTemporaryDir temp_dir_;
-  SharedPtr<TagReaderClient> tagreader_client_;
-  QThread *tagreader_client_thread_;
+  SharedPtr<TaggerClient> tagger_client_;
+  QThread *tagger_client_thread_;
   PlaylistSequence sequence_;
   PlaylistContainer playlist_container_;
   SharedPtr<TaskManager> task_manager_;
@@ -822,6 +825,74 @@ TEST_F(PlaylistManagerTest, QueueChangedIsOnlySentForOpenPlaylists) {
   spy.clear();
   Q_EMIT playlist->QueueChanged();
   EXPECT_EQ(0, spy.count());
+
+}
+
+// Saving a playlist to a file while it's restoring, like when it's saved right after starting, writes the restored items, not only the items added while restoring.
+TEST_F(PlaylistManagerTest, SaveRestoringPlaylistWritesRestoredItems) {
+
+  WaitForOpenPlaylistsRestored();
+  const int id = playlist_manager_->current_id();
+  Playlist *playlist = playlist_manager_->current();
+  playlist->InsertItems(PlaylistItemPtrList() << MakeStreamItem(u"Restored1"_s) << MakeStreamItem(u"Restored2"_s));
+  playlist->SavePending();
+  ASSERT_EQ(2, WaitForSavedItems(id).count());
+
+  RestartPlaylistManager();
+  playlist = playlist_manager_->playlist(id);
+  ASSERT_NE(nullptr, playlist);
+  ASSERT_TRUE(playlist->is_restoring());
+
+  const QString filename = temp_dir_.filePath(u"saved.m3u"_s);
+  playlist_manager_->Save(id, u"Saved"_s, filename, PlaylistSettings::PathType::Absolute);
+  WaitForRestoreFinished(playlist);
+
+  QFile file(filename);
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  const QString data = QString::fromUtf8(file.readAll());
+  EXPECT_TRUE(data.contains("http://example.com/Restored1"_L1)) << data.toStdString();
+  EXPECT_TRUE(data.contains("http://example.com/Restored2"_L1)) << data.toStdString();
+
+}
+
+// Shows the playlist in the view like PlaylistContainer::SetViewModel() does when the current playlist changes.
+void ShowPlaylist(PlaylistView *view, Playlist *playlist) {
+  playlist->IgnoreSorting(true);
+  view->setModel(playlist->filter());
+  view->SetPlaylist(playlist);
+  playlist->IgnoreSorting(false);
+}
+
+// Switching playlists keeps the sort state of each playlist, the playlist shown doesn't get the sort state of the playlist shown before from the header, which would sort it when items are added with auto sort.
+TEST_F(PlaylistManagerTest, SwitchingPlaylistsKeepsTheirSortState) {
+
+  WaitForOpenPlaylistsRestored();
+  PlaylistView *view = playlist_container_.view();
+
+  Playlist *first_playlist = playlist_manager_->current();
+  first_playlist->InsertItems(PlaylistItemPtrList() << MakeStreamItem(u"B"_s) << MakeStreamItem(u"A"_s));
+  ShowPlaylist(view, first_playlist);
+  first_playlist->sort(static_cast<int>(Playlist::Column::Title), Qt::AscendingOrder);
+  ASSERT_TRUE(first_playlist->is_sorted());
+
+  playlist_manager_->New(u"Second"_s);
+  Playlist *second_playlist = playlist_manager_->current();
+  WaitForRestoreFinished(second_playlist);
+  second_playlist->InsertItems(PlaylistItemPtrList() << MakeStreamItem(u"Z"_s) << MakeStreamItem(u"Y"_s));
+  ShowPlaylist(view, second_playlist);
+  EXPECT_FALSE(second_playlist->is_sorted());
+  EXPECT_EQ(-1, view->header()->sortIndicatorSection());
+
+  // The items added with auto sort are added at the end, the playlist is not sorted.
+  second_playlist->set_auto_sort(true);
+  second_playlist->InsertItems(PlaylistItemPtrList() << MakeStreamItem(u"X"_s));
+  EXPECT_EQ(u"Z"_s, second_playlist->item_at(0)->EffectiveMetadata().title());
+  EXPECT_EQ(u"X"_s, second_playlist->item_at(2)->EffectiveMetadata().title());
+
+  ShowPlaylist(view, first_playlist);
+  EXPECT_TRUE(first_playlist->is_sorted());
+  EXPECT_EQ(Playlist::Column::Title, first_playlist->sort_column());
+  EXPECT_EQ(static_cast<int>(Playlist::Column::Title), view->header()->sortIndicatorSection());
 
 }
 

@@ -36,8 +36,8 @@
 #include <QFont>
 #include <QSet>
 
-#include "tagreader/tagreaderclient.h"
-#include "tagreader/tagreaderresult.h"
+#include "tagger/taggerclient.h"
+#include "tagger/taggerresult.h"
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -54,9 +54,9 @@ QString KeepText() { return QObject::tr("<keep>"); }
 
 }  // namespace
 
-ExtendedTagsDialog::ExtendedTagsDialog(const SharedPtr<TagReaderClient> tagreader_client, const QStringList &filenames, QWidget *parent)
+ExtendedTagsDialog::ExtendedTagsDialog(const SharedPtr<TaggerClient> tagger_client, const QStringList &filenames, QWidget *parent)
     : QDialog(parent),
-      tagreader_client_(tagreader_client),
+      tagger_client_(tagger_client),
       filenames_(filenames),
       table_(new QTableWidget(this)),
       label_info_(new QLabel(this)),
@@ -131,7 +131,7 @@ void ExtendedTagsDialog::Load() {
   for (int i = 0; i < filenames_.count(); ++i) {
     progress.setValue(i);
     QMap<QString, QStringList> properties;
-    const TagReaderResult result = tagreader_client_->ReadPropertiesBlocking(filenames_.at(i), &properties);
+    const TaggerResult result = tagger_client_->ReadPropertiesBlocking(filenames_.at(i), &properties);
     if (!result.success()) {
       load_errors_ << u"%1: %2"_s.arg(filenames_.at(i), result.error_string());
     }
@@ -282,7 +282,7 @@ void ExtendedTagsDialog::accept() {
     const QString &filename = filenames_.at(i);
     // Read again, the file can have changed since the dialog was opened.
     QMap<QString, QStringList> properties;
-    TagReaderResult result = tagreader_client_->ReadPropertiesBlocking(filename, &properties);
+    TaggerResult result = tagger_client_->ReadPropertiesBlocking(filename, &properties);
     if (!result.success()) {
       errors << u"%1: %2"_s.arg(filename, result.error_string());
       continue;
@@ -295,7 +295,7 @@ void ExtendedTagsDialog::accept() {
       properties.remove(key);
     }
     QStringList unsupported_keys;
-    result = tagreader_client_->WritePropertiesBlocking(filename, properties, &unsupported_keys);
+    result = tagger_client_->WritePropertiesBlocking(filename, properties, &unsupported_keys);
     if (!result.success()) {
       errors << u"%1: %2"_s.arg(filename, result.error_string());
       continue;

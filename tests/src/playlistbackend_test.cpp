@@ -32,6 +32,8 @@
 #include <QThread>
 #include <QUrl>
 #include <QUuid>
+#include <QSqlDatabase>
+#include <QSqlQuery>
 
 #ifndef Q_OS_WIN32
 #  include <fcntl.h>
@@ -48,7 +50,7 @@
 #include "playlist/playlistbackend.h"
 #include "playlist/playlistitem.h"
 #include "playlist/songplaylistitem.h"
-#include "tagreader/tagreaderclient.h"
+#include "tagger/taggerclient.h"
 
 using std::make_shared;
 using namespace Qt::Literals::StringLiterals;
@@ -58,16 +60,16 @@ namespace {
 class PlaylistBackendTest : public ::testing::Test {
  protected:
   PlaylistBackendTest()
-      : tagreader_client_(new TagReaderClient()),
-        tagreader_client_thread_(new QThread()) {
-    tagreader_client_->moveToThread(tagreader_client_thread_);
-    tagreader_client_thread_->start();
+      : tagger_client_(new TaggerClient()),
+        tagger_client_thread_(new QThread()) {
+    tagger_client_->moveToThread(tagger_client_thread_);
+    tagger_client_thread_->start();
   }
 
   ~PlaylistBackendTest() override {
-    tagreader_client_thread_->exit();
-    tagreader_client_thread_->wait(5000);
-    delete tagreader_client_thread_;
+    tagger_client_thread_->exit();
+    tagger_client_thread_->wait(5000);
+    delete tagger_client_thread_;
   }
 
   void SetUp() override {
@@ -78,7 +80,7 @@ class PlaylistBackendTest : public ::testing::Test {
     database_ = make_shared<Database>(make_shared<TaskManager>(), nullptr, temp_dir_.filePath(u"strawberry.db"_s));
     collection_backend_ = make_shared<CollectionBackend>();
     collection_backend_->Init(database_, make_shared<TaskManager>(), Song::Source::Collection, QLatin1String(CollectionManager::kSongsTable), QLatin1String(CollectionManager::kDirsTable), QLatin1String(CollectionManager::kSubdirsTable));
-    playlist_backend_ = make_shared<PlaylistBackend>(database_, tagreader_client_, collection_backend_);
+    playlist_backend_ = make_shared<PlaylistBackend>(database_, tagger_client_, collection_backend_);
 
   }
 
@@ -113,8 +115,8 @@ class PlaylistBackendTest : public ::testing::Test {
   }
 
   QTemporaryDir temp_dir_;
-  SharedPtr<TagReaderClient> tagreader_client_;
-  QThread *tagreader_client_thread_;
+  SharedPtr<TaggerClient> tagger_client_;
+  QThread *tagger_client_thread_;
   SharedPtr<Database> database_;
   SharedPtr<CollectionBackend> collection_backend_;
   SharedPtr<PlaylistBackend> playlist_backend_;
@@ -192,10 +194,10 @@ TEST_F(PlaylistBackendTest, RestoredCueItemKeepsZeroPlaycountAndRating) {
   }
   // The copy of the resource file is read-only.
   ASSERT_TRUE(QFile::setPermissions(audio_path, QFileDevice::ReadOwner | QFileDevice::WriteOwner));
-  ASSERT_TRUE(tagreader_client_->SaveSongPlaycountBlocking(audio_path, 7).success());
-  ASSERT_TRUE(tagreader_client_->SaveSongRatingBlocking(audio_path, 0.6F).success());
+  ASSERT_TRUE(tagger_client_->SaveSongPlaycountBlocking(audio_path, 7).success());
+  ASSERT_TRUE(tagger_client_->SaveSongRatingBlocking(audio_path, 0.6F).success());
   Song file_song;
-  ASSERT_TRUE(tagreader_client_->ReadFileBlocking(audio_path, &file_song).success());
+  ASSERT_TRUE(tagger_client_->ReadFileBlocking(audio_path, file_song).success());
   ASSERT_EQ(7, file_song.playcount());
   ASSERT_FLOAT_EQ(0.6F, file_song.rating());
 
@@ -264,5 +266,51 @@ TEST_F(PlaylistBackendTest, CueDataIsRestoredWithoutDatabaseMutex) {
 }
 
 #endif  // Q_OS_WIN32
+
+// The items of a playlist are saved with one query each, which looks up the item by the playlist and the UUID, without an index each query read the items of all playlists.
+TEST_F(PlaylistBackendTest, SavedItemsAreFoundWithIndex) {
+
+  const int playlist_id = playlist_backend_->CreatePlaylist(u"Items"_s, QString());
+  ASSERT_NE(-1, playlist_id);
+
+  PlaylistItemPtrList items;
+  PlaylistItemSaveDataList items_save_data;
+  for (int i = 0; i < 3; ++i) {
+    Song song(Song::Source::LocalFile);
+    song.Init(QStringLiteral("Title %1").arg(i), u"Artist"_s, u"Album"_s, 0, 180'000'000'000LL);
+    song.set_url(QUrl::fromLocalFile(temp_dir_.filePath(QStringLiteral("%1.mp3").arg(i))));
+    song.set_valid(true);
+    const PlaylistItemPtr item = make_shared<SongPlaylistItem>(song);
+    items << item;
+    items_save_data << item->CreateSaveData();
+  }
+  playlist_backend_->SavePlaylist(playlist_id, items_save_data, -1, nullptr);
+
+  // Two of the items are changed and saved by themselves.
+  PlaylistItemSaveDataList changed_items_save_data;
+  for (const int i : {0, 2}) {
+    Song song = items.at(i)->OriginalMetadata();
+    song.set_title(QStringLiteral("Changed %1").arg(i));
+    items.at(i)->SetOriginalMetadata(song);
+    changed_items_save_data << items.at(i)->CreateSaveData();
+  }
+  playlist_backend_->SavePlaylistItems(playlist_id, changed_items_save_data);
+
+  const PlaylistItemPtrList saved_items = playlist_backend_->GetPlaylistItems(playlist_id);
+  ASSERT_EQ(3, saved_items.count());
+  EXPECT_EQ(u"Changed 0"_s, saved_items.at(0)->OriginalMetadata().title());
+  EXPECT_EQ(u"Title 1"_s, saved_items.at(1)->OriginalMetadata().title());
+  EXPECT_EQ(u"Changed 2"_s, saved_items.at(2)->OriginalMetadata().title());
+
+  QSqlDatabase db = database_->Connect();
+  QSqlQuery q(db);
+  ASSERT_TRUE(q.exec(u"EXPLAIN QUERY PLAN UPDATE playlist_items SET title = '' WHERE playlist = 1 AND uuid = ''"_s));
+  QString query_plan;
+  while (q.next()) {
+    query_plan += q.value(3).toString() + u'\n';
+  }
+  EXPECT_TRUE(query_plan.contains("idx_playlist_items_playlist_uuid"_L1)) << query_plan.toStdString();
+
+}
 
 }  // namespace

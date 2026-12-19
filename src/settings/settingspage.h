@@ -32,7 +32,6 @@
 #include <QString>
 #include <QSettings>
 
-#include "core/logging.h"
 #include "core/settings.h"
 #include "constants/notificationssettings.h"
 
@@ -70,6 +69,8 @@ class SettingsPage : public QWidget {
   // The dialog that this page belongs to.
   SettingsDialog *dialog() const { return dialog_; }
 
+  bool exiting() const;
+
   void set_changed() { changed_ = true; }
 
   static void ComboBoxLoadFromSettings(const Settings &s, QComboBox *combobox, const QString &setting, const QString &default_value);
@@ -81,6 +82,9 @@ class SettingsPage : public QWidget {
   virtual void Cancel() {}
 
  protected:
+  // Shows a warning with a text which can come from a server, always as plain text, never as rich text.
+  static void ShowPlainTextWarning(QWidget *parent, const QString &title, const QString &text);
+
   bool eventFilter(QObject *obj, QEvent *e) override;
 
  Q_SIGNALS:

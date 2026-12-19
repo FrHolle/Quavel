@@ -40,6 +40,7 @@
 #include <QDBusPendingCall>
 #include <QDBusPendingReply>
 #include <QDBusPendingCallWatcher>
+#include <QDBusServiceWatcher>
 
 #include "includes/scoped_ptr.h"
 #include "core/logging.h"
@@ -96,8 +97,12 @@ const QDBusArgument &operator>>(const QDBusArgument &arg, QImage &image) {
 
 OSDDBus::OSDDBus(const SharedPtr<SystemTrayIcon> tray_icon, QObject *parent)
     : OSDBase(tray_icon, parent),
+      service_watcher_(nullptr),
+      server_available_(true),
+      body_markup_(true),
       version_(1, 1),
-      notification_id_(0) {
+      notification_id_(0),
+      notification_pending_(false) {
 
   Init();
 
@@ -107,15 +112,74 @@ OSDDBus::~OSDDBus() = default;
 
 void OSDDBus::Init() {
 
+  // The interface is not checked with isValid(), which is false until the notification server owns the service, also when it's started by D-Bus activation with the first call.
+  // A notification server which can't be reached is reported when the server information is received.
   interface_ = make_unique<OrgFreedesktopNotificationsInterface>(QString::fromUtf8(OrgFreedesktopNotificationsInterface::staticInterfaceName()), u"/org/freedesktop/Notifications"_s, QDBusConnection::sessionBus());
-  if (!interface_->isValid()) {
-    qLog(Warning) << "Error connecting to notifications service.";
-  }
+
+  // Native notifications are supported again when a notification server is started after it was not available.
+  service_watcher_ = new QDBusServiceWatcher(QString::fromUtf8(OrgFreedesktopNotificationsInterface::staticInterfaceName()), QDBusConnection::sessionBus(), QDBusServiceWatcher::WatchForRegistration, this);
+  QObject::connect(service_watcher_, &QDBusServiceWatcher::serviceRegistered, this, &OSDDBus::ServiceRegistered);
+
+  RequestServerInformation();
+
+}
+
+void OSDDBus::RequestServerInformation() {
 
   // The server information is requested asynchronously, since this is created at startup, version 1.1 of the specification is used until it's received.
   // The default timeout is used, the notification server can be started by D-Bus activation first.
   QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(interface_->GetServerInformation(), this);
   QObject::connect(watcher, &QDBusPendingCallWatcher::finished, this, &OSDDBus::GetServerInformationFinished);
+
+  QDBusPendingCallWatcher *capabilities_watcher = new QDBusPendingCallWatcher(interface_->GetCapabilities(), this);
+  QObject::connect(capabilities_watcher, &QDBusPendingCallWatcher::finished, this, &OSDDBus::GetCapabilitiesFinished);
+
+}
+
+void OSDDBus::GetCapabilitiesFinished(QDBusPendingCallWatcher *watcher) {
+
+  watcher->deleteLater();
+
+  const QDBusPendingReply<QStringList> reply = *watcher;
+  if (reply.isError()) {
+    qLog(Error) << "Could not retrieve notification server capabilities." << reply.error();
+    return;
+  }
+
+  body_markup_ = reply.value().contains(u"body-markup"_s);
+  if (!body_markup_) {
+    qLog(Debug) << "The notification server doesn't support markup, the message is sent as plain text.";
+  }
+
+}
+
+bool OSDDBus::NativeNotificationsSupportMarkup() const { return body_markup_; }
+
+bool OSDDBus::IsServerUnavailableError(const QDBusError &error) {
+
+  return error.type() == QDBusError::ServiceUnknown || error.name() == "org.freedesktop.DBus.Error.NameHasNoOwner"_L1;
+
+}
+
+void OSDDBus::SetServerAvailable(const bool available) {
+
+  if (available == server_available_) return;
+
+  server_available_ = available;
+  if (available) {
+    qLog(Info) << "A notification server is available, native notifications are supported again.";
+  }
+  else {
+    qLog(Error) << "No notification server is available, native notifications are not supported.";
+  }
+  UpdateType();
+
+}
+
+void OSDDBus::ServiceRegistered() {
+
+  SetServerAvailable(true);
+  RequestServerInformation();
 
 }
 
@@ -126,6 +190,7 @@ void OSDDBus::GetServerInformationFinished(QDBusPendingCallWatcher *watcher) {
   const QDBusPendingReply<QString, QString, QString, QString> reply = *watcher;
   if (reply.isError()) {
     qLog(Error) << "Could not retrieve notification server information." << reply.error();
+    if (IsServerUnavailableError(reply.error())) SetServerAvailable(false);
     return;
   }
 
@@ -139,13 +204,28 @@ void OSDDBus::GetServerInformationFinished(QDBusPendingCallWatcher *watcher) {
 
 }
 
-bool OSDDBus::SupportsNativeNotifications() const { return true; }
+bool OSDDBus::SupportsNativeNotifications() const { return server_available_; }
 
 bool OSDDBus::SupportsTrayPopups() const { return true; }
 
 void OSDDBus::ShowMessageNative(const QString &summary, const QString &message, const QString &icon, const QImage &image) {
 
   if (!interface_) return;
+
+  // While a notification is sent, its ID is not known yet, so another notification would not replace it, but open another one, like for each step when dragging the volume slider.
+  // Only the last notification is sent when the ID is received.
+  if (notification_pending_) {
+    queued_notification_ = Notification { summary, message, icon, image };
+    return;
+  }
+
+  SendNotification(Notification { summary, message, icon, image });
+
+}
+
+void OSDDBus::SendNotification(const Notification &notification) {
+
+  const QImage &image = notification.image;
 
   QVariantMap hints;
 
@@ -172,7 +252,8 @@ void OSDDBus::ShowMessageNative(const QString &summary, const QString &message, 
     id = notification_id_;
   }
 
-  QDBusPendingReply<uint> reply = interface_->Notify(QGuiApplication::applicationDisplayName(), id, icon, summary, message, QStringList(), hints, timeout_msec());
+  notification_pending_ = true;
+  QDBusPendingReply<uint> reply = interface_->Notify(QGuiApplication::applicationDisplayName(), id, notification.icon, notification.summary, notification.message, QStringList(), hints, timeout_msec());
   QDBusPendingCallWatcher *watcher = new QDBusPendingCallWatcher(reply, this);
   QObject::connect(watcher, &QDBusPendingCallWatcher::finished, this, &OSDDBus::CallFinished);
 
@@ -182,16 +263,30 @@ void OSDDBus::CallFinished(QDBusPendingCallWatcher *watcher) {
 
   watcher->deleteLater();
 
+  notification_pending_ = false;
+
   const QDBusPendingReply<uint> reply = *watcher;
   if (reply.isError()) {
     qLog(Warning) << "Error sending notification" << reply.error().name();
-    return;
+    if (IsServerUnavailableError(reply.error())) {
+      // The notification can't be sent either.
+      queued_notification_.reset();
+      SetServerAvailable(false);
+      return;
+    }
+  }
+  else {
+    const uint id = reply.value();
+    if (id != 0) {
+      notification_id_ = id;
+      last_notification_time_ = QDateTime::currentDateTime();
+    }
   }
 
-  uint id = reply.value();
-  if (id != 0) {
-    notification_id_ = id;
-    last_notification_time_ = QDateTime::currentDateTime();
+  if (queued_notification_) {
+    const Notification notification = *queued_notification_;
+    queued_notification_.reset();
+    SendNotification(notification);
   }
 
 }

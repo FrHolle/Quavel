@@ -43,7 +43,7 @@
 #include <QJsonValue>
 
 #include "includes/shared_ptr.h"
-#include "utilities/cryptutils.h"
+#include "utilities/credentialsutils.h"
 #include "core/logging.h"
 #include "core/networkaccessmanager.h"
 #include "core/networktimeouts.h"
@@ -114,7 +114,7 @@ bool AcoustidClient::Start(const int id, const QString &fingerprint, const int d
     return false;
   }
 
-  const qint64 duration_secs = qMax(1LL, duration_msec / kMsecPerSec);
+  const qint64 duration_secs = std::max(1LL, duration_msec / kMsecPerSec);
   qLog(Debug) << "AcoustID request ID" << id << "duration(s)" << duration_secs << "fingerprint length" << fingerprint.size();
 
   // A request with the same ID replaces the previous one.

@@ -101,7 +101,6 @@
 #include "core/iconloader.h"
 #include "core/taskmanager.h"
 #include "core/song.h"
-#include "core/stylehelper.h"
 #include "core/stylesheetloader.h"
 #include "application.h"
 #include "core/database.h"
@@ -114,7 +113,7 @@
 #include "core/appearance.h"
 #include "utilities/envutils.h"
 #include "utilities/filemanagerutils.h"
-#include "utilities/screenutils.h"
+#include "utilities/styleutils.h"
 #include "engine/enginebase.h"
 #include "dialogs/errordialog.h"
 #include "dialogs/aboutdialog.h"
@@ -146,6 +145,7 @@
 #include "collection/collectionfilter.h"
 #include "collection/collectionmodel.h"
 #include "collection/collectionview.h"
+#include "filterparser/filterparser.h"
 #include "playlist/playlist.h"
 #include "playlist/playlistbackend.h"
 #include "playlist/playlistcontainer.h"
@@ -261,6 +261,7 @@
 
 #ifdef HAVE_QTSPARKLE
 #  include <qtsparkle-qt6/Updater>
+#  include "constants/qtsparkleconstants.h"
 #endif  // HAVE_QTSPARKLE
 
 #ifdef HAVE_DISCORD_RPC
@@ -295,43 +296,6 @@ Playlist *PlaylistOfIndex(const QPersistentModelIndex &idx) {
 }
 
 }  // namespace
-
-#ifdef HAVE_QTSPARKLE
-namespace {
-
-#  if defined(__APPLE__)
-#    if defined(__x86_64__)
-constexpr char QTSPARKLE_URL[] = "https://www.strawberrymusicplayer.org/sparkle-macos-x86_64";
-#    elif defined(__aarch64__)
-constexpr char QTSPARKLE_URL[] = "https://www.strawberrymusicplayer.org/sparkle-macos-arm64";
-#    else
-#      error "Unsupported macOS arch for QtSparkle"
-#    endif
-
-#  elif defined(__MINGW32__)
-#    if defined(__x86_64__)
-constexpr char QTSPARKLE_URL[] = "https://www.strawberrymusicplayer.org/sparkle-windows-mingw-x64";
-#    elif defined(__i686__)
-constexpr char QTSPARKLE_URL[] = "https://www.strawberrymusicplayer.org/sparkle-windows-mingw-x86";
-#    else
-#      error "Unsupported MinGW arch for QtSparkle"
-#    endif
-
-#  elif defined(_MSC_VER)
-#    if defined(_WIN64)
-constexpr char QTSPARKLE_URL[] = "https://www.strawberrymusicplayer.org/sparkle-windows-msvc-x64";
-#    elif defined(_WIN32)
-constexpr char QTSPARKLE_URL[] = "https://www.strawberrymusicplayer.org/sparkle-windows-msvc-x86";
-#    else
-#      error "Unsupported MSVC arch for QtSparkle"
-#    endif
-
-#  else
-#    error "Unsupported OS for QtSparkle"
-#  endif  // OS
-
-}  // namespace
-#endif  // HAVE_QTSPARKLE
 
 MainWindow::MainWindow(Application *app,
                        SharedPtr<SystemTrayIcon> systemtrayicon, OSDBase *osd,
@@ -376,7 +340,7 @@ MainWindow::MainWindow(Application *app,
       queue_view_(new QueueView(this)),
       settings_dialog_(std::bind(&MainWindow::CreateSettingsDialog, this)),
       cover_manager_([this, app]() {
-        AlbumCoverManager *cover_manager = new AlbumCoverManager(app->network(), app->collection_backend(), app->tagreader_client(), app->albumcover_loader(), app->current_albumcover_loader(), app->cover_providers(), app->streaming_services(), this);
+        AlbumCoverManager *cover_manager = new AlbumCoverManager(app->network(), app->collection_backend(), app->tagger_client(), app->albumcover_loader(), app->current_albumcover_loader(), app->cover_providers(), app->streaming_services(), this);
         cover_manager->Init();
 
         // Cover manager connections
@@ -386,7 +350,7 @@ MainWindow::MainWindow(Application *app,
       }),
       equalizer_(new Equalizer),
       organize_dialog_([this, app]() {
-        OrganizeDialog *dialog = new OrganizeDialog(app->task_manager(), app->tagreader_client(), app->collection_backend(), this);
+        OrganizeDialog *dialog = new OrganizeDialog(app->task_manager(), app->tagger_client(), app->collection_backend(), this);
         dialog->SetCollectionDirectoryModel(app->collection()->model()->directory_model());
         dialog->SetDestinationModel(app->collection()->model()->directory_model());
         return dialog;
@@ -467,22 +431,20 @@ MainWindow::MainWindow(Application *app,
   }
 #endif
 
-  if (QGuiApplication::platformName() != "wayland"_L1) {
+  if (!QGuiApplication::platformName().startsWith("wayland"_L1)) {
     setWindowIcon(IconLoader::Load(u"strawberry"_s));
   }
 
-  systemtrayicon_->SetDevicePixelRatioF(devicePixelRatioF());
-
   QObject::connect(&*app->database(), &Database::Error, this, &MainWindow::ShowErrorDialog);
 
-  album_cover_choice_controller_->Init(app->network(), app->tagreader_client(), app->collection()->backend(), app->albumcover_loader(), app->current_albumcover_loader(), app->cover_providers(), app->streaming_services());
+  album_cover_choice_controller_->Init(app->network(), app->tagger_client(), app->collection()->backend(), app->albumcover_loader(), app->current_albumcover_loader(), app->cover_providers(), app->streaming_services());
 
   ui_->multi_loading_indicator->SetTaskManager(app_->task_manager());
   context_view_->Init(collection_view_->view(), album_cover_choice_controller_, app_->player(), app_->lyrics_providers());
   ui_->widget_playing->Init(album_cover_choice_controller_);
 
   // Initialize the search widget
-  StyleHelper::setBaseColor(palette().color(QPalette::Highlight).darker());
+  Utilities::SetStyleBaseColor(palette().color(QPalette::Highlight).darker());
 
   // Add tabs to the fancy tab widget
   ui_->tabs->AddTab(context_view_, u"context"_s, IconLoader::Load(u"strawberry"_s, true, 0, 32), tr("Context"));
@@ -535,9 +497,9 @@ MainWindow::MainWindow(Application *app,
                               app_->current_albumcover_loader());
 
   collection_view_->view()->setModel(app_->collection()->model()->filter());
-  collection_view_->view()->Init(app->task_manager(), app->tagreader_client(), app->network(), app->albumcover_loader(), app->current_albumcover_loader(), app->cover_providers(), app->lyrics_providers(), app->collection(), app->device_manager(), app->streaming_services(), app->credentials_manager());
-  device_view_->view()->Init(app->task_manager(), app->tagreader_client(), app->device_manager(), app->collection_model()->directory_model());
-  playlist_list_->Init(app_->task_manager(), app->tagreader_client(), app_->playlist_manager(), app_->playlist_backend(), app_->device_manager(), app->collection_model()->directory_model());
+  collection_view_->view()->Init(app->task_manager(), app->tagger_client(), app->network(), app->albumcover_loader(), app->current_albumcover_loader(), app->cover_providers(), app->lyrics_providers(), app->collection(), app->device_manager(), app->streaming_services(), app->credentials_manager());
+  device_view_->view()->Init(app->task_manager(), app->tagger_client(), app->device_manager(), app->collection_model()->directory_model());
+  playlist_list_->Init(app_->task_manager(), app->tagger_client(), app_->playlist_manager(), app_->playlist_backend(), app_->device_manager(), app->collection_model()->directory_model());
 
   organize_dialog_->SetDestinationModel(app_->collection()->model()->directory_model());
 
@@ -814,6 +776,7 @@ MainWindow::MainWindow(Application *app,
     QObject::connect(&*app_->player()->engine(), &EngineBase::StateChanged, smtc_, &WinSystemMediaTransportControls::EngineStateChanged);
     QObject::connect(&*app_->playlist_manager(), &PlaylistManager::CurrentSongChanged, smtc_, &WinSystemMediaTransportControls::CurrentSongChanged);
     QObject::connect(&*app_->current_albumcover_loader(), &CurrentAlbumCoverLoader::AlbumCoverLoaded, smtc_, &WinSystemMediaTransportControls::AlbumCoverLoaded);
+    QObject::connect(&*app_->player(), &Player::Seeked, smtc_, &WinSystemMediaTransportControls::Seeked);
   }
 #endif
 
@@ -845,6 +808,7 @@ MainWindow::MainWindow(Application *app,
   collection_show_all_->setChecked(true);
 
   QObject::connect(collection_view_group, &QActionGroup::triggered, this, &MainWindow::ChangeCollectionFilterMode);
+  QObject::connect(collection_view_->filter_widget(), &CollectionFilterWidget::FilterModeChanged, this, &MainWindow::CollectionFilterModeChanged);
 
   QAction *collection_config_action = new QAction(IconLoader::Load(u"configure"_s), tr("Configure collection..."), this);
   QObject::connect(collection_config_action, &QAction::triggered, this, &MainWindow::OpenCollectionSettingsDialog);
@@ -932,12 +896,7 @@ MainWindow::MainWindow(Application *app,
   // Tray icon
   systemtrayicon_->SetupMenu(ui_->action_previous_track, ui_->action_play_pause, ui_->action_stop, ui_->action_stop_after_this_track, ui_->action_next_track, ui_->action_mute, ui_->action_love, ui_->action_quit);
   QObject::connect(&*systemtrayicon_, &SystemTrayIcon::PlayPause, &*app_->player(), &Player::PlayPauseHelper);
-  QObject::connect(&*systemtrayicon_, &SystemTrayIcon::SeekForward, &*app_->player(), &Player::SeekForward);
-  QObject::connect(&*systemtrayicon_, &SystemTrayIcon::SeekBackward, &*app_->player(), &Player::SeekBackward);
-  QObject::connect(&*systemtrayicon_, &SystemTrayIcon::NextTrack, &*app_->player(), &Player::Next);
-  QObject::connect(&*systemtrayicon_, &SystemTrayIcon::PreviousTrack, &*app_->player(), &Player::Previous);
   QObject::connect(&*systemtrayicon_, &SystemTrayIcon::ShowHide, this, &MainWindow::ToggleShowHide);
-  QObject::connect(&*systemtrayicon_, &SystemTrayIcon::ChangeVolume, this, &MainWindow::VolumeWheelEvent);
 
   // Windows 7 thumbbar buttons
 #ifdef Q_OS_WIN32
@@ -982,7 +941,6 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(&*app_->player(), &Player::Paused, context_view_, &ContextView::Paused);
   QObject::connect(&*app_->player(), &Player::Seeked, context_view_, &ContextView::Seeked);
   QObject::connect(&*app_->player(), &Player::Stopped, context_view_, &ContextView::Stopped);
-  QObject::connect(&*app_->player(), &Player::Error, context_view_, &ContextView::Error);
   QObject::connect(this, &MainWindow::AlbumCoverReady, context_view_, &ContextView::AlbumCoverLoaded);
   QObject::connect(this, &MainWindow::SearchCoverInProgress, context_view_->album_widget(), &ContextAlbum::SearchCoverInProgress);
   QObject::connect(context_view_, &ContextView::AlbumEnabledChanged, this, &MainWindow::TabSwitched);
@@ -1021,9 +979,7 @@ MainWindow::MainWindow(Application *app,
   ui_->widget_playing->set_ideal_height(ui_->status_bar->sizeHint().height() + ui_->player_controls->sizeHint().height());
   QObject::connect(&*app_->playlist_manager(), &PlaylistManager::CurrentSongChanged, ui_->widget_playing, &PlayingWidget::SongChanged);
   QObject::connect(&*app_->player(), &Player::PlaylistFinished, ui_->widget_playing, &PlayingWidget::Stopped);
-  QObject::connect(&*app_->player(), &Player::Playing, ui_->widget_playing, &PlayingWidget::Playing);
   QObject::connect(&*app_->player(), &Player::Stopped, ui_->widget_playing, &PlayingWidget::Stopped);
-  QObject::connect(&*app_->player(), &Player::Error, ui_->widget_playing, &PlayingWidget::Error);
   QObject::connect(ui_->widget_playing, &PlayingWidget::ShowAboveStatusBarChanged, this, &MainWindow::PlayingWidgetPositionChanged);
   QObject::connect(this, &MainWindow::AlbumCoverReady, ui_->widget_playing, &PlayingWidget::AlbumCoverLoaded);
   QObject::connect(this, &MainWindow::SearchCoverInProgress, ui_->widget_playing, &PlayingWidget::SearchCoverInProgress);
@@ -1105,10 +1061,7 @@ MainWindow::MainWindow(Application *app,
   }
 
   ui_->tabs->setCurrentIndex(settings.value(FancyTabWidget::kCurrentTab, 1).toInt());
-  FancyTabWidget::Mode default_mode = FancyTabWidget::Mode::LargeSidebar;
-  FancyTabWidget::Mode tab_mode = static_cast<FancyTabWidget::Mode>(settings.value(FancyTabWidget::kTabMode, static_cast<int>(default_mode)).toInt());
-  if (tab_mode == FancyTabWidget::Mode::None) tab_mode = default_mode;
-  ui_->tabs->SetMode(tab_mode);
+  ui_->tabs->SetMode(static_cast<FancyTabWidget::Mode>(settings.value(FancyTabWidget::kTabMode, static_cast<int>(FancyTabWidget::Mode::LargeSidebar)).toInt()));
 
   TabSwitched();
 
@@ -1118,9 +1071,6 @@ MainWindow::MainWindow(Application *app,
   ui_->splitter->setChildrenCollapsible(false);
 
   ReloadSettings();
-
-  // Reload pretty OSD to avoid issues with fonts
-  osd_->ReloadPrettyOSDSettings();
 
   // Reload playlist settings, for BG and glowing
   ui_->playlist->view()->ReloadSettings();
@@ -1149,6 +1099,9 @@ MainWindow::MainWindow(Application *app,
       break;
     case BehaviourSettings::StartupBehaviour::Hide:
       if (systemtrayicon_->IsSystemTrayAvailable() && systemtrayicon_->isVisible()) {
+        // Used when the window is shown from the system tray, it's not shown minimized then.
+        was_maximized_ = settings.value(MainWindowSettings::kMaximized, MainWindowSettings::kDefaultMaximized).toBool();
+        if (was_maximized_) setWindowState(windowState() | Qt::WindowMaximized);
         break;
       }
       [[fallthrough]];
@@ -1186,7 +1139,8 @@ MainWindow::MainWindow(Application *app,
   addAction(action_focus_search);
   QObject::connect(action_focus_search, &QAction::triggered, this, &MainWindow::FocusSearchField);
 
-  CheckFullRescanRevisions();
+  // The notice runs its own event loop, so it's shown when the main event loop is running, otherwise quitting while it's shown would only quit that event loop, and the main event loop would be started after the shutdown.
+  QMetaObject::invokeMethod(this, &MainWindow::CheckFullRescanRevisions, Qt::QueuedConnection);
 
   // The main window can start minimized or hidden in the system tray.
   QTimer::singleShot(0, this, &MainWindow::UpdateMiniPlayerVisibility);
@@ -1256,7 +1210,12 @@ MainWindow::MainWindow(Application *app,
 }
 
 MainWindow::~MainWindow() {
+
+  // Destroyed here and not in Exit(), see Exit().
+  settings_dialog_.reset();
+
   delete ui_;
+
 }
 
 void MainWindow::ReloadSettings() {
@@ -1268,12 +1227,10 @@ void MainWindow::ReloadSettings() {
 #else
   const bool systemtray_available = systemtrayicon_->IsSystemTrayAvailable();
   s.beginGroup(BehaviourSettings::kSettingsGroup);
-  const bool showtrayicon = s.value(BehaviourSettings::kShowTrayIcon, systemtray_available).toBool();
+  const bool showtrayicon = s.value(BehaviourSettings::kShowTrayIcon, BehaviourSettings::kDefaultShowTrayIcon).toBool();
   s.endGroup();
-  const bool keeprunning_available = systemtray_available && showtrayicon;
-  if (systemtray_available) {
-    systemtrayicon_->setVisible(showtrayicon);
-  }
+  const bool keeprunning_available = showtrayicon;
+  systemtrayicon_->setVisible(showtrayicon);
   if ((!showtrayicon || !systemtray_available) && !isVisible()) {
     show();
   }
@@ -1534,9 +1491,12 @@ void MainWindow::RefreshStyleSheet() {
 
 void MainWindow::SaveSettings() {
 
-  SaveGeometry();
+  // When exiting, playback is stopped and the window is hidden while fading out, so keep what was saved before that.
+  if (exit_count_ == 0) {
+    SaveGeometry();
+    app_->player()->SavePlaybackStatus();
+  }
   app_->player()->SaveVolume();
-  app_->player()->SavePlaybackStatus();
   ui_->tabs->SaveSettings(QLatin1String(MainWindowSettings::kSettingsGroup));
   ui_->playlist->view()->SaveSettings();
   app_->scrobbler()->WriteCache();
@@ -1552,14 +1512,17 @@ void MainWindow::SaveSettings() {
 
 void MainWindow::Exit() {
 
-  ++exit_count_;
-
   if (mini_player_) mini_player_->hide();
 
   SaveSettings();
 
-  // Make sure Settings dialog is destroyed first.
-  settings_dialog_.reset();
+  ++exit_count_;
+
+  // The settings dialog is only hidden, it's destroyed together with the main window, since a settings page can be waiting for a message box or a file, color or font dialog it owns.
+  // A native dialog runs neither a Qt event loop nor is it the active modal widget, so it's not possible to tell when it's safe to destroy the settings dialog here.
+  if (settings_dialog_) {
+    settings_dialog_->Exit();
+  }
 
   if (exit_count_ > 1) {
     // Asked to quit again. Never quit the event loop directly here: exec() would return with the subsystems still running in their own threads, and Application's destructor would then delete them from this thread.
@@ -1604,6 +1567,11 @@ void MainWindow::DoExit() {
   if (exit_started_) return;
   exit_started_ = true;
 
+  // The cover manager asks before it's closed while fetching covers, it's too late to cancel when the windows are closed after the shutdown.
+  if (cover_manager_) {
+    cover_manager_->Exit();
+  }
+
   QObject::connect(app_, &Application::ExitFinished, this, &MainWindow::ExitFinished);
   app_->Exit();
 
@@ -1630,7 +1598,10 @@ void MainWindow::ExitFinished() {
   // Quit the event loop directly instead, like Qt's application delegate does when the termination is accepted, so the application exits through main().
   QCoreApplication::exit();
 #else
-  QCoreApplication::quit();
+  // QCoreApplication::quit() doesn't quit when a window refuses to close, like a message box without a cancel button, then the application would keep running without the database.
+  // The windows are closed first, since some save their settings when they are closed, then the event loop is always quit.
+  QApplication::closeAllWindows();
+  QCoreApplication::exit();
 #endif
 
 }
@@ -1892,7 +1863,8 @@ void MainWindow::PlaylistDoubleClick(const QModelIndex &idx) {
 
     case BehaviourSettings::PlaylistAddBehaviour::Enqueue:
       app_->playlist_manager()->current()->queue()->ToggleTracks(QModelIndexList() << source_idx);
-      if (app_->player()->GetState() != EngineBase::State::Playing) {
+      // When the track was removed from the queue, and the queue is empty now, nothing is played.
+      if (app_->player()->GetState() != EngineBase::State::Playing && !app_->playlist_manager()->current()->queue()->is_empty()) {
         app_->playlist_manager()->SetActiveToCurrent();
         app_->player()->PlayAt(app_->playlist_manager()->current()->queue()->TakeNext(), false, 0, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Never, true);
       }
@@ -2010,7 +1982,7 @@ void MainWindow::changeEvent(QEvent *e) {
   }
   else if (e->type() == QEvent::PaletteChange) {
     // The sidebar colors are derived from the highlight color, recalculate them when the palette changes.
-    StyleHelper::setBaseColor(palette().color(QPalette::Active, QPalette::Highlight).darker());
+    Utilities::SetStyleBaseColor(palette().color(QPalette::Active, QPalette::Highlight).darker());
     ui_->tabs->ReloadSettings();
   }
 
@@ -2551,7 +2523,7 @@ void MainWindow::RescanSongs() {
 
 }
 
-bool MainWindow::GetSelectedPlaylistSongs(SongList *songs, PlaylistItemPtrList *items) const {
+bool MainWindow::GetSelectedPlaylistSongs(SongList &songs, PlaylistItemPtrList &items) const {
 
   const QModelIndexList proxy_indexes = ui_->playlist->view()->selectionModel()->selectedRows();
   for (const QModelIndex &proxy_index : proxy_indexes) {
@@ -2561,12 +2533,12 @@ bool MainWindow::GetSelectedPlaylistSongs(SongList *songs, PlaylistItemPtrList *
     if (!item) continue;
     Song song = item->OriginalMetadata();
     if (song.IsEditable()) {
-      *songs << song;
-      *items << item;
+      songs << song;
+      items << item;
     }
   }
 
-  return !items->isEmpty();
+  return !items.isEmpty();
 
 }
 
@@ -2574,7 +2546,7 @@ void MainWindow::EditTracks() {
 
   SongList songs;
   PlaylistItemPtrList items;
-  if (!GetSelectedPlaylistSongs(&songs, &items)) return;
+  if (!GetSelectedPlaylistSongs(songs, items)) return;
 
   // The dialog is not modal, so the current playlist can change before it is accepted.
   // It keeps the previous songs while it is loading or saving them, then they are still from the previous playlist, and these are set when it's finished.
@@ -2599,7 +2571,7 @@ void MainWindow::EditLyrics() {
 
   SongList songs;
   PlaylistItemPtrList items;
-  if (!GetSelectedPlaylistSongs(&songs, &items)) return;
+  if (!GetSelectedPlaylistSongs(songs, items)) return;
 
   // Like the tag editor, the songs set while it's loading or saving are set when it's finished, then they are still from the previous playlist.
   if (lyrics_editor_->SetSongs(songs, items)) {
@@ -2758,24 +2730,28 @@ void MainWindow::SelectionSetValue() {
   const QModelIndex menu_index = PlaylistMenuIndex();
   if (!menu_index.isValid()) return;
 
-  Playlist::Column column = static_cast<Playlist::Column>(menu_index.column());
-  QVariant column_value = app_->playlist_manager()->current()->data(menu_index);
+  // The display role shows comments on one line.
+  SetSelectionColumnValue(static_cast<Playlist::Column>(menu_index.column()), menu_index.data(Qt::EditRole));
+
+}
+
+void MainWindow::SetSelectionColumnValue(const Playlist::Column column, const QVariant &value, const int edited_row) {
 
   // The edited songs are updated right away, which can remove them from the filter, so the rows are mapped before.
   Playlist *playlist = app_->playlist_manager()->current();
   const QList<QPersistentModelIndex> source_indexes = SourceIndexes(playlist, ui_->playlist->view()->selectionModel()->selectedRows());
   for (const QPersistentModelIndex &source_index : source_indexes) {
-    if (!source_index.isValid()) continue;
+    if (!source_index.isValid() || source_index.row() == edited_row) continue;
     PlaylistItemPtr item = playlist->item_at(source_index.row());
     if (!item) continue;
     const Song song = item->OriginalMetadata();
     if (!song.is_valid()) continue;
     if (song.url().isLocalFile()) {
       // Only the value is written, the other tags are read from the file, the playlist can have older tags.
-      playlist->SaveColumnValue(source_index, column, column_value);
+      playlist->SaveColumnValue(source_index, column, value);
     }
     else if (song.is_stream()) {
-      playlist->setData(source_index.sibling(source_index.row(), static_cast<int>(column)), column_value, 0);
+      playlist->setData(source_index.sibling(source_index.row(), static_cast<int>(column)), value, 0);
     }
   }
 
@@ -2808,10 +2784,10 @@ void MainWindow::AddFile() {
   s.beginGroup(MainWindowSettings::kSettingsGroup);
   QString directory = s.value(MainWindowSettings::kAddMediaPath, QDir::currentPath()).toString();
 
-  PlaylistParser parser(app_->tagreader_client(), app_->collection_backend());
+  PlaylistParser parser(app_->tagger_client(), app_->collection_backend());
 
   // Show dialog
-  const QStringList filenames = QFileDialog::getOpenFileNames(this, tr("Add file"), directory, QStringLiteral("%1 (%2);;%3;;%4").arg(tr("Music"), QLatin1String(kFileFilter), parser.filters(PlaylistParser::Type::Load), tr(kAllFilesFilterSpec)));
+  const QStringList filenames = QFileDialog::getOpenFileNames(this, tr("Add file"), directory, QStringLiteral("%1 (%2 %3);;%4;;%5").arg(tr("Music"), QLatin1String(kAudioFileFilter), QLatin1String(kPlaylistFileFilter), parser.filters(PlaylistParser::Type::Load), tr(kAllFilesFilterSpec)));
 
   if (filenames.isEmpty()) return;
 
@@ -2892,7 +2868,7 @@ void MainWindow::ShowInCollection() {
   }
   QString search;
   if (!songs.isEmpty()) {
-    search = "artist:"_L1 + songs.first().artist() + " album:"_L1 + songs.first().album();
+    search = "artist:"_L1 + FilterParser::QuoteValue(songs.first().artist()) + " album:"_L1 + FilterParser::QuoteValue(songs.first().album());
   }
   collection_view_->filter_widget()->ShowInCollection(search);
 
@@ -2926,10 +2902,10 @@ void MainWindow::PlaylistClearCurrent() {
 
 }
 
-void MainWindow::PlaylistEditFinished(const int playlist_id, const QModelIndex &idx) {
+void MainWindow::PlaylistEditFinished(const int playlist_id, const QModelIndex &idx, const QVariant &value) {
 
   if (app_->playlist_manager()->current() && playlist_id == app_->playlist_manager()->current()->id() && playlist_menu_index_ == idx) {
-    SelectionSetValue();
+    SetSelectionColumnValue(static_cast<Playlist::Column>(idx.column()), value, idx.row());
   }
 
 }
@@ -2940,9 +2916,7 @@ void MainWindow::CommandlineOptionsReceived(const QByteArray &string_options) {
   options.Load(string_options);
 
   if (options.is_empty()) {
-    raise();
-    show();
-    activateWindow();
+    Raise();
     return;
   }
 
@@ -3005,7 +2979,7 @@ void MainWindow::CommandlineOptionsReceived(const CommandlineOptions &options) {
         if (w_ok && h_ok) {
           QSize window_size(w, h);
           if (window_size.isValid()) {
-            QScreen *screen = Utilities::GetScreen(this);
+            QScreen *screen = this->screen();
             if (screen) {
               const QRect sr = screen->availableGeometry();
               window_size = window_size.boundedTo(sr.size());
@@ -3072,10 +3046,10 @@ void MainWindow::CommandlineOptionsReceived(const CommandlineOptions &options) {
     AddToPlaylist(mimedata);
   }
 
-  if (options.set_volume() != -1) app_->player()->SetVolume(static_cast<uint>(qBound(0, options.set_volume(), 100)));
+  if (options.set_volume() != -1) app_->player()->SetVolume(static_cast<uint>(std::clamp(options.set_volume(), 0, 100)));
 
   if (options.volume_modifier() != 0) {
-    app_->player()->SetVolume(static_cast<uint>(qBound(0, static_cast<int>(app_->player()->GetVolume()) + options.volume_modifier(), 100)));
+    app_->player()->SetVolume(static_cast<uint>(std::clamp(static_cast<int>(app_->player()->GetVolume()) + options.volume_modifier(), 0, 100)));
   }
 
   // Seek to the start instead of wrapping around when the position is negative.
@@ -3217,20 +3191,28 @@ void MainWindow::PlayingWidgetPositionChanged(const bool above_status_bar) {
 void MainWindow::CopyFilesToCollection(const QList<QUrl> &urls) {
 
   organize_dialog_->SetDestinationModel(app_->collection_model()->directory_model());
-  organize_dialog_->SetUrls(urls);
   organize_dialog_->SetCopy(true);
-  organize_dialog_->show();
-  organize_dialog_->raise();
+  if (organize_dialog_->SetUrls(urls)) {
+    organize_dialog_->show();
+    organize_dialog_->raise();
+  }
+  else {
+    organize_dialog_->ShowNoSongsWarning();
+  }
 
 }
 
 void MainWindow::MoveFilesToCollection(const QList<QUrl> &urls) {
 
   organize_dialog_->SetDestinationModel(app_->collection_model()->directory_model());
-  organize_dialog_->SetUrls(urls);
   organize_dialog_->SetCopy(false);
-  organize_dialog_->show();
-  organize_dialog_->raise();
+  if (organize_dialog_->SetUrls(urls)) {
+    organize_dialog_->show();
+    organize_dialog_->raise();
+  }
+  else {
+    organize_dialog_->ShowNoSongsWarning();
+  }
 
 }
 
@@ -3243,7 +3225,7 @@ void MainWindow::CopyFilesToDevice(const QList<QUrl> &urls) {
     organize_dialog_->raise();
   }
   else {
-    QMessageBox::warning(this, tr("Error"), tr("None of the selected songs were suitable for copying to a device"));
+    organize_dialog_->ShowNoSongsWarning();
   }
 
 }
@@ -3312,7 +3294,7 @@ void MainWindow::PlaylistOpenInBrowser() {
     urls << QUrl(source_index.sibling(source_index.row(), static_cast<int>(Playlist::Column::URL)).data().toString());
   }
 
-  Utilities::OpenInFileBrowser(urls);
+  Utilities::OpenInFileBrowser(urls, this);
 
 }
 
@@ -3398,7 +3380,7 @@ void MainWindow::PlaylistCopyToDevice() {
     organize_dialog_->raise();
   }
   else {
-    QMessageBox::warning(this, tr("Error"), tr("None of the selected songs were suitable for copying to a device"));
+    organize_dialog_->ShowNoSongsWarning();
   }
 
 }
@@ -3413,6 +3395,22 @@ void MainWindow::ChangeCollectionFilterMode(QAction *action) {
   }
   else {
     collection_view_->filter_widget()->SetFilterMode(CollectionFilterOptions::FilterMode::All);
+  }
+
+}
+
+void MainWindow::CollectionFilterModeChanged(const CollectionFilterOptions::FilterMode filter_mode) {
+
+  switch (filter_mode) {
+    case CollectionFilterOptions::FilterMode::All:
+      collection_show_all_->setChecked(true);
+      break;
+    case CollectionFilterOptions::FilterMode::Duplicates:
+      collection_show_duplicates_->setChecked(true);
+      break;
+    case CollectionFilterOptions::FilterMode::Untagged:
+      collection_show_untagged_->setChecked(true);
+      break;
   }
 
 }
@@ -3468,13 +3466,9 @@ void MainWindow::OpenSettingsDialog() {
 
 }
 
-void MainWindow::OpenSettingsDialogAtPage(const SettingsDialog::Page page) {
-  settings_dialog_->OpenAtPage(page);
-}
-
 TagEditor *MainWindow::CreateTagEditor() {
 
-  TagEditor *tag_editor = new TagEditor(app_->network(), app_->tagreader_client(), app_->collection_backend(), app_->albumcover_loader(), app_->current_albumcover_loader(), app_->cover_providers(), app_->lyrics_providers(), app_->streaming_services(), app_->credentials_manager());
+  TagEditor *tag_editor = new TagEditor(app_->network(), app_->tagger_client(), app_->collection_backend(), app_->albumcover_loader(), app_->current_albumcover_loader(), app_->cover_providers(), app_->lyrics_providers(), app_->streaming_services(), app_->credentials_manager());
   QObject::connect(tag_editor, &TagEditor::accepted, this, &MainWindow::TagEditorAccepted);
   QObject::connect(tag_editor, &TagEditor::Error, this, &MainWindow::ShowErrorDialog);
   // The songs set while the dialog was loading or saving were set now, they are from the playlist they were set from.
@@ -3488,7 +3482,7 @@ TagEditor *MainWindow::CreateTagEditor() {
 
 TagTableEditor *MainWindow::CreateTagTableEditor() {
 
-  TagTableEditor *tag_table_editor = new TagTableEditor(app_->network(), app_->tagreader_client(), app_->collection_backend(), app_->albumcover_loader(), app_->current_albumcover_loader(), app_->cover_providers(), app_->lyrics_providers(), app_->streaming_services(), app_->credentials_manager());
+  TagTableEditor *tag_table_editor = new TagTableEditor(app_->network(), app_->tagger_client(), app_->collection_backend(), app_->albumcover_loader(), app_->current_albumcover_loader(), app_->cover_providers(), app_->lyrics_providers(), app_->streaming_services(), app_->credentials_manager());
   QObject::connect(tag_table_editor, &TagTableEditor::Error, this, &MainWindow::ShowErrorDialog);
   QObject::connect(tag_table_editor, &TagTableEditor::SongsSaved, this, &MainWindow::TagTableSongsSaved);
   QObject::connect(tag_table_editor, &TagTableEditor::AddToPlaylist, this, &MainWindow::AddToPlaylist);
@@ -3502,7 +3496,7 @@ void MainWindow::EditInTagTable() {
 
   SongList songs;
   PlaylistItemPtrList items;
-  if (!GetSelectedPlaylistSongs(&songs, &items)) return;
+  if (!GetSelectedPlaylistSongs(songs, items)) return;
 
   if (tag_table_editor_->SetSongs(songs)) {
     tag_table_playlist_ = app_->playlist_manager()->current();
@@ -3517,7 +3511,7 @@ void MainWindow::ShowTagTable() {
   // The tag table opens the selected songs of the playlist, or all its songs when none are selected.
   SongList songs;
   PlaylistItemPtrList items;
-  if (!GetSelectedPlaylistSongs(&songs, &items)) {
+  if (!GetSelectedPlaylistSongs(songs, items)) {
     Playlist *playlist = app_->playlist_manager()->current();
     for (int row = 0; row < playlist->rowCount(); ++row) {
       PlaylistItemPtr item = playlist->item_at(row);
@@ -3567,7 +3561,7 @@ void MainWindow::TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList 
 
 LyricsEditor *MainWindow::CreateLyricsEditor() {
 
-  LyricsEditor *lyrics_editor = new LyricsEditor(app_->tagreader_client(), app_->collection_backend(), app_->lyrics_providers());
+  LyricsEditor *lyrics_editor = new LyricsEditor(app_->tagger_client(), app_->collection_backend(), app_->lyrics_providers());
   QObject::connect(lyrics_editor, &LyricsEditor::accepted, this, &MainWindow::LyricsEditorAccepted);
   QObject::connect(lyrics_editor, &LyricsEditor::Error, this, &MainWindow::ShowErrorDialog);
   // The songs set while the lyrics editor was loading or saving were set now, they are from the playlist they were set from.
@@ -3627,6 +3621,8 @@ void MainWindow::CheckShowErrorDialog() {
 
 void MainWindow::CheckFullRescanRevisions() {
 
+  if (exit_count_ > 0) return;
+
   const int from = app_->database()->startup_schema_version();
   const int to = app_->database()->current_schema_version();
 
@@ -3651,7 +3647,10 @@ void MainWindow::CheckFullRescanRevisions() {
       message += "<li>"_L1 + reason + "</li>"_L1;
     }
     message += "</ul>"_L1 + tr("Would you like to run a full rescan right now?");
-    if (QMessageBox::question(this, tr("Collection rescan notice"), message, QMessageBox::Yes, QMessageBox::No) == QMessageBox::Yes) {
+    QMessageBox messagebox(QMessageBox::Question, tr("Collection rescan notice"), message, QMessageBox::Yes | QMessageBox::No, this);
+    messagebox.setTextFormat(Qt::RichText);
+    // Strawberry can be quitting when the notice is answered.
+    if (messagebox.exec() == QMessageBox::Yes && exit_count_ == 0) {
       app_->collection()->FullScan();
     }
   }
@@ -3676,7 +3675,13 @@ void MainWindow::PlaylistCurrentChanged(const QModelIndex &proxy_current) {
 
 void MainWindow::Raise() {
 
+  // A minimized window is already visible, and activating it doesn't restore it on Windows.
+  if (isMinimized()) {
+    setWindowState(windowState() & ~Qt::WindowMinimized);
+  }
+
   show();
+  raise();
   activateWindow();
 
 }
@@ -3709,7 +3714,7 @@ void MainWindow::AutoCompleteTags() {
   // Create the tag fetching stuff if it hasn't been already
   if (!tag_fetcher_) {
     tag_fetcher_ = make_unique<TagFetcher>(app_->network(), app_->credentials_manager());
-    track_selection_dialog_ = make_unique<TrackSelectionDialog>(app_->tagreader_client());
+    track_selection_dialog_ = make_unique<TrackSelectionDialog>(app_->tagger_client());
     track_selection_dialog_->set_save_on_close(true);
 
     QObject::connect(&*tag_fetcher_, &TagFetcher::ResultAvailable, &*track_selection_dialog_, &TrackSelectionDialog::FetchTagFinished, Qt::QueuedConnection);
@@ -3822,21 +3827,21 @@ void MainWindow::keyPressEvent(QKeyEvent *e) {
 void MainWindow::LoadCoverFromFile() {
 
   Song song = song_;
-  album_cover_choice_controller_->LoadCoverFromFile(&song);
+  album_cover_choice_controller_->LoadCoverFromFile(song);
 
 }
 
 void MainWindow::LoadCoverFromURL() {
 
   Song song = song_;
-  album_cover_choice_controller_->LoadCoverFromURL(&song);
+  album_cover_choice_controller_->LoadCoverFromURL(song);
 
 }
 
 void MainWindow::SearchForCover() {
 
   Song song = song_;
-  album_cover_choice_controller_->SearchForCover(&song);
+  album_cover_choice_controller_->SearchForCover(song);
 
 }
 
@@ -3845,11 +3850,11 @@ void MainWindow::SaveCoverToFile() {
 }
 
 void MainWindow::UnsetCover() {
-  album_cover_choice_controller_->UnsetCover(&song_);
+  album_cover_choice_controller_->UnsetCover(song_);
 }
 
 void MainWindow::ClearCover() {
-  album_cover_choice_controller_->ClearCover(&song_);
+  album_cover_choice_controller_->ClearCover(song_);
 }
 
 void MainWindow::DeleteCover() {
@@ -3864,7 +3869,7 @@ void MainWindow::DeleteCover() {
     if (!song_.IsOnSameAlbum(song) || song_.IsArtEqual(song)) break;
     song = song_;
   }
-  album_cover_choice_controller_->DeleteCover(&song, true, *confirmed_files);
+  album_cover_choice_controller_->DeleteCover(song, true, *confirmed_files);
 
 }
 
@@ -4029,6 +4034,9 @@ void MainWindow::PlaylistDelete() {
       app_->player()->Stop();
     }
 
+    // The shown and the hidden rows are undone as one step.
+    if (removed_count > 0) playlist->BeginRemoveItemsUndoStep(removed_count);
+
     if (!removed_selection.isEmpty()) {
       ui_->playlist->view()->selectionModel()->select(removed_selection, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
       ui_->playlist->view()->RemoveSelected();
@@ -4043,6 +4051,8 @@ void MainWindow::PlaylistDelete() {
     for (const int source_row : std::as_const(hidden_source_rows)) {
       playlist->removeRows(source_row, 1, QModelIndex());
     }
+
+    if (removed_count > 0) playlist->EndRemoveItemsUndoStep();
 
     if (app_->player()->GetState() == EngineBase::State::Playing && is_current_item) {
       app_->player()->Next();

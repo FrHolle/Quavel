@@ -38,6 +38,7 @@ class QPushButton;
 class QTimerEvent;
 class QShowEvent;
 class QCloseEvent;
+class QTreeWidgetItem;
 class Transcoder;
 class Ui_TranscodeDialog;
 class Ui_TranscodeLogDialog;
@@ -52,6 +53,8 @@ class TranscodeDialog : public QDialog {
 
   void SetFilenames(const QStringList &filenames);
   void SetImportFilenames(const QStringList &filenames, const QString &import_dir);
+
+  static QStringList AudioFilesInDirectory(const QString &path);
 
   // The output paths used by the files which are transcoded.
   struct UsedFilePaths {
@@ -78,6 +81,8 @@ class TranscodeDialog : public QDialog {
   void timerEvent(QTimerEvent *e) override;
 
  private:
+  // Returns the items of the files in the list, by filename.
+  QHash<QString, QTreeWidgetItem*> ListedFiles() const;
   void LoadGeometry();
   void SaveGeometry();
   void SetWorking(bool working);

@@ -32,6 +32,7 @@
 #include "sync/synchlc.h"
 #include "sync/syncage.h"
 #include "sync/syncfolder.h"
+#include "sync/resumesync.h"
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -356,6 +357,37 @@ TEST(SyncFolderTest, SyncsEncrypted) {
   // A second setup in the same folder is refused.
   SyncFolder folder_c(dir.path());
   EXPECT_FALSE(folder_c.Create(QString(), nullptr, &error));
+
+}
+
+TEST(SyncFolderTest, RefusesTurnedOffEncryption) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+
+  SyncFolder folder(dir.path());
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder.Create(u"a long passphrase"_s, &identity, &error)) << error.toStdString();
+  EXPECT_TRUE(ResumeSync::CheckFolderKey(folder, identity, &error)) << error.toStdString();
+  EXPECT_FALSE(ResumeSync::CheckFolderKey(folder, SyncAge::NewIdentity(), &error));
+
+  // Someone changes the manifest in the shared folder to unencrypted.
+  QFile manifest(folder.root() + u"/manifest.json"_s);
+  ASSERT_TRUE(manifest.open(QIODevice::ReadWrite));
+  QByteArray text = manifest.readAll();
+  text.replace("\"age\"", "\"none\"");
+  ASSERT_TRUE(manifest.resize(0));
+  ASSERT_EQ(text.size(), manifest.write(text));
+  manifest.close();
+
+  SyncFolder changed(dir.path());
+  ASSERT_TRUE(changed.Open(&error)) << error.toStdString();
+  EXPECT_EQ(SyncFolder::Encryption::None, changed.encryption());
+  // The device which has the key doesn't sync with it anymore, a device which never had one does.
+  EXPECT_FALSE(ResumeSync::CheckFolderKey(changed, identity, &error));
+  EXPECT_FALSE(error.isEmpty());
+  EXPECT_TRUE(ResumeSync::CheckFolderKey(changed, QByteArray(), &error));
 
 }
 

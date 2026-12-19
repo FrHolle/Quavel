@@ -38,7 +38,7 @@ class QMenu;
 class QAction;
 
 class TaskManager;
-class TagReaderClient;
+class TaggerClient;
 class NetworkAccessManager;
 class CollectionManager;
 class CollectionBackend;
@@ -62,7 +62,7 @@ class CollectionView : public CollectionTreeView {
   ~CollectionView() override;
 
   void Init(const SharedPtr<TaskManager> task_manager,
-            const SharedPtr<TagReaderClient> tagreader_client,
+            const SharedPtr<TaggerClient> tagger_client,
             const SharedPtr<NetworkAccessManager> network,
             const SharedPtr<AlbumCoverLoader> albumcover_loader,
             const SharedPtr<CurrentAlbumCoverLoader> current_albumcover_loader,
@@ -75,6 +75,8 @@ class CollectionView : public CollectionTreeView {
 
   int TotalArtists() const { return total_artist_count_; }
   int TotalAlbums() const { return total_album_count_; }
+
+  static QStringList OtherArtistsOfAlbum(const SongList &selected_songs, const SongList &album_songs);
 
  public Q_SLOTS:
   void TotalArtistCountUpdated(const int count);
@@ -104,7 +106,7 @@ class CollectionView : public CollectionTreeView {
   void EditLyrics();
   void EditInTagTable();
   void RescanSongs();
-  void ShowInBrowser() const;
+  void ShowInBrowser();
   void ShowInVarious();
   void NoShowInVarious();
   void Delete();
@@ -115,7 +117,7 @@ class CollectionView : public CollectionTreeView {
 
  private:
   SharedPtr<TaskManager> task_manager_;
-  SharedPtr<TagReaderClient> tagreader_client_;
+  SharedPtr<TaggerClient> tagger_client_;
   SharedPtr<NetworkAccessManager> network_;
   SharedPtr<DeviceManager> device_manager_;
   SharedPtr<AlbumCoverLoader> albumcover_loader_;

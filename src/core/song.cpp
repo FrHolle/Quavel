@@ -22,6 +22,8 @@
 #include "config.h"
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <limits>
 
 #ifdef HAVE_GPOD
@@ -43,13 +45,18 @@
 #include <QVariantMap>
 #include <QString>
 #include <QStringList>
+#include <QHash>
 #include <QRegularExpression>
+#include <QRegularExpressionMatch>
+#include <QRegularExpressionMatchIterator>
 #include <QUrl>
 #include <QIcon>
 #include <QSqlRecord>
 
 #include <taglib/tstring.h>
 
+#include "includes/sqlhelper.h"
+#include "core/logging.h"
 #include "core/standardpaths.h"
 #include "core/iconloader.h"
 #include "core/enginemetadata.h"
@@ -57,7 +64,6 @@
 #include "utilities/timeutils.h"
 #include "utilities/coverutils.h"
 #include "constants/timeconstants.h"
-#include "utilities/sqlhelper.h"
 
 #include "song.h"
 #include "sqlquery.h"
@@ -168,40 +174,6 @@ const QString Song::kColumnSpec = kColumns.join(", "_L1);
 const QString Song::kRowIdColumnSpec = kRowIdColumns.join(", "_L1);
 const QString Song::kBindSpec = Utilities::Prepend(u":"_s, kColumns).join(", "_L1);
 const QString Song::kUpdateSpec = Utilities::Updateify(kColumns).join(", "_L1);
-
-const QStringList Song::kTextSearchColumns = QStringList()      << u"title"_s
-                                                                << u"album"_s
-                                                                << u"artist"_s
-                                                                << u"albumartist"_s
-                                                                << u"composer"_s
-                                                                << u"performer"_s
-                                                                << u"grouping"_s
-                                                                << u"genre"_s
-                                                                << u"comment"_s
-                                                                << u"filename"_s
-                                                                << u"url"_s;
-
-const QStringList Song::kIntSearchColumns = QStringList()       << u"track"_s
-                                                                << u"year"_s
-                                                                << u"originalyear"_s
-                                                                << u"samplerate"_s
-                                                                << u"bitdepth"_s
-                                                                << u"bitrate"_s;
-
-const QStringList Song::kUIntSearchColumns = QStringList()      << u"playcount"_s
-                                                                << u"skipcount"_s;
-
-const QStringList Song::kInt64SearchColumns = QStringList()     << u"length"_s;
-
-const QStringList Song::kFloatSearchColumns = QStringList()     << u"rating"_s;
-
-const QStringList Song::kNumericalSearchColumns = QStringList() << kIntSearchColumns
-                                                                << kUIntSearchColumns
-                                                                << kInt64SearchColumns
-                                                                << kFloatSearchColumns;
-
-const QStringList Song::kSearchColumns = QStringList() << kTextSearchColumns
-                                                       << kNumericalSearchColumns;
 
 const Song::RegularExpressionList Song::kAlbumDisc = Song::RegularExpressionList()
     << QRegularExpression(u"\\s+-*\\s*(Disc|CD)\\s*([0-9]{1,2})$"_s, QRegularExpression::CaseInsensitiveOption)
@@ -567,31 +539,6 @@ std::optional<double> Song::ebur128_loudness_range_lu() const { return d->ebur12
 
 int Song::id3v2_version() const { return d->id3v2_version_; }
 
-QString *Song::mutable_title() { return &d->title_; }
-QString *Song::mutable_album() { return &d->album_; }
-QString *Song::mutable_artist() { return &d->artist_; }
-QString *Song::mutable_albumartist() { return &d->albumartist_; }
-QString *Song::mutable_genre() { return &d->genre_; }
-QString *Song::mutable_composer() { return &d->composer_; }
-QString *Song::mutable_performer() { return &d->performer_; }
-QString *Song::mutable_grouping() { return &d->grouping_; }
-QString *Song::mutable_comment() { return &d->comment_; }
-QString *Song::mutable_lyrics() { return &d->lyrics_; }
-QString *Song::mutable_synced_lyrics() { return &d->synced_lyrics_; }
-QString *Song::mutable_acoustid_id() { return &d->acoustid_id_; }
-QString *Song::mutable_acoustid_fingerprint() { return &d->acoustid_fingerprint_; }
-QString *Song::mutable_musicbrainz_album_artist_id() { return &d->musicbrainz_album_artist_id_; }
-QString *Song::mutable_musicbrainz_artist_id() { return &d->musicbrainz_artist_id_; }
-QString *Song::mutable_musicbrainz_original_artist_id() { return &d->musicbrainz_original_artist_id_; }
-QString *Song::mutable_musicbrainz_album_id() { return &d->musicbrainz_album_id_; }
-QString *Song::mutable_musicbrainz_original_album_id() { return &d->musicbrainz_original_album_id_; }
-QString *Song::mutable_musicbrainz_recording_id() { return &d->musicbrainz_recording_id_; }
-QString *Song::mutable_musicbrainz_track_id() { return &d->musicbrainz_track_id_; }
-QString *Song::mutable_musicbrainz_disc_id() { return &d->musicbrainz_disc_id_; }
-QString *Song::mutable_musicbrainz_release_group_id() { return &d->musicbrainz_release_group_id_; }
-QString *Song::mutable_musicbrainz_work_id() { return &d->musicbrainz_work_id_; }
-QString *Song::mutable_edition() { return &d->edition_; }
-
 bool Song::init_from_file() const { return d->init_from_file_; }
 
 const QUrl &Song::stream_url() const { return d->stream_url_; }
@@ -628,7 +575,7 @@ void Song::set_artist_id(const QString &v) { d->artist_id_ = v; }
 void Song::set_album_id(const QString &v) { d->album_id_ = v; }
 void Song::set_song_id(const QString &v) { d->song_id_ = v; }
 
-void Song::set_beginning_nanosec(const qint64 v) { d->beginning_ = qMax(0LL, v); }
+void Song::set_beginning_nanosec(const qint64 v) { d->beginning_ = std::max(0LL, v); }
 void Song::set_end_nanosec(const qint64 v) { d->end_ = v; }
 void Song::set_length_nanosec(const qint64 v) { d->end_ = v < 0 ? -1 : d->beginning_ + v; }
 
@@ -940,7 +887,16 @@ bool Song::id3v2_tags_supported() const {
 
 int Song::ColumnIndex(const QString &field) {
 
-  return static_cast<int>(kRowIdColumns.indexOf(field));
+  static const QHash<QString, int> column_indexes = []() {
+    QHash<QString, int> indexes;
+    indexes.reserve(kRowIdColumns.count());
+    for (qsizetype i = 0; i < kRowIdColumns.count(); ++i) {
+      indexes.insert(kRowIdColumns.at(i), static_cast<int>(i));
+    }
+    return indexes;
+  }();
+
+  return column_indexes.value(field, -1);
 
 }
 
@@ -1002,15 +958,6 @@ QString Song::TitleWithCompilationArtist() const {
   if (is_compilation() && !d->artist_.isEmpty() && !d->artist_.contains("various"_L1, Qt::CaseInsensitive)) title = d->artist_ + u" - "_s + title;
 
   return title;
-
-}
-
-QString Song::SampleRateBitDepthToText() const {
-
-  if (d->samplerate_ == -1) return ""_L1;
-  if (d->bitdepth_ == -1) return QStringLiteral("%1 hz").arg(d->samplerate_);
-
-  return QStringLiteral("%1 hz / %2 bit").arg(d->samplerate_).arg(d->bitdepth_);
 
 }
 
@@ -1479,28 +1426,6 @@ QString Song::ShareURL() const {
 
 }
 
-bool Song::IsFileLossless() const {
-
-  switch (filetype()) {
-    case FileType::WAV:
-    case FileType::FLAC:
-    case FileType::OggFlac:
-    case FileType::WavPack:
-    case FileType::AIFF:
-    case FileType::DSF:
-    case FileType::DSDIFF:
-    case FileType::APE:
-    case FileType::TrueAudio:
-    case FileType::PCM:
-    case FileType::CDDA:
-    case FileType::ALAC:
-      return true;
-    default:
-      return false;
-  }
-
-}
-
 Song::FileType Song::FiletypeByMimetype(const QString &mimetype) {
 
   if (mimetype.compare("audio/wav"_L1, Qt::CaseInsensitive) == 0 || mimetype.compare("audio/x-wav"_L1, Qt::CaseInsensitive) == 0) return FileType::WAV;
@@ -1563,6 +1488,8 @@ QStringList Song::ExtensionsForFiletype(const FileType filetype) {
     case FileType::WAV:         return QStringList() << u"wav"_s << u"wave"_s;
     case FileType::FLAC:        return QStringList() << u"flac"_s;
     case FileType::WavPack:     return QStringList() << u"wavpack"_s << u"wv"_s;
+    // Other Ogg files can have these extensions too, but Vorbis is the most common.
+    case FileType::OggVorbis:   return QStringList() << u"ogg"_s << u"oga"_s;
     case FileType::OggOpus:     return QStringList() << u"opus"_s;
     case FileType::OggSpeex:    return QStringList() << u"speex"_s << u"spx"_s;
     case FileType::MPEG:        return QStringList() << u"mp2"_s << u"mp3"_s;
@@ -1570,6 +1497,7 @@ QStringList Song::ExtensionsForFiletype(const FileType filetype) {
     case FileType::ASF:         return QStringList() << u"asf"_s << u"wma"_s;
     case FileType::AIFF:        return QStringList() << u"aiff"_s << u"aif"_s << u"aifc"_s;
     case FileType::MPC:         return QStringList() << u"mpc"_s << u"mp+"_s << u"mpp"_s;
+    case FileType::TrueAudio:   return QStringList() << u"tta"_s;
     case FileType::DSF:         return QStringList() << u"dsf"_s;
     case FileType::DSDIFF:      return QStringList() << u"dsd"_s << u"dff"_s;
     case FileType::APE:         return QStringList() << u"ape"_s;
@@ -1589,6 +1517,7 @@ Song::FileType Song::FiletypeByExtension(const QString &ext) {
   static const QList<FileType> kFiletypesWithExtensions = QList<FileType>() << FileType::WAV
                                                                             << FileType::FLAC
                                                                             << FileType::WavPack
+                                                                            << FileType::OggVorbis
                                                                             << FileType::OggOpus
                                                                             << FileType::OggSpeex
                                                                             << FileType::MPEG
@@ -1596,6 +1525,7 @@ Song::FileType Song::FiletypeByExtension(const QString &ext) {
                                                                             << FileType::ASF
                                                                             << FileType::AIFF
                                                                             << FileType::MPC
+                                                                            << FileType::TrueAudio
                                                                             << FileType::DSF
                                                                             << FileType::DSDIFF
                                                                             << FileType::APE
@@ -1653,15 +1583,6 @@ QString Song::ImageCacheDir(const Source source) {
 
   return QString();
 
-}
-
-bool Song::CompareSongsName(const Song &song1, const Song &song2) {
-  return song1.PrettyTitleWithArtist().localeAwareCompare(song2.PrettyTitleWithArtist()) < 0;
-}
-
-void Song::SortSongsListAlphabetically(SongList *songs) {
-  Q_ASSERT(songs);
-  std::sort(songs->begin(), songs->end(), CompareSongsName);
 }
 
 void Song::Init(const QString &title, const QString &artist, const QString &album, const qint64 length_nanosec) {
@@ -1815,12 +1736,28 @@ void Song::InitArtManual() {
 
   // If we don't have cover art, check if we have one in the cache
   if (d->art_manual_.isEmpty() && !effective_albumartist().isEmpty() && !effective_album().isEmpty()) {
+    static const std::array<QString, kSourceCount> image_cache_dirs = []() {
+      std::array<QString, kSourceCount> dirs;
+      for (int i = 0; i < kSourceCount; ++i) {
+        dirs[static_cast<size_t>(i)] = ImageCacheDir(static_cast<Source>(i));
+      }
+      return dirs;
+    }();
+    const int source = static_cast<int>(d->source_);
+    const QString image_cache_dir = source >= 0 && source < kSourceCount ? image_cache_dirs[static_cast<size_t>(source)] : ImageCacheDir(d->source_);
     // The cover is saved in the cache in the image format from the settings.
-    const QString path = ImageCacheDir(d->source_) + QLatin1Char('/') + QString::fromLatin1(CoverUtils::Sha1CoverHash(effective_albumartist(), effective_album()).toHex());
+    const QString path = image_cache_dir + QLatin1Char('/') + QString::fromLatin1(CoverUtils::Sha1CoverHash(effective_albumartist(), effective_album()).toHex());
     for (const QString &extension : {u"jpg"_s, u"png"_s, u"webp"_s, u"avif"_s, u"jxl"_s}) {
       if (QFile::exists(path + QLatin1Char('.') + extension)) {
         d->art_manual_ = QUrl::fromLocalFile(path + QLatin1Char('.') + extension);
         break;
+      }
+    }
+    if (d->art_manual_.isEmpty()) {
+      // The covers saved before have the hash without a separator between the artist and album as filename.
+      const QString path_without_separator = image_cache_dir + QLatin1Char('/') + QString::fromLatin1(CoverUtils::Sha1CoverHashWithoutSeparator(effective_albumartist(), effective_album()).toHex()) + u".jpg"_s;
+      if (QFile::exists(path_without_separator)) {
+        d->art_manual_ = QUrl::fromLocalFile(path_without_separator);
       }
     }
   }
@@ -1909,6 +1846,10 @@ void Song::InitFromItdb(Itdb_Track *track, const QString &prefix) {
       if (dir.exists() && gdk_pixbuf_save(pixbuf, cover_file.toUtf8().constData(), "jpeg", &error, nullptr)) {
         d->art_manual_ = QUrl::fromLocalFile(cover_file);
       }
+      else if (error) {
+        qLog(Error) << "Could not save thumbnail" << cover_file << error->message;
+        g_error_free(error);
+      }
       g_object_unref(pixbuf);
     }
   }
@@ -1962,7 +1903,8 @@ void Song::InitFromMTP(const LIBMTP_track_t *track, const QString &host) {
   set_album(QString::fromUtf8(track->album));
   d->genre_ = QString::fromUtf8(track->genre);
   d->composer_ = QString::fromUtf8(track->composer);
-  d->track_ = track->tracknumber;
+  // An unset track number was sent as the highest number before.
+  d->track_ = track->tracknumber > 0 && track->tracknumber < std::numeric_limits<uint16_t>::max() ? track->tracknumber : -1;
 
   d->url_ = QUrl(QStringLiteral("mtp://%1/%2").arg(host, QString::number(track->item_id)));
   d->basefilename_ = QString::number(track->item_id);
@@ -1972,22 +1914,45 @@ void Song::InitFromMTP(const LIBMTP_track_t *track, const QString &host) {
 
   set_length_nanosec(track->duration * kNsecPerMsec);
 
-  d->samplerate_ = static_cast<int>(track->samplerate);
+  const int samplerate = static_cast<int>(track->samplerate);
+  d->samplerate_ = samplerate > 0 ? samplerate : -1;
   d->bitdepth_ = 0;
-  d->bitrate_ = static_cast<int>(track->bitrate);
+
+  // The bitrate is in bits per second, but it was sent in kbps before.
+  // The value which is closer to the average bitrate of the file is taken, the tags and the cover are not audio, but the values differ by a factor of 1000, so it's still clear which one it is.
+  // Without the size or length, a value below 8000 is taken as kbps, the bitrates of most audio files are above 8000 bits per second.
+  const int bitrate = static_cast<int>(track->bitrate);
+  if (bitrate <= 0) {
+    d->bitrate_ = -1;
+  }
+  else if (track->filesize > 0 && track->duration > 0) {
+    // Bits per millisecond are kbps.
+    const double average_kbps = static_cast<double>(track->filesize) * 8.0 / static_cast<double>(track->duration);
+    d->bitrate_ = static_cast<double>(bitrate) < average_kbps * std::sqrt(1000.0) ? bitrate : bitrate / 1000;
+  }
+  else {
+    constexpr int kMinBitsPerSecond = 8000;
+    d->bitrate_ = bitrate < kMinBitsPerSecond ? bitrate : bitrate / 1000;
+  }
 
   d->playcount_ = track->usecount;
 
   switch (track->filetype) {
     case LIBMTP_FILETYPE_WAV:  d->filetype_ = FileType::WAV;       break;
     case LIBMTP_FILETYPE_OGG:  d->filetype_ = FileType::OggVorbis; break;
-    case LIBMTP_FILETYPE_FLAC: d->filetype_ = FileType::OggFlac;   break;
+    case LIBMTP_FILETYPE_FLAC: d->filetype_ = FileType::FLAC;      break;
     case LIBMTP_FILETYPE_MP2:
     case LIBMTP_FILETYPE_MP3:  d->filetype_ = FileType::MPEG;      break;
     case LIBMTP_FILETYPE_M4A:
     case LIBMTP_FILETYPE_MP4:
     case LIBMTP_FILETYPE_AAC:  d->filetype_ = FileType::MP4;       break;
     case LIBMTP_FILETYPE_WMA:  d->filetype_ = FileType::ASF;       break;
+    case LIBMTP_FILETYPE_ASF:
+    case LIBMTP_FILETYPE_UNDEF_AUDIO:
+      // MTP doesn't have a type for all audio files, like Opus, and ASF can also be a video, so use the filename extension.
+      d->filetype_ = FiletypeByExtension(QFileInfo(QString::fromUtf8(track->filename)).suffix());
+      d->valid_ = d->filetype_ != FileType::Unknown;
+      break;
     default:
       d->filetype_ = FileType::Unknown;
       d->valid_ = false;
@@ -2007,7 +1972,7 @@ void Song::ToMTP(LIBMTP_track_t *track) const {
   track->album = strdup(d->album_.toUtf8().constData());
   track->genre = strdup(d->genre_.toUtf8().constData());
   track->date = nullptr;
-  track->tracknumber = d->track_;
+  track->tracknumber = d->track_ > 0 && d->track_ < std::numeric_limits<uint16_t>::max() ? static_cast<uint16_t>(d->track_) : 0;
   if (d->composer_.isEmpty())
     track->composer = nullptr;
   else
@@ -2020,16 +1985,17 @@ void Song::ToMTP(LIBMTP_track_t *track) const {
 
   track->duration = length_nanosec() / kNsecPerMsec;
 
-  track->bitrate = d->bitrate_;
+  // The bitrate is in bits per second.
+  track->bitrate = static_cast<uint32_t>(std::max(d->bitrate_, 0)) * 1000;
   track->bitratetype = 0;
-  track->samplerate = d->samplerate_;
+  track->samplerate = static_cast<uint32_t>(std::max(d->samplerate_, 0));
   track->nochannels = 0;
   track->wavecodec = 0;
 
   track->usecount = d->playcount_;
 
   switch (d->filetype_) {
-    case FileType::ASF:       track->filetype = LIBMTP_FILETYPE_ASF;         break;
+    case FileType::ASF:       track->filetype = LIBMTP_FILETYPE_WMA;         break;
     case FileType::MP4:       track->filetype = LIBMTP_FILETYPE_MP4;         break;
     case FileType::MPEG:      track->filetype = LIBMTP_FILETYPE_MP3;         break;
     case FileType::FLAC:
@@ -2142,7 +2108,7 @@ void Song::BindToQuery(SqlQuery *query) const {
 }
 
 #ifdef HAVE_MPRIS2
-void Song::ToXesam(QVariantMap *map) const {
+void Song::ToXesam(QVariantMap &map) const {
 
   using MPRIS2_Helpers::AddMetadata;
   using MPRIS2_Helpers::AddMetadataAsList;
@@ -2195,16 +2161,18 @@ bool Song::MergeFromEngineMetadata(const EngineMetadata &engine_metadata) {
     if (lyrics().isEmpty() && !engine_metadata.lyrics.isEmpty()) set_lyrics(engine_metadata.lyrics);
   }
   else {
-    const bool isradio = is_radio();
-    if ((isradio || !engine_metadata.title.isEmpty()) && title() != engine_metadata.title) {
+    // A new title on a radio stream is a new song, so an artist and album it doesn't have are cleared, otherwise they would be from the previous song.
+    // Metadata without a title, like only the bitrate or the discovered stream information, is not a new song, so nothing is cleared.
+    const bool new_radio_song = is_radio() && !engine_metadata.title.isEmpty();
+    if (!engine_metadata.title.isEmpty() && title() != engine_metadata.title) {
       set_title(engine_metadata.title);
       minor = false;
     }
-    if ((isradio || !engine_metadata.artist.isEmpty()) && artist() != engine_metadata.artist) {
+    if ((new_radio_song || !engine_metadata.artist.isEmpty()) && artist() != engine_metadata.artist) {
       set_artist(engine_metadata.artist);
       minor = false;
     }
-    if ((isradio || !engine_metadata.album.isEmpty()) && album() != engine_metadata.album) {
+    if ((new_radio_song || !engine_metadata.album.isEmpty()) && album() != engine_metadata.album) {
       set_album(engine_metadata.album);
       minor = false;
     }
@@ -2353,7 +2321,8 @@ size_t qHash(const Song &song) {
 
 size_t HashSimilar(const Song &song) {
   // Should compare the same fields as function IsSimilar
-  return qHash(song.title().toLower()) ^ qHash(song.artist().toLower()) ^ qHash(song.album().toLower()) ^ qHash(song.fingerprint()) ^ qHash(song.acoustid_fingerprint());
+  // The case insensitive compare in IsSimilar is the same as comparing the case folded strings, the lowercase strings can be different, like for the Greek final sigma.
+  return qHash(song.title().toCaseFolded()) ^ qHash(song.artist().toCaseFolded()) ^ qHash(song.album().toCaseFolded()) ^ qHash(song.fingerprint()) ^ qHash(song.acoustid_fingerprint());
 }
 
 bool Song::ContainsRegexList(const QString &str, const RegularExpressionList &regex_list) {
@@ -2388,12 +2357,6 @@ QString Song::AlbumRemoveDisc(const QString &album) {
 
 }
 
-QString Song::AlbumRemoveMisc(const QString &album) {
-
-  return StripRegexList(album, kAlbumMisc);
-
-}
-
 QString Song::AlbumRemoveDiscMisc(const QString &album) {
 
   return StripRegexList(album, RegularExpressionList() << kAlbumDisc << kAlbumMisc);
@@ -2403,6 +2366,117 @@ QString Song::AlbumRemoveDiscMisc(const QString &album) {
 QString Song::TitleRemoveMisc(const QString &title) {
 
   return StripRegexList(title, kTitleMisc);
+
+}
+
+QString Song::ReplaceMessage(const QString &message, const QString &newline, const HtmlEscape html_escape) const {
+
+  static const QRegularExpression variable_replacer(u"[%][a-z]+[%]"_s);
+
+  // Build the result in one pass, so variables in the values themselves, for example a title containing "%album%", are not replaced.
+  QString copy;
+  qsizetype pos = 0;
+  QRegularExpressionMatchIterator match_iterator = variable_replacer.globalMatch(message);
+  while (match_iterator.hasNext()) {
+    const QRegularExpressionMatch match = match_iterator.next();
+    copy += message.mid(pos, match.capturedStart() - pos);
+    copy += ReplaceVariable(match.captured(0), newline, html_escape);
+    pos = match.capturedEnd();
+  }
+  copy += message.mid(pos);
+
+  static const QRegularExpression regexp(u" - (>|$)"_s);
+  qint64 index_of = copy.indexOf(regexp);
+  if (index_of >= 0) copy = copy.remove(index_of, 3);
+
+  return copy;
+
+}
+
+QString Song::ReplaceVariable(const QString &variable, const QString &newline, const HtmlEscape html_escape) const {
+
+  QString value = variable;
+
+  if (variable == "%title%"_L1) {
+    value = PrettyTitle();
+  }
+  else if (variable == "%titlesort%"_L1) {
+    value = titlesort();
+  }
+  else if (variable == "%album%"_L1) {
+    value = album();
+  }
+  else if (variable == "%albumsort%"_L1) {
+    value = albumsort();
+  }
+  else if (variable == "%artist%"_L1) {
+    value = artist();
+  }
+  else if (variable == "%artistsort%"_L1) {
+    value = artistsort();
+  }
+  else if (variable == "%albumartist%"_L1) {
+    value = effective_albumartist();
+  }
+  else if (variable == "%albumartistsort%"_L1) {
+    value = albumartistsort();
+  }
+  else if (variable == "%track%"_L1) {
+    value = track() > 0 ? QString::number(track()) : QString();
+  }
+  else if (variable == "%disc%"_L1) {
+    value = disc() > 0 ? QString::number(disc()) : QString();
+  }
+  else if (variable == "%year%"_L1) {
+    value = PrettyYear();
+  }
+  else if (variable == "%originalyear%"_L1) {
+    value = PrettyOriginalYear();
+  }
+  else if (variable == "%genre%"_L1) {
+    value = genre();
+  }
+  else if (variable == "%composer%"_L1) {
+    value = composer();
+  }
+  else if (variable == "%composersort%"_L1) {
+    value = composersort();
+  }
+  else if (variable == "%performer%"_L1) {
+    value = performer();
+  }
+  else if (variable == "%performersort%"_L1) {
+    value = performersort();
+  }
+  else if (variable == "%grouping%"_L1) {
+    value = grouping();
+  }
+  else if (variable == "%length%"_L1) {
+    value = PrettyLength();
+  }
+  else if (variable == "%filename%"_L1) {
+    value = basefilename();
+  }
+  else if (variable == "%url%"_L1) {
+    value = url().toString();
+  }
+  else if (variable == "%playcount%"_L1) {
+    value.setNum(playcount());
+  }
+  else if (variable == "%skipcount%"_L1) {
+    value.setNum(skipcount());
+  }
+  else if (variable == "%rating%"_L1) {
+    value = PrettyRating();
+  }
+  else if (variable == "%newline%"_L1) {
+    return QString(newline);  // No HTML escaping, return immediately.
+  }
+
+  if (html_escape == HtmlEscape::Yes) {
+    value = value.toHtmlEscaped();
+  }
+  return value;
 
 }
 

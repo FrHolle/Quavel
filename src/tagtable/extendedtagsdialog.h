@@ -31,7 +31,7 @@
 class QTableWidget;
 class QLabel;
 class QPushButton;
-class TagReaderClient;
+class TaggerClient;
 
 // Shows all text tags of the files (like Mp3tag's extended tags), and lets the user add, edit and remove any field.
 // Fields with different values in the selected files are shown as <keep> and are not changed unless edited.
@@ -40,7 +40,7 @@ class ExtendedTagsDialog : public QDialog {
   Q_OBJECT
 
  public:
-  explicit ExtendedTagsDialog(const SharedPtr<TagReaderClient> tagreader_client, const QStringList &filenames, QWidget *parent = nullptr);
+  explicit ExtendedTagsDialog(const SharedPtr<TaggerClient> tagger_client, const QStringList &filenames, QWidget *parent = nullptr);
 
   // Multiple values of a field are shown separated by this, like in Mp3tag.
   static const char kValueSeparator[];
@@ -62,7 +62,7 @@ class ExtendedTagsDialog : public QDialog {
   void Load();
   void AddRow(const QString &key, const QString &value, const bool keep, const bool is_new);
 
-  const SharedPtr<TagReaderClient> tagreader_client_;
+  const SharedPtr<TaggerClient> tagger_client_;
   const QStringList filenames_;
   QList<QMap<QString, QStringList>> properties_;
   QStringList load_errors_;

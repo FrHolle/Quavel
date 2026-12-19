@@ -21,7 +21,13 @@
    along with Strawberry.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <algorithm>
+
+#include <QtGlobal>
 #include <QPainter>
+#include <QColor>
+#include <QImage>
+#include <QRectF>
 #include <QResizeEvent>
 
 #include "engine/enginebase.h"
@@ -37,7 +43,7 @@ void SonogramAnalyzer::resizeEvent(QResizeEvent *e) {
 
   Q_UNUSED(e)
 
-  canvas_ = QPixmap(size());
+  canvas_ = CreatePixmap(size());
   canvas_.fill(palette().color(QPalette::Window));
 
 }
@@ -54,32 +60,38 @@ void SonogramAnalyzer::analyze(QPainter &p, const Scope &s, const bool new_frame
   }
 
   FollowMoodColor(built_mood_);
-  const QColor background = palette().color(QPalette::Window);
 
-  QPainter canvas_painter(&canvas_);
-  // Replace the pixels instead of blending, so a see-through background color doesn't leave the old ones behind.
-  canvas_painter.setCompositionMode(QPainter::CompositionMode_Source);
-  canvas_painter.drawPixmap(0, 0, canvas_, 1, 0, width() - 1, -1);
+  // The canvas is moved one pixel to the left, the pixmap has device pixels, so one pixel is the device pixel ratio.
+  // Scrolling replaces the pixels instead of blending them, so a see-through background color doesn't leave the old ones behind.
+  const qreal device_pixel_ratio = canvas_.devicePixelRatio();
+  const int column_device_width = std::max(1, qRound(device_pixel_ratio));
+  canvas_.scroll(-column_device_width, 0, canvas_.rect());
+
+  // The new column is drawn in an image with a pixel for each row, which is scaled to the device pixels when it's drawn on the canvas.
+  // The image has an alpha channel, so a see-through background color stays see-through.
+  const QColor window_color = palette().color(QPalette::Window);
+  QImage column(1, height(), QImage::Format_ARGB32);
+  column.fill(window_color);
 
   Scope::const_iterator it = s.begin(), end = s.end();
 
-  for (int y = height() - 1; y;) {
+  for (int y = height() - 1; y > 0; --y) {
     QColor c;
     if (built_mood_.isValid()) {
       // Quiet parts fade from the background into the mood color, loud parts glow from it towards white.
       if (it >= end || *it < .005) {
-        c = background;
+        c = window_color;
       }
       else {
         const double level = *it < .05 ? static_cast<double>(*it) / .05 * 0.5 : 0.5 + 0.5 * qMin(1.0, static_cast<double>(*it));
-        const QColor from = level < 0.5 ? background : built_mood_;
+        const QColor from = level < 0.5 ? window_color : built_mood_;
         const QColor to = level < 0.5 ? built_mood_ : built_mood_.lighter(170);
         const double f = level < 0.5 ? level * 2.0 : (level - 0.5) * 2.0;
         c = QColor(from.red() + static_cast<int>((to.red() - from.red()) * f), from.green() + static_cast<int>((to.green() - from.green()) * f), from.blue() + static_cast<int>((to.blue() - from.blue()) * f), from.alpha() + static_cast<int>((to.alpha() - from.alpha()) * f));
       }
     }
     else if (it >= end || *it < .005) {
-      c = palette().color(QPalette::Window);
+      c = window_color;
     }
     else if (*it < .05) {
       c.setHsv(95, 255, 255 - static_cast<int>(*it * 4000.0));
@@ -91,12 +103,15 @@ void SonogramAnalyzer::analyze(QPainter &p, const Scope &s, const bool new_frame
       c = Qt::red;
     }
 
-    canvas_painter.setPen(c);
-    canvas_painter.drawPoint(width() - 1, y--);
+    reinterpret_cast<QRgb*>(column.scanLine(y))[0] = c.rgba();
 
     if (it < end) ++it;
   }
 
+  QPainter canvas_painter(&canvas_);
+  canvas_painter.setCompositionMode(QPainter::CompositionMode_Source);
+  const qreal column_width = static_cast<qreal>(column_device_width) / device_pixel_ratio;
+  canvas_painter.drawImage(QRectF(width() - column_width, 0, column_width, height()), column);
   canvas_painter.end();
 
   p.drawPixmap(0, 0, canvas_);

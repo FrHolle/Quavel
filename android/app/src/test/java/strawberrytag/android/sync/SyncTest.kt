@@ -255,6 +255,25 @@ class SyncTest {
         System.getenv("STRAWBERRYTAG_SYNC_AGE_DUMP")?.let { root.copyRecursively(File(it, "android-folder"), overwrite = true) }
     }
 
+    @Test fun refusesTurnedOffEncryption() {
+        val root = tempDir()
+        val identity = SyncFolder(FileSyncDir(root)).create("correct horse battery staple", scryptLogN = 10)!!
+        SyncFolder(FileSyncDir(root)).apply { open() }.checkEncryptionKept(identity)
+        // Jemand stellt das Manifest im geteilten Ordner auf unverschlüsselt um.
+        val manifest = File(root, "Strawberrytag-Sync/manifest.json")
+        manifest.writeText(manifest.readText().replace("\"age\"", "\"none\""))
+        val changed = SyncFolder(FileSyncDir(root)).apply { open() }
+        assertFalse(changed.encrypted)
+        try {
+            changed.checkEncryptionKept(identity)
+            fail()
+        } catch (e: SyncException) {
+            assertTrue(e.message!!.contains("unverschlüsselt"))
+        }
+        // Ein Gerät, das nie einen Schlüssel hatte, gleicht weiter ab.
+        changed.checkEncryptionKept(null)
+    }
+
     @Test fun refusesNewerFormat() {
         val root = tempDir()
         File(root, "Strawberrytag-Sync").mkdirs()
