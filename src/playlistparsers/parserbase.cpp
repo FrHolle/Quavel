@@ -20,6 +20,8 @@
  */
 
 #include <QtGlobal>
+#include <QIODevice>
+#include <QByteArray>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -141,6 +143,27 @@ void ParserBase::LoadSong(const QString &filename_or_url, const qint64 beginning
       Q_EMIT Error(tr("Could not read file %1: %2").arg(filename, result.error_string()));
     }
   }
+
+}
+
+bool ParserBase::ReadData(QIODevice *device, QByteArray &data) {
+
+  // The size of a sequential device isn't known, and a file can grow while it's read, so the data is read until the end, or until there is more than the limit.
+  // It's read in blocks, QIODevice::read() allocates as much memory as it's asked for, even when there is less data.
+  constexpr qint64 kBlockSize = 64 * 1024;
+  data.clear();
+  Q_FOREVER {
+    const QByteArray block = device->read(kBlockSize);
+    if (block.isEmpty()) break;
+    data.append(block);
+    if (data.size() > kMaxFileSize) {
+      qLog(Error) << "Playlist is too large, refusing to load more than" << kMaxFileSize << "bytes";
+      data.clear();
+      return false;
+    }
+  }
+
+  return true;
 
 }
 

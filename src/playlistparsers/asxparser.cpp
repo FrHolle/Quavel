@@ -39,11 +39,6 @@
 
 using namespace Qt::Literals::StringLiterals;
 
-namespace {
-// A real ASX playlist is tiny; we load the whole file into memory and run regex rewrites over it, so cap the size to avoid a memory-exhaustion DoS from a hostile file.
-constexpr qint64 kMaxFileSize = 50 * 1024 * 1024;
-}  // namespace
-
 class CollectionBackendInterface;
 
 ASXParser::ASXParser(const SharedPtr<TaggerClient> tagger_client, const SharedPtr<CollectionBackendInterface> collection_backend, QObject *parent)
@@ -53,12 +48,10 @@ ParserBase::LoadResult ASXParser::Load(QIODevice *device, const QString &playlis
 
   Q_UNUSED(playlist_path);
 
-  // QIODevice::size() is unreliable for sequential devices, so bound the actual read instead of trusting it: request one byte past the limit and treat any overflow as too large.
-  // This caps memory use even when size() under-reports, and the failure is reported via Error() so it is not mistaken for a valid empty playlist.
+  // The failure is reported via Error() so it is not mistaken for a valid empty playlist.
   // We have to load everything first anyway, so we can munge the "XML".
-  QByteArray data = device->read(kMaxFileSize + 1);
-  if (data.size() > kMaxFileSize) {
-    qLog(Error) << "ASX playlist is too large; refusing to load more than" << kMaxFileSize << "bytes";
+  QByteArray data;
+  if (!ReadData(device, data)) {
     Q_EMIT Error(tr("ASX playlist is too large"));
     return SongList();
   }

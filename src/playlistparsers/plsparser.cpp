@@ -58,7 +58,12 @@ ParserBase::LoadResult PLSParser::Load(QIODevice *device, const QString &playlis
   QMap<int, Entry> entries;
   static const QRegularExpression n_re(u"\\d+$"_s);
 
-  QString data = Utilities::TextFromData(device->readAll());
+  QByteArray raw_data;
+  if (!ReadData(device, raw_data)) {
+    Q_EMIT Error(tr("Playlist is too large"));
+    return SongList();
+  }
+  QString data = Utilities::TextFromData(raw_data);
   QTextStream text_stream(&data, QIODevice::ReadOnly);
   while (!text_stream.atEnd()) {
     QString line = text_stream.readLine().trimmed();

@@ -24,6 +24,7 @@
 #include <QtGlobal>
 #include <QObject>
 #include <QIODevice>
+#include <QByteArray>
 #include <QDir>
 #include <QFileInfo>
 #include <QDateTime>
@@ -79,8 +80,11 @@ CueParser::CueParser(const SharedPtr<TaggerClient> tagger_client, const SharedPt
 
 QList<CueParser::CueEntry> CueParser::ParseEntries(QIODevice *device, const QDir &dir) {
 
+  QByteArray data;
+  if (!ReadData(device, data)) return QList<CueEntry>();
+
   // Cue files are often not in UTF-8, for example windows-1251 for Cyrillic text.
-  QString text = Utilities::TextFromData(device->readAll());
+  QString text = Utilities::TextFromData(data);
   QTextStream text_stream(&text, QIODevice::ReadOnly);
 
   QString dir_path = dir.absolutePath();

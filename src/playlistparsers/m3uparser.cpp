@@ -117,7 +117,12 @@ void M3UParser::ParsePlaylistData(QIODevice *device, const QDir &dir, QSet<QStri
   M3UType type = M3UType::STANDARD;
   Metadata current_metadata;
 
-  QString data = Utilities::TextFromData(device->readAll());
+  QByteArray raw_data;
+  if (!ReadData(device, raw_data)) {
+    Q_EMIT Error(tr("Playlist is too large"));
+    return;
+  }
+  QString data = Utilities::TextFromData(raw_data);
   data.replace(u'\r', u'\n');
   data.replace("\n\n"_L1, "\n"_L1);
   QByteArray bytes = data.toUtf8();
