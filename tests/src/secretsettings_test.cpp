@@ -503,3 +503,9 @@ TEST_F(SecretSettingsTest, LastFMSessionKeyKeptInKeyring) {
   ExpectSecretsKeptInKeyring(QStringList() << u"LastFM/session_key"_s);
 
 }
+
+TEST_F(SecretSettingsTest, ListenBrainzUserTokenKeptInKeyring) {
+
+  ExpectSecretsKeptInKeyring(QStringList() << u"ListenBrainz/user_token"_s);
+
+}

@@ -85,6 +85,8 @@ const QStringList &SecretSettings::Keys() {
     << u"Qobuz/app_secret"_s
     // Last.fm
     << u"LastFM/session_key"_s
+    // ListenBrainz
+    << u"ListenBrainz/user_token"_s
   ;
 
   return keys;
