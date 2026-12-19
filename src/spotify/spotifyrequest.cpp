@@ -828,7 +828,10 @@ void SpotifyRequest::AlbumsReceived(QNetworkReply *reply, const Artist &artist_a
         if (width <= 300 || height <= 300) {
           continue;
         }
-        album.cover_url = QUrl(obj_image["url"_L1].toString());
+        // The cover is downloaded, or loaded as the cover of the song, so only covers from the web are used, not for example local files.
+        const QUrl image_url(obj_image["url"_L1].toString());
+        if (!UrlPolicy::IsSecureWebUrl(image_url)) continue;
+        album.cover_url = image_url;
       }
     }
 
@@ -1187,7 +1190,9 @@ void SpotifyRequest::ParseSong(Song &song, const QJsonObject &json_obj, const Ar
           if (width <= 300 || height <= 300) {
             continue;
           }
-          cover_url = QUrl(obj_image["url"_L1].toString());
+          const QUrl image_url(obj_image["url"_L1].toString());
+          if (!UrlPolicy::IsSecureWebUrl(image_url)) continue;
+          cover_url = image_url;
         }
       }
     }
