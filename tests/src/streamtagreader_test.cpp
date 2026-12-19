@@ -32,6 +32,7 @@
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
 #include <QThread>
+#include <QTimer>
 #include <QMetaObject>
 #include <QCoreApplication>
 
@@ -56,6 +57,8 @@ enum class ServerMode {
   WrongRange,
   // With the requested range, but with less data.
   ShortRange,
+  // With the whole file without its size, followed by data which never ends.
+  EndlessWholeFile,
 };
 
 // Serves a file, as set by the server mode.
@@ -99,6 +102,15 @@ class FakeRangeHttpServer : public QObject {
     }
     else {
       response = "HTTP/1.1 200 OK\r\nContent-Length: " + QByteArray::number(file_data_.size()) + "\r\nConnection: close\r\n\r\n" + file_data_;
+    }
+    if (mode_ == ServerMode::EndlessWholeFile) {
+      socket->write("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n" + file_data_);
+      QTimer *timer = new QTimer(socket);
+      QObject::connect(timer, &QTimer::timeout, socket, [socket]() {
+        if (socket->bytesToWrite() < 1024 * 1024) socket->write(QByteArray(64 * 1024, 'x'));
+      });
+      timer->start(1);
+      return;
     }
     socket->write(response);
     socket->disconnectFromHost();
@@ -198,6 +210,13 @@ TEST(StreamTagReaderTest, ReadsRequestedRanges) {
 TEST(StreamTagReaderTest, ReadsRequestedRangesFromWholeFile) {
 
   TestReadBlocks(ServerMode::WholeFile);
+
+}
+
+// Regression test: the whole reply of a server which doesn't support ranges was read, which could be larger than the memory, or endless.
+TEST(StreamTagReaderTest, ReadsRequestedRangesFromEndlessReply) {
+
+  TestReadBlocks(ServerMode::EndlessWholeFile);
 
 }
 
