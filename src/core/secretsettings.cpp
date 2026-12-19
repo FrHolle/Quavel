@@ -77,6 +77,9 @@ const QStringList &SecretSettings::Keys() {
     << u"OpenTidal/refresh_token"_s
     << u"GeniusLyrics/access_token"_s
     << u"GeniusLyrics/refresh_token"_s
+    // Plex, the tokens stay base64 encoded, like the earlier versions saved them.
+    << u"Plex/token"_s
+    << u"Plex/server_token"_s
   ;
 
   return keys;
