@@ -80,6 +80,9 @@ const QStringList &SecretSettings::Keys() {
     // Plex, the tokens stay base64 encoded, like the earlier versions saved them.
     << u"Plex/token"_s
     << u"Plex/server_token"_s
+    // Qobuz
+    << u"Qobuz/user_auth_token"_s
+    << u"Qobuz/app_secret"_s
   ;
 
   return keys;
