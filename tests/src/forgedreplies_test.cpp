@@ -326,6 +326,55 @@ TEST_F(ForgedRepliesTest, SomaFMService) {
 
 }
 
+namespace {
+
+// Answers the SomaFM channels request with many channels, and the playlist requests with a playlist, and counts the requests.
+class ManyChannelsNetworkAccessManager : public NetworkAccessManager {
+ public:
+  int requests = 0;
+
+ protected:
+  QNetworkReply *createRequest(const Operation operation, const QNetworkRequest &network_request, QIODevice *outgoing_data) override {
+    Q_UNUSED(outgoing_data)
+    ++requests;
+    if (network_request.url().path().endsWith(u".pls"_s)) {
+      return new ForgedReply(network_request, operation, 200, QNetworkReply::NoError, "[playlist]\nFile1=https://127.0.0.1/stream\nNumberOfEntries=1\n", this);
+    }
+    QJsonArray channels;
+    for (int i = 0; i < 1000; ++i) {
+      QJsonArray playlists;
+      // Each channel has its own playlist, and one which is the same for all channels.
+      playlists << QJsonObject{ { u"url"_s, QStringLiteral("https://127.0.0.1/channel%1.pls").arg(i) }, { u"format"_s, u"mp3"_s }, { u"quality"_s, u"highest"_s } };
+      playlists << QJsonObject{ { u"url"_s, u"https://127.0.0.1/same.pls"_s }, { u"format"_s, u"aac"_s }, { u"quality"_s, u"highest"_s } };
+      channels << QJsonObject{ { u"title"_s, QStringLiteral("Channel %1").arg(i) }, { u"image"_s, u"https://127.0.0.1/image.png"_s }, { u"playlists"_s, playlists } };
+    }
+    return new ForgedReply(network_request, operation, 200, QNetworkReply::NoError, QJsonDocument(QJsonObject{ { u"channels"_s, channels } }).toJson(QJsonDocument::Compact), this);
+  }
+};
+
+}  // namespace
+
+// Regression test: the playlist of each channel in the reply was requested at once, so a reply with many channels started that many requests.
+TEST_F(ForgedRepliesTest, SomaFMServiceRequestsLimitedNumberOfPlaylists) {
+
+  SharedPtr<TaskManager> task_manager = make_shared<TaskManager>();
+  SharedPtr<ManyChannelsNetworkAccessManager> network = make_shared<ManyChannelsNetworkAccessManager>();
+  SomaFMService service(task_manager, network);
+  RadioChannelList channels;
+  bool finished = false;
+  QObject::connect(&service, &RadioService::NewChannels, &service, [&channels, &finished](const RadioChannelList &new_channels) {
+    channels = new_channels;
+    finished = true;
+  });
+  service.GetChannels();
+  ASSERT_TRUE(ProcessEventsUntil([&finished]() { return finished; }));
+
+  EXPECT_LE(network->requests, 201);
+  EXPECT_GE(channels.count(), 100);
+  EXPECT_LE(channels.count(), 200);
+
+}
+
 TEST_F(ForgedRepliesTest, RadioParadiseService) {
 
   RunRadioService<RadioParadiseService>([](ForgingNetworkAccessManager *network) {

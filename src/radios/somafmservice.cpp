@@ -22,6 +22,7 @@
 #include <QObject>
 #include <QString>
 #include <QUrl>
+#include <QSet>
 #include <QNetworkRequest>
 #include <QNetworkReply>
 #include <QJsonValue>
@@ -42,6 +43,8 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace {
 constexpr char kApiChannelsUrl[] = "https://somafm.com/channels.json";
+// SomaFM has about 50 channels, the playlist of each channel is requested at once, so a reply with more channels must not start a request for each one.
+constexpr qsizetype kMaxChannels = 200;
 }  // namespace
 
 SomaFMService::SomaFMService(const SharedPtr<TaskManager> task_manager, const SharedPtr<NetworkAccessManager> network, QObject *parent)
@@ -114,7 +117,12 @@ void SomaFMService::GetChannelsReply(QNetworkReply *reply, const int task_id) {
   s.endGroup();
 
   RadioChannelList channels;
+  QSet<QUrl> playlist_urls;
   for (const QJsonValue &value_channel : array_channels) {
+    if (channels.count() >= kMaxChannels) {
+      Error(QStringLiteral("Received more than %1 channels, the other channels are ignored.").arg(kMaxChannels));
+      break;
+    }
     if (!value_channel.isObject()) continue;
     QJsonObject obj_channel = value_channel.toObject();
     if (!obj_channel.contains("title"_L1) || !obj_channel.contains("image"_L1)) {
@@ -135,6 +143,9 @@ void SomaFMService::GetChannelsReply(QNetworkReply *reply, const int task_id) {
       // The playlist URL is fetched with the shared network access manager, which also opens file: URLs.
       const QUrl playlist_url(obj_playlist["url"_L1].toString());
       if (!UrlPolicy::IsRadioStreamUrl(playlist_url)) continue;
+      // The same playlist is only requested once.
+      if (playlist_urls.contains(playlist_url) || channels.count() >= kMaxChannels) continue;
+      playlist_urls.insert(playlist_url);
       channel.source = source_;
       channel.name = name;
       channel.url = playlist_url;
