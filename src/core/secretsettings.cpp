@@ -87,6 +87,13 @@ const QStringList &SecretSettings::Keys() {
     << u"LastFM/session_key"_s
     // ListenBrainz
     << u"ListenBrainz/user_token"_s
+    // Custom API client secrets entered in the settings.
+    << u"LastFM/client_secret"_s
+    << u"ListenBrainz/client_secret"_s
+    << u"Spotify/client_secret"_s
+    << u"Discogs/client_secret"_s
+    << u"OpenTidal/client_secret"_s
+    << u"GeniusLyrics/client_secret"_s
   ;
 
   return keys;
