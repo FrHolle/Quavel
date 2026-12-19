@@ -22,6 +22,7 @@
 #include <QObject>
 #include <QIODevice>
 #include <QByteArray>
+#include <QBuffer>
 #include <QDir>
 #include <QString>
 #include <QTextStream>
@@ -46,10 +47,18 @@ ParserBase::LoadResult AsxIniParser::Load(QIODevice *device, const QString &play
 
   Q_UNUSED(playlist_path);
 
+  QByteArray data;
+  if (!ReadData(device, data)) {
+    Q_EMIT Error(tr("Playlist is too large"));
+    return SongList();
+  }
+
   SongList ret;
 
-  while (!device->atEnd()) {
-    QString line = QString::fromUtf8(device->readLine()).trimmed();
+  QBuffer buffer(&data);
+  if (!buffer.open(QIODevice::ReadOnly)) return ret;
+  while (!buffer.atEnd()) {
+    QString line = QString::fromUtf8(buffer.readLine()).trimmed();
     qint64 equals = line.indexOf(u'=');
     if (equals < 0) continue;
     QString key = line.left(equals).toLower();

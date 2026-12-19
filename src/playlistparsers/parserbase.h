@@ -61,6 +61,9 @@ class ParserBase : public QObject {
 
   virtual bool TryMagic(const QByteArray &data) const = 0;
 
+  // Playlists are read into memory as a whole, a larger file isn't a playlist, and could need more memory than there is, like a device file which never ends.
+  static constexpr qint64 kMaxFileSize = 50 * 1024 * 1024;
+
   // Loads all songs from playlist found at path 'playlist_path' in directory 'dir'.
   // The 'device' argument is an opened and ready to read from representation of this playlist.
   // This method might not return all the songs found in the playlist.
@@ -85,6 +88,9 @@ class ParserBase : public QObject {
   static int CueTrack(const Song &song) { return song.has_cue() && song.track() > 0 ? song.track() : 0; }
 
   static QString URLOrFilename(const QUrl &url, const QDir &dir, const PlaylistSettings::PathType path_type);
+
+  // Reads all data of the playlist into data, returns false without reading it when the device has more than kMaxFileSize bytes.
+  static bool ReadData(QIODevice *device, QByteArray &data);
 
   // Playlists with an entry per line can't have line breaks in a value, they're read as the end of the line.
   static bool HasLineBreak(const QString &text);
