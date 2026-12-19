@@ -509,3 +509,12 @@ TEST_F(SecretSettingsTest, ListenBrainzUserTokenKeptInKeyring) {
   ExpectSecretsKeptInKeyring(QStringList() << u"ListenBrainz/user_token"_s);
 
 }
+
+TEST_F(SecretSettingsTest, ApiClientSecretsKeptInKeyring) {
+
+  ExpectSecretsKeptInKeyring(QStringList() << u"LastFM/client_secret"_s << u"ListenBrainz/client_secret"_s << u"Spotify/client_secret"_s
+                                           << u"Discogs/client_secret"_s << u"OpenTidal/client_secret"_s << u"GeniusLyrics/client_secret"_s);
+  // The client IDs are not secret.
+  EXPECT_FALSE(SecretSettings::IsSecretKey(u"Spotify/client_id"_s));
+
+}
