@@ -74,6 +74,7 @@
 #include "core/logging.h"
 #include "core/standardpaths.h"
 #include "core/settings.h"
+#include "core/secretsettings.h"
 #include "core/settingsmigration.h"
 
 #include "utilities/envutils.h"
@@ -154,6 +155,8 @@ Q_IMPORT_PLUGIN(StrawberryJxlImagePlugin)
 namespace {
 // The longest time the start is held up reading messages from other instances, in milliseconds.
 constexpr int kReadMessagesTimeout = 1000;
+// Reading the secrets can wait for a keyring prompt, the start continues after this, the secrets are used when they are read later.
+constexpr int kLoadSecretSettingsTimeout = 60000;
 // How long the messages are waited for after the last socket activity, in milliseconds.
 constexpr int kReadMessagesQuietTime = 100;
 
@@ -550,6 +553,13 @@ int main(int argc, char *argv[]) {
     QMessageBox::critical(nullptr, u"Tonwerk"_s, database_error);
     app.database()->Close();
     return 1;
+  }
+
+  // Secrets like login tokens and the proxy password are kept in the credentials manager, they are read before anything uses the settings.
+  SecretSettings secret_settings(app.credentials_manager());
+  secret_settings.Load();
+  if (!secret_settings.WaitForLoad(kLoadSecretSettingsTimeout)) {
+    qLog(Warning) << "The saved passwords and logins were not read yet";
   }
 
   // Network proxy

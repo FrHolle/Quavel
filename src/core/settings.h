@@ -22,7 +22,12 @@
 
 #include <QSettings>
 #include <QString>
+#include <QVariant>
+#include <QAnyStringView>
 
+// The settings of the program.
+// The secrets listed in SecretSettings::Keys(), like login tokens and API secrets, are read from and written to the credentials manager
+// through SecretSettings when it's active, instead of the settings file. Settings for another file never do that.
 class Settings : public QSettings {
   Q_OBJECT
 
@@ -30,6 +35,18 @@ class Settings : public QSettings {
   explicit Settings(QObject *parent = nullptr);
   explicit Settings(const QSettings::Scope scope, QObject *parent = nullptr);
   explicit Settings(const QString &filename, const Format format, QObject *parent = nullptr);
+
+  QVariant value(QAnyStringView key, const QVariant &default_value) const;
+  QVariant value(QAnyStringView key) const;
+  void setValue(QAnyStringView key, const QVariant &value);
+  void remove(QAnyStringView key);
+  bool contains(QAnyStringView key) const;
+
+ private:
+  QString FullKey(QAnyStringView key) const;
+
+ private:
+  const bool secrets_;
 };
 
 #endif  // SETTINGS_H

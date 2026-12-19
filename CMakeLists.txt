@@ -541,6 +541,7 @@ set(SOURCES
   src/core/networktimeouts.cpp
   src/core/networkproxyfactory.cpp
   src/core/settings.cpp
+  src/core/secretsettings.cpp
   src/core/settingsmigration.cpp
   src/core/settingsprovider.cpp
   src/core/settingstransfer.cpp
@@ -1016,6 +1017,7 @@ set(HEADERS
   src/core/threadsafenetworkdiskcachedevice.h
   src/core/networktimeouts.h
   src/core/settings.h
+  src/core/secretsettings.h
   src/core/songloader.h
   src/core/taskmanager.h
   src/core/thread.h
