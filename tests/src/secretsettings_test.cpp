@@ -485,3 +485,9 @@ TEST_F(SecretSettingsTest, OAuthTokensKeptInKeyring) {
   EXPECT_FALSE(SecretSettings::IsSecretKey(u"Tidal/token_type"_s));
 
 }
+
+TEST_F(SecretSettingsTest, PlexTokensKeptInKeyring) {
+
+  ExpectSecretsKeptInKeyring(QStringList() << u"Plex/token"_s << u"Plex/server_token"_s);
+
+}
