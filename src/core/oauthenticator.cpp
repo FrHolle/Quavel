@@ -42,6 +42,7 @@
 #include "utilities/randutils.h"
 #include "logging.h"
 #include "settings.h"
+#include "secretsettings.h"
 #include "networkaccessmanager.h"
 #include "localredirectserver.h"
 #include "oauthenticator.h"
@@ -143,6 +144,11 @@ void OAuthenticator::Stop() {
 void OAuthenticator::set_settings_group(const QString &settings_group) {
 
   settings_group_ = settings_group;
+
+  // The access and refresh tokens are kept in the credentials manager, the settings group has to be listed in SecretSettings::Keys().
+  if (!SecretSettings::IsSecretKey(settings_group + u'/' + QLatin1String(kAccessToken)) || !SecretSettings::IsSecretKey(settings_group + u'/' + QLatin1String(kRefreshToken))) {
+    qLog(Error) << "The login tokens of" << settings_group << "are not kept in the credentials manager";
+  }
 
 }
 
