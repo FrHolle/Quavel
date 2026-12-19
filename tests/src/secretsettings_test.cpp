@@ -55,9 +55,9 @@ struct FakeKeyring {
 // A system keyring which keeps the passwords in memory.
 class FakeKeyringBackend : public CredentialsBackendInterface {
  public:
-  explicit FakeKeyringBackend(FakeKeyring *keyring) : keyring_(keyring) {}
+  explicit FakeKeyringBackend(const BackendType backend_type, FakeKeyring *keyring) : backend_type_(backend_type), keyring_(keyring) {}
 
-  QString name() const override { return u"kwallet"_s; }
+  QString name() const override { return CredentialsManager::BackendToString(backend_type_); }
 
   void CheckAvailable(const AvailableCallback &available_callback) override { available_callback(true); }
 
@@ -89,24 +89,28 @@ class FakeKeyringBackend : public CredentialsBackendInterface {
   }
 
  private:
+  const BackendType backend_type_;
   FakeKeyring *keyring_;
 };
 
+// Detects KWallet, LibSecret can be selected in the settings.
 class FakeKeyringCredentialsManager : public CredentialsManager {
  public:
-  explicit FakeKeyringCredentialsManager(FakeKeyring *keyring) : keyring_(keyring) {}
+  explicit FakeKeyringCredentialsManager(FakeKeyring *keyring, FakeKeyring *other_keyring) : keyring_(keyring), other_keyring_(other_keyring) {}
 
  protected:
   QList<BackendType> AutoBackendTypes() const override { return QList<BackendType>() << BackendType::KWallet; }
 
   ScopedPtr<CredentialsBackendInterface> CreateBackend(const BackendType backend_type) override {
+    if (backend_type == BackendType::KWallet) return ScopedPtr<CredentialsBackendInterface>(new FakeKeyringBackend(backend_type, keyring_));
+    if (backend_type == BackendType::LibSecret) return ScopedPtr<CredentialsBackendInterface>(new FakeKeyringBackend(backend_type, other_keyring_));
     // The other backends are the real ones, the settings file backend is used when a password is moved or deleted.
-    if (backend_type != BackendType::KWallet) return CredentialsManager::CreateBackend(backend_type);
-    return ScopedPtr<CredentialsBackendInterface>(new FakeKeyringBackend(keyring_));
+    return CredentialsManager::CreateBackend(backend_type);
   }
 
  private:
   FakeKeyring *keyring_;
+  FakeKeyring *other_keyring_;
 };
 
 // Lets the credentials manager run the requests which were made, the replies are queued.
@@ -175,7 +179,7 @@ class SecretSettingsTest : public ::testing::Test {
     QSettings s(Settings().fileName(), Settings().format());
     s.clear();
     s.sync();
-    credentials_manager_ = make_shared<FakeKeyringCredentialsManager>(&keyring_);
+    credentials_manager_ = make_shared<FakeKeyringCredentialsManager>(&keyring_, &other_keyring_);
   }
 
   void TearDown() override {
@@ -196,7 +200,7 @@ class SecretSettingsTest : public ::testing::Test {
   void Restart() {
     secret_settings_.reset();
     ProcessRequests();
-    credentials_manager_ = make_shared<FakeKeyringCredentialsManager>(&keyring_);
+    credentials_manager_ = make_shared<FakeKeyringCredentialsManager>(&keyring_, &other_keyring_);
     Start();
   }
 
@@ -231,6 +235,7 @@ class SecretSettingsTest : public ::testing::Test {
   }
 
   FakeKeyring keyring_;
+  FakeKeyring other_keyring_;
   SharedPtr<CredentialsManager> credentials_manager_;
   ScopedPtr<SecretSettings> secret_settings_;
   QString organization_name_;
@@ -420,7 +425,7 @@ TEST_F(SecretSettingsTest, SecretSavedWhileLoadingIsKept) {
 
   secret_settings_.reset();
   ProcessRequests();
-  credentials_manager_ = make_shared<FakeKeyringCredentialsManager>(&keyring_);
+  credentials_manager_ = make_shared<FakeKeyringCredentialsManager>(&keyring_, &other_keyring_);
   secret_settings_.reset(new SecretSettings(credentials_manager_));
   secret_settings_->Load();
   ASSERT_TRUE(secret_settings_->loading());
@@ -516,5 +521,27 @@ TEST_F(SecretSettingsTest, ApiClientSecretsKeptInKeyring) {
                                            << u"Discogs/client_secret"_s << u"OpenTidal/client_secret"_s << u"GeniusLyrics/client_secret"_s);
   // The client IDs are not secret.
   EXPECT_FALSE(SecretSettings::IsSecretKey(u"Spotify/client_id"_s));
+
+}
+
+// The secrets are only stored in the backend which was selected when they were saved, they are saved again in a newly selected backend.
+TEST_F(SecretSettingsTest, SecretsSavedAgainWhenBackendIsChanged) {
+
+  Start();
+  {
+    Settings s;
+    s.setValue(u"NetworkProxy/password"_s, u"proxy-secret-8"_s);
+  }
+  ProcessRequests();
+  ASSERT_EQ(u"proxy-secret-8"_s, keyring_.passwords.value(u"setting_networkproxy_password"_s));
+
+  CredentialsManager::SaveBackend(BackendType::LibSecret);
+  credentials_manager_->ReloadSettings();
+  secret_settings_->ReloadSettings();
+  ProcessRequests();
+  EXPECT_EQ(u"proxy-secret-8"_s, other_keyring_.passwords.value(u"setting_networkproxy_password"_s));
+
+  Restart();
+  EXPECT_EQ(u"proxy-secret-8"_s, SettingsValue("NetworkProxy", "password"));
 
 }
