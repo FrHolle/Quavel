@@ -47,6 +47,7 @@ namespace {
 
 // Replies to /fast at once, and to /slow when Release() is called, keeping the connections alive.
 // The replies to /cacheable can be saved in the cache, and have the number of the request.
+// /redirect-to-file redirects to a local file.
 // /large announces and sends 5000 bytes, /unbounded sends 5000 bytes without announcing the size and closes the connection.
 class FakeHttpServer : public QObject {
  public:
@@ -96,6 +97,9 @@ class FakeHttpServer : public QObject {
     else if (request_line.contains(" /cacheable ")) {
       const QByteArray body = QByteArray::number(++cacheable_requests_);
       socket->write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: max-age=3600\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\nConnection: keep-alive\r\n\r\n" + body);
+    }
+    else if (request_line.contains(" /redirect-to-file ")) {
+      socket->write("HTTP/1.1 302 Found\r\nLocation: file:///etc/passwd\r\nContent-Length: 0\r\nConnection: keep-alive\r\n\r\n");
     }
     else if (request_line.contains(" /large ")) {
       socket->write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nContent-Length: 5000\r\nConnection: keep-alive\r\n\r\n" + QByteArray(5000, 'x'));
@@ -392,6 +396,17 @@ TEST_F(NetworkAccessManagerTest, ReplyWithinLimitIsReceived) {
   ASSERT_TRUE(WaitForFinished(reply));
   EXPECT_EQ(QNetworkReply::NoError, reply->error());
   EXPECT_EQ(5000, reply->readAll().size());
+  delete reply;
+
+}
+
+// A server can't make a reply read a local file with a redirect.
+TEST_F(NetworkAccessManagerTest, RedirectToLocalFileIsNotFollowed) {
+
+  QNetworkReply *reply = Get(u"/redirect-to-file"_s);
+  ASSERT_TRUE(WaitForFinished(reply));
+  EXPECT_NE(u"file"_s, reply->url().scheme());
+  EXPECT_FALSE(reply->readAll().contains("root:"));
   delete reply;
 
 }
