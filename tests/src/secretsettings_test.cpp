@@ -491,3 +491,9 @@ TEST_F(SecretSettingsTest, PlexTokensKeptInKeyring) {
   ExpectSecretsKeptInKeyring(QStringList() << u"Plex/token"_s << u"Plex/server_token"_s);
 
 }
+
+TEST_F(SecretSettingsTest, QobuzSecretsKeptInKeyring) {
+
+  ExpectSecretsKeptInKeyring(QStringList() << u"Qobuz/user_auth_token"_s << u"Qobuz/app_secret"_s);
+
+}
