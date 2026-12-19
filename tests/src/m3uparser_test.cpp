@@ -316,6 +316,33 @@ TEST_F(M3UParserTest, RepeatedNonCyclicReferenceExpandsEachTime) {
   EXPECT_EQ(result.songs[1].url(), QUrl::fromLocalFile(leaf.fileName()));
 }
 
+// Small playlists which reference each other many times multiply the number of tracks with each level, the expansion must stop at the track limit instead of filling the memory.
+TEST_F(M3UParserTest, RepeatedNestedReferencesAreLimited) {
+  QTemporaryDir tmp;
+  ASSERT_TRUE(tmp.isValid());
+
+  // 400 tracks, 400 references to that playlist, and 400 references to that one would be 64 million tracks.
+  constexpr int kCount = 400;
+  QString leaf_content;
+  QString middle_content;
+  QString top_content;
+  for (int i = 0; i < kCount; ++i) {
+    leaf_content += u"http://example.com/stream"_s + QString::number(i) + u'\n';
+    middle_content += u"leaf.m3u\n"_s;
+    top_content += u"middle.m3u\n"_s;
+  }
+  ASSERT_TRUE(WriteFile(tmp.filePath(u"leaf.m3u"_s), leaf_content));
+  ASSERT_TRUE(WriteFile(tmp.filePath(u"middle.m3u"_s), middle_content));
+  const QString top = tmp.filePath(u"top.m3u"_s);
+  ASSERT_TRUE(WriteFile(top, top_content));
+
+  M3UParser parser = MakeParser();
+  const ParserBase::LoadResult result = Load(parser, top);
+  ASSERT_EQ(result.songs.size(), M3UParser::kMaxNestedSongs);
+  EXPECT_EQ(result.songs.first().url(), QUrl(u"http://example.com/stream0"_s));
+  EXPECT_EQ(result.songs.last().url(), QUrl(u"http://example.com/stream"_s + QString::number((M3UParser::kMaxNestedSongs - 1) % kCount)));
+}
+
 // A file whose expansion was truncated by the depth cap deep in the tree must not have that truncated result reused at a shallower reference that still has depth budget to expand fully.
 // The cache is keyed by remaining depth budget, so the shallow reference re-expands instead of reusing the deep, truncated entry.
 TEST_F(M3UParserTest, DepthAwareCacheReexpandsShallowReference) {

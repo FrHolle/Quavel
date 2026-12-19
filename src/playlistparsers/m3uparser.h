@@ -60,6 +60,9 @@ class M3UParser : public ParserBase {
   void Save(const QString &playlist_name, const SongList &songs, QIODevice *device, const QDir &dir = QDir(), const PlaylistSettings::PathType path_type = PlaylistSettings::PathType::Automatic) const override;
 
   static constexpr int kMaxNestingDepth = 5;
+  // A nested playlist can reference another one many times, which multiplies the number of tracks with each level, so small files could expand to more tracks than fit in memory.
+  // The tracks from nested playlists are only added while a playlist has fewer tracks than this.
+  static constexpr qsizetype kMaxNestedSongs = 100000;
 
  private:
   enum class M3UType {
@@ -97,6 +100,9 @@ class M3UParser : public ParserBase {
   // ancestors holds the canonical paths currently on the recursion path and detects true cycles, while expanded memoizes each file's parsed tracks keyed by remaining depth budget so a repeated or diamond reference is not parsed again.
   // Recursion depth is bounded by kMaxNestingDepth.
   void LoadNested(const QString &filename, const QDir &dir, QSet<QString> &ancestors, QHash<QString, SongList> &expanded, int depth, bool collection_lookup, SongList &ret) const;
+
+  // Appends the tracks of a nested playlist to ret, as long as ret has fewer than kMaxNestedSongs tracks.
+  static void AppendNestedSongs(const SongList &songs, const QString &filename, SongList &ret);
 };
 
 #endif  // M3UPARSER_H
