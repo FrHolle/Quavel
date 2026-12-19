@@ -66,6 +66,17 @@ const QStringList &SecretSettings::Keys() {
 
   static const QStringList keys = QStringList()
     << u"NetworkProxy/password"_s
+    // OAuthenticator, the token type is not secret.
+    << u"Tidal/access_token"_s
+    << u"Tidal/refresh_token"_s
+    << u"Spotify/access_token"_s
+    << u"Spotify/refresh_token"_s
+    << u"ListenBrainz/access_token"_s
+    << u"ListenBrainz/refresh_token"_s
+    << u"OpenTidal/access_token"_s
+    << u"OpenTidal/refresh_token"_s
+    << u"GeniusLyrics/access_token"_s
+    << u"GeniusLyrics/refresh_token"_s
   ;
 
   return keys;

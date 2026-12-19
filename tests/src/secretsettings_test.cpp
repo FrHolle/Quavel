@@ -200,6 +200,36 @@ class SecretSettingsTest : public ::testing::Test {
     Start();
   }
 
+  // Each secret is moved from the settings file to the keyring, and saving it through the settings doesn't write it to the settings file.
+  void ExpectSecretsKeptInKeyring(const QStringList &keys) {
+    for (const QString &key : keys) {
+      EXPECT_TRUE(SecretSettings::IsSecretKey(key)) << key.toStdString();
+      SetFileValue(key, QString(u"old-"_s + key));
+    }
+    Start();
+    for (const QString &key : keys) {
+      const QString group = key.section(u'/', 0, 0);
+      const QString name = key.section(u'/', 1);
+      Settings s;
+      s.beginGroup(group);
+      EXPECT_EQ(u"old-"_s + key, s.value(name).toString()) << key.toStdString();
+      s.setValue(name, QString(u"new-"_s + key));
+      s.endGroup();
+    }
+    ProcessRequests();
+    for (const QString &key : keys) {
+      EXPECT_EQ(u"new-"_s + key, keyring_.passwords.value(SecretSettings::CredentialsService(key))) << key.toStdString();
+      EXPECT_FALSE(FileValue(key).isValid()) << key.toStdString();
+      EXPECT_FALSE(SettingsFileContains(u"old-"_s + key)) << key.toStdString();
+      EXPECT_FALSE(SettingsFileContains(u"new-"_s + key)) << key.toStdString();
+    }
+    Restart();
+    for (const QString &key : keys) {
+      Settings s;
+      EXPECT_EQ(u"new-"_s + key, s.value(key).toString()) << key.toStdString();
+    }
+  }
+
   FakeKeyring keyring_;
   SharedPtr<CredentialsManager> credentials_manager_;
   ScopedPtr<SecretSettings> secret_settings_;
@@ -441,5 +471,17 @@ TEST_F(SecretSettingsTest, OtherSettingsFilesKeepValues) {
   }
   QFile::remove(filename);
   EXPECT_TRUE(keyring_.passwords.isEmpty());
+
+}
+
+// The login tokens of the services using OAuthenticator.
+TEST_F(SecretSettingsTest, OAuthTokensKeptInKeyring) {
+
+  ExpectSecretsKeptInKeyring(QStringList() << u"Tidal/access_token"_s << u"Tidal/refresh_token"_s
+                                           << u"Spotify/access_token"_s << u"Spotify/refresh_token"_s
+                                           << u"ListenBrainz/access_token"_s << u"ListenBrainz/refresh_token"_s
+                                           << u"OpenTidal/access_token"_s << u"OpenTidal/refresh_token"_s
+                                           << u"GeniusLyrics/access_token"_s << u"GeniusLyrics/refresh_token"_s);
+  EXPECT_FALSE(SecretSettings::IsSecretKey(u"Tidal/token_type"_s));
 
 }
