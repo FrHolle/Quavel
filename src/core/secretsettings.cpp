@@ -179,6 +179,7 @@ void SecretSettings::Load() {
 
   QMutexLocker l(&mutex_);
   loading_ = true;
+  backend_selection_ = CredentialsManager::BackendSelection();
 
   // Only the secrets which were stored are read, reading them can show a keyring prompt.
   const QStringList stored_keys = StoredKeys();
@@ -221,6 +222,26 @@ bool SecretSettings::loading() const {
 
   QMutexLocker l(&mutex_);
   return loading_;
+
+}
+
+void SecretSettings::ReloadSettings() {
+
+  Q_ASSERT(QThread::currentThread() == thread());
+
+  const QString backend_selection = CredentialsManager::BackendSelection();
+  QMap<QString, QString> values;
+  {
+    QMutexLocker l(&mutex_);
+    if (backend_selection == backend_selection_) return;
+    backend_selection_ = backend_selection;
+    values = values_;
+  }
+
+  qLog(Debug) << "Saving the secrets of the settings in the credentials backend" << backend_selection;
+  for (auto it = values.constBegin(); it != values.constEnd(); ++it) {
+    Save(it.key(), it.value(), QString());
+  }
 
 }
 

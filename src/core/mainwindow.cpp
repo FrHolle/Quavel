@@ -107,6 +107,7 @@
 #include "core/filesystemmusicstorage.h"
 #include "core/deletefiles.h"
 #include "core/settings.h"
+#include "core/secretsettings.h"
 #include "core/player.h"
 #include "resume/resumemanager.h"
 #include "sync/resumesync.h"
@@ -1318,6 +1319,9 @@ void MainWindow::ReloadAllSettings() {
   smartplaylists_view_->ReloadSettings();
   radio_view_->ReloadSettings();
   app_->credentials_manager()->ReloadSettings();
+  if (SecretSettings *secret_settings = SecretSettings::Instance()) {
+    secret_settings->ReloadSettings();
+  }
   app_->streaming_services()->ReloadSettings();
   // The services which were enabled are added after the settings of the other services are reloaded, they load the settings when they're added.
   ReloadStreamingServices();

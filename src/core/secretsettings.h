@@ -73,6 +73,9 @@ class SecretSettings : public QObject {
   // Whether requests to the credentials manager are running, only for the thread of the instance.
   bool busy() const { return !replies_.isEmpty(); }
 
+  // Saves the secrets again when another credentials backend was selected, they are only stored in the previous backend.
+  void ReloadSettings();
+
   // Returns false if the value is not known, Settings then reads the settings file.
   bool Value(const QString &key, QString *value) const;
   // Saving an empty value removes the secret.
@@ -106,6 +109,8 @@ class SecretSettings : public QObject {
   // Secrets which may be stored by the credentials manager, a remove only deletes these, so it doesn't show a keyring prompt for nothing.
   QSet<QString> maybe_stored_;
   bool loading_;
+  // The credentials backend selected when the secrets were read or saved again.
+  QString backend_selection_;
 
   QHash<CredentialsReply*, CredentialsReplyPtr> replies_;
 };
