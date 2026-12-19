@@ -497,3 +497,9 @@ TEST_F(SecretSettingsTest, QobuzSecretsKeptInKeyring) {
   ExpectSecretsKeptInKeyring(QStringList() << u"Qobuz/user_auth_token"_s << u"Qobuz/app_secret"_s);
 
 }
+
+TEST_F(SecretSettingsTest, LastFMSessionKeyKeptInKeyring) {
+
+  ExpectSecretsKeptInKeyring(QStringList() << u"LastFM/session_key"_s);
+
+}
