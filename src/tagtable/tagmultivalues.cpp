@@ -130,4 +130,28 @@ bool UpdateProperties(const Song &current, const QStringList &changed_fields, co
 
 }
 
+void ApplyBpm(const QMap<QString, QStringList> &properties, Song *song) {
+
+  if (song->bpm() > 0) return;
+  const QStringList values = properties.value(u"BPM"_s);
+  if (!values.isEmpty()) TagTableModel::SetFieldValue(song, u"bpm"_s, values.first());
+
+}
+
+bool UpdateBpm(const Song &current, const QStringList &changed_fields, QMap<QString, QStringList> *properties) {
+
+  if (!changed_fields.contains(u"bpm"_s)) return false;
+
+  QString value = TagTableModel::FieldValue(current, u"bpm"_s);
+  if (value.isEmpty()) return properties->remove(u"BPM"_s) > 0;
+
+  // MP4 files can only have a whole number.
+  if (current.filetype() == Song::FileType::MP4 || current.filetype() == Song::FileType::ALAC) {
+    value = QString::number(qRound(static_cast<double>(current.bpm())));
+  }
+  properties->insert(u"BPM"_s, QStringList() << value);
+  return true;
+
+}
+
 }  // namespace TagMultiValues

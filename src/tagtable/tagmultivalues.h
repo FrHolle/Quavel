@@ -52,6 +52,12 @@ void Unjoin(Song *song);
 // For a field in changed_fields the values of the song of the tag table are used, else the values the file had before saving.
 bool UpdateProperties(const Song &current, const QStringList &changed_fields, const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties);
 
+// The tagger reads the BPM, but not for all file types, and doesn't write it, so the tag table uses the property map of the file.
+void ApplyBpm(const QMap<QString, QStringList> &properties, Song *song);
+
+// Sets or removes the BPM in the property map of the file when it was changed, returns whether the property map was changed.
+bool UpdateBpm(const Song &current, const QStringList &changed_fields, QMap<QString, QStringList> *properties);
+
 }  // namespace TagMultiValues
 
 #endif  // TAGMULTIVALUES_H

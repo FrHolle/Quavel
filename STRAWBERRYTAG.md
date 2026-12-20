@@ -128,6 +128,35 @@ Aktionsgruppen wie bei Mp3tag, gespeichert in den Einstellungen:
   Menü **Aktionen**. Alles landet rückgängig machbar in der Tabelle.
 - Vorgaben: „feat.“ vereinheitlichen, Aufräumen, Unterstriche zu Leerzeichen.
 
+## Tempo schätzen (Alt+7)
+
+**Aktionen → Tempo schätzen (BPM) …** schätzt das Tempo der markierten
+Dateien aus dem Ton, ohne Internet. Die Dateien werden dabei nur gelesen.
+
+- Der Dialog zeigt den bisherigen und den neuen Wert und wie sicher die
+  Schätzung ist. Angehakt sind nur sichere Werte für Dateien ohne BPM, ein
+  vorhandener Wert bleibt, solange man die Datei nicht selbst anhakt.
+- Halbes und doppeltes Tempo lassen sich nicht sicher unterscheiden, dafür
+  gibt es **Halb (½)** und **Doppelt (×2)**. Werte lassen sich auch eintippen.
+- **Mitklopfen**: Lied im Hauptfenster abspielen, Datei im Dialog markieren
+  und bei jedem Schlag den Knopf oder die Leertaste drücken (ab vier
+  Schlägen). Nach einer Pause von 2,5 Sekunden wird neu gezählt.
+- Ruhige Stücke ohne klaren Takt, Chöre und schwankendes Tempo werden oft
+  nicht erkannt, Dreiertakte manchmal falsch. Von langen Dateien werden die
+  ersten zehn Minuten benutzt.
+- Die Werte landen rückgängig machbar in der Spalte **BPM** der Tabelle und
+  werden mit **Speichern** geschrieben.
+
+### Farben der Moodbar
+
+Die Moodbar mischt ihre Farben aus der Lautstärke in drei Bereichen (bei
+44,1 kHz): Rot bis etwa 1,4 kHz (Bass, Grundtöne), Grün bis etwa 3,1 kHz
+(Stimme, Gitarre), Blau darüber (Becken, Zischlaute). Jedes Lied wird für sich
+angepasst und die Farbtöne werden neu verteilt, auch im Stil „Normal“. Die
+Farben sind deshalb keine Skala, und zwei Lieder lassen sich damit nicht
+vergleichen. Gut zu sehen ist der Aufbau eines Lieds. Tempo und Töne lassen
+sich daraus nicht ablesen, dafür ist die Moodbar zu grob.
+
 ## Export (CSV/HTML, Vorlagen) und Wiedergabelisten
 
 **Export** schreibt die markierten Dateien (oder alle) in der aktuellen

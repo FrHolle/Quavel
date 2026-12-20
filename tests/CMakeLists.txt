@@ -195,6 +195,7 @@ target_compile_definitions(sync_test PRIVATE STRAWBERRYTAG_CCTV_AGE_DIR="${CMAKE
 add_test_file(src/tagtableeditor_test.cpp true)
 add_test_file(src/tagsourcesearch_test.cpp true)
 add_test_file(src/tagactions_test.cpp false)
+add_test_file(src/tagtempodialog_test.cpp true)
 add_test_file(src/organize_test.cpp false)
 add_test_file(src/organizedialog_test.cpp true)
 add_test_file(src/htmllyricsprovider_test.cpp false)

@@ -29,7 +29,7 @@ Umsetzung: `src/tagtable/`. Aufruf: Rechtsklick in Bibliothek oder Playlist →
 - Eine Zeile pro Datei, Zellen direkt editierbar (Doppelklick/F2), Spalten sortierbar,
   ein-/ausblendbar und verschiebbar.
 - Spalten: Dateiname, Titel, Interpret, Album, Album-Interpret, Track, Disc, Jahr, Genre,
-  Komponist, Ausführender, Gruppierung, Kommentar, Lyrics, Cover, Länge, Bitrate,
+  BPM, Komponist, Ausführender, Gruppierung, Kommentar, Lyrics, Cover, Länge, Bitrate,
   Samplerate, Dateityp, Pfad.
 - Feld-Panel links für alle markierten Dateien: abweichende Werte als `<keep>`, `<blank>`
   leert das Feld; Übernahme mit Enter oder **Apply to selected files**.
@@ -72,6 +72,13 @@ synchronisierte Lyrics bleiben erhalten.
 - Aktionsgruppen (als JSON in den Einstellungen) laufen nacheinander auf der Auswahl, mit
   Vorschau der Anzahl geänderter Werte; auch direkt im Menü **Aktionen**.
 - Vorgaben: „feat.“ vereinheitlichen, Aufräumen, Unterstriche zu Leerzeichen.
+
+### 3.4a Tempo schätzen (Alt+7)
+Schätzt die BPM der Auswahl aus dem Ton (`TempoEstimator`: Anschläge aus dem Spektrum alle 10 ms, dann
+Autokorrelation; `TempoAnalysis`: Dekodieren mit GStreamer, höchstens zehn Minuten je Datei). Dialog
+`TagTempoDialog` mit Sicherheit, Halb, Doppelt, Eintippen und Mitklopfen (`TempoTapper`). Vorhandene Werte
+werden nur nach Anhaken ersetzt, geschrieben wird erst beim Speichern, über die PropertyMap (`TagMultiValues::UpdateBpm`).
+Keine Analyse beim Einlesen der Bibliothek, kein Netz.
 
 ### 3.5 Online-Tag-Quellen (Alt+S)
 - **MusicBrainz** (ohne Anmeldung, gedrosselt auf 1 Anfrage/s) und **Discogs** (persönlicher

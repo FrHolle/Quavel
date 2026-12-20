@@ -9149,6 +9149,10 @@ Möchten Sie wirklich fortfahren?</translation>
         <numerusform>Wiedergabeliste mit %n Dateien in %1 gespeichert</numerusform>
       </translation>
     </message>
+    <message>
+      <source>Estimate tempo (BPM)...</source>
+      <translation>Tempo schätzen (BPM) …</translation>
+    </message>
 </context>
   <context>
     <name>TagTableModel</name>
@@ -9251,6 +9255,100 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Edit %1</source>
       <translation>%1 bearbeiten</translation>
+    </message>
+    <message>
+      <source>BPM</source>
+      <translation>BPM</translation>
+    </message>
+  </context>
+  <context>
+    <name>TagTempoDialog</name>
+    <message>
+      <source>Half (½)</source>
+      <translation>Halb (½)</translation>
+    </message>
+    <message>
+      <source>Double (×2)</source>
+      <translation>Doppelt (×2)</translation>
+    </message>
+    <message>
+      <source>Tap along</source>
+      <translation>Mitklopfen</translation>
+    </message>
+    <message>
+      <source>Estimate tempo</source>
+      <translation>Tempo schätzen</translation>
+    </message>
+    <message>
+      <source>The tempo is a suggestion, half and double the tempo can&apos;t be told apart reliably. Only checked files are changed, and the files are written when saving in the tag table.</source>
+      <translation>Das Tempo ist ein Vorschlag, halbes und doppeltes Tempo lassen sich nicht sicher unterscheiden. Nur angehakte Dateien werden geändert, und geschrieben wird erst beim Speichern in der Tag-Tabelle.</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Datei</translation>
+    </message>
+    <message>
+      <source>Current BPM</source>
+      <translation>BPM bisher</translation>
+    </message>
+    <message>
+      <source>New BPM</source>
+      <translation>BPM neu</translation>
+    </message>
+    <message>
+      <source>Confidence</source>
+      <translation>Sicherheit</translation>
+    </message>
+    <message>
+      <source>Waiting...</source>
+      <translation>Wartet …</translation>
+    </message>
+    <message>
+      <source>Halves the new tempo of the selected files.</source>
+      <translation>Halbiert das neue Tempo der markierten Dateien.</translation>
+    </message>
+    <message>
+      <source>Doubles the new tempo of the selected files.</source>
+      <translation>Verdoppelt das neue Tempo der markierten Dateien.</translation>
+    </message>
+    <message>
+      <source>Play the selected song in the main window, then press this button or the space bar on every beat.</source>
+      <translation>Das markierte Lied im Hauptfenster abspielen, dann bei jedem Schlag diesen Knopf oder die Leertaste drücken.</translation>
+    </message>
+    <message>
+      <source>Reliable</source>
+      <translation>Sicher</translation>
+    </message>
+    <message>
+      <source>Uncertain</source>
+      <translation>Unsicher</translation>
+    </message>
+    <message>
+      <source>Regularity of the beat: %1 %</source>
+      <translation>Regelmäßigkeit des Takts: %1 %</translation>
+    </message>
+    <message>
+      <source>No beat found</source>
+      <translation>Kein Takt gefunden</translation>
+    </message>
+    <message>
+      <source>Could not read the file</source>
+      <translation>Datei nicht lesbar</translation>
+    </message>
+    <message>
+      <source>Tap along: %1</source>
+      <translation>Mitklopfen: %1</translation>
+    </message>
+    <message>
+      <source>Keep tapping... (%1)</source>
+      <translation>Weiterklopfen … (%1)</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n file(s) will be changed</source>
+      <translation>
+        <numerusform>%n Datei wird geändert</numerusform>
+        <numerusform>%n Dateien werden geändert</numerusform>
+      </translation>
     </message>
   </context>
   <context>
