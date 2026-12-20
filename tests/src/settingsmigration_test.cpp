@@ -276,6 +276,36 @@ TEST_F(SettingsMigrationTest, AddsNewScrobblerSourcesOnce) {
 
 }
 
+// Resuming playback was saved as off by the settings dialog before it was on by default, it's turned on once.
+TEST_F(SettingsMigrationTest, TurnsOnResumePlaybackOnce) {
+
+  const QString resume_key = Key(BehaviourSettings::kSettingsGroup, BehaviourSettings::kResumePlayback);
+  Settings().setValue(resume_key, false);
+
+  SettingsMigration::Migrate();
+
+  EXPECT_TRUE(Settings().value(resume_key).toBool());
+  EXPECT_TRUE(Settings().value(Key(BehaviourSettings::kSettingsGroup, BehaviourSettings::kResumePlaybackMigrationDone)).toBool());
+
+  // Turned off again after the migration, it stays off.
+  Settings().setValue(resume_key, false);
+
+  SettingsMigration::Migrate();
+
+  EXPECT_FALSE(Settings().value(resume_key).toBool());
+
+}
+
+// Without a saved value the default is used, so a value must not be created.
+TEST_F(SettingsMigrationTest, DoesNotCreateResumePlayback) {
+
+  SettingsMigration::Migrate();
+
+  EXPECT_FALSE(Settings().contains(Key(BehaviourSettings::kSettingsGroup, BehaviourSettings::kResumePlayback)));
+  EXPECT_TRUE(BehaviourSettings::kDefaultResumePlayback);
+
+}
+
 // Without saved sources every source is used, so a list must not be created.
 TEST_F(SettingsMigrationTest, DoesNotCreateScrobblerSources) {
 

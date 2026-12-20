@@ -28,6 +28,7 @@
 #include "settings.h"
 #include "settingsmigration.h"
 #include "song.h"
+#include "constants/behavioursettings.h"
 #include "constants/scrobblersettings.h"
 #include "transcoder/transcoder.h"
 
@@ -245,6 +246,21 @@ void MigrateScrobblerSources(Settings &s) {
 
 }
 
+// Resuming playback on start is on by default now, so the current track is not lost when exiting.
+// It was saved as off by every settings dialog before, so it's turned on once, and stays off when it's turned off again.
+void MigrateResumePlayback(Settings &s) {
+
+  s.beginGroup(BehaviourSettings::kSettingsGroup);
+  if (!s.value(BehaviourSettings::kResumePlaybackMigrationDone, false).toBool()) {
+    if (s.contains(BehaviourSettings::kResumePlayback) && !s.value(BehaviourSettings::kResumePlayback).toBool()) {
+      s.setValue(BehaviourSettings::kResumePlayback, true);
+    }
+    s.setValue(BehaviourSettings::kResumePlaybackMigrationDone, true);
+  }
+  s.endGroup();
+
+}
+
 }  // namespace
 
 namespace SettingsMigration {
@@ -256,6 +272,7 @@ void Migrate() {
   MigrateRemovedKeys(s);
   MigrateTranscoder(s);
   MigrateScrobblerSources(s);
+  MigrateResumePlayback(s);
 
 }
 

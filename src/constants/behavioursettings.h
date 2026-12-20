@@ -73,12 +73,13 @@ constexpr char kDoubleClickPlaylistAddMode[] = "doubleclick_playlist_addmode";
 constexpr char kSeekStepSec[] = "seek_step_sec";
 constexpr char kVolumeIncrement[] = "volume_increment";
 constexpr char kInhibitSleep[] = "inhibit_sleep";
+constexpr char kResumePlaybackMigrationDone[] = "resume_playback_migration_done";
 
 constexpr bool kDefaultKeepRunning = false;
 constexpr bool kDefaultShowTrayIcon = true;
 constexpr bool kDefaultTrayIconProgress = false;
 constexpr bool kDefaultTaskbarProgress = true;
-constexpr bool kDefaultResumePlayback = false;
+constexpr bool kDefaultResumePlayback = true;
 constexpr bool kDefaultPlayingWidget = true;
 constexpr StartupBehaviour kDefaultStartupBehaviour = StartupBehaviour::Remember;
 constexpr PlayBehaviour kDefaultMenuPlayMode = PlayBehaviour::Never;
