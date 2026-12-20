@@ -47,6 +47,9 @@
 #include <QEvent>
 #include <QProcess>
 #include <QProcessEnvironment>
+#include <QFile>
+#include <QIODevice>
+#include <QTemporaryDir>
 #include <QStandardPaths>
 #include <QDBusConnection>
 #include <QDBusConnectionInterface>
@@ -505,6 +508,28 @@ class GlobalShortcutsBackendKGlobalAccelTest : public ::testing::Test {
       GTEST_SKIP() << "dbus-run-session is needed to run the test on a private session bus.";
     }
 
+    // The bus of dbus-run-session starts the services which are installed, so it would start KGlobalAccel itself when the tests stop the fake KGlobalAccel and the backend calls it again.
+    // The bus is run with a configuration without directories of services instead.
+    QTemporaryDir bus_dir;
+    ASSERT_TRUE(bus_dir.isValid());
+    const QString bus_config = bus_dir.filePath(u"session.conf"_s);
+    {
+      QFile file(bus_config);
+      ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+      file.write(QStringLiteral("<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\" \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n"
+                                "<busconfig>\n"
+                                "  <type>session</type>\n"
+                                "  <keep_umask/>\n"
+                                "  <listen>unix:dir=%1</listen>\n"
+                                "  <auth>EXTERNAL</auth>\n"
+                                "  <policy context=\"default\">\n"
+                                "    <allow send_destination=\"*\" eavesdrop=\"true\"/>\n"
+                                "    <allow eavesdrop=\"true\"/>\n"
+                                "    <allow own=\"*\"/>\n"
+                                "  </policy>\n"
+                                "</busconfig>\n").arg(bus_dir.path().toHtmlEscaped()).toUtf8());
+    }
+
     const ::testing::TestInfo *test_info = ::testing::UnitTest::GetInstance()->current_test_info();
     QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
     environment.insert(QLatin1String(kPrivateSessionBusVariable), u"1"_s);
@@ -521,7 +546,7 @@ class GlobalShortcutsBackendKGlobalAccelTest : public ::testing::Test {
     QProcess process;
     process.setProcessEnvironment(environment);
     process.setProcessChannelMode(QProcess::MergedChannels);
-    process.start(dbus_run_session, QStringList() << u"--"_s << QCoreApplication::applicationFilePath() << u"--gtest_filter=%1.%2"_s.arg(QString::fromUtf8(test_info->test_suite_name()), QString::fromUtf8(test_info->name())));
+    process.start(dbus_run_session, QStringList() << u"--config-file=%1"_s.arg(bus_config) << u"--"_s << QCoreApplication::applicationFilePath() << u"--gtest_filter=%1.%2"_s.arg(QString::fromUtf8(test_info->test_suite_name()), QString::fromUtf8(test_info->name())));
     ASSERT_TRUE(process.waitForFinished(60000));
     const QByteArray output = process.readAll();
     EXPECT_EQ(QProcess::NormalExit, process.exitStatus()) << output.toStdString();
