@@ -18,6 +18,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import strawberrytag.android.BuildConfig
 import strawberrytag.android.data.Artwork
@@ -40,6 +44,9 @@ class PlaybackService : MediaSessionService() {
     private var cover: Bitmap? = null
     private var resumeTracker: ResumeTracker? = null
     private var scrobbler: ServerScrobbler? = null
+    private var queueFile: QueueFile? = null
+    private var saveJob: Job? = null
+    private var positionJob: Job? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -71,14 +78,76 @@ class PlaybackService : MediaSessionService() {
                         Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_TIMELINE_CHANGED,
                     )
                 ) updateWidget(player)
+                if (events.containsAny(
+                        Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED,
+                        Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+                    )
+                ) scheduleSaveQueue()
+                if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
+                    if (player.isPlaying) startPositionSaver() else positionJob?.cancel()
+                }
             }
         })
         // Hörpositionen für Hörbücher und Podcasts; eigener Listener, greift auch beim Start über das Widget.
         resumeTracker = ResumeTracker(player, AppResume.store(this), scope).also { it.attach() }
         // Gehörte Titel vom eigenen Server melden, falls eingeschaltet.
         scrobbler = ServerScrobbler(player, scope).also { it.attach() }
+        // Nach dem Tracker, damit er den wiederhergestellten Titel wie einen gewählten sieht und die Stelle nicht überschreibt.
+        queueFile = QueueFile(this).also { restoreQueue(player, it) }
         // Abgleich der Hörpositionen mit anderen Geräten, falls eingerichtet.
         AppSync.start(this)
+    }
+
+    /** Zuletzt gespielte Warteschlange angehalten an der gemerkten Stelle laden, damit sie nach dem Beenden weiter im Player ist. */
+    private fun restoreQueue(player: Player, file: QueueFile) {
+        if (player.mediaItemCount > 0) return
+        val saved = file.read() ?: return
+        player.shuffleModeEnabled = saved.shuffle
+        player.repeatMode = saved.repeatMode
+        player.setMediaItems(saved.items, saved.index, saved.positionMs)
+        player.playWhenReady = false
+        player.prepare()
+    }
+
+    /** Warteschlange kurz nach einer Änderung speichern; mehrere Änderungen hintereinander werden einmal gespeichert. */
+    private fun scheduleSaveQueue() {
+        saveJob?.cancel()
+        saveJob = scope.launch {
+            delay(SAVE_DELAY_MS)
+            saveQueue()
+        }
+    }
+
+    /** Während der Wiedergabe regelmäßig die Stelle sichern, falls Android den Dienst ohne onDestroy beendet. */
+    private fun startPositionSaver() {
+        positionJob?.cancel()
+        positionJob = scope.launch {
+            while (isActive) {
+                delay(POSITION_SAVE_MS)
+                saveQueue()
+            }
+        }
+    }
+
+    private suspend fun saveQueue() {
+        val player = session?.player ?: return
+        val file = queueFile ?: return
+        if (player.mediaItemCount == 0) {
+            withContext(Dispatchers.IO) { file.delete() }
+            return
+        }
+        val bytes = QueueFile.toJson(QueueFile.snapshot(player)).toString().toByteArray(Charsets.UTF_8)
+        withContext(Dispatchers.IO + NonCancellable) { file.write(bytes) }
+    }
+
+    /** Synchron beim Beenden, der Scope wird danach abgebrochen. */
+    private fun saveQueueNow() {
+        val player = session?.player ?: return
+        val file = queueFile ?: return
+        saveJob?.cancel()
+        positionJob?.cancel()
+        if (player.mediaItemCount == 0) file.delete()
+        else file.write(QueueFile.toJson(QueueFile.snapshot(player)).toString().toByteArray(Charsets.UTF_8))
     }
 
     /** Widget auf den Stand des Players bringen; das Cover wird nur beim Titelwechsel neu geladen. */
@@ -116,11 +185,13 @@ class PlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
+        saveQueueNow()
         val player = session?.player
         if (player == null || !player.playWhenReady || player.mediaItemCount == 0) stopSelf()
     }
 
     override fun onDestroy() {
+        saveQueueNow()
         resumeTracker?.detach()
         resumeTracker = null
         scrobbler?.detach()
@@ -162,6 +233,9 @@ class PlaybackService : MediaSessionService() {
     }
 
     companion object {
+        private const val SAVE_DELAY_MS = 1_000L
+        private const val POSITION_SAVE_MS = 15_000L
+
         /** Player des laufenden Dienstes, für die Knöpfe des Widgets; null, wenn der Dienst nicht läuft. */
         @Volatile
         var player: Player? = null

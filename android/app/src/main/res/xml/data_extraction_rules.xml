@@ -18,5 +18,7 @@
         <exclude domain="sharedpref" path="geheim.xml" />
         <!-- Server-Anbindung: Die Zugangsdaten stehen in geheim.xml, eingeschaltet wird sie auf dem neuen Gerät neu. -->
         <exclude domain="sharedpref" path="server.xml" />
+        <!-- Die Warteschlange zeigt auf Dateien dieses Geräts, auf dem neuen Gerät passen die Adressen nicht. -->
+        <exclude domain="file" path="warteschlange.json" />
     </device-transfer>
 </data-extraction-rules>

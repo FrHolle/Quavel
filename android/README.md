@@ -39,6 +39,11 @@ solange es offen ist, sonst wird nie von selbst gesucht.
 Schreibfreigabe von Android; vorhandener Text wird nur nach Rückfrage ersetzt
 (`lyrics/`).
 
+**Wiedergabe bleibt erhalten:** Warteschlange, aktueller Titel, Stelle, Zufall und
+Wiederholen werden gespeichert (`warteschlange.json` im App-Speicher, ohne
+Cloud-Sicherung). Nach dem Beenden steht beim nächsten Start der letzte Titel
+angehalten an seiner Stelle im Player; Abspielen macht dort weiter.
+
 **Hörpositionen:** Hörbücher, Hörspiele und Podcasts (erkannt über Genre,
 MediaStore oder `.m4b`) merken sich nach mehr als 2 Minuten Hören ihre Stelle,
 auch wenn zwischendurch Musik läuft. Gespeichert auf dem Gerät
