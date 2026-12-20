@@ -70,11 +70,16 @@ TagTempoDialog::TagTempoDialog(TagTableModel *model, const QList<int> &rows, QWi
       tap_row_(-1) {
 
   setWindowTitle(tr("Estimate tempo"));
-  resize(720, 480);
+  resize(760, 620);
 
   QVBoxLayout *layout = new QVBoxLayout(this);
 
-  QLabel *label_help = new QLabel(tr("The tempo is a suggestion, half and double the tempo can't be told apart reliably. Only checked files are changed, and the files are written when saving in the tag table."), this);
+  const QStringList help = QStringList() << tr("The tempo is calculated from the audio: the program looks for beats which repeat regularly, like the drums, and counts them per minute (BPM).")
+                                         << u"• "_s + tr("Reliable: the song has a clear, steady beat.") + u"\n• "_s + tr("Uncertain: there is hardly a steady beat, as in quiet music. The tempo is often wrong, so it's not checked.")
+                                         << tr("If the tempo is twice or half as fast as you would count, use Half or Double. If it's wrong, tap along or double-click the tempo to type it.")
+                                         << tr("Only checked files are changed. The tempo is written to the files when you save in the tag table.");
+  QLabel *label_help = new QLabel(help.join(u"\n\n"_s), this);
+  label_help->setTextFormat(Qt::PlainText);
   label_help->setWordWrap(true);
   layout->addWidget(label_help);
 

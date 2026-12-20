@@ -131,10 +131,12 @@ Aktionsgruppen wie bei Mp3tag, gespeichert in den Einstellungen:
 ## Tempo schätzen (Alt+7)
 
 **Aktionen → Tempo schätzen (BPM) …** schätzt das Tempo der markierten
-Dateien aus dem Ton, ohne Internet. Die Dateien werden dabei nur gelesen.
+Dateien aus dem Ton, ohne Internet: Gesucht werden Schläge, die sich
+regelmäßig wiederholen. Die Dateien werden dabei nur gelesen.
 
-- Der Dialog zeigt den bisherigen und den neuen Wert und wie sicher die
-  Schätzung ist. Angehakt sind nur sichere Werte für Dateien ohne BPM, ein
+- **Sicher** heißt, dass das Lied einen deutlichen, gleichmäßigen Takt hat.
+  **Unsicher** heißt, dass kaum einer zu erkennen ist, der Wert ist dann oft
+  falsch. Angehakt sind nur sichere Werte für Dateien ohne BPM, ein
   vorhandener Wert bleibt, solange man die Datei nicht selbst anhakt.
 - Halbes und doppeltes Tempo lassen sich nicht sicher unterscheiden, dafür
   gibt es **Halb (½)** und **Doppelt (×2)**. Werte lassen sich auch eintippen.

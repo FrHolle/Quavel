@@ -9280,8 +9280,24 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Tempo schätzen</translation>
     </message>
     <message>
-      <source>The tempo is a suggestion, half and double the tempo can&apos;t be told apart reliably. Only checked files are changed, and the files are written when saving in the tag table.</source>
-      <translation>Das Tempo ist ein Vorschlag, halbes und doppeltes Tempo lassen sich nicht sicher unterscheiden. Nur angehakte Dateien werden geändert, und geschrieben wird erst beim Speichern in der Tag-Tabelle.</translation>
+      <source>The tempo is calculated from the audio: the program looks for beats which repeat regularly, like the drums, and counts them per minute (BPM).</source>
+      <translation>Das Tempo wird aus dem Ton berechnet: Gesucht werden Schläge, die sich regelmäßig wiederholen, etwa vom Schlagzeug. Daraus ergeben sich die Schläge pro Minute (BPM).</translation>
+    </message>
+    <message>
+      <source>Reliable: the song has a clear, steady beat.</source>
+      <translation>Sicher: Das Lied hat einen deutlichen, gleichmäßigen Takt.</translation>
+    </message>
+    <message>
+      <source>Uncertain: there is hardly a steady beat, as in quiet music. The tempo is often wrong, so it&apos;s not checked.</source>
+      <translation>Unsicher: Es ist kaum ein gleichmäßiger Takt zu hören, etwa bei ruhiger Musik. Der Wert ist oft falsch und wird deshalb nicht angehakt.</translation>
+    </message>
+    <message>
+      <source>If the tempo is twice or half as fast as you would count, use Half or Double. If it&apos;s wrong, tap along or double-click the tempo to type it.</source>
+      <translation>Ist das Tempo doppelt oder halb so schnell, wie man mitzählen würde, hilft „Halb“ oder „Doppelt“. Stimmt es gar nicht, mitklopfen oder den Wert doppelt anklicken und eintippen.</translation>
+    </message>
+    <message>
+      <source>Only checked files are changed. The tempo is written to the files when you save in the tag table.</source>
+      <translation>Nur angehakte Dateien werden geändert. In die Dateien geschrieben wird erst beim Speichern in der Tag-Tabelle.</translation>
     </message>
     <message>
       <source>File</source>
