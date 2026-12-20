@@ -673,6 +673,7 @@ set(SOURCES
   src/engine/streammetadataparser.cpp
   src/engine/gstenginepipeline.cpp
   src/engine/gstbusmessageevent.cpp
+  src/engine/tempoestimator.cpp
 
   src/analyzer/fht.cpp
   src/analyzer/analyzerbase.cpp
