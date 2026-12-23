@@ -6,6 +6,9 @@ on:
   release:
     types: [published]
 
+permissions:
+  contents: read
+
 jobs:
 
   check-whitespace:
@@ -2246,6 +2249,10 @@ jobs:
     name: Attach to release
     if: (success() || failure()) && github.event_name == 'release'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      RELEASE_TAG: ${{github.event.release.tag_name}}
     needs:
       - build-opensuse
       - build-fedora
@@ -2264,7 +2271,7 @@ jobs:
       - name: Show release assets
         env:
           GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
-        run: gh release view "${{github.event.release.tag_name}}" --json assets | jq -r '.assets[].name'
+        run: gh release view "${RELEASE_TAG}" --json assets | jq -r '.assets[].name'
       - name: Download artifacts
         uses: actions/download-artifact@v8
         with:
@@ -2278,7 +2285,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{secrets.GITHUB_TOKEN}}
         run: |
-          echo "Release version: ${{github.event.release.tag_name}}"
+          echo "Release version: ${RELEASE_TAG}"
           filenames=()
           files=()
           for i in $(find artifacts -type f); do
@@ -2288,7 +2295,7 @@ jobs:
               continue
             fi
             filenames+=("${filename}")
-            existing_asset=$(gh release view "${{github.event.release.tag_name}}" --json assets | jq -r '.assets[].name' | tr -d '[:blank:]' | grep ".*/${filename}\$" 2>/dev/null || true)
+            existing_asset=$(gh release view "${RELEASE_TAG}" --json assets | jq -r '.assets[].name' | tr -d '[:blank:]' | grep ".*/${filename}\$" 2>/dev/null || true)
             if [ "${existing_asset}" = "" ]; then
               echo "Adding file: ${filename}"
               files+=("${i}")
@@ -2299,5 +2306,5 @@ jobs:
           files_list="${files[@]}"
           if ! [ "${files_list}" = "" ]; then
             echo "Adding files to GitHub release"
-            gh release upload "${{github.event.release.tag_name}}" ${files_list}
+            gh release upload "${RELEASE_TAG}" ${files_list}
           fi
