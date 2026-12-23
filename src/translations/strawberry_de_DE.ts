@@ -9334,8 +9334,12 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>%1 konnte nicht in %2 umbenannt werden</translation>
     </message>
     <message>
-      <source>The tag table has unsaved changes. Discard them?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Verwerfen?</translation>
+      <source>The tag table has unsaved changes. Save them before closing?</source>
+      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Schließen speichern?</translation>
+    </message>
+    <message>
+      <source>&quot;%1&quot; can&apos;t be used for the field %2.</source>
+      <translation>„%1“ kann für das Feld %2 nicht verwendet werden.</translation>
     </message>
     <message>
       <source>Online tag sources...</source>

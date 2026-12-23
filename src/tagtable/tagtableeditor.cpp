@@ -20,6 +20,7 @@
 #include "tagtableeditor.h"
 
 #include <memory>
+#include <optional>
 #include <algorithm>
 
 #include <QVBoxLayout>
@@ -90,6 +91,7 @@
 #include "tagtablefiltermodel.h"
 #include "plaintextmessagebox.h"
 #include "tagconverterdialog.h"
+#include "tagformatparser.h"
 #include "extendedtagsdialog.h"
 #include "tagsourcedialog.h"
 #include "tagactions.h"
@@ -116,6 +118,7 @@ constexpr int kCoverSize = 160;
 
 QString KeepText() { return QObject::tr("<keep>"); }
 QString BlankText() { return QObject::tr("<blank>"); }
+QString SameFilenameText() { return TagTableEditor::tr("The same file name can't be set for several files, use the converter Tag - Filename instead."); }
 
 // Takes over the columns from a state which was saved when the table had fewer columns.
 // The state is not restored in the table itself: Qt 6.9 and newer add the missing columns without adding them to the length of the header, the state saved afterwards can't be restored anymore.
@@ -179,7 +182,8 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       label_status_(new QLabel(this)),
       updating_field_panel_(false),
       updating_checks_(false),
-      save_pending_(0) {
+      save_pending_(0),
+      close_after_save_(false) {
 
   setWindowTitle(tr("Tag table"));
   setWindowFlags(windowFlags() | Qt::WindowMaximizeButtonHint | Qt::WindowMinimizeButtonHint);
@@ -799,6 +803,58 @@ void TagTableEditor::SelectionChanged() {
 
 }
 
+std::optional<QString> TagTableEditor::FieldPanelValue(const QString &field) const {
+
+  const QString value = field_combos_.value(field)->currentText();
+  if (value == KeepText()) return std::nullopt;
+  if (value == BlankText() || value.isEmpty()) {
+    // A file always has a name.
+    if (field == "filename"_L1) return std::nullopt;
+    return QString();
+  }
+  return value;
+
+}
+
+bool TagTableEditor::FieldPanelHasChanges() const {
+
+  const QList<int> rows = SelectedRows();
+  for (const QString &field : field_panel_dirty_) {
+    const std::optional<QString> value = FieldPanelValue(field);
+    if (!value.has_value()) continue;
+    for (const int row : rows) {
+      if (model_->Value(row, field) != value.value()) return true;
+    }
+  }
+  return false;
+
+}
+
+QString TagTableEditor::FieldPanelError() const {
+
+  const QList<int> rows = SelectedRows();
+  if (rows.isEmpty()) return QString();
+
+  for (const QString &field : field_panel_dirty_) {
+    const std::optional<QString> value = FieldPanelValue(field);
+    if (!value.has_value() || value->isEmpty()) continue;
+    bool valid = false;
+    if (field == "filename"_L1) {
+      if (rows.count() > 1) return SameFilenameText();
+      valid = !TagFormatParser::SanitizeFilename(value.value(), TagFormatParser::LoadFilenameCharacters()).isEmpty();
+    }
+    else {
+      // A text which is not a number would leave a field like the year empty.
+      Song song = model_->entry(rows.first()).current;
+      TagTableModel::SetFieldValue(&song, field, value.value());
+      valid = !TagTableModel::FieldValue(song, field).isEmpty();
+    }
+    if (!valid) return tr("\"%1\" can't be used for the field %2.").arg(value.value(), TagTableModel::FieldTitle(field));
+  }
+  return QString();
+
+}
+
 void TagTableEditor::ApplyFieldPanel() {
 
   const QList<int> rows = SelectedRows();
@@ -806,19 +862,15 @@ void TagTableEditor::ApplyFieldPanel() {
 
   QList<TagTableModel::Change> changes;
   for (const QString &field : std::as_const(field_panel_dirty_)) {
-    QString value = field_combos_.value(field)->currentText();
-    if (value == KeepText()) continue;
-    if (value == BlankText()) value.clear();
-    if (field == "filename"_L1) {
-      if (value.isEmpty()) continue;
-      // The same name for several files in one directory would overwrite them when renaming.
-      if (rows.count() > 1) {
-        PlainTextMessageBox::Warning(this, tr("Tag table"), tr("The same file name can't be set for several files, use the converter Tag - Filename instead."));
-        continue;
-      }
+    const std::optional<QString> value = FieldPanelValue(field);
+    if (!value.has_value()) continue;
+    // The same name for several files in one directory would overwrite them when renaming.
+    if (field == "filename"_L1 && rows.count() > 1) {
+      PlainTextMessageBox::Warning(this, tr("Tag table"), SameFilenameText());
+      continue;
     }
     for (const int row : rows) {
-      changes << TagTableModel::Change{row, field, value};
+      changes << TagTableModel::Change{row, field, value.value()};
     }
   }
   field_panel_dirty_.clear();
@@ -1810,7 +1862,11 @@ void TagTableEditor::Save() {
 
 void TagTableEditor::SaveFinished() {
 
+  // Reset before a warning is shown, so only the saving started when closing closes the window.
+  const bool close_window = close_after_save_ && save_errors_.isEmpty();
+  close_after_save_ = false;
   save_pending_ = 0;
+  setEnabled(true);
   table_->setEnabled(true);
 
   if (!saved_collection_songs_.isEmpty()) {
@@ -1836,24 +1892,72 @@ void TagTableEditor::SaveFinished() {
   SelectionChanged();
   UpdateStatus();
 
+  if (close_window && !HasUnsavedChanges()) CloseWindow();
+
 }
 
-void TagTableEditor::reject() {
+bool TagTableEditor::HasUnsavedChanges() const {
+  return model_->HasChanges() || FieldPanelHasChanges();
+}
 
-  if (save_pending_ > 0) return;
-  if (model_->HasChanges()) {
-    const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Tag table"), tr("The tag table has unsaved changes. Discard them?"), QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel);
-    if (button != QMessageBox::Discard) return;
-  }
+void TagTableEditor::CloseWindow() {
+
   model_->SetSongs(SongList());
+  // Also clears values which were typed in the field panel and discarded.
+  SelectionChanged();
   SaveSettings();
   QDialog::reject();
 
 }
 
+void TagTableEditor::reject() {
+
+  if (save_pending_ > 0) return;
+
+  if (HasUnsavedChanges()) {
+    const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Tag table"), tr("The tag table has unsaved changes. Save them before closing?"), QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    if (button == QMessageBox::Save) {
+      SaveAndClose();
+      return;
+    }
+    if (button != QMessageBox::Discard) return;
+  }
+  CloseWindow();
+
+}
+
+void TagTableEditor::SaveAndClose() {
+
+  // Values which would be dropped when they are applied stay in the field panel, so they can be corrected.
+  const QString error = FieldPanelError();
+  if (!error.isEmpty()) {
+    PlainTextMessageBox::Warning(this, tr("Tag table"), error);
+    return;
+  }
+
+  ApplyFieldPanel();
+  if (!model_->HasChanges()) {
+    CloseWindow();
+    return;
+  }
+
+  // Saving is asynchronous, SaveFinished() closes the window when everything was saved.
+  close_after_save_ = true;
+  Save();
+  if (save_pending_ > 0) {
+    // Nothing can be edited anymore while the window is about to close.
+    setEnabled(false);
+  }
+  else {
+    // The saving is already finished, or it was not started because a file can't be renamed.
+    close_after_save_ = false;
+  }
+
+}
+
 void TagTableEditor::closeEvent(QCloseEvent *e) {
 
-  if (save_pending_ > 0 || model_->HasChanges()) {
+  if (save_pending_ > 0 || HasUnsavedChanges()) {
     e->ignore();
     reject();
     return;
