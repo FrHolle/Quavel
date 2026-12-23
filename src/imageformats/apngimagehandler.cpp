@@ -64,12 +64,12 @@ struct Frame {
   QByteArray data;
 };
 
-quint32 ReadUInt32(const QByteArray &data, const qsizetype pos) {
-  return qFromBigEndian<quint32>(data.constData() + pos);
+quint16 ReadUInt16(const QByteArray &data, const qsizetype pos) {
+  return static_cast<quint16>(static_cast<quint8>(data.at(pos)) << 8U | static_cast<quint8>(data.at(pos + 1)));
 }
 
-quint16 ReadUInt16(const QByteArray &data, const qsizetype pos) {
-  return qFromBigEndian<quint16>(data.constData() + pos);
+quint32 ReadUInt32(const QByteArray &data, const qsizetype pos) {
+  return static_cast<quint32>(ReadUInt16(data, pos)) << 16U | ReadUInt16(data, pos + 2);
 }
 
 void AppendUInt32(QByteArray &data, const quint32 value) {
