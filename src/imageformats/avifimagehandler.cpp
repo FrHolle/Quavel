@@ -194,7 +194,7 @@ bool AvifImageHandler::read(QImage *image) {
   state.current_index = state.next_index;
   ++state.next_index;
   const double duration_ms = decoder->imageTiming.duration * 1000.0;
-  state.next_delay = qBound(kMinFrameDelayMs, static_cast<int>(duration_ms + 0.5), 60000);
+  state.next_delay = static_cast<int>(qBound(static_cast<double>(kMinFrameDelayMs), duration_ms + 0.5, 60000.0));
 
   *image = avif_image->alphaPlane ? rgba_image : rgba_image.convertToFormat(QImage::Format_RGB32);
 
