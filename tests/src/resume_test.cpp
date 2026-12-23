@@ -24,6 +24,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QLocale>
+#include <QSet>
 #include <QString>
 #include <QTemporaryDir>
 #include <QUrl>
@@ -36,6 +37,7 @@
 #include "resume/resumepromptbar.h"
 #include "resume/spokenworks.h"
 #include "resume/spokenworkssettingspage.h"
+#include "resume/spokenworksview.h"
 #include "resume/speedbutton.h"
 #include "resume/workkey.h"
 #include "resume/workresolver.h"
@@ -501,6 +503,57 @@ TEST(ResumeTest, SpokenWorksOfCollection) {
   work.SetRecord(QList<ResumeRecord>() << record, now);
   EXPECT_TRUE(work.finished);
   EXPECT_FALSE(work.in_progress);
+
+}
+
+// Works in progress without files, like MissingWorkTest on Android.
+TEST(ResumeTest, MissingWorks) {
+
+  const qint64 now = 1800000000000;
+  const auto record = [now](const QString &work, const int age, const QString &track = QString(), const QString &work_alt = QString(), const QString &track_alt = QString()) {
+    ResumeRecord r;
+    r.work = work;
+    r.work_alt = work_alt;
+    r.kind = QLatin1String(ResumeRecord::kKindAudiobook);
+    r.track = track;
+    r.track_alt = track_alt;
+    r.pos_ms = 44000;
+    r.state = QLatin1String(ResumeRecord::kStateInProgress);
+    r.t = QString::number(now - age) + u"-0000-b"_s;
+    return r;
+  };
+
+  QList<ResumeRecord> records;
+  records << record(u"mbalbum:9"_s, 5, u"mb:9"_s)
+          << record(u"mbalbum:1"_s, 4, u"mb:2"_s, u"album:b|buch"_s, u"meta:b|buch|1|5|e|10"_s)
+          << record(u"meta:sender|die sendung|0|7|folge 7 | teil 1|600"_s, 3)
+          << record(u"dir:/musik/Mein Buch"_s, 2)
+          << record(u"album:a|zwei cds"_s, 1, u"meta:a|zwei cds|2|3|x|10"_s)
+          << record(u"album:michael ende|die unendliche geschichte"_s, 0, u"meta:michael ende|die unendliche geschichte|1|14|kapitel 14|128"_s);
+  QList<MissingWork> missing = MissingWork::FromRecords(records, QList<SpokenWork>(), QSet<QString>(), QList<SpokenWork>(), now);
+  ASSERT_EQ(missing.count(), 5);
+  EXPECT_EQ(missing[0].title, u"Die unendliche geschichte"_s);
+  EXPECT_EQ(missing[0].artist, u"Michael Ende"_s);
+  EXPECT_EQ(missing[0].chapter, 14);
+  EXPECT_EQ(SpokenWorksView::MissingDetails(missing[0]), u"Michael Ende · Chapter 14 at 0:44 · not on this device"_s);
+  EXPECT_EQ(missing[1].chapter, 0);
+  EXPECT_EQ(missing[2].title, u"Mein Buch"_s);
+  EXPECT_EQ(missing[3].title, u"Folge 7 | teil 1"_s);
+  EXPECT_EQ(missing[3].chapter, 0);
+  EXPECT_EQ(missing[4].title, u"Buch"_s);
+  EXPECT_EQ(missing[4].chapter, 5);
+
+  // Works with files aren't missing, also when they are treated as music here.
+  const SongList songs = SongList() << AlbumSong(u"Hörbuch"_s, 1, 600, u"Buch"_s) << AlbumSong(u"Rock"_s, 1, 600, u"Platte"_s);
+  const SongList gone = SongList() << AlbumSong(u"Hörbuch"_s, 1, 600, u"Das Alte Buch"_s);
+  ResumeRecord finished = record(u"album:a|fertig"_s, 0);
+  finished.state = QLatin1String(ResumeRecord::kStateFinished);
+  records = QList<ResumeRecord>() << record(WorkKey::AlbumKey(songs[0]), 0) << record(WorkKey::AlbumKey(songs[1]), 0) << record(u"mbalbum:1"_s, 0, QString(), WorkKey::AlbumKey(songs[0])) << finished << record(WorkKey::AlbumKey(gone[0]), 0);
+  missing = MissingWork::FromRecords(records, SpokenWork::FromSongs(songs, WorkResolver()), MissingWork::KeysOf(songs), SpokenWork::FromSongs(gone, WorkResolver()), now);
+  ASSERT_EQ(missing.count(), 1);
+  // The collection still knows the names.
+  EXPECT_EQ(missing[0].title, u"Das Alte Buch"_s);
+  EXPECT_EQ(missing[0].song.album(), u"Das Alte Buch"_s);
 
 }
 

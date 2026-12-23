@@ -21,8 +21,10 @@
 
 #include <algorithm>
 
+#include <QCursor>
 #include <QDateTime>
 #include <QFutureWatcher>
+#include <QImage>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -32,6 +34,7 @@
 #include <QShowEvent>
 #include <QStyledItemDelegate>
 #include <QTimer>
+#include <QToolTip>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QVBoxLayout>
@@ -61,9 +64,24 @@ constexpr qint64 kExpiryWarningMsec = 14LL * 24 * 60 * 60 * 1000;
 
 constexpr int Role_Work = Qt::UserRole + 1;
 constexpr int Role_Progress = Qt::UserRole + 2;
+constexpr int Role_MissingWork = Qt::UserRole + 3;
 
 QString FormatTime(const qint64 ms) {
   return Utilities::PrettyTimeNanosec(ms * kNsecPerMsec);
+}
+
+// Grayed out, for works that can't be played here.
+QIcon GrayIcon(const QIcon &icon, const qreal device_pixel_ratio) {
+  const QPixmap pixmap = icon.pixmap(QSize(kCoverSize, kCoverSize), device_pixel_ratio);
+  QImage image = pixmap.toImage().convertToFormat(QImage::Format_ARGB32);
+  for (int y = 0; y < image.height(); ++y) {
+    QRgb *line = reinterpret_cast<QRgb*>(image.scanLine(y));
+    for (int x = 0; x < image.width(); ++x) {
+      const int gray = qGray(line[x]);
+      line[x] = qRgba(gray, gray, gray, qAlpha(line[x]) / 2);
+    }
+  }
+  return QIcon(QPixmap::fromImage(image));
 }
 
 // Draws the progress of the work as a thin bar below the text.
@@ -89,7 +107,7 @@ class SpokenWorkDelegate : public QStyledItemDelegate {
 
   QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &idx) const override {
     QSize size = QStyledItemDelegate::sizeHint(option, idx);
-    if (idx.data(Role_Work).isValid()) size.setHeight(std::max(size.height(), kCoverSize) + 8);
+    if (idx.data(Role_Work).isValid() || idx.data(Role_MissingWork).isValid()) size.setHeight(std::max(size.height(), kCoverSize) + 8);
     return size;
   }
 };
@@ -188,14 +206,30 @@ void SpokenWorksView::GotSongs(const SongList &songs, const int id) {
   resolver.SetGenres(resume_manager_->resolver().genres());
   resolver.SetMarks(resume_manager_->resolver().marks());
 
-  QFutureWatcher<QList<SpokenWork>> *watcher = new QFutureWatcher<QList<SpokenWork>>(this);
-  QObject::connect(watcher, &QFutureWatcher<QList<SpokenWork>>::finished, this, [this, watcher]() {
-    works_ = watcher->result();
+  struct Result {
+    QList<SpokenWork> works;
+    QList<SpokenWork> unavailable_works;
+    QSet<QString> keys;
+  };
+  QFutureWatcher<Result> *watcher = new QFutureWatcher<Result>(this);
+  QObject::connect(watcher, &QFutureWatcher<Result>::finished, this, [this, watcher]() {
+    const Result result = watcher->result();
+    works_ = result.works;
+    unavailable_works_ = result.unavailable_works;
+    keys_ = result.keys;
     watcher->deleteLater();
     loaded_ = true;
     UpdateItems();
   });
-  watcher->setFuture(QtConcurrent::run([songs, resolver]() { return SpokenWork::FromSongs(songs, resolver); }));
+  watcher->setFuture(QtConcurrent::run([songs, resolver]() {
+    SongList unavailable;
+    for (Song song : songs) {
+      if (!song.unavailable()) continue;
+      song.set_unavailable(false);
+      unavailable << song;
+    }
+    return Result{ SpokenWork::FromSongs(songs, resolver), SpokenWork::FromSongs(unavailable, resolver), MissingWork::KeysOf(songs) };
+  }));
 
 }
 
@@ -214,6 +248,17 @@ QString SpokenWorksView::Details(const SpokenWork &work) {
   }
   if (work.finished) details << tr("listened");
   if (work.in_progress && work.record.pinned) details << tr("kept");
+  return details.join(u" · "_s);
+
+}
+
+QString SpokenWorksView::MissingDetails(const MissingWork &work) {
+
+  QStringList details;
+  if (!work.artist.isEmpty()) details << work.artist;
+  const QString position = FormatTime(work.record.pos_ms);
+  details << (work.chapter > 0 ? tr("Chapter %1 at %2").arg(work.chapter).arg(position) : tr("at %1").arg(position));
+  details << tr("not on this device");
   return details.join(u" · "_s);
 
 }
@@ -244,17 +289,30 @@ void SpokenWorksView::AddWork(QTreeWidgetItem *section, const int index) {
   item->setToolTip(0, Utilities::PlainTextForRichWidget(item->text(0)));
   if (work.current >= 0) item->setData(0, Role_Progress, work.progress());
 
-  const QString key = work.info.work;
-  if (covers_.contains(key)) {
-    item->setIcon(0, covers_.value(key));
+  item->setIcon(0, CoverIcon(work.info.work, work.songs.first()));
+
+}
+
+void SpokenWorksView::AddMissingWork(QTreeWidgetItem *section, const int index) {
+
+  const MissingWork &work = missing_works_[index];
+  QTreeWidgetItem *item = new QTreeWidgetItem(section, QStringList() << work.title + u'\n' + MissingDetails(work));
+  item->setData(0, Role_MissingWork, index);
+  item->setToolTip(0, Utilities::PlainTextForRichWidget(item->text(0)));
+  item->setForeground(0, palette().brush(QPalette::Disabled, QPalette::Text));
+  // With a key of its own, so the cover is loaded again when the files are back.
+  item->setIcon(0, GrayIcon(work.song.is_valid() ? CoverIcon(u"missing:"_s + work.record.work, work.song) : icon_nocover_, devicePixelRatioF()));
+
+}
+
+QIcon SpokenWorksView::CoverIcon(const QString &key, const Song &song) {
+
+  if (covers_.contains(key)) return covers_.value(key);
+  if (!cover_tasks_.values().contains(key)) {
+    const AlbumCoverLoaderOptions options(AlbumCoverLoaderOptions::Option::ScaledImage | AlbumCoverLoaderOptions::Option::PadScaledImage, QSize(kCoverSize, kCoverSize), devicePixelRatioF(), AlbumCoverLoaderOptions::LoadTypes());
+    cover_tasks_.insert(albumcover_loader_->LoadImageAsync(options, song), key);
   }
-  else {
-    item->setIcon(0, icon_nocover_);
-    if (!cover_tasks_.values().contains(key)) {
-      const AlbumCoverLoaderOptions options(AlbumCoverLoaderOptions::Option::ScaledImage | AlbumCoverLoaderOptions::Option::PadScaledImage, QSize(kCoverSize, kCoverSize), devicePixelRatioF(), AlbumCoverLoaderOptions::LoadTypes());
-      cover_tasks_.insert(albumcover_loader_->LoadImageAsync(options, work.songs.first()), key);
-    }
-  }
+  return icon_nocover_;
 
 }
 
@@ -279,12 +337,12 @@ void SpokenWorksView::UpdateItems() {
   }
 
   const int scroll_position = tree_->verticalScrollBar() ? tree_->verticalScrollBar()->value() : 0;
-  const SpokenWork *selected = WorkOfItem(tree_->currentItem());
-  const QString selected_work = selected ? selected->info.work : QString();
+  const QString selected_work = KeyOfItem(tree_->currentItem());
   tree_->clear();
+  missing_works_ = MissingWork::FromRecords(records, works_, keys_, unavailable_works_, now_ms);
 
   const QString filter = search_->text().trimmed();
-  const auto matches = [&filter](const SpokenWork &work) {
+  const auto matches = [&filter](const auto &work) {
     return filter.isEmpty() || work.title.contains(filter, Qt::CaseInsensitive) || work.artist.contains(filter, Qt::CaseInsensitive);
   };
 
@@ -293,9 +351,21 @@ void SpokenWorksView::UpdateItems() {
     if (works_[i].current >= 0 && matches(works_[i])) in_progress << i;
   }
   std::sort(in_progress.begin(), in_progress.end(), [this](const int a, const int b) { return ResumeRecord::CompareClock(works_[a].record.t, works_[b].record.t) > 0; });
-  if (!in_progress.isEmpty()) {
+  QList<int> missing;
+  for (int i = 0; i < missing_works_.count(); ++i) {
+    if (matches(missing_works_[i])) missing << i;
+  }
+  if (!in_progress.isEmpty() || !missing.isEmpty()) {
+    // Both lists are sorted, the last listened to first.
     QTreeWidgetItem *section = AddSection(tr("Continue listening"));
-    for (const int i : std::as_const(in_progress)) AddWork(section, i);
+    while (!in_progress.isEmpty() || !missing.isEmpty()) {
+      if (missing.isEmpty() || (!in_progress.isEmpty() && ResumeRecord::CompareClock(works_[in_progress.first()].record.t, missing_works_[missing.first()].record.t) >= 0)) {
+        AddWork(section, in_progress.takeFirst());
+      }
+      else {
+        AddMissingWork(section, missing.takeFirst());
+      }
+    }
   }
 
   const QList<std::pair<QLatin1String, QString>> kinds = { { QLatin1String(ResumeRecord::kKindAudiobook), tr("Audiobooks") }, { QLatin1String(ResumeRecord::kKindDrama), tr("Radio plays") }, { QLatin1String(ResumeRecord::kKindPodcast), tr("Podcasts") } };
@@ -313,7 +383,7 @@ void SpokenWorksView::UpdateItems() {
     for (int i = 0; i < tree_->topLevelItemCount() && !tree_->currentItem(); ++i) {
       for (int j = 0; j < tree_->topLevelItem(i)->childCount(); ++j) {
         QTreeWidgetItem *item = tree_->topLevelItem(i)->child(j);
-        if (WorkOfItem(item)->info.work == selected_work) {
+        if (KeyOfItem(item) == selected_work) {
           tree_->setCurrentItem(item);
           break;
         }
@@ -321,7 +391,7 @@ void SpokenWorksView::UpdateItems() {
     }
   }
   tree_->verticalScrollBar()->setValue(scroll_position);
-  empty_label_->setVisible(works_.isEmpty());
+  empty_label_->setVisible(works_.isEmpty() && missing_works_.isEmpty());
 
 }
 
@@ -330,6 +400,22 @@ const SpokenWork *SpokenWorksView::WorkOfItem(const QTreeWidgetItem *item) const
   if (!item || !item->data(0, Role_Work).isValid()) return nullptr;
   const int index = item->data(0, Role_Work).toInt();
   return index >= 0 && index < works_.count() ? &works_[index] : nullptr;
+
+}
+
+const MissingWork *SpokenWorksView::MissingWorkOfItem(const QTreeWidgetItem *item) const {
+
+  if (!item || !item->data(0, Role_MissingWork).isValid()) return nullptr;
+  const int index = item->data(0, Role_MissingWork).toInt();
+  return index >= 0 && index < missing_works_.count() ? &missing_works_[index] : nullptr;
+
+}
+
+QString SpokenWorksView::KeyOfItem(const QTreeWidgetItem *item) const {
+
+  if (const SpokenWork *work = WorkOfItem(item)) return work->info.work;
+  if (const MissingWork *work = MissingWorkOfItem(item)) return work->record.work;
+  return QString();
 
 }
 
@@ -348,6 +434,7 @@ void SpokenWorksView::Activated(QTreeWidgetItem *item) {
 
   // A copy, playing changes the list.
   if (const SpokenWork *work = WorkOfItem(item)) Continue(SpokenWork(*work));
+  else if (MissingWorkOfItem(item)) QToolTip::showText(QCursor::pos(), tr("The files are not on this device."), tree_);
 
 }
 
@@ -361,6 +448,12 @@ void SpokenWorksView::SetState(const SpokenWork &work, const QString &state) {
     record.track = work.info.track;
     record.track_alt = work.info.track_alt;
   }
+  SetRecordState(record, state);
+
+}
+
+void SpokenWorksView::SetRecordState(ResumeRecord record, const QString &state) {
+
   record.state = state;
   resume_manager_->store()->SetLocal(record, true);
 
@@ -369,6 +462,7 @@ void SpokenWorksView::SetState(const SpokenWork &work, const QString &state) {
 void SpokenWorksView::ShowMenu(const QPoint &pos) {
 
   const SpokenWork *item_work = WorkOfItem(tree_->itemAt(pos));
+  const MissingWork *item_missing_work = MissingWorkOfItem(tree_->itemAt(pos));
   QMenu menu(this);
   if (item_work) {
     const SpokenWork work = *item_work;
@@ -402,6 +496,12 @@ void SpokenWorksView::ShowMenu(const QPoint &pos) {
     }
     menu.addSeparator();
     menu.addAction(tr("Treat as music"), this, [this, work]() { resume_manager_->MarkAlbums(work.songs, QLatin1String(WorkMarks::kMusic)); });
+    menu.addSeparator();
+  }
+  else if (item_missing_work) {
+    const ResumeRecord record = item_missing_work->record;
+    menu.addAction(tr("Mark as listened"), this, [this, record]() { SetRecordState(record, QLatin1String(ResumeRecord::kStateFinished)); });
+    menu.addAction(tr("Delete the position"), this, [this, record]() { SetRecordState(record, QLatin1String(ResumeRecord::kStateRemoved)); });
     menu.addSeparator();
   }
   menu.addAction(IconLoader::Load(u"configure"_s), tr("Configure spoken word..."), this, &SpokenWorksView::OpenSettings);

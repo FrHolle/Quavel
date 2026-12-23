@@ -2741,6 +2741,22 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       </translation>
     </message>
     <message>
+      <source>Chapter %1 at %2</source>
+      <translation>Kapitel %1 bei %2</translation>
+    </message>
+    <message>
+      <source>at %1</source>
+      <translation>bei %1</translation>
+    </message>
+    <message>
+      <source>not on this device</source>
+      <translation>nicht auf diesem Gerät</translation>
+    </message>
+    <message>
+      <source>The files are not on this device.</source>
+      <translation>Die Dateien sind nicht auf diesem Gerät.</translation>
+    </message>
+    <message>
       <source>kept</source>
       <translation>angeheftet</translation>
     </message>

@@ -32,6 +32,7 @@ class MissingWorkTest {
     @Test fun onlyOpenWorksWithoutFiles() {
         val book = WorkInput("T", "Buch", "A", "", "Hörbuch", 1, 1, 60_000, "1.mp3", "Musik/Buch")
         val music = book.copy(album = "Platte", genre = "Rock")
+        val loose = book.copy(album = "", folder = "", genre = "Rock")
         val list = missing(
             record("album:a|buch"),
             // Hier als Musik behandelt, die Dateien sind aber da.
@@ -40,7 +41,7 @@ class MissingWorkTest {
             record("album:a|fertig", state = ResumeRecord.STATE_FINISHED),
             record("album:a|alt", age = 400 * ResumeRecord.DAY_MS),
             record("album:a|fehlt"),
-            songs = listOf(book, music),
+            songs = listOf(book, music, loose),
         )
         assertEquals(listOf("fehlt"), list.map { it.title })
         assertTrue(missing().isEmpty())

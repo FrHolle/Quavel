@@ -22,6 +22,7 @@
 
 #include <QtGlobal>
 #include <QList>
+#include <QSet>
 #include <QString>
 
 #include "core/song.h"
@@ -54,6 +55,28 @@ struct SpokenWork {
 
   // All works of the songs with the chapters in order, sorted by title.
   static QList<SpokenWork> FromSongs(const SongList &songs, WorkResolver resolver);
+};
+
+// A work in progress whose files aren't in the collection, like one started on another device.
+struct MissingWork {
+  ResumeRecord record;
+  // From the tags when the collection still knows the songs, otherwise from the keys of the record, which are lower case.
+  QString title;
+  QString artist;
+  // Number of the chapter, 0 if unknown.
+  int chapter = 0;
+  // A song the collection still knows, for the cover, invalid if there's none.
+  Song song;
+
+  // All keys a work of the available songs can have, also for music.
+  static QSet<QString> KeysOf(const SongList &songs);
+
+  // The works in progress that are neither in works nor in keys, the newest first; unavailable are the works of the songs whose files are gone.
+  static QList<MissingWork> FromRecords(const QList<ResumeRecord> &records, const QList<SpokenWork> &works, const QSet<QString> &keys, const QList<SpokenWork> &unavailable, const qint64 now_ms);
+
+ private:
+  // Without a title when the keys don't tell a name.
+  static MissingWork FromRecord(const ResumeRecord &record);
 };
 
 #endif  // SPOKENWORKS_H

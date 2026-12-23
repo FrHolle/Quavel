@@ -19,7 +19,7 @@ data class MissingWork(
 
         /** Alle Schlüssel, unter denen ein Titel dieses Geräts ein Hörwerk sein kann. */
         fun keysOf(inputs: List<WorkInput>): Set<String> =
-            inputs.flatMapTo(HashSet()) { listOf(WorkKey.albumKey(it), WorkKey.songKey(it), WorkKey.metaKey(it)) }
+            inputs.flatMapTo(HashSet()) { listOf(WorkKey.albumKey(it), WorkKey.songKey(it), WorkKey.metaKey(it)) }.apply { remove("") }
 
         /** Angefangene Werke, zu denen weder ein Werk in [works] noch ein Titel mit einem Schlüssel aus [localKeys] gehört; neueste zuerst. */
         fun fromRecords(records: List<ResumeRecord>, works: List<WorkInfo>, localKeys: Set<String>, nowMs: Long): List<MissingWork> =

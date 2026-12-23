@@ -6,8 +6,8 @@ Unreleased:
 
   This version contains security and stability improvements.
 
-  Android:
-    * Audiobooks, radio plays and podcasts started on another device are shown grayed out if their files are missing on this device
+  Enhancements:
+    * Audiobooks, radio plays and podcasts started on another device are shown grayed out if their files are missing, also on Android
 
   Bugfixes:
     * The Audiobooks tab is called "Spoken word" now, since it has radio plays and podcasts too, and is translated to German

@@ -25,6 +25,8 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QHash>
+#include <QRegularExpression>
+#include <QRegularExpressionMatch>
 
 #include "constants/timeconstants.h"
 #include "workkey.h"
@@ -103,6 +105,88 @@ QList<SpokenWork> SpokenWork::FromSongs(const SongList &songs, WorkResolver reso
     const int compare = collator.compare(a.title, b.title);
     return compare == 0 ? a.info.work < b.info.work : compare < 0;
   });
+  return list;
+
+}
+
+QSet<QString> MissingWork::KeysOf(const SongList &songs) {
+
+  QSet<QString> keys;
+  for (const Song &song : songs) {
+    if (song.unavailable()) continue;
+    keys << WorkKey::AlbumKey(song) << WorkKey::SongKey(song) << WorkKey::MetaKey(song);
+  }
+  keys.remove(QString());
+  return keys;
+
+}
+
+MissingWork MissingWork::FromRecord(const ResumeRecord &record) {
+
+  // "meta:artist|album|disc|track|title|length"
+  static const QRegularExpression regex_meta(u"^meta:([^|]*)\\|(.*)\\|(\\d+)\\|(\\d+)\\|(.*)\\|(\\d+)$"_s);
+
+  MissingWork work;
+  work.record = record;
+
+  QRegularExpressionMatch track = regex_meta.match(record.track);
+  if (!track.hasMatch()) track = regex_meta.match(record.track_alt);
+  // With more than one disc the number is only the one on the disc.
+  const int chapter = track.hasMatch() && track.captured(3).toInt() <= 1 ? track.captured(4).toInt() : 0;
+
+  const QStringList keys = QStringList() << record.work << record.work_alt;
+  for (const QString &key : keys) {
+    if (key.startsWith("album:"_L1)) {
+      work.artist = key.section(u'|', 0, 0).mid(6);
+      work.title = key.section(u'|', 1);
+      work.chapter = chapter;
+    }
+    else if (key.startsWith("dir:"_L1)) {
+      work.title = QDir(key.mid(4)).dirName();
+      work.chapter = chapter;
+    }
+    else if (const QRegularExpressionMatch match = regex_meta.match(key); match.hasMatch()) {
+      // One file is the whole work, its number isn't a chapter.
+      work.artist = match.captured(1);
+      work.title = match.captured(5).isEmpty() ? match.captured(2) : match.captured(5);
+    }
+    if (!work.title.isEmpty()) return work;
+  }
+
+  // Only a MusicBrainz ID, the tags of the chapter have the album.
+  if (track.hasMatch()) {
+    work.artist = track.captured(1);
+    work.title = track.captured(2);
+    work.chapter = chapter;
+  }
+  return work;
+
+}
+
+QList<MissingWork> MissingWork::FromRecords(const QList<ResumeRecord> &records, const QList<SpokenWork> &works, const QSet<QString> &keys, const QList<SpokenWork> &unavailable, const qint64 now_ms) {
+
+  QList<MissingWork> list;
+  for (const ResumeRecord &record : records) {
+    if (!record.is_valid() || record.IsExpired(now_ms) || keys.contains(record.work) || keys.contains(record.work_alt)) continue;
+    const auto same_work = [&record](const SpokenWork &work) { return record.IsSameWork(work.info.work, work.info.work_alt); };
+    if (std::any_of(works.begin(), works.end(), same_work)) continue;
+
+    MissingWork missing = FromRecord(record);
+    const auto known = std::find_if(unavailable.begin(), unavailable.end(), same_work);
+    if (known != unavailable.end()) {
+      missing.title = known->title;
+      missing.artist = known->artist;
+      missing.song = known->songs.first();
+    }
+    else if (!missing.title.isEmpty()) {
+      missing.title[0] = missing.title[0].toUpper();
+      for (int i = 0; i < missing.artist.length(); ++i) {
+        if (i == 0 || missing.artist[i - 1].isSpace()) missing.artist[i] = missing.artist[i].toUpper();
+      }
+    }
+    if (!missing.title.isEmpty()) list << missing;
+  }
+  std::sort(list.begin(), list.end(), [](const MissingWork &a, const MissingWork &b) { return ResumeRecord::CompareClock(a.record.t, b.record.t) > 0; });
   return list;
 
 }
