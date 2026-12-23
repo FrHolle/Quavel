@@ -25,9 +25,9 @@ elseif(INCLUDE_GIT_REVISION AND EXISTS "${CMAKE_SOURCE_DIR}/.git")
     OUTPUT_STRIP_TRAILING_WHITESPACE
     ERROR_QUIET
   )
-  # Get the latest abbreviated commit hash of the working branch
+  # Get the latest abbreviated commit hash of the working branch, the tags of the Android app are not versions of this program
   execute_process(
-    COMMAND ${GIT_EXECUTABLE} describe --long --tags --always
+    COMMAND ${GIT_EXECUTABLE} describe --long --tags --exclude android-v* --always
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     RESULT_VARIABLE GIT_CMD_RESULT_REVISION
     OUTPUT_VARIABLE GIT_REVISION
