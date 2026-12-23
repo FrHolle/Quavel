@@ -212,6 +212,14 @@ TEST(ClementineSmartPlaylistTest, RejectsGarbage) {
 }
 
 // The converted searches run on Strawberrytag's collection.
+// A value which isn't a number or text, here a date and time with an invalid time spec, crashed QDataStream before it was refused.
+TEST(ClementineSmartPlaylistTest, RejectsValuesWhichAreNotNumbersOrText) {
+
+  const QByteArray data = QByteArray::fromHex("000004000000000000000000000100000000000000000000000000100000000000000000000000000076");
+  EXPECT_FALSE(ClementineSmartPlaylist::Convert(u"Damaged"_s, data).success);
+
+}
+
 TEST(ClementineSmartPlaylistTest, ConvertedSearchesRun) {
 
   SharedPtr<Database> database = make_shared<MemoryDatabase>(nullptr);
