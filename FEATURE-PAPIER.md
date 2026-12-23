@@ -400,6 +400,20 @@ Beschreibung in 3.1, 3.2 und 3.6.
 
 ## 9. Releases
 
+### Quavel 5.0.0
+
+Release-Notes: `releases/release-notes-5.0.0.md`. Linux und Windows. Neuer Name, bisher Tonwerk.
+
+- Bereich „Hörwerke“ mit „Weiterhören“, Rückfrage vor dem Fortsetzen, Geschwindigkeit je Werk, Einstellungsseite und
+  „Album behandeln als“ (`src/resume/`). Überwiegend gesprochene Alben gehören ganz zum Hörwerk.
+- Transkripte (SRT, WebVTT) als synchronisierte Lyrics lesen, Lyrics als SRT, WebVTT, LRC oder Text exportieren
+  (`src/utilities/transcriptutils.cpp`).
+- Verbesserungen bei Sicherheit und Stabilität.
+
+### Android 0.5.0
+
+Tag `android-v0.5.0`. Name Quavel, Hörwerke und Transkripte wie am Desktop, animierte Cover im Player.
+
 ### Tonwerk 4.11.0
 
 Release-Notes: `releases/release-notes-4.11.0.md`. Linux und Windows.
