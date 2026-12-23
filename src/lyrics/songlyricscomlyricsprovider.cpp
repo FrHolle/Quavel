@@ -30,9 +30,9 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace {
 constexpr char kUrl[] = "https://www.songlyrics.com/";
-constexpr char kStartTag[] = "<div[^>]*>";
+constexpr char kStartTag[] = "<div[^<>]*>";
 constexpr char kEndTag[] = "<\\/div>";
-constexpr char kLyricsStart[] = "<div id=\"songLyricsDiv\"[^>]+>";
+constexpr char kLyricsStart[] = "<div id=\"songLyricsDiv\"[^<>]+>";
 }  // namespace
 
 SongLyricsComLyricsProvider::SongLyricsComLyricsProvider(const SharedPtr<NetworkAccessManager> network, QObject *parent)

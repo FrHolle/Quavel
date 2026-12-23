@@ -43,7 +43,7 @@ using namespace Qt::Literals::StringLiterals;
 namespace {
 
 constexpr char kUrl[] = "https://www.letras.mus.br/";
-constexpr char kStartTag[] = "<div[^>]*>";
+constexpr char kStartTag[] = "<div[^<>]*>";
 constexpr char kEndTag[] = "<\\/div>";
 constexpr char kLyricsStart[] = "<div class=\"lyric-original\">";
 

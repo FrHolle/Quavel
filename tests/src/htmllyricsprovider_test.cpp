@@ -21,6 +21,7 @@
 
 #include <QString>
 #include <QRegularExpression>
+#include <QElapsedTimer>
 
 #include "lyrics/htmllyricsprovider.h"
 
@@ -34,7 +35,7 @@ class HtmlLyricsProviderTest : public ::testing::Test {
  protected:
   static QString Parse(const QString &content, const bool multiple) {
     // The same tags as most of the HTML lyrics providers use.
-    static const QRegularExpression start_tag(u"<div[^>]*>"_s);
+    static const QRegularExpression start_tag(u"<div[^<>]*>"_s);
     static const QRegularExpression end_tag(u"</div>"_s);
     static const QRegularExpression lyrics_start(u"<div class=\"lyrics\">"_s);
     return HtmlLyricsProvider::ParseLyricsFromHTML(content, start_tag, end_tag, lyrics_start, multiple);
@@ -66,6 +67,22 @@ TEST_F(HtmlLyricsProviderTest, UnclosedSecondBlock) {
   // An unclosed second block used to be searched again forever when parsing multiple blocks.
   EXPECT_EQ(u"One"_s, Parse(u"<div class=\"lyrics\">One</div><div class=\"lyrics\">Two"_s, true));
   EXPECT_EQ(u"One"_s, Parse(u"<div class=\"lyrics\">One</div><div class=\"lyrics\">Two<div>Three"_s, true));
+
+}
+
+TEST_F(HtmlLyricsProviderTest, LargePagesAreParsedInReasonableTime) {
+
+  constexpr int kCount = 200000;
+  const QString lyrics_start = u"<div class=\"lyrics\">"_s;
+
+  QElapsedTimer timer;
+  timer.start();
+  EXPECT_TRUE(Parse(lyrics_start + u"<br>"_s.repeated(kCount) + u"</div>"_s, false).isEmpty());
+  EXPECT_TRUE(Parse(lyrics_start + u"</div>"_s.repeated(kCount), true).isEmpty());
+  EXPECT_TRUE(Parse(lyrics_start + u"<div "_s.repeated(kCount), true).isEmpty());
+  EXPECT_EQ(u"One"_s, Parse(lyrics_start + u"<div></div>"_s.repeated(5000) + u"One</div>"_s + u"<div>"_s.repeated(kCount), false));
+  EXPECT_EQ(QString(u"<a "_s.repeated(1000) + u"One"_s), Parse(lyrics_start + u"<a "_s.repeated(1000) + u"One</div>"_s, false));
+  EXPECT_LT(timer.elapsed(), 5000);
 
 }
 

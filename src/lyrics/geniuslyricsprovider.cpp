@@ -447,11 +447,11 @@ void GeniusLyricsProvider::HandleLyricReply(QNetworkReply *reply, const int sear
     return;
   }
 
-  static const QRegularExpression start_tag(u"<div[^>]*>"_s);
+  static const QRegularExpression start_tag(u"<div[^<>]*>"_s);
   static const QRegularExpression end_tag(u"<\\/div>"_s);
-  static const QRegularExpression lyrics_start(u"<div data-lyrics-container=[^>]+>"_s);
-  static const QRegularExpression regex_html_lyrics_header(uR"((?(DEFINE)(?<balanced><div\b[^>]*>(?:[^<]++|<(?!/?div\b)|(?&balanced))*</div>))<div\b[^>]*class="LyricsHeader__Container[^"]*"[^>]*>(?:[^<]++|<(?!/?div\b)|(?&balanced))*</div>)"_s);
-  static const QRegularExpression regex_html_tag_h2(u"<h2 [^>]*>[^<]*</h2>"_s);
+  static const QRegularExpression lyrics_start(u"<div data-lyrics-container=[^<>]+>"_s);
+  static const QRegularExpression regex_html_lyrics_header(uR"((?(DEFINE)(?<balanced><div\b[^<>]*>(?:[^<]++|<(?!/?div\b)|(?&balanced))*</div>))<div\b[^<>]*class="LyricsHeader__Container[^"<>]*"[^<>]*>(?:[^<]++|<(?!/?div\b)|(?&balanced))*</div>)"_s);
+  static const QRegularExpression regex_html_tag_h2(u"<h2 [^<>]*>[^<]*</h2>"_s);
   static const QList<QRegularExpression> regex_removes{ regex_html_lyrics_header, regex_html_tag_h2 };
 
    QFutureWatcher<QString> *watcher = new QFutureWatcher<QString>(this);

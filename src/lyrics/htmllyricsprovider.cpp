@@ -39,6 +39,10 @@
 
 using namespace Qt::Literals::StringLiterals;
 
+namespace {
+constexpr qsizetype kMaxHtmlLyricsLength = 128 * 1024;
+}  // namespace
+
 HtmlLyricsProvider::HtmlLyricsProvider(const QString &name, const bool enabled, const QString &start_tag, const QString &end_tag, const QString &lyrics_start, const bool multiple, const SharedPtr<NetworkAccessManager> network, QObject *parent)
     : LyricsProvider(name, enabled, false, false, network, parent),
       start_tag_(start_tag),
@@ -119,21 +123,22 @@ QString HtmlLyricsProvider::ParseLyricsFromHTML(const QString &content, const QR
 
   do {
 
-    QRegularExpressionMatch rematch = lyrics_start.match(content, start_idx);
+    QRegularExpressionMatch rematch = lyrics_start.match(content, start_idx, QRegularExpression::NormalMatch, start_idx == 0 ? QRegularExpression::NoMatchOption : QRegularExpression::DontCheckSubjectStringMatchOption);
     if (!rematch.hasMatch()) break;
 
     const qint64 start_lyrics_idx = rematch.capturedEnd();
     qint64 end_lyrics_idx = -1;
 
-    // Find the index of the end tag.
+    // The content was checked by the first match, checking it again for each tag takes long for large pages.
+    // Find the index of the end tag. A tag which was found behind the other one is still the next one, it's not searched again.
     qint64 idx = start_lyrics_idx;
-    QRegularExpressionMatch rematch_start_tag;
-    QRegularExpressionMatch rematch_end_tag;
+    QRegularExpressionMatch rematch_start_tag = start_tag.match(content, idx, QRegularExpression::NormalMatch, QRegularExpression::DontCheckSubjectStringMatchOption);
+    QRegularExpressionMatch rematch_end_tag = end_tag.match(content, idx, QRegularExpression::NormalMatch, QRegularExpression::DontCheckSubjectStringMatchOption);
     int tags = 1;
     do {
-      rematch_start_tag = start_tag.match(content, idx);
+      if (rematch_start_tag.hasMatch() && rematch_start_tag.capturedStart() < idx) rematch_start_tag = start_tag.match(content, idx, QRegularExpression::NormalMatch, QRegularExpression::DontCheckSubjectStringMatchOption);
       const qint64 start_tag_idx = rematch_start_tag.hasMatch() ? rematch_start_tag.capturedStart() : -1;
-      rematch_end_tag = end_tag.match(content, idx);
+      if (rematch_end_tag.hasMatch() && rematch_end_tag.capturedStart() < idx) rematch_end_tag = end_tag.match(content, idx, QRegularExpression::NormalMatch, QRegularExpression::DontCheckSubjectStringMatchOption);
       const qint64 end_tag_idx = rematch_end_tag.hasMatch() ? rematch_end_tag.capturedStart() : -1;
       if (rematch_start_tag.hasMatch() && start_tag_idx <= end_tag_idx) {
         ++tags;
@@ -160,6 +165,8 @@ QString HtmlLyricsProvider::ParseLyricsFromHTML(const QString &content, const QR
       if (!lyrics.isEmpty()) {
         lyrics.append(u'\n');
       }
+      // Far longer than any lyrics which are used, also with all tags.
+      if (lyrics.size() + end_lyrics_idx - start_lyrics_idx > kMaxHtmlLyricsLength) return QString();
       lyrics.append(content.mid(start_lyrics_idx, end_lyrics_idx - start_lyrics_idx).remove(u'\r').remove(u'\n').remove(u'\t'));
     }
 
@@ -168,12 +175,12 @@ QString HtmlLyricsProvider::ParseLyricsFromHTML(const QString &content, const QR
   for (auto it = regex_removes.cbegin(); it != regex_removes.cend(); it++) {
     lyrics.remove(*it);
   }
-  static const QRegularExpression regex_html_tag_a(u"<a [^>]*>[^<]*</a>"_s);
+  static const QRegularExpression regex_html_tag_a(u"<a [^<>]*>[^<]*</a>"_s);
   static const QRegularExpression regex_html_tag_script(u"<script>[^>]*</script>"_s);
-  static const QRegularExpression regex_html_tag_div(u"<div [^>]*>×</div>"_s);
-  static const QRegularExpression regex_html_tag_br(u"<br[^>]*>"_s);
+  static const QRegularExpression regex_html_tag_div(u"<div [^<>]*>×</div>"_s);
+  static const QRegularExpression regex_html_tag_br(u"<br[^<>]*>"_s);
   static const QRegularExpression regex_html_tag_p_close(u"</p>"_s);
-  static const QRegularExpression regex_html_tags(u"<[^>]*>"_s);
+  static const QRegularExpression regex_html_tags(u"<[^<>]*>"_s);
   static const QRegularExpression regex_newlines_squash(u"\\n{3,}"_s);
   lyrics.remove(regex_html_tag_a)
         .remove(regex_html_tag_script)
