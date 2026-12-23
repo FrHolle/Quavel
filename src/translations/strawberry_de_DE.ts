@@ -2587,7 +2587,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
   <context>
     <name>SpokenWorksSettingsPage</name>
     <message>
-      <source>Audiobooks</source>
+      <source>Spoken word</source>
       <translation>Hörwerke</translation>
     </message>
     <message>
@@ -2785,7 +2785,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Als Musik behandeln</translation>
     </message>
     <message>
-      <source>Configure audiobooks...</source>
+      <source>Configure spoken word...</source>
       <translation>Hörwerke einstellen …</translation>
     </message>
   </context>
@@ -3932,6 +3932,10 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
   <context>
     <name>MainWindow</name>
     <message>
+      <source>Spoken word</source>
+      <translation>Hörwerke</translation>
+    </message>
+    <message>
       <source>T&amp;ag table...</source>
       <translation>T&amp;ag-Tabelle …</translation>
     </message>
@@ -4517,10 +4521,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Do not show this message again.</source>
       <translation>Zeige diese Nachricht nicht wieder.</translation>
-    </message>
-    <message>
-      <source>Audiobooks</source>
-      <translation>Hörwerke</translation>
     </message>
   </context>
   <context>

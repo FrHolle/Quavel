@@ -259,6 +259,7 @@ void CollectionSettingsPage::AddDirectory() {
     const QByteArray filesystemtype = QStorageInfo(QFileInfo(path).canonicalFilePath()).fileSystemType();
     if (kRejectedFileSystems.contains(filesystemtype)) {
       QMessageBox messagebox(QMessageBox::Critical, QObject::tr("Invalid collection directory"), QObject::tr("Can't add directory %1 with special filesystem %2 to collection").arg(path, QString::fromUtf8(filesystemtype)));
+      messagebox.setTextFormat(Qt::PlainText);
       (void)messagebox.exec();
       return;
     }

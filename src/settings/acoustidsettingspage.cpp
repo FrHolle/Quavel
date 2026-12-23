@@ -38,6 +38,7 @@
 #include "credentialsmanager/credentialsmanager.h"
 #include "credentialsmanager/credentialsresult.h"
 #include "tagfetcher/acoustidapikey.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "tagfetcher/acoustidclient.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -172,7 +173,7 @@ void AcoustidSettingsPage::ApiKeySaved() {
 
   if (!result.success()) {
     save_failed_ = true;
-    QMessageBox::warning(this, tr("Failed to save API key"), tr("The AcoustID API key could not be saved in the keyring: %1").arg(result.error));
+    PlainTextMessageBox::Warning(this, tr("Failed to save API key"), tr("The AcoustID API key could not be saved in the keyring: %1").arg(result.error));
     return;
   }
 

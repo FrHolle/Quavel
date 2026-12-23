@@ -79,7 +79,7 @@ SpokenWorksSettingsPage::SpokenWorksSettingsPage(SettingsDialog *dialog, QWidget
       expiry_podcast_(CreateExpiry(this)) {
 
   setWindowIcon(IconLoader::Load(u"library-music"_s, true, 0, 32));
-  setWindowTitle(tr("Audiobooks"));
+  setWindowTitle(tr("Spoken word"));
 
   QVBoxLayout *layout = new QVBoxLayout(this);
 

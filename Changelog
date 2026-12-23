@@ -4,6 +4,12 @@ Changelog
 
 Quavel 5.0.1:
 
+  This version contains security and stability improvements.
+
+  Bugfixes:
+    * The Audiobooks tab is called "Spoken word" now, since it has radio plays and podcasts too, and is translated to German
+    * The "Spoken word" tab is placed after the collection, and a new tab no longer changes the order of the other tabs
+
   Enhancements:
     * The last played track is shown paused at its position on start, instead of playing right away
 

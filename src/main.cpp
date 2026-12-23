@@ -137,6 +137,7 @@
 
 #include "import/playerimporter.h"
 #include "core/settingstransfer.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "import/importdialog.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -417,7 +418,7 @@ int main(int argc, char *argv[]) {
   if (!GstStartup::Initialize(gstreamer_error)) {
     const QString message = u"Could not initialize GStreamer: %1"_s.arg(gstreamer_error);
     qLog(Error) << message;
-    QMessageBox::critical(nullptr, u"GStreamer error"_s, message);
+    PlainTextMessageBox::Critical(nullptr, u"GStreamer error"_s, message);
     return 1;
   }
 
@@ -554,7 +555,7 @@ int main(int argc, char *argv[]) {
 
   const QString database_error = app.database()->startup_error();
   if (!database_error.isEmpty()) {
-    QMessageBox::critical(nullptr, u"Quavel"_s, database_error);
+    PlainTextMessageBox::Critical(nullptr, u"Quavel"_s, database_error);
     app.database()->Close();
     return 1;
   }

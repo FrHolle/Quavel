@@ -53,6 +53,7 @@
 #include "widgets/renametablineedit.h"
 #include "playlist.h"
 #include "playlistmanager.h"
+#include "utilities/strutils.h"
 #include "playlisttabbar.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -392,7 +393,7 @@ void PlaylistTabBar::set_text_by_id(const int id, const QString &text) {
   QString new_text = text;
   new_text = new_text.replace(u'&', "&&"_L1);
   setTabText(index_of(id), new_text);
-  setTabToolTip(index_of(id), text);
+  setTabToolTip(index_of(id), Utilities::PlainTextForRichWidget(text));
 
 }
 
@@ -410,7 +411,7 @@ void PlaylistTabBar::InsertTab(const int id, const int index, const QString &tex
   suppress_current_changed_ = true;
   insertTab(index, new_text);
   setTabData(index, id);
-  setTabToolTip(index, text);
+  setTabToolTip(index, Utilities::PlainTextForRichWidget(text));
   FavoriteWidget *widget = new FavoriteWidget(id, favorite);
   widget->setToolTip(tr("Double-click here to favorite this playlist so it will be saved and remain accessible through the \"Playlists\" panel on the left side bar"));
   QObject::connect(widget, &FavoriteWidget::FavoriteStateChanged, this, &PlaylistTabBar::PlaylistFavorited);

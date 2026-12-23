@@ -22,6 +22,7 @@
 
 #include "radiobrowsersearchmodel.h"
 #include "radiochannel.h"
+#include "utilities/strutils.h"
 #include "radiomimedata.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -53,7 +54,7 @@ QVariant RadioBrowserSearchModel::data(const QModelIndex &idx, const int role) c
     }
   }
   else if (role == Qt::ToolTipRole && column == Column::Name) {
-    return channel.name;
+    return Utilities::PlainTextForRichWidget(channel.name);
   }
 
   return QVariant();

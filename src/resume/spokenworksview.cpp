@@ -404,7 +404,7 @@ void SpokenWorksView::ShowMenu(const QPoint &pos) {
     menu.addAction(tr("Treat as music"), this, [this, work]() { resume_manager_->MarkAlbums(work.songs, QLatin1String(WorkMarks::kMusic)); });
     menu.addSeparator();
   }
-  menu.addAction(IconLoader::Load(u"configure"_s), tr("Configure audiobooks..."), this, &SpokenWorksView::OpenSettings);
+  menu.addAction(IconLoader::Load(u"configure"_s), tr("Configure spoken word..."), this, &SpokenWorksView::OpenSettings);
   menu.exec(tree_->viewport()->mapToGlobal(pos));
 
 }

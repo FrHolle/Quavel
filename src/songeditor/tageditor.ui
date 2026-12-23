@@ -658,6 +658,9 @@
                 </item>
                 <item>
                  <widget class="QLabel" name="label_cover_hint">
+                  <property name="textFormat">
+                   <enum>Qt::PlainText</enum>
+                  </property>
                   <property name="visible">
                    <bool>false</bool>
                   </property>

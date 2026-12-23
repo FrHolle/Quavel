@@ -52,6 +52,7 @@
 #include "core/settings.h"
 #include "equalizer.h"
 #include "equalizerslider.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "ui_equalizer.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -314,7 +315,7 @@ QString Equalizer::SaveCurrentPreset() {
 
     // Saving over another preset than the one which was changed asks first, if not, the name is asked for again.
     if (name == last_preset_ || !presets_.contains(name)) break;
-    const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Save preset"), tr("A preset named \"%1\" already exists. Do you want to replace it?").arg(name_entered), QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    const QMessageBox::StandardButton button = PlainTextMessageBox::Question(this, tr("Save preset"), tr("A preset named \"%1\" already exists. Do you want to replace it?").arg(name_entered), QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
     if (button == QMessageBox::Yes) break;
     name_suggested = name_entered;
   }
@@ -331,7 +332,7 @@ void Equalizer::DelPreset() {
   QString name_displayed = ui_->preset->currentText();
   if (!presets_.contains(name) || name.isEmpty()) return;
 
-  const int ret = QMessageBox::question( this, tr("Delete preset"), tr("Are you sure you want to delete the \"%1\" preset?").arg(name_displayed), QMessageBox::Yes, QMessageBox::No);
+  const int ret = PlainTextMessageBox::Question(this, tr("Delete preset"), tr("Are you sure you want to delete the \"%1\" preset?").arg(name_displayed), QMessageBox::Yes, QMessageBox::No);
   if (ret == QMessageBox::No) return;
 
   presets_.remove(name);

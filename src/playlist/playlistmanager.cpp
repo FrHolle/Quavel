@@ -59,6 +59,7 @@
 #include "playlistview.h"
 #include "playlistsaveoptionsdialog.h"
 #include "playlistparsers/playlistparser.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "dialogs/saveplaylistsdialog.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -359,7 +360,7 @@ void PlaylistManager::SaveWithUI(const int id, const QString &playlist_name) {
       filename += QLatin1Char('.') + filter_extension;
       fileinfo.setFile(filename);
       // The file dialog only asked about replacing the file it returned.
-      if (fileinfo.exists() && QMessageBox::question(nullptr, tr("Save playlist", "Title of the playlist save dialog."), tr("%1 already exists. Do you want to replace it?").arg(fileinfo.fileName()), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
+      if (fileinfo.exists() && PlainTextMessageBox::Question(nullptr, tr("Save playlist", "Title of the playlist save dialog."), tr("%1 already exists. Do you want to replace it?").arg(fileinfo.fileName()), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) {
         continue;
       }
     }

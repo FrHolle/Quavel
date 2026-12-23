@@ -87,6 +87,7 @@
 #include "albumcoverimageresult.h"
 #include "animatedcoverdialog.h"
 #include "coverfromurldialog.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "currentalbumcoverloader.h"
 
 using std::make_shared;
@@ -271,7 +272,7 @@ bool AlbumCoverChoiceController::SaveCoverToChosenFile(const QString &filename, 
     fileinfo.setFile(save_filename);
     // The file dialog only asked about overwriting the file without the extension.
     if (fileinfo.exists()) {
-      const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Save album cover"), tr("The file %1 already exists. Do you want to replace it?").arg(fileinfo.fileName()), QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+      const QMessageBox::StandardButton button = PlainTextMessageBox::Question(this, tr("Save album cover"), tr("The file %1 already exists. Do you want to replace it?").arg(fileinfo.fileName()), QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
       if (button != QMessageBox::Yes) return false;
     }
   }
