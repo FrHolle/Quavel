@@ -20,6 +20,9 @@
 #include "gtest_include.h"
 
 #include <QByteArray>
+#include <QDataStream>
+#include <QIODevice>
+#include <QVariant>
 #include <QString>
 #include <QVariantList>
 #include <QTemporaryDir>
@@ -85,6 +88,48 @@ TEST(SmartPlaylistSearchTest, SaveAndLoadRoundTrip) {
   EXPECT_TRUE(sql.contains("genre"_L1));
 
   EXPECT_TRUE(loaded == search);
+}
+
+// Saved smart playlists can come from another installation, like an imported database, a field which isn't known must not be used in the query.
+TEST(SmartPlaylistSearchTest, LoadWithUnknownFieldsIgnoresThem) {
+
+  const SmartPlaylistSearch search(SmartPlaylistSearch::SearchType::And,
+                                   SmartPlaylistSearch::TermList() << SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::FieldCount, SmartPlaylistSearchTerm::Operator::Equals, u"x"_s),
+                                   SmartPlaylistSearch::SortType::FieldAsc,
+                                   SmartPlaylistSearchTerm::Field::FieldCount,
+                                   10);
+  const QByteArray data = PlaylistQueryGenerator(u"Test"_s, search, true).Save();
+
+  PlaylistQueryGenerator loaded_generator;
+  loaded_generator.Load(data);
+  const SmartPlaylistSearch loaded = loaded_generator.search();
+
+  EXPECT_TRUE(loaded.terms_.isEmpty());
+  EXPECT_FALSE(loaded.is_valid());
+  EXPECT_EQ(static_cast<int>(loaded.sort_field_), static_cast<int>(SmartPlaylistSearchTerm::Field::Title));
+
+  QVariantList bound_values;
+  const QString sql = loaded.ToSql(u"songs"_s, bound_values);
+  EXPECT_TRUE(sql.contains("ORDER BY title ASC"_L1)) << "sql: " << sql.toStdString();
+}
+
+// The values of the terms are numbers and text, other types are not read, QDataStream crashed on a date and time with an invalid time spec.
+TEST(SmartPlaylistSearchTest, LoadRefusesValuesWhichAreNotNumbersOrText) {
+
+  QByteArray data;
+  {
+    QDataStream s(&data, QIODevice::WriteOnly);
+    // One term, genre equals, with a QDateTime value: type 16, not null, julian day, milliseconds and the invalid time spec 0x76.
+    s << static_cast<quint32>(1) << static_cast<quint8>(SmartPlaylistSearchTerm::Field::Genre) << static_cast<quint8>(SmartPlaylistSearchTerm::Operator::Equals);
+    s << static_cast<quint32>(16) << static_cast<qint8>(0) << static_cast<qint64>(0) << static_cast<quint32>(0) << static_cast<quint8>(0x76);
+    s << QVariant() << static_cast<quint8>(0);
+    s << static_cast<quint8>(SmartPlaylistSearch::SortType::Random) << static_cast<quint8>(SmartPlaylistSearchTerm::Field::Title) << static_cast<qint32>(-1) << static_cast<quint8>(SmartPlaylistSearch::SearchType::And) << false;
+  }
+
+  PlaylistQueryGenerator loaded_generator;
+  loaded_generator.Load(data);
+  EXPECT_TRUE(loaded_generator.search().terms_.isEmpty());
+
 }
 
 // Mirrors what SmartPlaylistsModel does: write the generator into a Settings array, then read it back in a fresh Settings object.

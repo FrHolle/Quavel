@@ -31,8 +31,10 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QIODevice>
 #include <QList>
 #include <QString>
+#include <QStringList>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QUrl>
@@ -57,6 +59,25 @@ bool WriteFile(const QString &path, const QString &content) {
   f.write(content.toUtf8());
   return true;
 }
+
+// A sequential device which never ends, like a device file, with the same line over and over.
+class EndlessDevice : public QIODevice {
+ public:
+  bool isSequential() const override { return true; }
+
+ protected:
+  qint64 readData(char *data, const qint64 maxlen) override {
+    for (qint64 i = 0; i < maxlen; ++i) {
+      data[i] = (i % 8 == 7) ? '\n' : 'a';
+    }
+    return maxlen;
+  }
+  qint64 writeData(const char *data, const qint64 len) override {
+    Q_UNUSED(data)
+    Q_UNUSED(len)
+    return -1;
+  }
+};
 
 class M3UParserTest : public ::testing::Test {
  protected:
@@ -314,6 +335,46 @@ TEST_F(M3UParserTest, RepeatedNonCyclicReferenceExpandsEachTime) {
   ASSERT_EQ(result.songs.size(), 2);
   EXPECT_EQ(result.songs[0].url(), QUrl::fromLocalFile(leaf.fileName()));
   EXPECT_EQ(result.songs[1].url(), QUrl::fromLocalFile(leaf.fileName()));
+}
+
+// Small playlists which reference each other many times multiply the number of tracks with each level, the expansion must stop at the track limit instead of filling the memory.
+TEST_F(M3UParserTest, RepeatedNestedReferencesAreLimited) {
+  QTemporaryDir tmp;
+  ASSERT_TRUE(tmp.isValid());
+
+  // 400 tracks, 400 references to that playlist, and 400 references to that one would be 64 million tracks.
+  constexpr int kCount = 400;
+  QString leaf_content;
+  QString middle_content;
+  QString top_content;
+  for (int i = 0; i < kCount; ++i) {
+    leaf_content += u"http://example.com/stream"_s + QString::number(i) + u'\n';
+    middle_content += u"leaf.m3u\n"_s;
+    top_content += u"middle.m3u\n"_s;
+  }
+  ASSERT_TRUE(WriteFile(tmp.filePath(u"leaf.m3u"_s), leaf_content));
+  ASSERT_TRUE(WriteFile(tmp.filePath(u"middle.m3u"_s), middle_content));
+  const QString top = tmp.filePath(u"top.m3u"_s);
+  ASSERT_TRUE(WriteFile(top, top_content));
+
+  M3UParser parser = MakeParser();
+  const ParserBase::LoadResult result = Load(parser, top);
+  ASSERT_EQ(result.songs.size(), M3UParser::kMaxNestedSongs);
+  EXPECT_EQ(result.songs.first().url(), QUrl(u"http://example.com/stream0"_s));
+  EXPECT_EQ(result.songs.last().url(), QUrl(u"http://example.com/stream"_s + QString::number((M3UParser::kMaxNestedSongs - 1) % kCount)));
+}
+
+// The playlist is read into memory as a whole, a device which never ends must not be read until the memory is full.
+TEST_F(M3UParserTest, EndlessDeviceIsNotLoaded) {
+  EndlessDevice device;
+  ASSERT_TRUE(device.open(QIODevice::ReadOnly));
+
+  M3UParser parser = MakeParser();
+  QStringList errors;
+  QObject::connect(&parser, &ParserBase::Error, &parser, [&errors](const QString &error) { errors << error; });
+  const ParserBase::LoadResult result = parser.Load(&device, QString(), QDir::temp(), false);
+  EXPECT_TRUE(result.songs.isEmpty());
+  EXPECT_EQ(errors.size(), 1);
 }
 
 // A file whose expansion was truncated by the depth cap deep in the tree must not have that truncated result reused at a shallower reference that still has depth budget to expand fully.

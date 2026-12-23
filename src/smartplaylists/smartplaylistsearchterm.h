@@ -144,6 +144,9 @@ class SmartPlaylistSearchTerm {
   static QString FieldColumnName(const Field field);
   static QString FieldSortOrderText(const Type type, const bool ascending);
   static QString DateName(const DateType datetype, const bool forQuery);
+
+  // Reads a value of a term written with QDataStream, returns false and sets the status of the stream when it's not a number or text.
+  static bool ReadValue(QDataStream &s, QVariant &value);
 };
 
 QDataStream &operator<<(QDataStream &s, const SmartPlaylistSearchTerm &term);

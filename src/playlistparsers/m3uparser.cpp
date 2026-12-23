@@ -117,7 +117,12 @@ void M3UParser::ParsePlaylistData(QIODevice *device, const QDir &dir, QSet<QStri
   M3UType type = M3UType::STANDARD;
   Metadata current_metadata;
 
-  QString data = Utilities::TextFromData(device->readAll());
+  QByteArray raw_data;
+  if (!ReadData(device, raw_data)) {
+    Q_EMIT Error(tr("Playlist is too large"));
+    return;
+  }
+  QString data = Utilities::TextFromData(raw_data);
   data.replace(u'\r', u'\n');
   data.replace("\n\n"_L1, "\n"_L1);
   QByteArray bytes = data.toUtf8();
@@ -188,6 +193,11 @@ void M3UParser::LoadNested(const QString &filename, const QDir &dir, QSet<QStrin
     return;
   }
 
+  if (ret.size() >= kMaxNestedSongs) {
+    qLog(Warning) << "Nested playlist track limit reached, skipping:" << filename;
+    return;
+  }
+
   // Resolve the reference path against the current directory.
   QString abs_path = QDir::cleanPath(filename);
   if (!QDir::isAbsolutePath(abs_path)) {
@@ -209,7 +219,7 @@ void M3UParser::LoadNested(const QString &filename, const QDir &dir, QSet<QStrin
   const QString cache_key = file_key + u':' + QString::number(kMaxNestingDepth - depth);
   const QHash<QString, SongList>::const_iterator cached = expanded.constFind(cache_key);
   if (cached != expanded.constEnd()) {
-    ret.append(cached.value());
+    AppendNestedSongs(cached.value(), filename, ret);
     return;
   }
 
@@ -233,7 +243,17 @@ void M3UParser::LoadNested(const QString &filename, const QDir &dir, QSet<QStrin
   // Leaving the active path and caching the result lets a later sibling or diamond reference reuse it without being mistaken for a cycle.
   ancestors.remove(file_key);
   expanded.insert(cache_key, nested_songs);
-  ret.append(nested_songs);
+  AppendNestedSongs(nested_songs, filename, ret);
+
+}
+
+void M3UParser::AppendNestedSongs(const SongList &songs, const QString &filename, SongList &ret) {
+
+  const qsizetype count = std::min(songs.size(), kMaxNestedSongs - ret.size());
+  if (count < songs.size()) {
+    qLog(Warning) << "Nested playlist track limit reached, not all tracks of" << filename << "are loaded";
+  }
+  ret.append(songs.mid(0, count));
 
 }
 

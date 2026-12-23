@@ -24,6 +24,10 @@
 #include <algorithm>
 
 #include <QObject>
+#include <QtEndian>
+#include <QByteArray>
+#include <QIODevice>
+#include <QMetaType>
 #include <QDataStream>
 #include <QVariant>
 #include <QString>
@@ -682,10 +686,50 @@ QDataStream &operator<<(QDataStream &s, const SmartPlaylistSearchTerm &term) {
 
 }
 
+bool SmartPlaylistSearchTerm::ReadValue(QDataStream &s, QVariant &value) {
+
+  // The values are text and numbers, saved smart playlists can come from another installation, like an imported database, and QDataStream doesn't read every other type safely from damaged data.
+  // A QVariant starts with the ID of its type, which is the same for these types in all Qt versions.
+  QIODevice *device = s.device();
+  const QByteArray type_id_data = device ? device->peek(sizeof(quint32)) : QByteArray();
+  if (type_id_data.size() < static_cast<qsizetype>(sizeof(quint32))) {
+    s.setStatus(QDataStream::ReadPastEnd);
+    return false;
+  }
+  const quint32 type_id = s.byteOrder() == QDataStream::BigEndian ? qFromBigEndian<quint32>(type_id_data.constData()) : qFromLittleEndian<quint32>(type_id_data.constData());
+  switch (type_id) {
+    case QMetaType::UnknownType:
+    case QMetaType::Bool:
+    case QMetaType::Int:
+    case QMetaType::UInt:
+    case QMetaType::LongLong:
+    case QMetaType::ULongLong:
+    case QMetaType::Double:
+    case QMetaType::Float:
+    case QMetaType::QString:
+      break;
+    default:
+      s.setStatus(QDataStream::ReadCorruptData);
+      return false;
+  }
+
+  s >> value;
+  return s.status() == QDataStream::Ok;
+
+}
+
 QDataStream &operator>>(QDataStream &s, SmartPlaylistSearchTerm &term) {
 
   quint8 field = 0, op = 0, date = 0;
-  s >> field >> op >> term.value_ >> term.second_value_ >> date;
+  s >> field >> op;
+  SmartPlaylistSearchTerm::ReadValue(s, term.value_);
+  SmartPlaylistSearchTerm::ReadValue(s, term.second_value_);
+  s >> date;
+  // The data can come from another installation, like an imported database, a field this version doesn't know has no column in the query.
+  // QDataStream doesn't keep a list when reading one of its items fails, so the search doesn't have the damaged term.
+  if (field >= static_cast<quint8>(SmartPlaylistSearchTerm::Field::FieldCount)) {
+    s.setStatus(QDataStream::ReadCorruptData);
+  }
   term.field_ = static_cast<SmartPlaylistSearchTerm::Field>(field);
   term.operator_ = static_cast<SmartPlaylistSearchTerm::Operator>(op);
   term.datetype_ = static_cast<SmartPlaylistSearchTerm::DateType>(date);
