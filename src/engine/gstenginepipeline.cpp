@@ -167,6 +167,7 @@ GstEnginePipeline::GstEnginePipeline(QObject *parent)
       channels_enabled_(false),
       channels_(0),
       bs2b_enabled_(false),
+      playback_rate_(0.0),
       stereo_balancer_enabled_(false),
       stereo_balance_(0.0F),
       eq_enabled_(false),
@@ -401,6 +402,10 @@ void GstEnginePipeline::set_proxy_settings(const QString &address, const bool au
 void GstEnginePipeline::set_channels(const bool enabled, const int channels) {
   channels_enabled_ = enabled;
   channels_ = channels;
+}
+
+void GstEnginePipeline::set_playback_rate(const double rate) {
+  playback_rate_ = rate;
 }
 
 void GstEnginePipeline::set_bs2b_enabled(const bool enabled) {
@@ -934,6 +939,15 @@ bool GstEnginePipeline::InitAudioBin(QString &error) {
     }
   }
 
+  // Keeps the pitch when playing faster or slower. Only for tracks which can change the rate, since it limits the sample formats.
+  GstElement *scaletempo = nullptr;
+  if (playback_rate_.load() > 0.0) {
+    scaletempo = CreateElement(u"scaletempo"_s, u"scaletempo"_s, audiobin_, error);
+    if (!scaletempo) {
+      return false;
+    }
+  }
+
   {  // Create a pad on the outside of the audiobin and connect it to the pad of the first element.
     GstPad *pad = gst_element_get_static_pad(audioqueue_, "sink");
     if (pad) {
@@ -1052,6 +1066,14 @@ bool GstEnginePipeline::InitAudioBin(QString &error) {
       return false;
     }
     element_link = bs2b;
+  }
+
+  if (scaletempo) {
+    if (!gst_element_link(element_link, scaletempo)) {
+      error = "Failed to link scaletempo."_L1;
+      return false;
+    }
+    element_link = scaletempo;
   }
 
   if (!gst_element_link(element_link, audiosinkconverter)) {
@@ -2904,7 +2926,9 @@ QFuture<GstStateChangeReturn> GstEnginePipeline::Play(const bool pause, const qu
   // The seek to ignore after a section change of the same file is the seek to the start of the section, not the seek to the offset requested here.
   ignore_next_seek_ = false;
 
-  if (offset_nanosec != 0) {
+  // The rate is set with the seek, so also when playing from the start.
+  const double rate = playback_rate_.load();
+  if (offset_nanosec != 0 || (rate > 0.0 && rate != 1.0)) {
     // Preroll paused so we can seek to the offset while the pipeline is prerolling, then transition to the requested state once the seek completes (pending_state_ carries it).
     SetPendingSeek(static_cast<qint64>(offset_nanosec), -1);
     // The pipeline is already prerolled, so going to PAUSED doesn't change the state, and the seek is applied now instead of when the state changed.
@@ -3135,7 +3159,8 @@ bool GstEnginePipeline::Seek(const qint64 nanosec, const int expected_track_chan
 
   qLog(Debug) << "Seeking to" << nanosec;
 
-  const bool success = gst_element_seek_simple(pipeline_, GST_FORMAT_TIME, GST_SEEK_FLAG_FLUSH, nanosec);
+  const double rate = playback_rate_.load();
+  const bool success = rate > 0.0 ? gst_element_seek(pipeline_, rate, GST_FORMAT_TIME, GST_SEEK_FLAG_FLUSH, GST_SEEK_TYPE_SET, nanosec, GST_SEEK_TYPE_NONE, 0) : gst_element_seek_simple(pipeline_, GST_FORMAT_TIME, GST_SEEK_FLAG_FLUSH, nanosec);
   seek_section_locker.unlock();
 
   if (success) {

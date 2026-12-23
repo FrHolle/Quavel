@@ -80,6 +80,7 @@ EngineBase::EngineBase(QObject *parent)
       channels_enabled_(false),
       channels_(0),
       bs2b_enabled_(false),
+      next_playback_rate_(0.0),
       strict_ssl_enabled_(false),
 #ifdef HAVE_SPOTIFY
       spotify_bitrate_(SpotifySettings::kDefaultBitrate),

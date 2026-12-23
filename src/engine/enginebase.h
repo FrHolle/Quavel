@@ -119,6 +119,13 @@ class EngineBase : public QObject {
     end_offset_nanosec_ = end_offset_nanosec;
   }
 
+  // Playback rate for the next track which is loaded, 0 plays it without the element for the tempo, so music isn't touched by it.
+  void SetNextPlaybackRate(const double rate) { next_playback_rate_ = rate; }
+  double next_playback_rate() const { return next_playback_rate_; }
+  // Changes the rate of the current track, only when it was loaded with a rate.
+  virtual void ChangePlaybackRate(const double rate) { Q_UNUSED(rate) }
+  virtual bool SupportsPlaybackRate() const { return false; }
+
   virtual OutputDetailsList GetOutputsList() const = 0;
   virtual bool ValidOutput(const QString &output) = 0;
   virtual QString DefaultOutput() const = 0;
@@ -257,6 +264,7 @@ class EngineBase : public QObject {
 
   // Options
   bool bs2b_enabled_;
+  double next_playback_rate_;
   bool strict_ssl_enabled_;
 
   // Spotify

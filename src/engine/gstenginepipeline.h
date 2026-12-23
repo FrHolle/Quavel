@@ -91,6 +91,9 @@ class GstEnginePipeline : public QObject {
   void set_proxy_settings(const QString &address, const bool authentication, const QString &user, const QString &pass);
   void set_channels(const bool enabled, const int channels);
   void set_bs2b_enabled(const bool enabled);
+  // 0 is without the element for the tempo, set before the pipeline is initialized.
+  void set_playback_rate(const double rate);
+  double playback_rate() const { return playback_rate_.load(); }
   void set_strict_ssl_enabled(const bool enabled);
   void set_fading_enabled(const bool enabled);
   // The fading element is only created when building the pipeline, without it fading has no effect on the volume.
@@ -343,6 +346,7 @@ class GstEnginePipeline : public QObject {
 
   // bs2b
   bool bs2b_enabled_;
+  std::atomic<double> playback_rate_;
 
   // Stereo balance:
   // From -1.0 - 1.0

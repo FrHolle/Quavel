@@ -244,7 +244,9 @@ bool GstEngine::Load(const QUrl &media_url, const QUrl &stream_url, const Engine
 
   if (!crossfade && current_pipeline_ && change & EngineBase::TrackChangeType::Auto) {
     QMutexLocker l(current_pipeline_->mutex_url());
-    if (current_pipeline_->stream_url() == stream_url) {
+    // A track with another rate needs a new pipeline, the next track of a pipeline starts at normal speed.
+    const double next_playback_rate = SupportsPlaybackRate() ? next_playback_rate_ : 0.0;
+    if (current_pipeline_->stream_url() == stream_url && (next_playback_rate == 0.0 || next_playback_rate == 1.0) && current_pipeline_->playback_rate() == next_playback_rate) {
       // We're not crossfading, and the pipeline is already playing the URI we want, so just do nothing.
       current_pipeline_->SetEBUR128LoudnessNormalizingGain_dB(ebur128_loudness_normalizing_gain_db_);
       return true;
@@ -531,6 +533,31 @@ void GstEngine::Seek(const quint64 offset_nanosec) {
     SeekNow();
     seek_timer_->start();  // Stop us from seeking again for a little while
   }
+
+}
+
+bool GstEngine::SupportsPlaybackRate() const {
+
+  static const bool supported = []() {
+    GstElementFactory *factory = gst_element_factory_find("scaletempo");
+    if (!factory) return false;
+    gst_object_unref(factory);
+    return true;
+  }();
+  return supported;
+
+}
+
+void GstEngine::ChangePlaybackRate(const double rate) {
+
+  if (rate <= 0.0) return;
+  next_playback_rate_ = rate;
+  if (!current_pipeline_ || current_pipeline_->playback_rate() <= 0.0 || current_pipeline_->playback_rate() == rate) return;
+
+  current_pipeline_->set_playback_rate(rate);
+  // A delayed start seeks with the new rate.
+  if (delayed_state_ == State::Playing || delayed_state_ == State::Paused) return;
+  Seek(static_cast<quint64>(position_nanosec()));
 
 }
 
@@ -1065,6 +1092,7 @@ GstEnginePipelinePtr GstEngine::CreatePipeline() {
   pipeline->set_proxy_settings(proxy_address_, proxy_authentication_, proxy_user_, proxy_pass_);
   pipeline->set_channels(channels_enabled_, channels_);
   pipeline->set_bs2b_enabled(bs2b_enabled_);
+  pipeline->set_playback_rate(SupportsPlaybackRate() ? next_playback_rate_ : 0.0);
   pipeline->set_strict_ssl_enabled(strict_ssl_enabled_);
   pipeline->set_fading_enabled(FadingSupport(output_) && (fadeout_enabled_ || crossfade_enabled_ || autocrossfade_enabled_ || fadeout_pause_enabled_));
 

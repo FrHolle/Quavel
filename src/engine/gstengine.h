@@ -72,6 +72,8 @@ class GstEngine : public EngineBase, public GstBufferConsumer {
   void Pause() override;
   void Unpause() override;
   void Seek(const quint64 offset_nanosec) override;
+  void ChangePlaybackRate(const double rate) override;
+  bool SupportsPlaybackRate() const override;
 
  protected:
   void SetVolumeSW(const uint volume) override;

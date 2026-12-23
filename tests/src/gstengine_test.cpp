@@ -118,6 +118,16 @@ class GstEngineTest {
     pipeline->StreamStartMessageReceived();
   }
 
+  // Plays in real time, fakesink takes the data as fast as possible otherwise.
+  static void SetSinkSync(GstEngine &engine) { g_object_set(G_OBJECT(engine.current_pipeline_->audiosink_), "sync", TRUE, nullptr); }
+  static bool HasElement(const GstEngine &engine, const char *name) {
+    const QByteArray unique_name = "pipeline-" + QByteArray::number(engine.current_pipeline_->id()) + "-" + name;
+    GstElement *element = gst_bin_get_by_name(GST_BIN(engine.current_pipeline_->audiobin_), unique_name.constData());
+    if (!element) return false;
+    gst_object_unref(element);
+    return true;
+  }
+
   static int TrackChanges(const GstEngine &engine) { return engine.current_pipeline_->track_changes(); }
   // Counts a track change like the next stream starting does.
   static void ChangeTrack(GstEngine &engine) { ++engine.current_pipeline_->track_changes_; }
@@ -868,6 +878,45 @@ class GstEngineSeekTest : public GstEngineFadingTest {
   static constexpr qint64 kThirdSeekNanosec = 1500 * kNsecPerMsec;
   static constexpr qint64 kFourthSeekNanosec = 500 * kNsecPerMsec;
 };
+
+// Music is played without the element for the tempo.
+TEST_F(GstEngineSeekTest, MusicHasNoTempoElement) {
+
+  ASSERT_TRUE(Load());
+  EXPECT_FALSE(GstEngineTest::HasElement(*engine_, "scaletempo"));
+
+}
+
+// The position is the position in the track, also when it is played faster, and the rate can be changed while playing.
+TEST_F(GstEngineSeekTest, PlaybackRate) {
+
+  if (!engine_->SupportsPlaybackRate()) GTEST_SKIP() << "Missing the scaletempo element";
+
+  engine_->SetNextPlaybackRate(2.0);
+  ASSERT_TRUE(Load());
+  EXPECT_TRUE(GstEngineTest::HasElement(*engine_, "scaletempo"));
+  GstEngineTest::SetSinkSync(*engine_);
+  ASSERT_TRUE(engine_->Play(false, 0));
+
+  // Milliseconds of the track which are played in the time.
+  const auto played = [this](const int msec) {
+    QElapsedTimer timer;
+    timer.start();
+    const qint64 start = engine_->position_nanosec();
+    ProcessEventsFor(msec);
+    return static_cast<double>(engine_->position_nanosec() - start) / static_cast<double>(kNsecPerMsec) / static_cast<double>(timer.elapsed());
+  };
+
+  ASSERT_TRUE(WaitForPipeline([this]() { return engine_->position_nanosec() > 50 * kNsecPerMsec; }));
+  EXPECT_NEAR(played(400), 2.0, 0.5);
+
+  const qint64 position = engine_->position_nanosec();
+  engine_->ChangePlaybackRate(0.5);
+  ASSERT_TRUE(WaitForPipeline([this, position]() { return engine_->position_nanosec() > position + 50 * kNsecPerMsec; }));
+  EXPECT_LT(engine_->position_nanosec(), position + 600 * kNsecPerMsec);
+  EXPECT_NEAR(played(400), 0.5, 0.25);
+
+}
 
 // A seek right after another one waits, and is applied after the seek delay.
 TEST_F(GstEngineSeekTest, WaitingSeekIsApplied) {
