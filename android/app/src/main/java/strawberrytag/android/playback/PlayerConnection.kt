@@ -56,6 +56,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     private var controller: MediaController? = null
     private var ticker: Job? = null
 
+    /** „Öffnen mit“ vor dem Ende des Verbindens, wird gleich danach gespielt. */
+    private var pendingUri: Uri? = null
+
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = publish()
     }
@@ -68,6 +71,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             controller = c
             c.addListener(listener)
             publish()
+            pendingUri?.let(::playUri)
             ticker = scope.launch {
                 while (isActive) {
                     controller?.let { p -> if (p.isPlaying) _state.update { it.copy(positionMs = p.currentPosition) } }
@@ -163,7 +167,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     }
 
     fun playUri(uri: Uri) {
-        val p = controller ?: return
+        val p = controller
+        pendingUri = if (p == null) uri else null
+        if (p == null) return
         p.setMediaItem(MediaItem.Builder().setUri(uri).setMediaId(uri.toString()).build())
         p.prepare()
         p.play()
