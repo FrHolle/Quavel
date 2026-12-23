@@ -686,6 +686,11 @@ QDataStream &operator>>(QDataStream &s, SmartPlaylistSearchTerm &term) {
 
   quint8 field = 0, op = 0, date = 0;
   s >> field >> op >> term.value_ >> term.second_value_ >> date;
+  // The data can come from another installation, like an imported database, a field this version doesn't know has no column in the query.
+  // QDataStream doesn't keep a list when reading one of its items fails, so the search doesn't have the damaged term.
+  if (field >= static_cast<quint8>(SmartPlaylistSearchTerm::Field::FieldCount)) {
+    s.setStatus(QDataStream::ReadCorruptData);
+  }
   term.field_ = static_cast<SmartPlaylistSearchTerm::Field>(field);
   term.operator_ = static_cast<SmartPlaylistSearchTerm::Operator>(op);
   term.datetype_ = static_cast<SmartPlaylistSearchTerm::DateType>(date);

@@ -87,6 +87,29 @@ TEST(SmartPlaylistSearchTest, SaveAndLoadRoundTrip) {
   EXPECT_TRUE(loaded == search);
 }
 
+// Saved smart playlists can come from another installation, like an imported database, a field which isn't known must not be used in the query.
+TEST(SmartPlaylistSearchTest, LoadWithUnknownFieldsIgnoresThem) {
+
+  const SmartPlaylistSearch search(SmartPlaylistSearch::SearchType::And,
+                                   SmartPlaylistSearch::TermList() << SmartPlaylistSearchTerm(SmartPlaylistSearchTerm::Field::FieldCount, SmartPlaylistSearchTerm::Operator::Equals, u"x"_s),
+                                   SmartPlaylistSearch::SortType::FieldAsc,
+                                   SmartPlaylistSearchTerm::Field::FieldCount,
+                                   10);
+  const QByteArray data = PlaylistQueryGenerator(u"Test"_s, search, true).Save();
+
+  PlaylistQueryGenerator loaded_generator;
+  loaded_generator.Load(data);
+  const SmartPlaylistSearch loaded = loaded_generator.search();
+
+  EXPECT_TRUE(loaded.terms_.isEmpty());
+  EXPECT_FALSE(loaded.is_valid());
+  EXPECT_EQ(static_cast<int>(loaded.sort_field_), static_cast<int>(SmartPlaylistSearchTerm::Field::Title));
+
+  QVariantList bound_values;
+  const QString sql = loaded.ToSql(u"songs"_s, bound_values);
+  EXPECT_TRUE(sql.contains("ORDER BY title ASC"_L1)) << "sql: " << sql.toStdString();
+}
+
 // Mirrors what SmartPlaylistsModel does: write the generator into a Settings array, then read it back in a fresh Settings object.
 TEST(SmartPlaylistSearchTest, SettingsRoundTrip) {
 

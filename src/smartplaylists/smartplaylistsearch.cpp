@@ -142,7 +142,8 @@ QDataStream &operator>>(QDataStream &s, SmartPlaylistSearch &search) {
 
   s >> search.terms_ >> sort_type >> sort_field >> limit >> search_type;
   search.sort_type_ = static_cast<SmartPlaylistSearch::SortType>(sort_type);
-  search.sort_field_ = static_cast<SmartPlaylistSearchTerm::Field>(sort_field);
+  // A sort field this version doesn't know, like from another installation's database, has no column in the query, so the default is used instead.
+  search.sort_field_ = sort_field < static_cast<quint8>(SmartPlaylistSearchTerm::Field::FieldCount) ? static_cast<SmartPlaylistSearchTerm::Field>(sort_field) : SmartPlaylistSearchTerm::Field::Title;
   search.limit_ = limit;
   search.search_type_ = static_cast<SmartPlaylistSearch::SearchType>(search_type);
 
