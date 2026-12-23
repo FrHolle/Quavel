@@ -91,6 +91,8 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace {
 
+constexpr qint64 kAddedSongsSaveIntervalMsecs = 10000;
+
 const QStringList &ValidImageExtensions() {
 
   static const QStringList valid_image_extensions = []() {
@@ -146,7 +148,8 @@ CollectionWatcher::CollectionWatcher(const Song::Source source,
       overflow_scan_pending_(false),
       total_watches_(0),
       cue_parser_(new CueParser(tagger_client, backend, this)),
-      last_scan_time_(0) {
+      last_scan_time_(0),
+      added_songs_save_interval_msecs_(kAddedSongsSaveIntervalMsecs) {
 
   setObjectName(source_ == Song::Source::Collection ? QLatin1String(QObject::metaObject()->className()) : QStringLiteral("%1%2").arg(Song::DescriptionForSource(source_), QLatin1String(QObject::metaObject()->className())));
 
@@ -311,6 +314,8 @@ CollectionWatcher::ScanTransaction::ScanTransaction(CollectionWatcher *watcher, 
       cached_songs_missing_loudness_characteristics_dirty_(true),
       known_subdirs_dirty_(true) {
 
+  added_songs_timer_.start();
+
   QString description;
 
   if (watcher_->device_name_.isEmpty()) {
@@ -382,7 +387,28 @@ void CollectionWatcher::ScanTransaction::LogChanges() const {
 
 }
 
+void CollectionWatcher::ScanTransaction::AddNewSongs(const SongList &songs) {
+
+  added_songs_ << songs;
+
+  if (added_songs_timer_.elapsed() < watcher_->added_songs_save_interval_msecs_ || watcher_->stop_or_abort_requested()) return;
+
+  // Only the songs of new media files are saved during the scan.
+  // The subdirectories are saved when the scan is finished, otherwise the subdirectories not scanned yet would be missed by the next incremental scan, since the modification time of their parent is unchanged.
+  // The deleted and moved songs can only be told apart when the scan is finished.
+  for (const Song &song : std::as_const(added_songs_)) {
+    qLog(Debug) << "Song added:" << song.url().toLocalFile();
+  }
+  Q_EMIT watcher_->NewOrUpdatedSongs(added_songs_, SongList());
+  added_songs_.clear();
+  added_songs_timer_.restart();
+
+}
+
 void CollectionWatcher::ScanTransaction::CommitNewOrUpdatedSongs() {
+
+  new_songs = added_songs_ + new_songs;
+  added_songs_.clear();
 
   if (!deleted_subdirs.isEmpty()) {
     Q_EMIT watcher_->SubdirsDeleted(deleted_subdirs);
@@ -1084,12 +1110,15 @@ void CollectionWatcher::ScanSubdirectory(const CollectionDirectory &dir, const Q
         // Choose art for the song(s)
         const QUrl art_automatic = ArtForSong(file, album_art);
 
+        SongList added_songs;
+        added_songs.reserve(songs.count());
         for (Song song : songs) {
           song.set_directory_id(t.dir_id());
           if (song.art_automatic().isEmpty()) song.set_art_automatic(art_automatic);
           song.set_art_automatic_mtime(ArtAutomaticMtime(song.art_automatic(), art_automatic_mtimes));
-          t.new_songs << song;
+          added_songs << song;
         }
+        t.AddNewSongs(added_songs);
       }
     }
     if (file_valid) {

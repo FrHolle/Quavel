@@ -35,6 +35,7 @@
 #include <QStringList>
 #include <QUrl>
 #include <QMutex>
+#include <QElapsedTimer>
 
 #include "collectiondirectory.h"
 #include "includes/shared_ptr.h"
@@ -130,6 +131,9 @@ class CollectionWatcher : public QObject {
     void AddToProgress(const quint64 n = 1);
     void AddToProgressMax(const quint64 n);
 
+    // Adds the songs of a media file which is not in the collection yet, and saves the songs added so far when the last time was a while ago.
+    // Reading the songs can take long, mostly with fingerprints, so when the scan is interrupted, for example by exiting, the next scan doesn't have to read all of them again.
+    void AddNewSongs(const SongList &songs);
     // Emits the signals for new & deleted songs etc and clears the lists. This causes the new stuff to be updated on UI.
     void CommitNewOrUpdatedSongs();
     // Logs the deleted, added, changed and restored songs which are committed.
@@ -195,6 +199,10 @@ class CollectionWatcher : public QObject {
     QHash<QString, CollectionSubdirectoryList> known_subdirs_by_parent_;
 
     QSet<QString> scanned_paths_;
+
+    // The songs of new media files which are not saved yet.
+    SongList added_songs_;
+    QElapsedTimer added_songs_timer_;
   };
 
  private Q_SLOTS:
@@ -337,6 +345,7 @@ class CollectionWatcher : public QObject {
   CueParser *cue_parser_;
 
   qint64 last_scan_time_;
+  qint64 added_songs_save_interval_msecs_;
 };
 
 // Only the filename is used, a dot in a directory name is not an extension.

@@ -91,6 +91,7 @@ class CollectionWatcherTestAccess {
   static void IncrementalScanCheck(CollectionWatcher &watcher) { watcher.IncrementalScanCheck(); }
   static qint64 LastScanTime(const CollectionWatcher &watcher) { return watcher.last_scan_time_; }
   static void SetLastScanTime(CollectionWatcher &watcher, const qint64 last_scan_time) { watcher.last_scan_time_ = last_scan_time; }
+  static void SetAddedSongsSaveInterval(CollectionWatcher &watcher, const qint64 msecs) { watcher.added_songs_save_interval_msecs_ = msecs; }
   static qint64 PeriodicScanInterval(const CollectionWatcher &watcher) { return watcher.periodic_scan_timer_->interval(); }
 };
 
@@ -3178,6 +3179,43 @@ TEST_F(CollectionWatcherTest, StoppedScanDoesNotPostponePeriodicScan) {
   CollectionWatcherTestAccess::IncrementalScanCheck(watcher);
   EXPECT_EQ(1, spy_scan_started.count());
   EXPECT_GE(CollectionWatcherTestAccess::LastScanTime(watcher), scan_time);
+
+}
+
+// The songs added before a scan is interrupted are kept, and the next scan finds the other songs and subdirectories without reading the saved songs again.
+TEST_F(CollectionWatcherTest, InterruptedScanKeepsAddedSongs) {
+
+  // Not in the temporary directory, which is often a tmpfs, which the collection watcher ignores.
+  QTemporaryDir temp_dir(QDir::current().filePath(u"collectionwatcher_test-XXXXXX"_s));
+  ASSERT_TRUE(temp_dir.isValid());
+  for (const QString &subdirectory : QStringList{u"A"_s, u"B"_s, u"C"_s}) {
+    ASSERT_TRUE(QDir(temp_dir.path()).mkdir(subdirectory));
+    ASSERT_TRUE(QFile::copy(u":/audio/strawberry.mp3"_s, temp_dir.filePath(subdirectory + u"/01.mp3"_s)));
+  }
+  backend_->AddDirectory(temp_dir.path());
+
+  {
+    CollectionWatcher watcher(Song::Source::Collection, task_manager_, tagger_client_, backend_);
+    CollectionWatcherTestAccess::SetAddedSongsSaveInterval(watcher, 0);
+    QObject::connect(&watcher, &CollectionWatcher::NewOrUpdatedSongs, &*backend_, &CollectionBackend::AddOrUpdateScannedSongs);
+    QObject::connect(&watcher, &CollectionWatcher::SubdirsDiscovered, &*backend_, &CollectionBackend::AddOrUpdateSubdirs);
+    // Interrupted after the first song, like when exiting.
+    QObject::connect(&watcher, &CollectionWatcher::NewOrUpdatedSongs, &watcher, [&watcher]() { watcher.Stop(); }, Qt::DirectConnection);
+    CollectionDirectory dir;
+    dir.id = 1;
+    dir.path = temp_dir.path();
+    watcher.AddDirectory(dir, CollectionSubdirectoryList());
+  }
+  EXPECT_EQ(1, backend_->GetAllSongs().count());
+  // No subdirectory is saved, so the next scan doesn't skip the subdirectories which were not scanned.
+  EXPECT_TRUE(backend_->SubdirsInDirectory(1).isEmpty());
+
+  const ScanResult result = ScanDirectoryToCollection(temp_dir.path());
+  EXPECT_EQ(2, result.new_or_updated);
+  EXPECT_EQ(0, result.deleted);
+  EXPECT_EQ(0, result.unavailable);
+  EXPECT_EQ(3, backend_->GetAllSongs().count());
+  EXPECT_EQ(4, backend_->SubdirsInDirectory(1).count());
 
 }
 
