@@ -78,8 +78,8 @@ dependencies {
 
     // Cover in Formaten, die Android nicht selbst liest. AVIF: offizielle Anbindung von libavif (BSD-2-Clause).
     implementation("org.aomedia.avif.android:avif:1.3.0.841110fd")
-    // JPEG XL: jxl-coder (Apache-2.0) mit dem Decoder jxl-rs von libjxl (BSD-3-Clause). Bewusst die Vorabversion:
-    // Die stabile 2.6.1 enthält noch den alten C++-Decoder. AppCompat und Material benutzt sie nicht.
+    // JPEG XL: jxl-coder (Apache-2.0) mit dem Decoder jxl-rs von libjxl (BSD-3-Clause),
+    // den es ab 3.0.0 gibt. AppCompat und Material benutzt die App davon nicht.
     implementation("io.github.awxkee:jxl-coder:3.0.0-alpha12") {
         exclude(group = "androidx.appcompat")
         exclude(group = "com.google.android.material")

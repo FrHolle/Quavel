@@ -114,7 +114,7 @@ object TagIO {
     }
 
     private fun coverField(tag: Tag, cover: CoverChange.Set): TagField {
-        // Für FLAC und Vorbis will jaudiotagger das Bild selbst dekodieren, was es auf Android nicht kann; daher das Feld direkt anlegen.
+        // Für FLAC und Vorbis das Feld direkt anlegen, ohne das Bild zu dekodieren.
         if (tag is FlacTag || tag is VorbisCommentTag) {
             val (width, height) = runCatching { ImageData.bounds(cover.data) }.getOrNull() ?: (0 to 0)
             val picture = MetadataBlockDataPicture(cover.data, FRONT_COVER, cover.mime, "", width, height, 0, 0)

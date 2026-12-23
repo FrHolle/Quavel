@@ -12,7 +12,7 @@ class FrameClock {
     }
 
     companion object {
-        /** Wie am Desktop: Fehlerhafte Animationen dürfen den Prozessor nicht dauernd beschäftigen. */
+        /** Kürzeste und längste Anzeigedauer, wie am Desktop. */
         fun limit(durationMs: Long): Int = durationMs.coerceIn(20, 60_000).toInt()
     }
 }
