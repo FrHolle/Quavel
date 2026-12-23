@@ -52,6 +52,7 @@
 #include "constants/plexsettings.h"
 #include "constants/subsonicsettings.h"
 #include "constants/networkproxysettings.h"
+#include "credentialsmanager/credentialsmanager.h"
 #include "playerimporter.h"
 #include "clementinesmartplaylist.h"
 
@@ -1065,14 +1066,19 @@ PlayerImporter::Result PlayerImporter::Import(const Installation &installation, 
 
 namespace {
 
-// Strawberrytag's own passwords and tokens in its settings, they are kept, the import never copies passwords.
+QString GroupOfKey(const QString &key) {
+  const qsizetype slash = key.indexOf(u'/');
+  return slash > 0 ? key.left(slash) : QString();
+}
+
+// Strawberrytag's own passwords and tokens in its settings, and where they are stored, they are kept, the import never copies passwords.
 QList<std::pair<QString, QVariant>> TargetSecretSettings() {
 
   QList<std::pair<QString, QVariant>> secrets;
   Settings s;
   const QStringList keys = s.allKeys();
   for (const QString &key : keys) {
-    if (PlayerImporter::IsSecretSettingKey(key)) secrets << std::make_pair(key, s.value(key));
+    if (PlayerImporter::IsSecretSettingKey(key) || GroupOfKey(key) == QLatin1String(CredentialsManager::kSettingsGroup)) secrets << std::make_pair(key, s.value(key));
   }
   return secrets;
 
@@ -1082,11 +1088,6 @@ void RestoreSettings(Settings *s, const QList<std::pair<QString, QVariant>> &val
   for (const std::pair<QString, QVariant> &value : values) {
     s->setValue(value.first, value.second);
   }
-}
-
-QString GroupOfKey(const QString &key) {
-  const qsizetype slash = key.indexOf(u'/');
-  return slash > 0 ? key.left(slash) : QString();
 }
 
 }  // namespace
@@ -1122,7 +1123,7 @@ bool PlayerImporter::ImportStrawberrySettings(const Installation &installation, 
   int secrets_left_out = 0;
   QStringList secret_groups;
   for (const QString &key : keys) {
-    if (key.startsWith(QLatin1String(kSettingsGroup) + u'/')) continue;
+    if (key.startsWith(QLatin1String(kSettingsGroup) + u'/') || GroupOfKey(key) == QLatin1String(CredentialsManager::kSettingsGroup)) continue;
     // Passwords and login tokens are never imported.
     if (IsSecretSettingKey(key)) {
       ++secrets_left_out;

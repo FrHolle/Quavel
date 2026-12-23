@@ -166,6 +166,38 @@ TEST_F(SettingsTransferTest, ResetKeepsSecretsAndSmartPlaylists) {
 
 }
 
+// Which secrets are stored where belongs to the installation, a reset keeps it, and it's neither exported nor imported.
+TEST_F(SettingsTransferTest, KeepsWhereSecretsAreStored) {
+
+  const QStringList stored = QStringList() << u"NetworkProxy/password"_s;
+  {
+    Settings s;
+    s.setValue(u"CredentialsManager/stored_settings"_s, stored);
+    s.setValue(u"CredentialsManager/auto_backend"_s, u"kwallet"_s);
+    s.setValue(u"CredentialsManager/backend"_s, u"libsecret"_s);
+  }
+
+  const QString filename = dir_.filePath(u"state.ini"_s);
+  ASSERT_TRUE(SettingsTransfer::Export(filename).success);
+  {
+    QSettings file(filename, QSettings::IniFormat);
+    EXPECT_FALSE(file.contains(u"CredentialsManager/stored_settings"_s));
+    EXPECT_FALSE(file.contains(u"CredentialsManager/auto_backend"_s));
+    file.setValue(u"CredentialsManager/stored_settings"_s, QStringList() << u"Genius/client_secret"_s);
+    file.setValue(u"CredentialsManager/auto_backend"_s, u"settings"_s);
+  }
+
+  ASSERT_TRUE(SettingsTransfer::Import(filename, AcceptAllConnectionChanges(filename)).success);
+  EXPECT_EQ(stored, Settings().value(u"CredentialsManager/stored_settings"_s).toStringList());
+  EXPECT_EQ(u"kwallet"_s, Settings().value(u"CredentialsManager/auto_backend"_s).toString());
+
+  ASSERT_TRUE(SettingsTransfer::Reset().success);
+  EXPECT_EQ(stored, Settings().value(u"CredentialsManager/stored_settings"_s).toStringList());
+  EXPECT_EQ(u"kwallet"_s, Settings().value(u"CredentialsManager/auto_backend"_s).toString());
+  EXPECT_EQ(u"libsecret"_s, Settings().value(u"CredentialsManager/backend"_s).toString());
+
+}
+
 TEST_F(SettingsTransferTest, ExportResetImportRoundTrip) {
 
   const QString filename = dir_.filePath(u"roundtrip.ini"_s);

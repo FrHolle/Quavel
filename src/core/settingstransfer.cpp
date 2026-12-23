@@ -49,7 +49,9 @@
 #include "settingstransfer.h"
 #include "core/logging.h"
 #include "core/settings.h"
+#include "core/secretsettings.h"
 #include "core/standardpaths.h"
+#include "credentialsmanager/credentialsmanager.h"
 #include "utilities/strutils.h"
 #include "import/playerimporter.h"
 
@@ -85,8 +87,18 @@ constexpr char kImportSettingsGroup[] = "Import/";
 // The user's smart playlists are kept by a reset, like the playlists in the collection database.
 constexpr char kSmartPlaylistsSettingsGroup[] = "SerializedSmartPlaylists/";
 
+QString CredentialsManagerKey(const char *name) {
+  return QLatin1String(CredentialsManager::kSettingsGroup) + u'/' + QLatin1String(name);
+}
+
+// Which secrets are stored, and the detected backend they are stored in, also belong to this installation.
 bool IsInstallationState(const QString &key) {
-  return key.startsWith(QLatin1String(kImportSettingsGroup));
+  return key.startsWith(QLatin1String(kImportSettingsGroup)) || key == CredentialsManagerKey(SecretSettings::kStoredKeys) || key == CredentialsManagerKey(CredentialsManager::kAutoBackend);
+}
+
+// The backend selected by the user is kept by a reset together with the secrets which are stored in it.
+bool IsSelectedCredentialsBackend(const QString &key) {
+  return key == CredentialsManagerKey(CredentialsManager::kBackend);
 }
 
 // The settings groups an import may write: the groups Strawberrytag itself uses (the kSettingsGroup constants and the groups of the services,
@@ -626,7 +638,7 @@ SettingsTransfer::Result SettingsTransfer::Reset() {
   Settings s;
   const QStringList keys = s.allKeys();
   for (const QString &key : keys) {
-    if (KeepOnReset(key) || key.startsWith(QLatin1String(kSmartPlaylistsSettingsGroup))) {
+    if (KeepOnReset(key) || IsSelectedCredentialsBackend(key) || key.startsWith(QLatin1String(kSmartPlaylistsSettingsGroup))) {
       if (PlayerImporter::IsSecretSettingKey(key)) ++result.secrets;
       continue;
     }

@@ -424,6 +424,33 @@ TEST_F(PlayerImporterPortableTest, ImportsIntoPortableCopy) {
 
 }
 
+// Which secrets are stored where belongs to the installation, it's kept and not taken from the source.
+TEST_F(PlayerImporterPortableTest, KeepsWhereSecretsAreStored) {
+
+  const PlayerImporter::Installation installation = FakeStrawberry(source_dir_.path());
+  {
+    QSettings source(installation.settings_file, QSettings::IniFormat);
+    source.setValue(u"CredentialsManager/stored_settings"_s, QStringList() << u"Genius/client_secret"_s);
+    source.setValue(u"CredentialsManager/auto_backend"_s, u"settings"_s);
+    source.setValue(u"CredentialsManager/backend"_s, u"settings"_s);
+  }
+  const QStringList stored = QStringList() << u"NetworkProxy/password"_s;
+  {
+    Settings s;
+    s.setValue(u"CredentialsManager/stored_settings"_s, stored);
+    s.setValue(u"CredentialsManager/auto_backend"_s, u"kwallet"_s);
+  }
+
+  const PlayerImporter::Result result = PlayerImporter::Import(installation, PlayerImporter::Item::Settings);
+  EXPECT_TRUE(result.success) << result.errors.join(u'\n').toStdString();
+  Settings s;
+  EXPECT_EQ(u"de_DE"_s, s.value(u"Behaviour/language"_s).toString());
+  EXPECT_EQ(stored, s.value(u"CredentialsManager/stored_settings"_s).toStringList());
+  EXPECT_EQ(u"kwallet"_s, s.value(u"CredentialsManager/auto_backend"_s).toString());
+  EXPECT_FALSE(s.contains(u"CredentialsManager/backend"_s));
+
+}
+
 // Source and target are never the same file or directory, also through a link, and neither is inside the other.
 TEST_F(PlayerImporterPortableTest, RefusesSourceEqualToTarget) {
 
