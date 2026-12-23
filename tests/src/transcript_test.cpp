@@ -106,7 +106,6 @@ TEST(TranscriptTest, ImportedLyrics) {
 
 }
 
-// These take minutes when the time grows with the square of the size.
 TEST(TranscriptTest, LargeLines) {
 
   const QString cue = u"00:00:01.000 --> 00:00:02.000\n"_s;

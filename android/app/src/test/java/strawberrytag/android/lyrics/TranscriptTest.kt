@@ -61,7 +61,6 @@ class TranscriptTest {
         assertEquals("", SyncedFrame.toLrc(ByteArray(0), 3))
     }
 
-    /** Dauert Minuten oder bricht ab, wenn der Aufwand mit dem Quadrat der Länge wächst. */
     @Test(timeout = 20_000) fun readsLargeLines() {
         val cue = "00:00:01.000 --> 00:00:02.000\n"
         assertEquals("[00:01.00]<v", Transcript.toLrc(cue + "<v" + " ".repeat(1_000_000) + "\n"))
@@ -69,7 +68,6 @@ class TranscriptTest {
         val many = "[00:01] ".repeat(100_000)
         assertEquals(100_000, Lrc.parse(many + "Hallo").size)
         assertEquals(true, Lrc.isSynced(many))
-        // Viele Zeitmarken vor einem langen Text würden beim Speichern den Arbeitsspeicher füllen.
         assertEquals(0, Lrc.parse(many + "a".repeat(100_000)).size)
         assertEquals("", Transcript.toSrt(many + "a".repeat(100_000), 0))
     }

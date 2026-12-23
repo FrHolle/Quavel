@@ -18,7 +18,6 @@ object Lrc {
         var offset = 0L
         var size = 0L
         for (raw in text.lines()) {
-            // Einzeln gelesen: Ein Muster für alle zusammen braucht bei sehr vielen Zeitmarken zu viel Stapelspeicher.
             val matches = ArrayList<MatchResult>()
             var start = skipBlank(raw, 0)
             while (true) {
