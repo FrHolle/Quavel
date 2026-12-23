@@ -130,9 +130,31 @@ decrypted with the `age` or `rage` tools.
   factor above 16 can fail for lack of memory.
 - The passphrase and the identity are never written anywhere else and never
   synced. There is no recovery without the passphrase.
+- A device that has the identity refuses a folder whose manifest says
+  `"none"` now, and never encrypts its device file to a `recipient` that
+  isn't the public key of its identity (someone who can change the manifest
+  could otherwise make it encrypt for another key).
+
+What the encryption protects, and what not:
+
+- Without the passphrase, the positions can't be read, and a changed,
+  truncated or extended device file is refused (header MAC, Poly1305 tag of
+  every chunk, last-chunk flag). A file that can't be decrypted is reported
+  and changes nothing on the reading device.
+- An older device file put back into the folder doesn't bring back older
+  positions: every record carries its clock `t`, and the newer one wins.
+- It doesn't prove who wrote a device file. The `recipient` is public, so
+  anyone who can write to the folder can write a device file that decrypts
+  (age has no sender authentication). Such a file still has to pass the
+  reader checks above (the `device` of the file is the name of its folder,
+  the records have that device's clock).
+- The device ids (folder names), the number of devices, the file sizes and
+  the times of the changes are visible.
 
 Checking the desktop implementation against an independent one: the test
 data `tests/data/sync/age-vectors.txt` was made with Python's
-`cryptography` package and is decrypted by `sync_test`. With
+`cryptography` package and is decrypted by `sync_test`. Both apps also
+decrypt the test files of the age project (`tests/data/sync/cctv-age/`)
+and the files the other app encrypted (`tests/data/sync/interop/`). With
 `STRAWBERRYTAG_SYNC_AGE_DUMP=<dir>`, `sync_test` writes encrypted files and
 the identity into `<dir>` for decrypting them with another implementation.
