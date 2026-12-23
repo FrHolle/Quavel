@@ -74,6 +74,7 @@ class PlayingWidget : public QWidget {
   void SongChanged(const Song &song);
   void SearchCoverInProgress();
   void AlbumCoverLoaded(const Song &song, const QImage &image);
+  void AlbumCoverFrame(const QImage &image);
 
  protected:
   void paintEvent(QPaintEvent *e) override;

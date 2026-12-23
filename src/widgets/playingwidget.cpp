@@ -302,6 +302,16 @@ void PlayingWidget::AlbumCoverLoaded(const Song &song, const QImage &image) {
 
 }
 
+void PlayingWidget::AlbumCoverFrame(const QImage &image) {
+
+  // A frame of an animated cover replaces the shown image without fading, the loaded cover stays the one to compare with.
+  if (!playing_ || !active_ || image.isNull()) return;
+
+  image_original_ = image;
+  ScaleCover();
+
+}
+
 void PlayingWidget::SetImage(const QImage &image) {
 
   if (enabled_ && visible_ && active_) {

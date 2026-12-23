@@ -20,6 +20,8 @@
 #ifndef JXLIMAGEHANDLER_H
 #define JXLIMAGEHANDLER_H
 
+#include <memory>
+
 #include <QByteArray>
 #include <QVariant>
 #include <QImageIOHandler>
@@ -27,10 +29,11 @@
 class QIODevice;
 class QImage;
 
-// Reads the first frame of a JPEG XL file and writes still JPEG XL images with libjxl.
+// Reads JPEG XL images and animations and writes still JPEG XL images with libjxl.
 class JxlImageHandler : public QImageIOHandler {
  public:
   explicit JxlImageHandler();
+  ~JxlImageHandler() override;
 
   bool canRead() const override;
   bool read(QImage *image) override;
@@ -40,10 +43,23 @@ class JxlImageHandler : public QImageIOHandler {
   QVariant option(const ImageOption option) const override;
   void setOption(const ImageOption option, const QVariant &value) override;
 
+  int imageCount() const override;
+  int loopCount() const override;
+  int nextImageDelay() const override;
+  int currentImageNumber() const override;
+  bool jumpToImage(const int image_number) override;
+
   static bool CanRead(QIODevice *device);
 
  private:
+  struct ReadState;
+  bool StartReading() const;
+  bool CreateDecoder() const;
+  bool StartDecoder() const;
+
   int quality_;
+  // The decoder is kept between the frames of an animation, each read returns the next frame.
+  mutable std::unique_ptr<ReadState> read_state_;
 };
 
 #endif  // JXLIMAGEHANDLER_H

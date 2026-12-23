@@ -562,6 +562,16 @@ void MiniPlayer::AlbumCoverLoaded(const Song &song, const QImage &image) {
 
 }
 
+void MiniPlayer::AlbumCoverFrame(const QImage &image) {
+
+  // The round cover spins and stays still for now, only the square cover is animated.
+  if (round_cover_ || !show_cover_ || cover_.isNull() || image.isNull()) return;
+
+  cover_ = image;
+  UpdateCover();
+
+}
+
 void MiniPlayer::Stopped() {
 
   spin_angle_ = 0.0;

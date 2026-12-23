@@ -247,6 +247,16 @@ void ContextAlbum::SetImage(const QImage &image) {
 
 }
 
+void ContextAlbum::SetFrame(const QImage &image) {
+
+  if (image.isNull() || image_original_.cacheKey() == image_strawberry_.cacheKey()) return;
+
+  image_original_ = image;
+  ScaleCover();
+  update();
+
+}
+
 void ContextAlbum::DrawImage(QPainter *p, const QPixmap &pixmap, const qreal opacity) {
 
   if (qFuzzyCompare(opacity, static_cast<qreal>(0.0))) return;

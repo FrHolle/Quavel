@@ -143,7 +143,8 @@ using std::as_const;
 using std::make_unique;
 using std::make_shared;
 
-// AVIF and JPEG XL are read and written by image format plugins built into Strawberry.
+// AVIF and JPEG XL are read and written, and animated PNG images are read, by image format plugins built into Strawberry.
+Q_IMPORT_PLUGIN(StrawberryApngImagePlugin)
 #ifdef HAVE_AVIF
 Q_IMPORT_PLUGIN(StrawberryAvifImagePlugin)
 #endif

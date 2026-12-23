@@ -56,6 +56,8 @@ class ContextAlbum : public QWidget {
   void Init(AlbumCoverChoiceController *album_cover_choice_controller);
   void set_song_playing(const Song &song) { song_playing_ = song; }
   void SetImage(const QImage &image = QImage());
+  // Shows a frame of an animated cover in place of the current cover, without fading.
+  void SetFrame(const QImage &image);
 
  protected:
   bool event(QEvent *e) override;

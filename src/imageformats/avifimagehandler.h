@@ -20,6 +20,8 @@
 #ifndef AVIFIMAGEHANDLER_H
 #define AVIFIMAGEHANDLER_H
 
+#include <memory>
+
 #include <QByteArray>
 #include <QVariant>
 #include <QImageIOHandler>
@@ -27,10 +29,11 @@
 class QIODevice;
 class QImage;
 
-// Reads the first image of an AVIF file and writes still AVIF images with libavif.
+// Reads AVIF images and image sequences and writes still AVIF images with libavif.
 class AvifImageHandler : public QImageIOHandler {
  public:
   explicit AvifImageHandler();
+  ~AvifImageHandler() override;
 
   bool canRead() const override;
   bool read(QImage *image) override;
@@ -40,10 +43,21 @@ class AvifImageHandler : public QImageIOHandler {
   QVariant option(const ImageOption option) const override;
   void setOption(const ImageOption option, const QVariant &value) override;
 
+  int imageCount() const override;
+  int loopCount() const override;
+  int nextImageDelay() const override;
+  int currentImageNumber() const override;
+  bool jumpToImage(const int image_number) override;
+
   static bool CanRead(QIODevice *device);
 
  private:
+  struct ReadState;
+  bool StartReading() const;
+
   int quality_;
+  // The decoder is kept between the images of a sequence, each read returns the next image.
+  mutable std::unique_ptr<ReadState> read_state_;
 };
 
 #endif  // AVIFIMAGEHANDLER_H

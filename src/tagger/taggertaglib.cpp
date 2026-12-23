@@ -3122,9 +3122,12 @@ void TaggerTagLib::SetEmbeddedCover(TagLib::MP4::File *aac_file, TagLib::MP4::Ta
     else if (mimetype == "image/png"_L1) {
       cover_format = TagLib::MP4::CoverArt::Format::PNG;
     }
+    else if (mimetype == "image/gif"_L1) {
+      cover_format = TagLib::MP4::CoverArt::Format::GIF;
+    }
     // MP4 files only have types for JPEG, PNG, BMP and GIF images, other formats like WebP, AVIF and JPEG XL are converted to JPEG.
     QByteArray cover_data = data;
-    if (mimetype != "image/jpeg"_L1 && mimetype != "image/png"_L1) {
+    if (mimetype != "image/jpeg"_L1 && mimetype != "image/png"_L1 && mimetype != "image/gif"_L1) {
       QImage image;
       if (!image.loadFromData(data)) {
         qLog(Error) << "Could not load the" << mimetype << "cover to convert it to JPEG for MP4";

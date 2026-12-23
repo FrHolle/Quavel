@@ -165,6 +165,7 @@
 #endif
 #include "covermanager/albumcovermanager.h"
 #include "covermanager/albumcoverchoicecontroller.h"
+#include "covermanager/animatedcover.h"
 #include "covermanager/albumcoverloaderresult.h"
 #include "covermanager/currentalbumcoverloader.h"
 #include "covermanager/coverproviders.h"
@@ -329,6 +330,7 @@ MainWindow::MainWindow(Application *app,
       lyrics_editor_(std::bind(&MainWindow::CreateLyricsEditor, this)),
       tag_table_editor_(std::bind(&MainWindow::CreateTagTableEditor, this)),
       album_cover_choice_controller_(new AlbumCoverChoiceController(this)),
+      animated_cover_(new AnimatedCover(this)),
 #ifdef HAVE_GLOBALSHORTCUTS
       globalshortcuts_manager_(new GlobalShortcutsManager(this)),
 #endif
@@ -942,6 +944,8 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(&*app_->player(), &Player::Seeked, context_view_, &ContextView::Seeked);
   QObject::connect(&*app_->player(), &Player::Stopped, context_view_, &ContextView::Stopped);
   QObject::connect(this, &MainWindow::AlbumCoverReady, context_view_, &ContextView::AlbumCoverLoaded);
+  QObject::connect(this, &MainWindow::AlbumCoverFrame, context_view_, &ContextView::AlbumCoverFrame);
+  QObject::connect(animated_cover_, &AnimatedCover::FrameChanged, this, &MainWindow::AlbumCoverFrame);
   QObject::connect(this, &MainWindow::SearchCoverInProgress, context_view_->album_widget(), &ContextAlbum::SearchCoverInProgress);
   QObject::connect(context_view_, &ContextView::AlbumEnabledChanged, this, &MainWindow::TabSwitched);
   QObject::connect(context_view_, &ContextView::SaveLyrics, &*app_->collection(), &CollectionManager::SaveLyrics);
@@ -982,6 +986,7 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(&*app_->player(), &Player::Stopped, ui_->widget_playing, &PlayingWidget::Stopped);
   QObject::connect(ui_->widget_playing, &PlayingWidget::ShowAboveStatusBarChanged, this, &MainWindow::PlayingWidgetPositionChanged);
   QObject::connect(this, &MainWindow::AlbumCoverReady, ui_->widget_playing, &PlayingWidget::AlbumCoverLoaded);
+  QObject::connect(this, &MainWindow::AlbumCoverFrame, ui_->widget_playing, &PlayingWidget::AlbumCoverFrame);
   QObject::connect(this, &MainWindow::SearchCoverInProgress, ui_->widget_playing, &PlayingWidget::SearchCoverInProgress);
 
   QObject::connect(ui_->action_console, &QAction::triggered, this, &MainWindow::ShowConsole);
@@ -995,6 +1000,7 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(&*app_->player(), &Player::PlaylistFinished, &*mini_player_, &MiniPlayer::Stopped);
   QObject::connect(&*app_->player(), &Player::Stopped, &*mini_player_, &MiniPlayer::Stopped);
   QObject::connect(this, &MainWindow::AlbumCoverReady, &*mini_player_, &MiniPlayer::AlbumCoverLoaded);
+  QObject::connect(this, &MainWindow::AlbumCoverFrame, &*mini_player_, &MiniPlayer::AlbumCoverFrame);
   QObject::connect(&*mini_player_, &MiniPlayer::ShowMainWindowRequested, this, &MainWindow::ShowMainWindowFromMiniPlayer);
   QObject::connect(&*mini_player_, &MiniPlayer::WheelEvent, this, &MainWindow::VolumeWheelEvent);
   QObject::connect(context_view_, &ContextView::LyricsChanged, &*mini_player_, &MiniPlayer::SetLyrics);
@@ -1621,6 +1627,8 @@ void MainWindow::PlaylistsLoaded() {
 
 void MainWindow::MediaStopped() {
 
+  animated_cover_->Clear();
+
   setWindowTitle(QGuiApplication::applicationDisplayName());
 
   ui_->action_stop->setEnabled(false);
@@ -1660,6 +1668,8 @@ void MainWindow::MediaStopped() {
 
 void MainWindow::MediaPaused() {
 
+  animated_cover_->SetPaused(true);
+
   ui_->action_stop->setEnabled(true);
   ui_->action_stop_after_this_track->setEnabled(true);
   ui_->action_play_pause->setIcon(IconLoader::Load(u"media-playback-start"_s));
@@ -1679,6 +1689,8 @@ void MainWindow::MediaPaused() {
 }
 
 void MainWindow::MediaPlaying() {
+
+  animated_cover_->SetPaused(false);
 
   ui_->action_stop->setEnabled(true);
   ui_->action_stop_after_this_track->setEnabled(true);
@@ -3891,6 +3903,10 @@ void MainWindow::AlbumCoverLoaded(const Song &song, const AlbumCoverLoaderResult
   album_cover_ = result.album_cover;
 
   Q_EMIT AlbumCoverReady(song, result.album_cover.image);
+
+  // An animated cover plays while the song plays, the still image above is its first frame.
+  animated_cover_->SetPaused(app_->player()->GetState() != EngineBase::State::Playing);
+  animated_cover_->SetImageData(result.success && result.type != AlbumCoverLoaderResult::Type::Unset ? result.album_cover.image_data : QByteArray());
 
   const bool enable_change_art = song.is_local_collection_song() && !song.effective_albumartist().isEmpty() && !song.album().isEmpty();
   album_cover_choice_controller_->show_cover_action()->setEnabled(result.success && result.type != AlbumCoverLoaderResult::Type::Unset);

@@ -1745,9 +1745,9 @@ void Song::InitArtManual() {
     }();
     const int source = static_cast<int>(d->source_);
     const QString image_cache_dir = source >= 0 && source < kSourceCount ? image_cache_dirs[static_cast<size_t>(source)] : ImageCacheDir(d->source_);
-    // The cover is saved in the cache in the image format from the settings.
+    // The cover is saved in the cache in the image format from the settings, animated covers in their own format.
     const QString path = image_cache_dir + QLatin1Char('/') + QString::fromLatin1(CoverUtils::Sha1CoverHash(effective_albumartist(), effective_album()).toHex());
-    for (const QString &extension : {u"jpg"_s, u"png"_s, u"webp"_s, u"avif"_s, u"jxl"_s}) {
+    for (const QString &extension : {u"jpg"_s, u"png"_s, u"webp"_s, u"avif"_s, u"jxl"_s, u"gif"_s}) {
       if (QFile::exists(path + QLatin1Char('.') + extension)) {
         d->art_manual_ = QUrl::fromLocalFile(path + QLatin1Char('.') + extension);
         break;

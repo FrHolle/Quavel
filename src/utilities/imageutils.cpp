@@ -187,6 +187,9 @@ QString ImageUtils::CoverImageFormatName(const QString &extension) {
 
 QString ImageUtils::CoverImageFormatMimeType(const QString &extension) {
 
+  // GIF is not offered for saving covers, Qt can't write it, but animated GIF covers are kept.
+  if (extension.compare("gif"_L1, Qt::CaseInsensitive) == 0) return u"image/gif"_s;
+
   const CoverImageFormat *format = FindCoverImageFormat(extension);
   return format ? QLatin1String(format->mimetype) : QString();
 
@@ -220,6 +223,44 @@ QByteArray ImageUtils::SaveImageToData(const QImage &image, const QString &exten
   buffer.close();
 
   return image_data;
+
+}
+
+bool ImageUtils::IsAnimatedImage(const QByteArray &data) {
+
+  if (data.isEmpty()) return false;
+
+  QByteArray image_data(data);
+  QBuffer buffer(&image_data);
+  if (!buffer.open(QIODevice::ReadOnly)) return false;
+
+  QImageReader reader(&buffer);
+  if (!reader.canRead() || !reader.supportsAnimation()) return false;
+
+  // Formats that support animations also report this for still images, a still image has one frame, 0 means unknown.
+  return reader.imageCount() != 1;
+
+}
+
+QString ImageUtils::AnimatedCoverImageFormat(const QByteArray &data) {
+
+  if (data.isEmpty()) return QString();
+
+  QByteArray image_data(data);
+  QBuffer buffer(&image_data);
+  if (!buffer.open(QIODevice::ReadOnly)) return QString();
+
+  QImageReader reader(&buffer);
+  if (!reader.canRead() || !reader.supportsAnimation() || reader.imageCount() == 1) return QString();
+
+  if (reader.format() == "gif") return u"gif"_s;
+  // An animated PNG is a PNG file, programs without support for the animation show the still image.
+  if (reader.format() == "apng") return u"png"_s;
+
+  const CoverImageFormat *format = FindCoverImageFormat(QString::fromLatin1(reader.format()));
+  if (!format || !CoverImageFormatSupported(QLatin1String(format->extension))) return QString();
+
+  return QLatin1String(format->extension);
 
 }
 

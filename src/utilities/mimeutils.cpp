@@ -31,7 +31,11 @@ QString MimeTypeFromData(const QByteArray &data) {
 
   if (data.isEmpty()) return QString();
 
-  return QMimeDatabase().mimeTypeForData(data).name();
+  const QString name = QMimeDatabase().mimeTypeForData(data).name();
+  // Some versions of the MIME database have an own type for animated PNG images, which other programs don't know as a cover.
+  if (name == QLatin1String("image/apng") || name == QLatin1String("image/vnd.mozilla.apng")) return QStringLiteral("image/png");
+
+  return name;
 
 }
 

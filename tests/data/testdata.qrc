@@ -1,5 +1,14 @@
 <RCC>
     <qresource prefix="/">
+      <file>covers/animated.gif</file>
+      <file>covers/animated.png</file>
+      <file>covers/partial.png</file>
+      <file>covers/partial.jxl</file>
+      <file>covers/transparent.png</file>
+      <file>covers/transparent.jxl</file>
+      <file>covers/animated.webp</file>
+      <file>covers/animated.avif</file>
+      <file>covers/animated.jxl</file>
       <file>audio/strawberry.wav</file>
       <file>audio/strawberry.flac</file>
       <file>audio/strawberry.wv</file>

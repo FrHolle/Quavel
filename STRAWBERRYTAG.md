@@ -198,6 +198,14 @@ keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.
   `-DENABLE_AVIF=ON/OFF` und `-DENABLE_JXL=ON/OFF` lassen sie sich ein- oder
   ausschalten. Im Linux-AppImage und ab 1.2.31-tag4.1.1 auch im
   Windows-Installer und im portablen ZIP sind beide enthalten.
+- **Animierte Cover:** Fertig animierte GIF-, PNG- (APNG), WebP-, AVIF- und
+  JPEG-XL-Dateien laufen in der Wiedergabe-Anzeige, in der Kontextansicht und
+  im eckigen Cover des Miniplayers, solange der Titel spielt. Das runde Cover
+  im Miniplayer und alle Listen zeigen ein Standbild, ebenso Bilder mit mehr
+  als 2048 × 2048 Pixeln. Beim Einbetten und Speichern bleibt eine animierte
+  Datei unverändert, auch wenn ein anderes Bildformat eingestellt ist.
+  Ausnahme ist M4A: Dort sind nur GIF und PNG als animiertes Cover möglich,
+  die übrigen Formate werden zu einem JPEG-Standbild.
 
 ## Suche: Groß- und Kleinschreibung
 
