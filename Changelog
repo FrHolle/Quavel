@@ -23,6 +23,10 @@ Unreleased:
     * Audiobooks are not shuffled
     * Added opening SRT and WebVTT transcripts and LRC files as lyrics, and saving lyrics as SRT, WebVTT, LRC or text
     * Tapping a synchronized lyrics line seeks to it, and synchronized lyrics in the SYLT frame of MP3 files are shown
+    * Animated GIF, PNG, WebP, AVIF and JPEG XL covers play in the player while the song plays
+    * JPEG XL covers, and AVIF covers on Android 11, are shown
+    * Animated covers are embedded and kept unchanged when saving tags, the app asks before an animation is lost in M4A files
+    * Covers can be embedded in FLAC files
 
 Tonwerk 4.11.1 (2026.12.23):
 

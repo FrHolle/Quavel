@@ -91,6 +91,7 @@ import strawberrytag.android.data.ImageData
 import android.widget.Toast
 import strawberrytag.android.Prefs
 import strawberrytag.android.data.formatDuration
+import strawberrytag.android.tagging.CoverChoice
 import strawberrytag.android.tagging.MbRelease
 import strawberrytag.android.tagging.MbReleaseDetail
 import strawberrytag.android.tagging.Multi
@@ -103,6 +104,7 @@ import strawberrytag.android.tagging.TagEditorModel
 import strawberrytag.android.tagging.TagFormat
 import strawberrytag.android.tagging.TagEditorState
 import strawberrytag.android.tagging.TagFields
+import strawberrytag.android.tagging.isM4a
 
 private enum class Tool { FilenameToTag, TagToFilename, TagToTag, Actions, MusicBrainz }
 
@@ -119,16 +121,23 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
         if (it.resultCode == Activity.RESULT_OK) model.save()
     }
     val pickScope = rememberCoroutineScope()
+    var m4aQuestion by remember { mutableStateOf<CoverChoice?>(null) }
     val pickImage = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         pickScope.launch {
-            // Nur JPEG/PNG bis 10 MB; der Typ wird aus dem Inhalt bestimmt, nicht aus der Angabe des Anbieters.
-            val data = withContext(Dispatchers.IO) {
-                runCatching { context.contentResolver.openInputStream(uri)?.use { ImageData.readLimited(it) } }.getOrNull()
+            // Nur JPEG, PNG und animierte Bilder bis 10 MB; der Typ wird aus dem Inhalt bestimmt, nicht aus der Angabe des Anbieters.
+            val choice = withContext(Dispatchers.IO) {
+                runCatching {
+                    val data = context.contentResolver.openInputStream(uri)?.use { ImageData.readLimited(it) }
+                    data?.let { d -> ImageData.coverMimeType(d)?.let { CoverChoice(d, it) } }
+                }.getOrNull()
             }
-            val mime = data?.takeIf { ImageData.bounds(it) != null }?.let(ImageData::mimeType)
-            if (data != null && mime != null) model.setCover(data, mime)
-            else Toast.makeText(context, "Bild nicht verwendbar (nur JPEG oder PNG bis 10 MB)", Toast.LENGTH_LONG).show()
+            when {
+                choice == null -> Toast.makeText(context, "Bild nicht verwendbar (nur JPEG, PNG oder animierte Bilder bis 10 MB)", Toast.LENGTH_LONG).show()
+                // Vor dem Verlust einer Animation fragen, wie am Desktop.
+                choice.lostInM4a && model.state.value.entries.any { it.song.isM4a } -> m4aQuestion = choice
+                else -> model.setCover(choice)
+            }
         }
     }
 
@@ -255,6 +264,22 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
                 }
             }
         }
+    }
+    m4aQuestion?.let { choice ->
+        AnimatedCoverDialog(
+            // Ohne andere Dateien gäbe es nichts zum Einbetten.
+            canSkip = state.entries.any { !it.song.isM4a },
+            onStill = {
+                m4aQuestion = null
+                pickScope.launch {
+                    val still = withContext(Dispatchers.Default) { runCatching { ImageData.stillJpeg(choice.data) }.getOrNull() }
+                    if (still != null) model.setCover(choice.withStill(still))
+                    else Toast.makeText(context, "Standbild konnte nicht erstellt werden", Toast.LENGTH_LONG).show()
+                }
+            },
+            onSkip = { m4aQuestion = null; model.setCover(choice) },
+            onCancel = { m4aQuestion = null },
+        )
     }
     if (confirmClose) {
         AlertDialog(

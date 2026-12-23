@@ -336,12 +336,12 @@ private fun SwipeCover(
             .clickable(onClick = onTap),
         contentAlignment = Alignment.Center,
     ) {
-        ArtworkImage(
-            uri,
-            Modifier.fillMaxSize().rotate(rotation.value),
+        PlayerArtwork(
+            uri, data, playing,
+            animated = !spinning,
+            modifier = Modifier.fillMaxSize().rotate(rotation.value),
             shape = RoundedCornerShape(corner),
             sizePx = 1024,
-            data = data,
         )
         if (spinning) {
             // Mittelloch der Scheibe.

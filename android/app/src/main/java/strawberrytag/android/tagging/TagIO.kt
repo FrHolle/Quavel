@@ -8,17 +8,24 @@ import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.audio.flac.metadatablock.MetadataBlockDataPicture
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.Tag
+import org.jaudiotagger.tag.TagField
 import org.jaudiotagger.tag.TagOptionSingleton
+import org.jaudiotagger.tag.flac.FlacTag
 import org.jaudiotagger.tag.id3.AbstractID3v2Frame
 import org.jaudiotagger.tag.id3.AbstractID3v2Tag
 import org.jaudiotagger.tag.id3.framebody.FrameBodySYLT
 import org.jaudiotagger.tag.images.ArtworkFactory
+import org.jaudiotagger.tag.vorbiscomment.VorbisCommentFieldKey
+import org.jaudiotagger.tag.vorbiscomment.VorbisCommentTag
+import strawberrytag.android.data.ImageData
 import strawberrytag.android.data.Song
 import strawberrytag.android.lyrics.Lrc
 import strawberrytag.android.lyrics.SyncedFrame
 import java.io.File
+import java.util.Base64
 import java.util.logging.Level
 import java.util.logging.Logger
 
@@ -54,6 +61,9 @@ object TagIO {
         "comment" to FieldKey.COMMENT,
         "lyrics" to FieldKey.LYRICS,
     )
+
+    /** Bildtyp „Vorderseite“ in ID3 und FLAC. */
+    private const val FRONT_COVER = 3
 
     init {
         TagOptionSingleton.getInstance().isAndroid = true
@@ -100,6 +110,41 @@ object TagIO {
         }.orEmpty()
     }
 
+    /** Ändert die Tags der Arbeitskopie. Bilddaten werden nie neu kodiert, weder vorhandene noch neue. */
+    internal fun writeFile(file: File, tagChanges: Map<String, String>, cover: CoverChange) {
+        val audio = AudioFileIO.read(file)
+        val tag = audio.tagOrCreateAndSetDefault
+        for ((field, value) in tagChanges) {
+            val key = keys.getValue(field)
+            if (value.isBlank()) tag.deleteField(key) else tag.setField(key, value)
+        }
+        when (cover) {
+            CoverChange.Keep -> Unit
+            CoverChange.Remove -> tag.deleteArtworkField()
+            is CoverChange.Set -> {
+                tag.deleteArtworkField()
+                tag.setField(coverField(tag, cover))
+            }
+        }
+        audio.commit()
+    }
+
+    private fun coverField(tag: Tag, cover: CoverChange.Set): TagField {
+        // Für FLAC und Vorbis das Feld direkt anlegen, ohne das Bild zu dekodieren.
+        if (tag is FlacTag || tag is VorbisCommentTag) {
+            val (width, height) = runCatching { ImageData.bounds(cover.data) }.getOrNull() ?: (0 to 0)
+            val picture = MetadataBlockDataPicture(cover.data, FRONT_COVER, cover.mime, "", width, height, 0, 0)
+            if (tag is FlacTag) return picture
+            return (tag as VorbisCommentTag).createField(VorbisCommentFieldKey.METADATA_BLOCK_PICTURE, Base64.getEncoder().encodeToString(picture.rawContent))
+        }
+        val art = ArtworkFactory.getNew().apply {
+            binaryData = cover.data
+            mimeType = cover.mime
+            pictureType = FRONT_COVER
+        }
+        return tag.createField(art)
+    }
+
     /**
      * Schreibt Änderungen in eine Datei. [changes] enthält nur geänderte Felder; leere Werte löschen das Feld.
      * Ein geänderter Dateiname wird über den MediaStore umbenannt (die Datei bleibt im Ordner).
@@ -116,26 +161,7 @@ object TagIO {
         if (tagChanges.isNotEmpty() || cover != CoverChange.Keep) {
             val file = copyToCache(context, song)
             try {
-                val audio = AudioFileIO.read(file)
-                val tag = audio.tagOrCreateAndSetDefault
-                for ((field, value) in tagChanges) {
-                    val key = keys.getValue(field)
-                    if (value.isBlank()) tag.deleteField(key) else tag.setField(key, value)
-                }
-                when (cover) {
-                    CoverChange.Keep -> Unit
-                    CoverChange.Remove -> tag.deleteArtworkField()
-                    is CoverChange.Set -> {
-                        tag.deleteArtworkField()
-                        val art = ArtworkFactory.getNew().apply {
-                            binaryData = cover.data
-                            mimeType = cover.mime
-                            pictureType = 3 // Vorderseite
-                        }
-                        tag.setField(art)
-                    }
-                }
-                audio.commit()
+                writeFile(file, tagChanges, cover)
                 // "wt": Datei kürzen und vollständig ersetzen.
                 context.contentResolver.openOutputStream(song.uri, "wt").use { out ->
                     requireNotNull(out) { "Datei nicht schreibbar: ${song.displayName}" }

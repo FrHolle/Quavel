@@ -16,6 +16,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.guava.future
 import strawberrytag.android.BuildConfig
+import strawberrytag.android.data.AnimatedImage
+import strawberrytag.android.data.ImageData
 import strawberrytag.android.server.ServerAccess
 import java.io.IOException
 
@@ -53,9 +55,16 @@ object ServerStreams {
     fun bitmapLoader(context: Context, scope: CoroutineScope): BitmapLoader = ServerBitmapLoader(scope, DataSourceBitmapLoader.Builder(context).build())
 
     private class ServerBitmapLoader(private val scope: CoroutineScope, private val fallback: BitmapLoader) : BitmapLoader {
-        override fun supportsMimeType(mimeType: String): Boolean = fallback.supportsMimeType(mimeType)
+        override fun supportsMimeType(mimeType: String): Boolean =
+            mimeType == "image/jxl" || mimeType == "image/avif" || fallback.supportsMimeType(mimeType)
 
-        override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> = fallback.decodeBitmap(data)
+        /** Cover für Benachrichtigung und Sperrbildschirm; was Android nicht liest, dekodiert die App. */
+        override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> =
+            if (AnimatedImage.isJxl(data) || AnimatedImage.isAvif(data)) {
+                scope.future(Dispatchers.Default) { ImageData.decode(data, 512) ?: throw IOException("Cover nicht lesbar") }
+            } else {
+                fallback.decodeBitmap(data)
+            }
 
         override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
             if (ServerAccess.isServerUri(uri)) {
