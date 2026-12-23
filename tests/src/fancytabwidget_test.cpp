@@ -24,6 +24,7 @@
 #include <QCoreApplication>
 #include <QWidget>
 #include <QString>
+#include <QStringList>
 #include <QIcon>
 #include <QImage>
 #include <QPixmap>
@@ -41,6 +42,7 @@
 #include <QEvent>
 #include <QTest>
 
+#include "core/settings.h"
 #include "utilities/styleutils.h"
 #include "widgets/fancytabwidget.h"
 #include "widgets/fancytabbar.h"
@@ -397,5 +399,48 @@ TEST(FancyTabWidgetTest, UnknownModeUsesLargeSidebar) {
   FancyTabWidget tabs;
   tabs.SetMode(static_cast<FancyTabWidget::Mode>(99));
   EXPECT_EQ(FancyTabWidget::Mode::LargeSidebar, tabs.mode());
+
+}
+
+// Regression test: a new tab without a saved position got a random place in the saved tabs, and moved the other tabs around.
+TEST(FancyTabWidgetTest, NewTabPlacedAfterItsDefaultPredecessor) {
+
+  const QString settings_group = u"FancyTabWidgetTest"_s;
+  const QScopeGuard remove_settings([settings_group]() { Settings().remove(settings_group); });
+
+  const QStringList names = { u"context"_s, u"collection"_s, u"spokenworks"_s, u"queue"_s, u"playlists"_s, u"files"_s, u"radios"_s };
+  const auto tab_order = [&names, &settings_group]() {
+    FancyTabWidget tabs;
+    QList<QWidget*> views;
+    for (const QString &name : names) {
+      views << new QWidget;
+      tabs.AddTab(views.last(), name, QIcon(), name);
+    }
+    tabs.LoadSettings(settings_group);
+    QStringList order(tabs.count());
+    for (qsizetype i = 0; i < names.count(); ++i) {
+      order[tabs.IndexOfTab(views.at(i))] = names.at(i);
+    }
+    return order;
+  };
+
+  // The order of a hash is random, so it's tried several times.
+  for (int i = 0; i < 20; ++i) {
+    Settings().remove(settings_group);
+    EXPECT_EQ(tab_order(), names);
+
+    // A profile from before the new tab, where the user moved the tabs.
+    const QStringList saved = { u"files"_s, u"context"_s, u"collection"_s, u"playlists"_s, u"queue"_s, u"radios"_s };
+    Settings s;
+    s.beginGroup(settings_group);
+    for (qsizetype position = 0; position < saved.count(); ++position) {
+      s.setValue(u"tab_"_s + saved.at(position), position);
+    }
+    s.endGroup();
+    s.sync();
+    QStringList expected = saved;
+    expected.insert(3, u"spokenworks"_s);
+    EXPECT_EQ(tab_order(), expected);
+  }
 
 }

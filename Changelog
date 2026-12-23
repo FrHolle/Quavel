@@ -2,6 +2,14 @@ Strawberry Music Player
 =======================
 Changelog
 
+Unreleased:
+
+  This version contains security and stability improvements.
+
+  Bugfixes:
+    * The Audiobooks tab is called "Spoken word" now, since it has radio plays and podcasts too, and is translated to German
+    * The "Spoken word" tab is placed after the collection, and a new tab no longer changes the order of the other tabs
+
 Quavel 5.0.0 (2026.12.23):
 
   This version contains security and stability improvements.

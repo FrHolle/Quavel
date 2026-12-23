@@ -19,6 +19,7 @@
  *
  */
 
+#include <algorithm>
 #include <utility>
 #include <chrono>
 
@@ -26,6 +27,8 @@
 #include <QObject>
 #include <QWidget>
 #include <QTimer>
+#include <QList>
+#include <QMap>
 #include <QVariant>
 #include <QString>
 #include <QIcon>
@@ -95,16 +98,29 @@ void FancyTabWidget::LoadSettings(const QString &settings_group) {
 
   Settings s;
   s.beginGroup(settings_group);
-  QMultiMap<int, FancyTabData*> tabs;
-  for (FancyTabData *tab : std::as_const(tabs_)) {
-    int idx = s.value(u"tab_"_s + tab->name(), tab->index()).toInt();
-    while (tabs.contains(idx)) { ++idx; }
-    tabs.insert(idx, tab);
+
+  // The hash has no order, so start with the default order.
+  QList<FancyTabData*> default_tabs = tabs_.values();
+  std::sort(default_tabs.begin(), default_tabs.end(), [](const FancyTabData *a, const FancyTabData *b) { return a->index() < b->index(); });
+
+  // The tabs with a saved position keep their order.
+  QMultiMap<int, FancyTabData*> saved_tabs;
+  for (qsizetype i = default_tabs.count() - 1; i >= 0; --i) {
+    // Tabs with the same position are in the reverse order of inserting them.
+    const QVariant idx = s.value(u"tab_"_s + default_tabs.at(i)->name());
+    if (idx.isValid()) saved_tabs.insert(idx.toInt(), default_tabs.at(i));
   }
   s.endGroup();
+  QList<FancyTabData*> tabs = saved_tabs.values();
 
-  for (QMultiMap<int, FancyTabData*>::iterator it = tabs.begin(); it != tabs.end(); ++it) {
-    (void)InsertTab(it.key(), it.value());
+  // A tab without a saved position, like a new one, is placed after the tab which is before it by default, so it doesn't move the other tabs around.
+  for (qsizetype i = 0; i < default_tabs.count(); ++i) {
+    if (tabs.contains(default_tabs.at(i))) continue;
+    tabs.insert(i == 0 ? 0 : tabs.indexOf(default_tabs.at(i - 1)) + 1, default_tabs.at(i));
+  }
+
+  for (FancyTabData *tab : std::as_const(tabs)) {
+    (void)InsertTab(count(), tab);
   }
 
 }
