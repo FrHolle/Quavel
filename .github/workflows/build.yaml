@@ -2247,7 +2247,7 @@ jobs:
 
   attach:
     name: Attach to release
-    if: (success() || failure()) && github.event_name == 'release'
+    if: (success() || failure()) && github.event_name == 'release' && github.repository == 'strawberrymusicplayer/strawberry'
     runs-on: ubuntu-latest
     permissions:
       contents: write
