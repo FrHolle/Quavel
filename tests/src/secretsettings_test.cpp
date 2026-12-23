@@ -485,6 +485,46 @@ TEST_F(SecretSettingsTest, StoredSecretKeptWhenReadingFails) {
 
 }
 
+// The secret stays listed as stored when the backend doesn't have it, it's read again once the backend which stored it is available.
+TEST_F(SecretSettingsTest, StoredSecretKeptWhenNotFound) {
+
+  Start();
+  Settings().setValue(u"NetworkProxy/password"_s, u"proxy-secret-10"_s);
+  ProcessRequests();
+
+  const QMap<QString, QString> passwords = keyring_.passwords;
+  keyring_.passwords.clear();
+  Restart();
+  EXPECT_TRUE(SettingsValue("NetworkProxy", "password").isEmpty());
+  EXPECT_TRUE(StoredKeys().contains(u"NetworkProxy/password"_s));
+
+  keyring_.passwords = passwords;
+  Restart();
+  EXPECT_EQ(u"proxy-secret-10"_s, SettingsValue("NetworkProxy", "password"));
+
+}
+
+// A settings page shows an empty field for a secret which could not be read, saving the page doesn't delete the stored secret, logging out does.
+TEST_F(SecretSettingsTest, EmptyValueKeepsSecretWhichWasNotRead) {
+
+  Start();
+  Settings().setValue(u"NetworkProxy/password"_s, u"proxy-secret-11"_s);
+  ProcessRequests();
+
+  keyring_.reads_fail = true;
+  Restart();
+  Settings().setValue(u"NetworkProxy/password"_s, QString());
+  ProcessRequests();
+  EXPECT_EQ(u"proxy-secret-11"_s, keyring_.passwords.value(u"setting_networkproxy_password"_s));
+  EXPECT_TRUE(StoredKeys().contains(u"NetworkProxy/password"_s));
+
+  Settings().remove(u"NetworkProxy/password"_s);
+  ProcessRequests();
+  EXPECT_TRUE(keyring_.passwords.isEmpty());
+  EXPECT_FALSE(StoredKeys().contains(u"NetworkProxy/password"_s));
+
+}
+
 // Settings for another file, like an export, are not changed.
 TEST_F(SecretSettingsTest, OtherSettingsFilesKeepValues) {
 

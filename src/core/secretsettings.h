@@ -81,7 +81,7 @@ class SecretSettings : public QObject {
 
   // Returns false if the value is not known, Settings then reads the settings file.
   bool Value(const QString &key, QString *value) const;
-  // Saving an empty value removes the secret.
+  // Saving an empty value removes the secret, unless the stored secret could not be read, then it's kept until Remove() is called.
   void SetValue(const QString &key, const QString &value);
   void Remove(const QString &key);
 
@@ -111,6 +111,8 @@ class SecretSettings : public QObject {
   QSet<QString> pending_reads_;
   // Secrets which may be stored by the credentials manager, a remove only deletes these, so it doesn't show a keyring prompt for nothing.
   QSet<QString> maybe_stored_;
+  // Stored secrets whose value is not known, because they were not read yet, or could not be read.
+  QSet<QString> unread_;
   // Secrets whose current value is not stored yet, or could not be stored.
   QSet<QString> unsaved_;
   bool loading_;

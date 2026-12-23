@@ -186,6 +186,7 @@ void SecretSettings::Load() {
   for (const QString &key : stored_keys) {
     if (!IsSecretKey(key)) continue;
     maybe_stored_ << key;
+    unread_ << key;
     pending_reads_ << key;
     CredentialsReplyPtr reply = credentials_manager_->ReadPasswordAsync(CredentialsService(key));
     replies_.insert(&*reply, reply);
@@ -206,6 +207,7 @@ void SecretSettings::Load() {
     qLog(Debug) << "Moving" << key << "from the settings file to the credentials manager";
     values_.insert(key, value);
     changed_ << key;
+    unread_.remove(key);
     l.unlock();
     Save(key, value);
     l.relock();
@@ -283,18 +285,15 @@ void SecretSettings::ReadFinished(const QString &key, CredentialsReply *reply) {
   {
     QMutexLocker l(&mutex_);
     pending_reads_.remove(key);
-    if (!changed_.contains(key)) {
-      if (result.success() && !result.password.isEmpty()) {
-        values_.insert(key, result.password);
-      }
-      else if (result.status == CredentialsResult::Status::NotFound || result.success()) {
-        maybe_stored_.remove(key);
-      }
+    if (!changed_.contains(key) && result.success() && !result.password.isEmpty()) {
+      values_.insert(key, result.password);
+      unread_.remove(key);
     }
   }
 
+  // The secret stays listed as stored, another backend is used while the one which stored it is not available, and doesn't have it.
   if (result.status == CredentialsResult::Status::NotFound) {
-    SetStored(key, false);
+    qLog(Warning) << "The credentials manager did not find" << key;
   }
   else if (!result.success()) {
     qLog(Error) << "Could not read" << key << "from the credentials manager:" << result.error;
@@ -316,6 +315,11 @@ bool SecretSettings::Value(const QString &key, QString *value) const {
 void SecretSettings::SetValue(const QString &key, const QString &value) {
 
   if (value.isEmpty()) {
+    {
+      QMutexLocker l(&mutex_);
+      // The settings pages save all values each time, a secret which could not be read is empty there, it's only deleted by Remove().
+      if (unread_.contains(key)) return;
+    }
     Remove(key);
     return;
   }
@@ -324,6 +328,7 @@ void SecretSettings::SetValue(const QString &key, const QString &value) {
   {
     QMutexLocker l(&mutex_);
     changed_ << key;
+    unread_.remove(key);
     // The settings pages save all values each time, the secret is only saved again when it changed, or when it could not be stored before.
     stored = values_.contains(key) && values_.value(key) == value && maybe_stored_.contains(key) && !unsaved_.contains(key);
     values_.insert(key, value);
@@ -350,6 +355,7 @@ void SecretSettings::Remove(const QString &key) {
   {
     QMutexLocker l(&mutex_);
     changed_ << key;
+    unread_.remove(key);
     unsaved_.remove(key);
     values_.remove(key);
     if (!maybe_stored_.contains(key)) return;
