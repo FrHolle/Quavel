@@ -10,6 +10,9 @@ Unreleased:
 
   Android:
     * The app is called Quavel, it's still updated in place
+    * Animated GIF and WebP covers, and AVIF from Android 12, play in the player while the song plays
+    * Animated covers are embedded and kept unchanged when saving tags, the app asks before an animation is lost in M4A files
+    * Fixed embedding covers in FLAC files
 
 Tonwerk 4.11.1 (2026.12.23):
 

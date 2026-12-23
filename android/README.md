@@ -23,6 +23,21 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 Aus dem Desktop-Miniplayer: **rundes Cover, dreht sich wie eine CD**
 (eine Umdrehung in 6 Sekunden, Pause hält an), im Menü des Players.
 
+**Animierte Cover**, die in der Datei eingebettet sind, laufen im Vollbild-Player,
+solange der Titel spielt, und halten bei Pause an. Überall sonst, beim runden Cover
+und bei „Animationen entfernen“ in den Systemeinstellungen steht das Standbild.
+Es läuft, was Android selbst kann, ohne zusätzliche Bibliothek:
+
+| Format | Android 11 | ab Android 12 |
+|---|---|---|
+| GIF, WebP | animiert | animiert |
+| AVIF | nicht lesbar | animiert |
+| PNG (APNG) | Standbild | Standbild |
+| JPEG XL | nicht lesbar | nicht lesbar |
+
+Bei nicht lesbaren Formaten erscheint der Platzhalter.
+Code: `data/AnimatedImage.kt`, `data/CoverAnimation.kt`, `ui/PlayerArtwork.kt`.
+
 **Widget** für den Startbildschirm in drei Varianten: deckend, halbtransparent
 und transparent (weiße Schrift mit Schatten, auch auf hellen Hintergründen
 lesbar). Cover, Titel, Interpret, Zurück/Abspielen/Weiter darunter; Standardgröße 4×2,
@@ -101,6 +116,9 @@ Code: `app/src/main/java/strawberrytag/android/server/`.
   Länge, Titel-Ähnlichkeit und Titelnummer (`tagging/TrackMatcher.kt`);
   die Vorschau zeigt vor dem Übernehmen, welche Datei welcher Titel wird,
   unsichere Dateien bleiben unverändert.
+- **Animierte Cover** (GIF, PNG, WebP, AVIF) werden unverändert eingebettet und
+  bleiben beim Speichern erhalten. M4A kann als Animation nur GIF und PNG
+  enthalten; bei anderen fragt die App, ob das Standbild (JPEG) hinein soll.
 - **Cover** aus der Galerie einbetten oder entfernen; **Songtext** bei
   einzelnen Dateien.
 - **Tag-Werkstatt** (zweiter Reiter): findet Titel ohne Interpret, Album,
@@ -137,7 +155,9 @@ mit, die Geräte-ID der Hörpositionen nicht.
 - „Öffnen mit“ nimmt nur `content://` an, kein `http://` oder `file://`.
 - Netzantworten (MusicBrainz und AcoustID 4 MiB, LRCLIB 1 MiB) und Bilder sind in der Größe begrenzt, LRCLIB nur über
   HTTPS ohne Weiterleitungen; Cover werden nur als
-  echtes JPEG oder PNG übernommen (`data/ImageData.kt`).
+  echtes JPEG oder PNG übernommen, selbst gewählte auch als animiertes GIF, WebP
+  oder AVIF (`data/ImageData.kt`). Animationen laufen bis 10 MB und 2048 × 2048
+  Pixel, größere zeigen das Standbild.
 - Werte aus gespeicherten Lesezeichen werden geprüft (Geschwindigkeit 0,25–4).
 
 ## Bauen

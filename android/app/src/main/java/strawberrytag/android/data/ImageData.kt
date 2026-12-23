@@ -13,6 +13,9 @@ object ImageData {
     /** Größte Kantenlänge, die das Bild haben darf (schützt vor riesigen Pixelmaßen in kleinen Dateien). */
     private const val MAX_EDGE = 8192
 
+    /** Ab der doppelten Kantenlänge wird ein Standbild für [stillJpeg] verkleinert. */
+    private const val MAX_STILL_EDGE = 2048
+
     /** Liest höchstens [max] Bytes; ist der Strom länger, null. */
     fun readLimited(input: InputStream, max: Int = MAX_BYTES): ByteArray? {
         val out = ByteArrayOutputStream()
@@ -41,6 +44,19 @@ object ImageData {
         val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, o)
         return o.outMimeType?.takeIf { it == "image/jpeg" || it == "image/png" }
+    }
+
+    /** MIME-Typ, wenn das Bild als Cover eingebettet werden kann: JPEG, PNG oder ein animiertes Bild, das Android lesen kann. */
+    fun coverMimeType(data: ByteArray): String? {
+        if (bounds(data) == null) return null
+        return AnimatedImage.detect(data)?.mime ?: mimeType(data)
+    }
+
+    /** Erstes Bild als JPEG, für Dateien, die die Animation nicht aufnehmen können. */
+    fun stillJpeg(data: ByteArray): ByteArray? {
+        val bitmap = decode(data, MAX_STILL_EDGE) ?: return null
+        val out = ByteArrayOutputStream()
+        return if (bitmap.compress(Bitmap.CompressFormat.JPEG, 92, out)) out.toByteArray() else null
     }
 
     /** Dekodiert verkleinert auf etwa [maxPx] Kantenlänge. */

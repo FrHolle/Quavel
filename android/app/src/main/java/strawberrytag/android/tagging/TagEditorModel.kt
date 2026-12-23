@@ -125,7 +125,14 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
         change { list -> list.map { e -> if (e.value(field) == v) e else e.copy(edited = e.edited + (field to v)) } }
     }
 
-    fun setCover(data: ByteArray, mime: String) = change { list -> list.map { it.copy(cover = data, coverChange = CoverChange.Set(data, mime)) } }
+    fun setCover(choice: CoverChoice) = change { list ->
+        list.map { e ->
+            when (val c = choice.changeFor(e.song.isM4a)) {
+                is CoverChange.Set -> e.copy(cover = c.data, coverChange = c)
+                else -> e
+            }
+        }
+    }
     fun removeCover() = change { list -> list.map { it.copy(cover = null, coverChange = CoverChange.Remove) } }
 
     private fun applyPerEntry(compute: (EditEntry) -> Map<String, String>?) =
