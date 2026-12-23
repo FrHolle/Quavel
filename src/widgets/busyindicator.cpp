@@ -58,6 +58,7 @@ void BusyIndicator::Init(const QString &text) {
   icon->setMinimumSize(16, 16);
 
   label_->setWordWrap(true);
+  label_->setTextFormat(Qt::PlainText);
   label_->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
 
   QHBoxLayout *layout = new QHBoxLayout(this);

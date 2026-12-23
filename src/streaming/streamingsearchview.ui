@@ -138,6 +138,9 @@
          <layout class="QVBoxLayout" name="layout_progress">
           <item>
            <widget class="QLabel" name="label_status">
+            <property name="textFormat">
+             <enum>Qt::PlainText</enum>
+            </property>
             <property name="text">
              <string/>
             </property>
@@ -259,7 +262,7 @@
                  <string>Enter search terms above to find music</string>
                 </property>
                 <property name="textFormat">
-                 <enum>Qt::RichText</enum>
+                 <enum>Qt::PlainText</enum>
                 </property>
                 <property name="alignment">
                  <set>Qt::AlignCenter</set>

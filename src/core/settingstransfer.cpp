@@ -53,6 +53,7 @@
 #include "core/standardpaths.h"
 #include "credentialsmanager/credentialsmanager.h"
 #include "utilities/strutils.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "import/playerimporter.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -740,10 +741,10 @@ bool SettingsTransfer::RunPendingAction() {
     if (!result.refused.isEmpty()) {
       text += u"\n\n"_s + tr("These parts of the file are unknown to this version of Quavel and were not imported: %1").arg(result.refused.join(u", "_s));
     }
-    QMessageBox::information(nullptr, title, text + u"\n\n"_s + tr("The previous settings were backed up to %1.").arg(QDir::toNativeSeparators(result.backup_dir)));
+    PlainTextMessageBox::Information(nullptr, title, text + u"\n\n"_s + tr("The previous settings were backed up to %1.").arg(QDir::toNativeSeparators(result.backup_dir)));
   }
   else {
-    QMessageBox::warning(nullptr, title, result.error + u"\n\n"_s + tr("The settings were not changed."));
+    PlainTextMessageBox::Warning(nullptr, title, result.error + u"\n\n"_s + tr("The settings were not changed."));
   }
 
   return true;
@@ -753,13 +754,14 @@ bool SettingsTransfer::RunPendingAction() {
 bool SettingsTransfer::AskRestart(QWidget *parent, const QString &title, const QString &text) {
 
   QMessageBox box(QMessageBox::Question, title, text + u"\n\n"_s + tr("Quavel has to restart for this. Restart Quavel now?"), QMessageBox::NoButton, parent);
+  box.setTextFormat(Qt::PlainText);
   QPushButton *button_restart = box.addButton(tr("&Restart now"), QMessageBox::AcceptRole);
   box.addButton(tr("&Later"), QMessageBox::RejectRole);
   box.setDefaultButton(button_restart);
   box.exec();
   if (box.clickedButton() == button_restart) return true;
 
-  QMessageBox::information(parent, title, tr("This is done the next time Quavel starts."));
+  PlainTextMessageBox::Information(parent, title, tr("This is done the next time Quavel starts."));
   return false;
 
 }
@@ -771,10 +773,10 @@ void SettingsTransfer::ExportWithDialog(QWidget *parent) {
 
   const Result result = Export(filename);
   if (result.success) {
-    QMessageBox::information(parent, tr("Export settings"), tr("%1 settings were exported to %2.").arg(result.count).arg(QDir::toNativeSeparators(filename)) + u"\n\n"_s + tr("Passwords and logins are not in the file, they stay in the keyring and in this installation."));
+    PlainTextMessageBox::Information(parent, tr("Export settings"), tr("%1 settings were exported to %2.").arg(result.count).arg(QDir::toNativeSeparators(filename)) + u"\n\n"_s + tr("Passwords and logins are not in the file, they stay in the keyring and in this installation."));
   }
   else {
-    QMessageBox::warning(parent, tr("Export settings"), result.error);
+    PlainTextMessageBox::Warning(parent, tr("Export settings"), result.error);
   }
 
 }
@@ -784,7 +786,7 @@ bool SettingsTransfer::ImportWithDialog(QWidget *parent) {
   const QString title = tr("Import settings");
   QString allowed_error;
   if (!ChangeAllowed(&allowed_error)) {
-    QMessageBox::information(parent, title, allowed_error);
+    PlainTextMessageBox::Information(parent, title, allowed_error);
     return false;
   }
   const QString filename = QFileDialog::getOpenFileName(parent, title, QFileInfo(DefaultExportFileName()).absolutePath(), tr("Quavel settings (*.ini)"));
@@ -793,7 +795,7 @@ bool SettingsTransfer::ImportWithDialog(QWidget *parent) {
   QString version;
   QString error;
   if (!CheckExportFile(filename, &version, &error)) {
-    QMessageBox::warning(parent, title, error);
+    PlainTextMessageBox::Warning(parent, title, error);
     return false;
   }
 
@@ -810,15 +812,16 @@ bool SettingsTransfer::ImportWithDialog(QWidget *parent) {
   if (!plan.refused_groups.isEmpty()) {
     text += u"\n\n"_s + tr("These parts of the file are unknown to this version of Quavel and are not imported: %1").arg(plan.refused_groups.join(u", "_s));
   }
-  if (QMessageBox::question(parent, title, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return false;
+  if (PlainTextMessageBox::Question(parent, title, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return false;
 
   // Connection settings: the saved passwords and logins would be sent to what the file says, the user has to see and accept the changes.
   QStringList accepted_connection_changes;
   if (!plan.connection_changes.isEmpty()) {
     QMessageBox box(QMessageBox::Warning, title, tr("The file changes how Quavel connects to servers and logs in."), QMessageBox::NoButton, parent);
-    box.setInformativeText(tr("Your saved passwords and logins would be sent to the servers in the file. Only import these changes if you trust the file and know the servers:") + u"\n\n"_s +
+    // The text format of the box is not used for the informative text.
+    box.setInformativeText(Utilities::PlainTextForRichWidget(tr("Your saved passwords and logins would be sent to the servers in the file. Only import these changes if you trust the file and know the servers:") + u"\n\n"_s +
                            ConnectionChangesText(plan.connection_changes) + u"\n\n"_s +
-                           tr("If you keep your connection settings, everything else in the file is imported."));
+                           tr("If you keep your connection settings, everything else in the file is imported.")));
     QPushButton *button_keep = box.addButton(tr("&Keep my connection settings"), QMessageBox::AcceptRole);
     QPushButton *button_import = box.addButton(tr("&Import the connection settings too"), QMessageBox::DestructiveRole);
     box.addButton(QMessageBox::Cancel);
@@ -845,7 +848,7 @@ bool SettingsTransfer::ResetWithDialog(QWidget *parent) {
   const QString title = tr("Reset all settings");
   QString allowed_error;
   if (!ChangeAllowed(&allowed_error)) {
-    QMessageBox::information(parent, title, allowed_error);
+    PlainTextMessageBox::Information(parent, title, allowed_error);
     return false;
   }
   QMessageBox box(QMessageBox::Warning, title, tr("Reset all settings to the defaults?"), QMessageBox::Yes | QMessageBox::No, parent);
@@ -863,10 +866,10 @@ bool SettingsTransfer::ResetWithDialog(QWidget *parent) {
     if (filename.isEmpty()) return false;
     const Result result = Export(filename);
     if (!result.success) {
-      QMessageBox::warning(parent, title, result.error + u"\n\n"_s + tr("The settings were not reset."));
+      PlainTextMessageBox::Warning(parent, title, result.error + u"\n\n"_s + tr("The settings were not reset."));
       return false;
     }
-    QMessageBox::information(parent, title, tr("Your current settings were exported to %1.").arg(QDir::toNativeSeparators(filename)));
+    PlainTextMessageBox::Information(parent, title, tr("Your current settings were exported to %1.").arg(QDir::toNativeSeparators(filename)));
   }
 
   SetPendingAction(Action::Reset);

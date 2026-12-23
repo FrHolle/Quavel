@@ -54,6 +54,7 @@
 #include <limits>
 
 #include "core/settings.h"
+#include "utilities/strutils.h"
 #include "credentialsmanager/credentialsmanager.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -1070,7 +1071,7 @@ void TagSourceDialog::UpdateAssignment() {
     item->setFlags((item->flags() | Qt::ItemIsDropEnabled) & ~Qt::ItemIsDragEnabled);
     if (row >= 0) {
       item->setText(0, model_->Value(row, u"filename"_s) + u'.' + TagTableModel::Extension(model_->entry(row).current));
-      item->setToolTip(0, FilePath(model_, row));
+      item->setToolTip(0, Utilities::PlainTextForRichWidget(FilePath(model_, row)));
       item->setFlags(item->flags() | Qt::ItemIsDragEnabled);
     }
     if (track_index >= 0) {

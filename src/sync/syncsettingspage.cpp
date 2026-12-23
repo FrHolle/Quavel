@@ -34,6 +34,7 @@
 #include "settings/settingsdialog.h"
 #include "syncfolder.h"
 #include "resumesync.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "syncsettingspage.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -72,6 +73,7 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
   QGroupBox *state_box = new QGroupBox(tr("State"), this);
   QVBoxLayout *state_layout = new QVBoxLayout(state_box);
   state_label_->setWordWrap(true);
+  state_label_->setTextFormat(Qt::PlainText);
   state_label_->setTextInteractionFlags(Qt::TextSelectableByMouse);
   state_layout->addWidget(state_label_);
   QHBoxLayout *state_buttons = new QHBoxLayout;
@@ -88,6 +90,7 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
   folder_layout->addWidget(choose_button_);
   form->addRow(tr("Sync folder:"), folder_layout);
   folder_info_label_->setWordWrap(true);
+  folder_info_label_->setTextFormat(Qt::PlainText);
   form->addRow(QString(), folder_info_label_);
   form->addRow(QString(), encrypt_checkbox_);
   passphrase_edit_->setEchoMode(QLineEdit::Password);
@@ -206,7 +209,7 @@ void SyncSettingsPage::SetupFinished(const bool success, const QString &error) {
   passphrase_edit_->clear();
   repeat_edit_->clear();
   if (!success) {
-    QMessageBox::warning(this, tr("Sync"), error);
+    PlainTextMessageBox::Warning(this, tr("Sync"), error);
   }
   FolderChanged();
   UpdateState();

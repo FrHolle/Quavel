@@ -45,6 +45,7 @@
 #include <QtEvents>
 
 #include "collectionitemdelegate.h"
+#include "utilities/strutils.h"
 #include "collectionmodel.h"
 
 CollectionItemDelegate::CollectionItemDelegate(QObject *parent) : QStyledItemDelegate(parent) {}
@@ -137,7 +138,7 @@ bool CollectionItemDelegate::helpEvent(QHelpEvent *event, QAbstractItemView *vie
       bool is_elided = displayed_text.width() < real_text.width();
 
       if (is_elided) {
-        QToolTip::showText(event->globalPos(), text, view);
+        QToolTip::showText(event->globalPos(), Utilities::PlainTextForRichWidget(text), view);
       }
       else if (idx.data(Qt::ToolTipRole).isValid()) {
         // If the item has a tooltip text, display it
@@ -155,7 +156,7 @@ bool CollectionItemDelegate::helpEvent(QHelpEvent *event, QAbstractItemView *vie
       return true;
 
     case QEvent::WhatsThis:
-      QWhatsThis::showText(event->globalPos(), text, view);
+      QWhatsThis::showText(event->globalPos(), Utilities::PlainTextForRichWidget(text), view);
       return true;
 
     default:

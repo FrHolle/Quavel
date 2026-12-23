@@ -64,6 +64,7 @@
 #include "analyzer/analyzercontainer.h"
 #include "miniplayerlyrics.h"
 #include "constants/miniplayersettings.h"
+#include "utilities/strutils.h"
 #include "miniplayer.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -97,7 +98,7 @@ class ElidedLabel : public QLabel {
   void Elide() {
     const QString text = fontMetrics().elidedText(full_text_, Qt::ElideRight, width());
     setText(text);
-    setToolTip(text == full_text_ ? QString() : full_text_);
+    setToolTip(text == full_text_ ? QString() : Utilities::PlainTextForRichWidget(full_text_));
   }
   QString full_text_;
 };

@@ -41,6 +41,7 @@
 #include "subsonic/subsonicservice.h"
 #include "credentialsmanager/credentialsmanager.h"
 #include "credentialsmanager/credentialsresult.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "constants/subsonicsettings.h"
 
 using namespace SubsonicSettings;
@@ -297,7 +298,7 @@ void SubsonicSettingsPage::SavePasswordFinished() {
     unsaved_password_ = saving_password_;
     set_changed();
     if (!exiting()) {
-      QMessageBox::warning(this, tr("Failed to save password"), tr("Failed to save the Subsonic password: %1").arg(save_password_reply_->error()));
+      PlainTextMessageBox::Warning(this, tr("Failed to save password"), tr("Failed to save the Subsonic password: %1").arg(save_password_reply_->error()));
     }
   }
 

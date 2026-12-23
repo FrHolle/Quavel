@@ -38,6 +38,7 @@
 #include "jellyfin/jellyfinservice.h"
 #include "credentialsmanager/credentialsmanager.h"
 #include "credentialsmanager/credentialsresult.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "constants/jellyfinsettings.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -244,7 +245,7 @@ void JellyfinSettingsPage::SavePasswordFinished() {
     unsaved_password_ = saving_password_;
     set_changed();
     if (!exiting()) {
-      QMessageBox::warning(this, tr("Failed to save password"), tr("Failed to save the Jellyfin password: %1").arg(save_password_reply_->error()));
+      PlainTextMessageBox::Warning(this, tr("Failed to save password"), tr("Failed to save the Jellyfin password: %1").arg(save_password_reply_->error()));
     }
   }
 

@@ -32,6 +32,7 @@
 #include <QFontDatabase>
 
 #include "tagexport.h"
+#include "plaintextmessagebox.h"
 #include "tagformatparser.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -177,7 +178,7 @@ void TagExportTemplateDialog::DeleteTemplate() {
 
   const int index = combobox_templates_->currentIndex();
   if (index < 0 || index >= templates_.count()) return;
-  if (QMessageBox::question(this, windowTitle(), tr("Delete the template \"%1\"?").arg(templates_.at(index).name), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+  if (PlainTextMessageBox::Question(this, windowTitle(), tr("Delete the template \"%1\"?").arg(templates_.at(index).name), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
   templates_.removeAt(index);
   TagExport::SaveTemplates(templates_);
   FillTemplates(index);

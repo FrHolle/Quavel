@@ -460,10 +460,10 @@ void AlbumCoverManager::ArtistChanged(QListWidgetItem *current) {
     album_item->urls = album_info.urls;
 
     if (album_info.album_artist.isEmpty()) {
-      album_item->setToolTip(album_info.album);
+      album_item->setToolTip(Utilities::PlainTextForRichWidget(album_info.album));
     }
     else {
-      album_item->setToolTip(album_info.album_artist + " - "_L1 + album_info.album);
+      album_item->setToolTip(Utilities::PlainTextForRichWidget(album_info.album_artist + " - "_L1 + album_info.album));
     }
 
     album_item->setData(Role_ArtEmbedded, album_info.art_embedded);

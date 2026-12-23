@@ -37,6 +37,10 @@ inline QMessageBox::StandardButton Show(QWidget *parent, const QMessageBox::Icon
 
 }
 
+inline void Information(QWidget *parent, const QString &title, const QString &text) {
+  Show(parent, QMessageBox::Information, title, text, QMessageBox::Ok, QMessageBox::Ok);
+}
+
 inline void Warning(QWidget *parent, const QString &title, const QString &text) {
   Show(parent, QMessageBox::Warning, title, text, QMessageBox::Ok, QMessageBox::Ok);
 }

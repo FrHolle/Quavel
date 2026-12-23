@@ -37,6 +37,7 @@
 #include "core/iconloader.h"
 #include "core/logging.h"
 #include "core/commandlineoptions.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "importdialog.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -89,6 +90,7 @@ ImportDialog::ImportDialog(const Mode mode, QWidget *parent)
   layout->addWidget(groupbox_items);
 
   label_warning_->setWordWrap(true);
+  label_warning_->setTextFormat(Qt::PlainText);
   layout->addWidget(label_warning_);
 
   layout->addStretch();
@@ -213,7 +215,7 @@ void ImportDialog::ImportClicked() {
   // Checked here as well as in the import: only into a portable copy, and never from this copy's own files.
   QString error;
   if (!PlayerImporter::ImportAllowed(&error) || PlayerImporter::SourceOverlapsTarget(*installation, &error)) {
-    QMessageBox::warning(this, windowTitle(), error);
+    PlainTextMessageBox::Warning(this, windowTitle(), error);
     return;
   }
 
@@ -221,13 +223,14 @@ void ImportDialog::ImportClicked() {
     // Strawberrytag has the collection open while it runs, so the import is done when it starts again.
     PlayerImporter::SetPendingImport(*installation, items);
     QMessageBox box(QMessageBox::Question, windowTitle(), tr("Quavel has to restart to import from %1. Restart Quavel now?").arg(installation->name), QMessageBox::NoButton, this);
+    box.setTextFormat(Qt::PlainText);
     QPushButton *button_restart = box.addButton(tr("&Restart now"), QMessageBox::AcceptRole);
     box.addButton(tr("&Later"), QMessageBox::RejectRole);
     box.setDefaultButton(button_restart);
     box.exec();
     restart_now_ = box.clickedButton() == button_restart;
     if (!restart_now_) {
-      QMessageBox::information(this, windowTitle(), tr("The import from %1 is done the next time Quavel starts.").arg(installation->name));
+      PlainTextMessageBox::Information(this, windowTitle(), tr("The import from %1 is done the next time Quavel starts.").arg(installation->name));
     }
     accept();
     return;

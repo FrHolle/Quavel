@@ -41,6 +41,7 @@
 #include "smartplaylistsearch.h"
 #include "playlistgenerator.h"
 #include "playlistgeneratormimedata.h"
+#include "utilities/strutils.h"
 #include "playlistquerygenerator.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -351,8 +352,9 @@ QVariant SmartPlaylistsModel::data(const QModelIndex &idx, const int role) const
     case Qt::DecorationRole:
       return icon_;
     case Qt::DisplayRole:
-    case Qt::ToolTipRole:
       return item->DisplayText();
+    case Qt::ToolTipRole:
+      return Utilities::PlainTextForRichWidget(item->DisplayText());
     default:
       return QVariant();
   }
