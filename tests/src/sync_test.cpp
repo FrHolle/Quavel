@@ -19,6 +19,8 @@
 
 #include "gtest_include.h"
 
+#include <algorithm>
+
 #include <QByteArray>
 #include <QCryptographicHash>
 #include <QDir>
@@ -567,6 +569,116 @@ TEST(SyncAgeTest, CctvVectors) {
     }
   }
   EXPECT_GE(successes, 10);
+
+}
+
+// Interoperability with the Android app: tests/data/sync/interop/ has files encrypted by both, see the README.md there.
+// Each side decrypts the files of the other and its own older ones, so files and folders written by older versions stay readable.
+
+namespace {
+
+constexpr char kInteropPassphrase[] = "correct horse battery";
+constexpr char kInteropFolderPassphrase[] = "interop folder passphrase";
+const QList<int> kInteropSizes = { 0, 65536, 140000 };
+
+QString InteropDir() {
+  return QStringLiteral(STRAWBERRYTAG_SYNC_INTEROP_DIR);
+}
+
+QByteArray ReadInteropFile(const QString &name) {
+  QFile file(InteropDir() + u'/' + name);
+  if (!file.open(QIODevice::ReadOnly)) return QByteArray();
+  return file.readAll();
+}
+
+QByteArray InteropIdentity() {
+  return SyncAge::DecodeIdentity(QString::fromLatin1(ReadInteropFile(u"identity.txt"_s)));
+}
+
+// The records the device file of each side's folder has.
+QList<ResumeRecord> InteropRecords(const QString &device_id) {
+  QList<ResumeRecord> records;
+  records << Record(u"mbalbum:interop-1"_s, 123456, SyncTimestamp(1765530000000, 7, device_id));
+  records << Record(u"album:Autor|H\u00f6rbuch \u00fc"_s, 654321, SyncTimestamp(1765530001000, 0, device_id));
+  return records;
+}
+
+void ExpectInteropFiles(const QString &side, const QString &device_id) {
+
+  const QByteArray identity = InteropIdentity();
+  ASSERT_EQ(SyncAge::kX25519KeySize, identity.size());
+  for (const int size : kInteropSizes) {
+    const QString name = side + u"-x25519-"_s + QString::number(size) + u".age"_s;
+    const QByteArray ciphertext = ReadInteropFile(name);
+    ASSERT_TRUE(SyncAge::IsAgeFile(ciphertext)) << name.toStdString();
+    QByteArray plaintext;
+    QString error;
+    EXPECT_TRUE(SyncAge::DecryptWithIdentity(ciphertext, identity, &plaintext, &error)) << name.toStdString() << ": " << error.toStdString();
+    EXPECT_EQ(Pattern(size), plaintext) << name.toStdString();
+  }
+
+  QByteArray plaintext;
+  QString error;
+  EXPECT_TRUE(SyncAge::DecryptWithPassphrase(ReadInteropFile(side + u"-scrypt.age"_s), QLatin1String(kInteropPassphrase), &plaintext, &error)) << side.toStdString() << ": " << error.toStdString();
+  EXPECT_EQ(Pattern(70000), plaintext);
+
+  // A whole encrypted sync folder: join it with the passphrase and read the device file.
+  SyncFolder folder(InteropDir() + u'/' + side + u"-folder"_s);
+  ASSERT_TRUE(folder.Open(&error)) << side.toStdString() << ": " << error.toStdString();
+  EXPECT_EQ(SyncFolder::Encryption::Age, folder.encryption());
+  QByteArray folder_identity;
+  ASSERT_TRUE(folder.Unlock(QLatin1String(kInteropFolderPassphrase), &folder_identity, &error)) << side.toStdString() << ": " << error.toStdString();
+  EXPECT_TRUE(ResumeSync::CheckFolderKey(folder, folder_identity, &error)) << error.toStdString();
+  QList<ResumeRecord> records;
+  ASSERT_TRUE(folder.ReadDevice(device_id, folder_identity, &records, &error)) << side.toStdString() << ": " << error.toStdString();
+  const QList<ResumeRecord> expected = InteropRecords(device_id);
+  ASSERT_EQ(expected.count(), records.count());
+  for (const ResumeRecord &record : expected) {
+    const auto found = std::find_if(records.cbegin(), records.cend(), [&record](const ResumeRecord &r) { return r.work == record.work; });
+    ASSERT_NE(records.cend(), found) << record.work.toStdString();
+    EXPECT_EQ(record.pos_ms, found->pos_ms);
+    EXPECT_EQ(record.track, found->track);
+    EXPECT_EQ(record.track_dur_ms, found->track_dur_ms);
+    EXPECT_EQ(record.kind, found->kind);
+    EXPECT_EQ(record.t, found->t);
+  }
+
+}
+
+}  // namespace
+
+TEST(SyncInteropTest, DecryptsAndroidFiles) {
+  ExpectInteropFiles(u"android"_s, kDeviceB);
+}
+
+TEST(SyncInteropTest, DecryptsOwnOlderFiles) {
+  ExpectInteropFiles(u"desktop"_s, kDeviceA);
+}
+
+// Writes the desktop files of tests/data/sync/interop/ again when STRAWBERRYTAG_SYNC_INTEROP_WRITE is set (to any value).
+TEST(SyncInteropTest, WritesDesktopFiles) {
+
+  if (qEnvironmentVariableIsEmpty("STRAWBERRYTAG_SYNC_INTEROP_WRITE")) GTEST_SKIP() << "STRAWBERRYTAG_SYNC_INTEROP_WRITE is not set";
+  const QByteArray recipient = SyncAge::RecipientOf(InteropIdentity());
+  ASSERT_FALSE(recipient.isEmpty());
+  auto write = [](const QString &name, const QByteArray &data) {
+    ASSERT_FALSE(data.isEmpty());
+    QFile file(InteropDir() + u'/' + name);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    ASSERT_EQ(data.size(), file.write(data));
+  };
+  for (const int size : kInteropSizes) {
+    write(u"desktop-x25519-"_s + QString::number(size) + u".age"_s, SyncAge::EncryptToRecipient(Pattern(size), recipient));
+  }
+  write(u"desktop-scrypt.age"_s, SyncAge::EncryptWithPassphrase(Pattern(70000), QLatin1String(kInteropPassphrase), 10));
+
+  QDir(InteropDir() + u"/desktop-folder"_s).removeRecursively();
+  SyncFolder folder(InteropDir() + u"/desktop-folder"_s);
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder.Create(QLatin1String(kInteropFolderPassphrase), &identity, &error)) << error.toStdString();
+  bool changed = false;
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceA, InteropRecords(kDeviceA), identity, u"interop-test"_s, &changed, &error)) << error.toStdString();
 
 }
 
