@@ -49,6 +49,7 @@
 #include "utilities/coverutils.h"
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
+#include "utilities/timeutils.h"
 #include "constants/timeconstants.h"
 #include "plexservice.h"
 #include "plexurlhandler.h"
@@ -270,7 +271,7 @@ void PlexRequest::ParseSong(const QJsonObject &object_metadata) {
   const int disc = object_metadata["parentIndex"_L1].toInt();
   int year = object_metadata["parentYear"_L1].toInt();
   if (year == 0) year = object_metadata["year"_L1].toInt();
-  const qint64 duration = object_metadata["duration"_L1].toVariant().toLongLong() * kNsecPerMsec;
+  const qint64 duration = Utilities::DurationToNanosec(object_metadata["duration"_L1].toVariant().toDouble(), kNsecPerMsec);
   const qint64 created = object_metadata["addedAt"_L1].toVariant().toLongLong();
   const qint64 updated = object_metadata["updatedAt"_L1].toVariant().toLongLong();
 

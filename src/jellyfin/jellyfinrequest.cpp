@@ -48,6 +48,7 @@
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
 #include "utilities/strutils.h"
+#include "utilities/timeutils.h"
 #include "jellyfinservice.h"
 #include "jellyfinbaserequest.h"
 #include "jellyfinrequest.h"
@@ -584,7 +585,7 @@ bool JellyfinRequest::ParseAudio(Song &song, const QJsonObject &json_object) {
   const int track = json_object.value(u"IndexNumber"_s).toInt();
   const int disc = json_object.value(u"ParentIndexNumber"_s).toInt();
   const int year = json_object.value(u"ProductionYear"_s).toInt();
-  const qint64 length_nanosec = static_cast<qint64>(json_object.value(u"RunTimeTicks"_s).toDouble() * 100.0);
+  const qint64 length_nanosec = Utilities::DurationToNanosec(json_object.value(u"RunTimeTicks"_s).toDouble(), 100);
 
   QString genre;
   if (json_object.contains(u"Genres"_s) && json_object.value(u"Genres"_s).isArray()) {

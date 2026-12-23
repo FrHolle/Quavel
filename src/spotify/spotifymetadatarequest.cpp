@@ -32,6 +32,7 @@
 #include "core/networkaccessmanager.h"
 #include "core/song.h"
 #include "utilities/urlpolicy.h"
+#include "utilities/timeutils.h"
 #include "spotifyservice.h"
 #include "spotifymetadatarequest.h"
 
@@ -101,7 +102,7 @@ void SpotifyMetadataRequest::TrackMetadataReceived(QNetworkReply *reply, const Q
     song.set_disc(json_obj["disc_number"_L1].toInt());
   }
   if (json_obj.contains("duration_ms"_L1)) {
-    song.set_length_nanosec(json_obj["duration_ms"_L1].toVariant().toLongLong() * kNsecPerMsec);
+    song.set_length_nanosec(Utilities::DurationToNanosec(json_obj["duration_ms"_L1].toVariant().toDouble(), kNsecPerMsec));
   }
 
   // Extract artist info

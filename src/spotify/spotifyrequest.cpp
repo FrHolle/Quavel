@@ -42,6 +42,7 @@
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
 #include "utilities/coverutils.h"
+#include "utilities/timeutils.h"
 #include "core/logging.h"
 #include "core/networkaccessmanager.h"
 #include "core/song.h"
@@ -1222,7 +1223,7 @@ void SpotifyRequest::ParseSong(Song &song, const QJsonObject &json_obj, const Ar
   QString song_id = json_obj["id"_L1].toString();
   QString title = json_obj["name"_L1].toString();
   QString uri = json_obj["uri"_L1].toString();
-  qint64 duration = json_obj["duration_ms"_L1].toVariant().toLongLong() * kNsecPerMsec;
+  qint64 duration = Utilities::DurationToNanosec(json_obj["duration_ms"_L1].toVariant().toDouble(), kNsecPerMsec);
   int track = json_obj["track_number"_L1].toInt();
   int disc = json_obj["disc_number"_L1].toInt();
 
