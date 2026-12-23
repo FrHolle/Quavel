@@ -60,6 +60,8 @@ class TagTableModel : public QAbstractTableModel {
     Column_Samplerate,
     Column_Filetype,
     Column_Path,
+    // New columns are added at the end, the saved state of the table has the columns by their number.
+    Column_Bpm,
     ColumnCount
   };
 
@@ -86,6 +88,10 @@ class TagTableModel : public QAbstractTableModel {
 
   static QString FieldValue(const Song &song, const QString &field);
   static void SetFieldValue(Song *song, const QString &field, const QString &value);
+  // The tempo as text with at most two decimals, empty when it's not set or not valid.
+  static QString BpmText(const double bpm);
+  // Returns the tempo of a text, or -1 when it's not a valid tempo, the decimal separator can be a comma.
+  static double ParseBpm(const QString &text);
   static QString BaseName(const Song &song);
   static QString Extension(const Song &song);
 

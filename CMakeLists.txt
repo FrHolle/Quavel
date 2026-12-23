@@ -673,6 +673,8 @@ set(SOURCES
   src/engine/streammetadataparser.cpp
   src/engine/gstenginepipeline.cpp
   src/engine/gstbusmessageevent.cpp
+  src/engine/tempoestimator.cpp
+  src/engine/tempoanalysis.cpp
 
   src/analyzer/fht.cpp
   src/analyzer/analyzerbase.cpp
@@ -898,6 +900,8 @@ set(SOURCES
   src/tagtable/tagtablefiltermodel.cpp
   src/tagtable/tagtableeditor.cpp
   src/tagtable/tagconverterdialog.cpp
+  src/tagtable/tagtempodialog.cpp
+  src/tagtable/tempotapper.cpp
   src/tagtable/extendedtagsdialog.cpp
   src/tagtable/tagsourcesearch.cpp
   src/tagtable/tagsourcedialog.cpp
@@ -1240,6 +1244,7 @@ set(HEADERS
   src/tagtable/tagtablefiltermodel.h
   src/tagtable/tagtableeditor.h
   src/tagtable/tagconverterdialog.h
+  src/tagtable/tagtempodialog.h
   src/tagtable/extendedtagsdialog.h
   src/tagtable/tagsourcesearch.h
   src/tagtable/tagsourcedialog.h

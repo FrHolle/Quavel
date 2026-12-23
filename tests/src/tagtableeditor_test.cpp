@@ -31,6 +31,8 @@
 #include <QEventLoop>
 #include <QTimer>
 #include <QTableView>
+#include <QHeaderView>
+#include <QStandardItemModel>
 #include <QComboBox>
 #include <QUndoStack>
 #include <QSortFilterProxyModel>
@@ -65,6 +67,7 @@
 
 #include "includes/shared_ptr.h"
 #include "core/song.h"
+#include "core/settings.h"
 #include "tagger/taggerclient.h"
 #include "tagtable/tagtableeditor.h"
 #include "tagtable/tagmultivalues.h"
@@ -407,6 +410,115 @@ TEST_F(TagTableEditorTest, UnchangedValueWithSeparatorStaysOneValue) {
 
 // The cover in the tag table can be changed: an image dropped on it is embedded in the selected files, and the embedded cover can be removed.
 using Check = TagTableFilterModel::Check;
+
+TEST(TagTableModelTest, BpmTextAndParsing) {
+
+  EXPECT_EQ(TagTableModel::BpmText(128.0), u"128"_s);
+  EXPECT_EQ(TagTableModel::BpmText(static_cast<double>(127.96F)), u"127.96"_s);
+  EXPECT_EQ(TagTableModel::BpmText(120.5), u"120.5"_s);
+  EXPECT_EQ(TagTableModel::BpmText(100.0), u"100"_s);
+  EXPECT_EQ(TagTableModel::BpmText(-1.0), QString());
+  EXPECT_EQ(TagTableModel::BpmText(0.0), QString());
+  EXPECT_DOUBLE_EQ(TagTableModel::ParseBpm(u" 127,5 "_s), 127.5);
+  EXPECT_DOUBLE_EQ(TagTableModel::ParseBpm(u"999"_s), 999.0);
+  const QStringList invalid_texts = QStringList() << QString() << u"abc"_s << u"0"_s << u"-5"_s << u"1000"_s << u"nan"_s << u"inf"_s;
+  for (const QString &text : invalid_texts) {
+    EXPECT_DOUBLE_EQ(TagTableModel::ParseBpm(text), -1.0) << text.toStdString();
+  }
+
+}
+
+// The BPM are written and removed for all file types, and the other tags are kept.
+TEST_F(TagTableEditorTest, BpmIsSaved) {
+
+  const QStringList suffixes = QStringList() << u"mp3"_s << u"flac"_s << u"ogg"_s << u"opus"_s << u"m4a"_s << u"wav"_s << u"aif"_s << u"wv"_s << u"asf"_s;
+  SongList songs;
+  for (const QString &suffix : suffixes) {
+    songs << ReadSong(CopyResource(u":/audio/strawberry."_s + suffix, u"song."_s + suffix));
+  }
+
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  TagTableModel *model = Model(&editor);
+  ASSERT_EQ(model->rowCount(), suffixes.count());
+
+  const auto set_all = [model, &suffixes](const QString &field, const QString &value) {
+    QList<TagTableModel::Change> changes;
+    for (int row = 0; row < suffixes.count(); ++row) changes << TagTableModel::Change{row, field, value};
+    model->ApplyChanges(changes, u"test"_s);
+  };
+  const auto check_all = [this, model, &suffixes](const QString &bpm) {
+    for (int row = 0; row < suffixes.count(); ++row) {
+      const std::string suffix = suffixes.at(row).toStdString();
+      EXPECT_FALSE(model->IsModified(row)) << suffix;
+      EXPECT_EQ(model->Value(row, u"bpm"_s), bpm) << suffix;
+      EXPECT_EQ(model->Value(row, u"artist"_s), u"Artist"_s) << suffix;
+      QMap<QString, QStringList> properties;
+      Song song;
+      tagger_client_->ReadFileBlocking(dir_.filePath(u"song."_s + suffixes.at(row)), song, &properties);
+      EXPECT_EQ(properties.value(u"BPM"_s).join(u'|'), bpm) << suffix;
+    }
+  };
+
+  set_all(u"artist"_s, u"Artist"_s);
+  set_all(u"bpm"_s, u"128"_s);
+  SaveAndWait(&editor);
+  check_all(u"128"_s);
+
+  // Saving another field keeps the BPM.
+  set_all(u"title"_s, u"Title"_s);
+  SaveAndWait(&editor);
+  check_all(u"128"_s);
+
+  set_all(u"bpm"_s, QString());
+  SaveAndWait(&editor);
+  check_all(QString());
+
+}
+
+// The state of the table which was saved before the table had the BPM has fewer columns.
+TEST_F(TagTableEditorTest, ColumnsFromOlderSettings) {
+
+  for (const bool moved : { false, true }) {
+    {
+      QTableView old_table;
+      QStandardItemModel old_model(1, TagTableModel::Column_Bpm);
+      old_table.setModel(&old_model);
+      QHeaderView *header = old_table.horizontalHeader();
+      header->setSectionsMovable(true);
+      header->resizeSection(TagTableModel::Column_Title, 234);
+      old_table.setColumnHidden(TagTableModel::Column_Comment, true);
+      if (moved) header->moveSection(TagTableModel::Column_Album, 0);
+      Settings s;
+      s.beginGroup(u"TagTableEditor"_s);
+      s.remove(QString());
+      s.setValue("table_state", header->saveState());
+      s.endGroup();
+    }
+
+    // The second time the columns are restored from the state which the first editor saved.
+    for (int i = 0; i < 2; ++i) {
+      TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+      const QTableView *table = editor.findChild<QTableView*>();
+      const QHeaderView *header = table->horizontalHeader();
+      EXPECT_EQ(header->count(), TagTableModel::ColumnCount);
+      EXPECT_FALSE(table->isColumnHidden(TagTableModel::Column_Bpm));
+      EXPECT_GT(table->columnWidth(TagTableModel::Column_Bpm), 10);
+      EXPECT_EQ(header->visualIndex(TagTableModel::Column_Bpm), header->visualIndex(TagTableModel::Column_Genre) + 1);
+      EXPECT_TRUE(table->isColumnHidden(TagTableModel::Column_Comment));
+      EXPECT_FALSE(table->isColumnHidden(TagTableModel::Column_Path));
+      EXPECT_EQ(table->columnWidth(TagTableModel::Column_Title), 234);
+      EXPECT_EQ(header->visualIndex(TagTableModel::Column_Album), moved ? 0 : static_cast<int>(TagTableModel::Column_Album));
+      editor.close();
+    }
+  }
+
+  Settings s;
+  s.beginGroup(u"TagTableEditor"_s);
+  s.remove(QString());
+  s.endGroup();
+
+}
 
 TEST(TagTableFilterModelTest, Checks) {
 

@@ -93,6 +93,7 @@
 #include "tagexport.h"
 #include "tagexporttemplatedialog.h"
 #include "tagplaylist.h"
+#include "tagtempodialog.h"
 #include "core/mimedata.h"
 #include "core/networkaccessmanager.h"
 #include "tagger/savetagcoverdata.h"
@@ -103,6 +104,9 @@ using std::make_shared;
 namespace {
 
 constexpr char kSettingsGroup[] = "TagTableEditor";
+constexpr char kColumnsState[] = "columns_state";
+// The state from before the table had the BPM. Versions without the BPM still use it, with a state with more columns they would show an empty column.
+constexpr char kOldColumnsState[] = "table_state";
 constexpr int kMaxComboValues = 50;
 constexpr int kCoverSize = 160;
 
@@ -224,13 +228,16 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   action_actions->setShortcut(Qt::ALT | Qt::Key_6);
   QAction *action_quick = menu_actions->addAction(tr("Quick action..."), this, &TagTableEditor::QuickAction);
   action_quick->setShortcut(Qt::ALT | Qt::Key_5);
+  QAction *action_tempo = menu_actions->addAction(tr("Estimate tempo (BPM)..."), this, &TagTableEditor::EstimateTempo);
+  action_tempo->setShortcut(Qt::ALT | Qt::Key_7);
   addAction(action_actions);
   addAction(action_quick);
-  QObject::connect(menu_actions, &QMenu::aboutToShow, this, [this, menu_actions, action_actions, action_quick]() {
+  addAction(action_tempo);
+  QObject::connect(menu_actions, &QMenu::aboutToShow, this, [this, menu_actions, action_actions, action_quick, action_tempo]() {
     // The action groups can be run directly from the menu.
     const QList<QAction*> actions = menu_actions->actions();
     for (QAction *action : actions) {
-      if (action != action_actions && action != action_quick) {
+      if (action != action_actions && action != action_quick && action != action_tempo) {
         menu_actions->removeAction(action);
         action->deleteLater();
       }
@@ -427,7 +434,15 @@ void TagTableEditor::LoadSettings() {
   Settings s;
   s.beginGroup(QLatin1String(kSettingsGroup));
   if (s.contains("geometry")) restoreGeometry(s.value("geometry").toByteArray());
-  if (s.contains("table_state")) table_->horizontalHeader()->restoreState(s.value("table_state").toByteArray());
+  QHeaderView *header = table_->horizontalHeader();
+  if (s.contains(kColumnsState)) {
+    header->restoreState(s.value(kColumnsState).toByteArray());
+  }
+  else {
+    if (s.contains(kOldColumnsState)) header->restoreState(s.value(kOldColumnsState).toByteArray());
+    // The BPM are the last column of the model, but shown after the genre.
+    header->moveSection(header->visualIndex(TagTableModel::Column_Bpm), header->visualIndex(TagTableModel::Column_Genre) + 1);
+  }
   if (QSplitter *splitter = findChild<QSplitter*>(u"splitter"_s)) {
     if (s.contains("splitter_state")) splitter->restoreState(s.value("splitter_state").toByteArray());
   }
@@ -440,7 +455,7 @@ void TagTableEditor::SaveSettings() {
   Settings s;
   s.beginGroup(QLatin1String(kSettingsGroup));
   s.setValue("geometry", saveGeometry());
-  s.setValue("table_state", table_->horizontalHeader()->saveState());
+  s.setValue(kColumnsState, table_->horizontalHeader()->saveState());
   if (QSplitter *splitter = findChild<QSplitter*>(u"splitter"_s)) {
     s.setValue("splitter_state", splitter->saveState());
   }
@@ -621,6 +636,7 @@ Song TagTableEditor::TableSong(const Song &song, const QMap<QString, QStringList
 
   Song table_song(song);
   TagMultiValues::ApplyProperties(properties, &table_song);
+  TagMultiValues::ApplyBpm(properties, &table_song);
   return table_song;
 
 }
@@ -1324,6 +1340,24 @@ void TagTableEditor::QuickAction() {
 
 }
 
+void TagTableEditor::EstimateTempo() {
+
+  const QList<int> rows = SelectedOrAllRows();
+  if (rows.isEmpty() || save_pending_ > 0) return;
+
+  // The dialog only blocks the tag table, so a song can be played in the main window to tap along.
+  TagTempoDialog *dialog = new TagTempoDialog(model_, rows, this);
+  dialog->setAttribute(Qt::WA_DeleteOnClose);
+  // The rows of the dialog are not valid anymore when other files are opened.
+  QObject::connect(model_, &TagTableModel::modelReset, dialog, &TagTempoDialog::reject);
+  QObject::connect(dialog, &TagTempoDialog::accepted, this, [this, dialog]() {
+    model_->ApplyChanges(dialog->Changes(), dialog->windowTitle());
+    SelectionChanged();
+  });
+  dialog->open();
+
+}
+
 void TagTableEditor::RunActionGroup(const int index) {
 
   const QList<TagActions::Group> groups = TagActions::LoadGroups();
@@ -1690,7 +1724,9 @@ void TagTableEditor::Save() {
       }
       return true;
     }, [current, changed_fields](const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties) {
-      return TagMultiValues::UpdateProperties(current, changed_fields, properties_before, properties);
+      const bool values_changed = TagMultiValues::UpdateProperties(current, changed_fields, properties_before, properties);
+      const bool bpm_changed = TagMultiValues::UpdateBpm(current, changed_fields, properties);
+      return values_changed || bpm_changed;
     });
     SharedPtr<QMetaObject::Connection> connection = make_shared<QMetaObject::Connection>();
     *connection = QObject::connect(&*reply, &TaggerReply::Finished, this, [reply, finish, connection]() {

@@ -20,6 +20,8 @@
 #include "tagtablemodel.h"
 #include "tagformatparser.h"
 
+#include <cmath>
+
 #include <QFileInfo>
 #include <QUrl>
 #include <QColor>
@@ -31,6 +33,8 @@
 using namespace Qt::Literals::StringLiterals;
 
 namespace {
+
+constexpr double kMaxBpm = 999.0;
 
 struct FieldChange {
   int row;
@@ -76,6 +80,7 @@ QStringList TagTableModel::EditableFields() {
                        << u"disc"_s
                        << u"year"_s
                        << u"genre"_s
+                       << u"bpm"_s
                        << u"composer"_s
                        << u"performer"_s
                        << u"grouping"_s
@@ -112,6 +117,7 @@ QString TagTableModel::FieldForColumn(const int column) {
     case Column_Samplerate: return u"samplerate"_s;
     case Column_Filetype: return u"filetype"_s;
     case Column_Path: return u"path"_s;
+    case Column_Bpm: return u"bpm"_s;
     default: return QString();
   }
 
@@ -149,7 +155,29 @@ QString TagTableModel::FieldTitle(const QString &field) {
   if (field == "filetype"_L1) return tr("File type");
   if (field == "path"_L1) return tr("Path");
   if (field == "extension"_L1) return tr("Extension");
+  if (field == "bpm"_L1) return tr("BPM");
   return field;
+
+}
+
+QString TagTableModel::BpmText(const double bpm) {
+
+  if (!std::isfinite(bpm) || bpm <= 0.0) return QString();
+  const double rounded = std::round(bpm * 100.0) / 100.0;
+  if (rounded <= 0.0) return QString();
+  // Not the general format, which would write large values with an exponent.
+  QString text = QString::number(rounded, 'f', 2);
+  while (text.endsWith(u'0')) text.chop(1);
+  if (text.endsWith(u'.')) text.chop(1);
+  return text;
+
+}
+
+double TagTableModel::ParseBpm(const QString &text) {
+
+  bool ok = false;
+  const double bpm = QString(text).replace(u',', u'.').trimmed().toDouble(&ok);
+  return ok && std::isfinite(bpm) && bpm > 0.0 && bpm <= kMaxBpm ? bpm : -1.0;
 
 }
 
@@ -181,6 +209,7 @@ QString TagTableModel::FieldValue(const Song &song, const QString &field) {
   if (field == "disc"_L1) return number(song.disc());
   if (field == "year"_L1) return number(song.year());
   if (field == "genre"_L1) return song.genre();
+  if (field == "bpm"_L1) return BpmText(static_cast<double>(song.bpm()));
   if (field == "composer"_L1) return song.composer();
   if (field == "performer"_L1) return song.performer();
   if (field == "grouping"_L1) return song.grouping();
@@ -212,6 +241,7 @@ void TagTableModel::SetFieldValue(Song *song, const QString &field, const QStrin
   else if (field == "disc"_L1) song->set_disc(number());
   else if (field == "year"_L1) song->set_year(number());
   else if (field == "genre"_L1) song->set_genre(value);
+  else if (field == "bpm"_L1) song->set_bpm(static_cast<float>(ParseBpm(value)));
   else if (field == "composer"_L1) song->set_composer(value);
   else if (field == "performer"_L1) song->set_performer(value);
   else if (field == "grouping"_L1) song->set_grouping(value);
@@ -275,7 +305,7 @@ QVariant TagTableModel::data(const QModelIndex &idx, const int role) const {
       if (IsFieldModified(idx.row(), field)) return QBrush(QColor(0xC0, 0x30, 0x30));
       return QVariant();
     case Qt::TextAlignmentRole:
-      if (idx.column() == Column_Track || idx.column() == Column_Disc || idx.column() == Column_Year || idx.column() == Column_Bitrate || idx.column() == Column_Samplerate || idx.column() == Column_Length) {
+      if (idx.column() == Column_Track || idx.column() == Column_Disc || idx.column() == Column_Year || idx.column() == Column_Bpm || idx.column() == Column_Bitrate || idx.column() == Column_Samplerate || idx.column() == Column_Length) {
         return QVariant(Qt::AlignRight | Qt::AlignVCenter);
       }
       return QVariant();

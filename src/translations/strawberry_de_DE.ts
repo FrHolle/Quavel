@@ -9149,6 +9149,10 @@ Möchten Sie wirklich fortfahren?</translation>
         <numerusform>Wiedergabeliste mit %n Dateien in %1 gespeichert</numerusform>
       </translation>
     </message>
+    <message>
+      <source>Estimate tempo (BPM)...</source>
+      <translation>Tempo schätzen (BPM) …</translation>
+    </message>
 </context>
   <context>
     <name>TagTableModel</name>
@@ -9251,6 +9255,116 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Edit %1</source>
       <translation>%1 bearbeiten</translation>
+    </message>
+    <message>
+      <source>BPM</source>
+      <translation>BPM</translation>
+    </message>
+  </context>
+  <context>
+    <name>TagTempoDialog</name>
+    <message>
+      <source>Half (½)</source>
+      <translation>Halb (½)</translation>
+    </message>
+    <message>
+      <source>Double (×2)</source>
+      <translation>Doppelt (×2)</translation>
+    </message>
+    <message>
+      <source>Tap along</source>
+      <translation>Mitklopfen</translation>
+    </message>
+    <message>
+      <source>Estimate tempo</source>
+      <translation>Tempo schätzen</translation>
+    </message>
+    <message>
+      <source>The tempo is calculated from the audio: the program looks for beats which repeat regularly, like the drums, and counts them per minute (BPM).</source>
+      <translation>Das Tempo wird aus dem Ton berechnet: Gesucht werden Schläge, die sich regelmäßig wiederholen, etwa vom Schlagzeug. Daraus ergeben sich die Schläge pro Minute (BPM).</translation>
+    </message>
+    <message>
+      <source>Reliable: the song has a clear, steady beat.</source>
+      <translation>Sicher: Das Lied hat einen deutlichen, gleichmäßigen Takt.</translation>
+    </message>
+    <message>
+      <source>Uncertain: there is hardly a steady beat, as in quiet music. The tempo is often wrong, so it&apos;s not checked.</source>
+      <translation>Unsicher: Es ist kaum ein gleichmäßiger Takt zu hören, etwa bei ruhiger Musik. Der Wert ist oft falsch und wird deshalb nicht angehakt.</translation>
+    </message>
+    <message>
+      <source>If the tempo is twice or half as fast as you would count, use Half or Double. If it&apos;s wrong, tap along or double-click the tempo to type it.</source>
+      <translation>Ist das Tempo doppelt oder halb so schnell, wie man mitzählen würde, hilft „Halb“ oder „Doppelt“. Stimmt es gar nicht, mitklopfen oder den Wert doppelt anklicken und eintippen.</translation>
+    </message>
+    <message>
+      <source>Only checked files are changed. The tempo is written to the files when you save in the tag table.</source>
+      <translation>Nur angehakte Dateien werden geändert. In die Dateien geschrieben wird erst beim Speichern in der Tag-Tabelle.</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Datei</translation>
+    </message>
+    <message>
+      <source>Current BPM</source>
+      <translation>BPM bisher</translation>
+    </message>
+    <message>
+      <source>New BPM</source>
+      <translation>BPM neu</translation>
+    </message>
+    <message>
+      <source>Confidence</source>
+      <translation>Sicherheit</translation>
+    </message>
+    <message>
+      <source>Waiting...</source>
+      <translation>Wartet …</translation>
+    </message>
+    <message>
+      <source>Halves the new tempo of the selected files.</source>
+      <translation>Halbiert das neue Tempo der markierten Dateien.</translation>
+    </message>
+    <message>
+      <source>Doubles the new tempo of the selected files.</source>
+      <translation>Verdoppelt das neue Tempo der markierten Dateien.</translation>
+    </message>
+    <message>
+      <source>Play the selected song in the main window, then press this button or the space bar on every beat.</source>
+      <translation>Das markierte Lied im Hauptfenster abspielen, dann bei jedem Schlag diesen Knopf oder die Leertaste drücken.</translation>
+    </message>
+    <message>
+      <source>Reliable</source>
+      <translation>Sicher</translation>
+    </message>
+    <message>
+      <source>Uncertain</source>
+      <translation>Unsicher</translation>
+    </message>
+    <message>
+      <source>Regularity of the beat: %1 %</source>
+      <translation>Regelmäßigkeit des Takts: %1 %</translation>
+    </message>
+    <message>
+      <source>No beat found</source>
+      <translation>Kein Takt gefunden</translation>
+    </message>
+    <message>
+      <source>Could not read the file</source>
+      <translation>Datei nicht lesbar</translation>
+    </message>
+    <message>
+      <source>Tap along: %1</source>
+      <translation>Mitklopfen: %1</translation>
+    </message>
+    <message>
+      <source>Keep tapping... (%1)</source>
+      <translation>Weiterklopfen … (%1)</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n file(s) will be changed</source>
+      <translation>
+        <numerusform>%n Datei wird geändert</numerusform>
+        <numerusform>%n Dateien werden geändert</numerusform>
+      </translation>
     </message>
   </context>
   <context>

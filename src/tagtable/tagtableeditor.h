@@ -136,6 +136,7 @@ class TagTableEditor : public QDialog {
   void Actions();
   void QuickAction();
   void RunActionGroup(const int index);
+  void EstimateTempo();
   void ExportCsv();
   void ExportHtml();
   void ExportTemplate();
