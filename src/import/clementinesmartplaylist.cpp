@@ -164,7 +164,10 @@ ClementineSmartPlaylist::Result ClementineSmartPlaylist::Convert(const QString &
   QList<ClementineTerm> clementine_terms;
   for (quint32 i = 0; i < term_count; ++i) {
     ClementineTerm term;
-    s >> term.field >> term.op >> term.value >> term.second_value >> term.date;
+    s >> term.field >> term.op;
+    SmartPlaylistSearchTerm::ReadValue(s, term.value);
+    SmartPlaylistSearchTerm::ReadValue(s, term.second_value);
+    s >> term.date;
     clementine_terms << term;
   }
 
