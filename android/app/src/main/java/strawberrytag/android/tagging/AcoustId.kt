@@ -39,7 +39,7 @@ data class RecordingMatch(
  */
 object AcoustId {
     private const val URL_LOOKUP = "https://api.acoustid.org/v2/lookup"
-    private val USER_AGENT = "StrawberrytagAndroid/${BuildConfig.VERSION_NAME} ( https://github.com/FrHolle/strawberrytag )"
+    private val USER_AGENT = "StrawberrytagAndroid/${BuildConfig.VERSION_NAME} ( https://github.com/FrHolle/Tonwerk )"
     private val mutex = Mutex()
     private var last = 0L
 

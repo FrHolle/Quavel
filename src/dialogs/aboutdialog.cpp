@@ -176,7 +176,7 @@ QString AboutDialog::MainHtml() const {
   ret += "</p>"_L1;
 
   ret += "<p>"_L1;
-  ret += tr("Tonwerk is free software released under GPL. The source code is available on %1.").arg(QStringLiteral("<a style=\"color:%1;\" href=\"https://github.com/FrHolle/strawberrytag\">GitHub</a>").arg(link_color));
+  ret += tr("Tonwerk is free software released under GPL. The source code is available on %1.").arg(QStringLiteral("<a style=\"color:%1;\" href=\"https://github.com/FrHolle/Tonwerk\">GitHub</a>").arg(link_color));
   ret += "<br />"_L1;
   ret += tr("You should have received a copy of the GNU General Public License along with this program.  If not, see %1").arg(QStringLiteral("<a style=\"color:%1;\" href=\"https://www.gnu.org/licenses/\">https://www.gnu.org/licenses/</a>").arg(link_color));
   ret += "</p>"_L1;

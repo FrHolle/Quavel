@@ -52,7 +52,7 @@ feature scope with limits and history: [FEATURE-PAPIER.md](FEATURE-PAPIER.md).
 
 ### Download
 
-Releases: <https://github.com/FrHolle/strawberrytag/releases>
+Releases: <https://github.com/FrHolle/Tonwerk/releases>
 
 - **Linux:** AppImage for x86_64. GStreamer plugins come from the system.
 - **Windows:** installer (German/English, its own install folder, an installed Strawberry stays untouched)
@@ -151,7 +151,7 @@ der Funktionsumfang mit Grenzen und Historie im [FEATURE-PAPIER.md](FEATURE-PAPI
 
 ### Download
 
-Releases: <https://github.com/FrHolle/strawberrytag/releases>
+Releases: <https://github.com/FrHolle/Tonwerk/releases>
 
 - **Linux:** AppImage für x86_64. Die GStreamer-Plugins kommen vom System.
 - **Windows:** Installer (Deutsch/Englisch, eigener Installationsordner, ein installiertes Strawberry bleibt unberührt)

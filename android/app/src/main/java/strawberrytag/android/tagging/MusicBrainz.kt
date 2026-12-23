@@ -36,7 +36,7 @@ data class MbReleaseDetail(val release: MbRelease, val tracks: List<MbTrack>, va
 object MusicBrainz {
     private const val BASE = "https://musicbrainz.org/ws/2"
     private const val MAX_JSON = 4 * 1024 * 1024
-    private val USER_AGENT = "StrawberrytagAndroid/${BuildConfig.VERSION_NAME} ( https://github.com/FrHolle/strawberrytag )"
+    private val USER_AGENT = "StrawberrytagAndroid/${BuildConfig.VERSION_NAME} ( https://github.com/FrHolle/Tonwerk )"
     private val mutex = Mutex()
     private var last = 0L
 

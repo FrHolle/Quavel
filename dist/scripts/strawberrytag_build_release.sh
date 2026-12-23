@@ -10,7 +10,7 @@ OUT="$(realpath -m "${1:-$SRC/../release}")"
 BUILD="$SRC/build/release"
 PREFIX="$OUT/strawberrytag"
 
-SOURCE_URL="https://github.com/FrHolle/strawberrytag"
+SOURCE_URL="https://github.com/FrHolle/Tonwerk"
 
 # No API credentials are ever compiled into a release: all of them are forced empty, even if set in an earlier CMake cache.
 # Personal credentials (like a Discogs token) are only entered by each user in the program and stay in their own settings.

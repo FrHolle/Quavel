@@ -24,7 +24,7 @@ jobs:
 
   build-windows:
     name: Build Windows installer and portable ZIP
-    if: github.repository == 'FrHolle/strawberrytag'
+    if: github.repository == 'FrHolle/Tonwerk'
     runs-on: ubuntu-latest
     # Pinned by digest, so a changed image can't run other code in the build. Update the digest to take a new MXE image.
     container:
@@ -257,7 +257,7 @@ jobs:
             -e 's|^\(\s*!define PRODUCT_NAME_SHORT\) "Strawberry"$|\1 "Tonwerk"|' \
             -e 's|^\(\s*!define PRODUCT_INSTALL_DIR\) "\$PROGRAMFILES64\\Strawberry Music Player"$|\1 "$PROGRAMFILES64\\Tonwerk"|' \
             -e 's|^\(\s*!define PRODUCT_PUBLISHER\) ".*"$|\1 "Tonwerk (unofficial fork of Strawberry)"|' \
-            -e 's|^\(\s*!define PRODUCT_WEB_SITE\) ".*"$|\1 "https://github.com/FrHolle/strawberrytag"|' \
+            -e 's|^\(\s*!define PRODUCT_WEB_SITE\) ".*"$|\1 "https://github.com/FrHolle/Tonwerk"|' \
             -e 's|^\(\s*!define CAPABILITIES_NAME\) ".*"$|\1 "Tonwerk"|' \
             -e 's|^\(\s*!define CAPABILITIES_LOCAL_NAME\) ".*"$|\1 "Tonwerk"|' \
             -e 's|^\(\s*!define CAPABILITIES_PROGID\) ".*"$|\1 "Tonwerk"|' \
@@ -308,7 +308,7 @@ jobs:
             "" \
             "License: GNU GPL v3, see COPYING.txt, without any warranty." \
             "Unofficial fork of Strawberry: https://github.com/strawberrymusicplayer/strawberry" \
-            "Source: https://github.com/FrHolle/strawberrytag/tree/${TAG}" \
+            "Source: https://github.com/FrHolle/Tonwerk/tree/${TAG}" \
             > "${dir}/README.txt"
           for i in libavif.dll libjxl.dll libjxl_threads.dll; do
             if [ ! -f "${dir}/${i}" ]; then
@@ -344,7 +344,7 @@ jobs:
   upload:
     name: Attach to the release
     needs: build-windows
-    if: github.repository == 'FrHolle/strawberrytag' && (github.event_name == 'release' || inputs.upload)
+    if: github.repository == 'FrHolle/Tonwerk' && (github.event_name == 'release' || inputs.upload)
     runs-on: ubuntu-latest
     permissions:
       contents: write
