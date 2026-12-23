@@ -34,6 +34,7 @@
 #include <QCryptographicHash>
 
 #include "utilities/mimeutils.h"
+#include "utilities/timeutils.h"
 #include "core/logging.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -571,7 +572,7 @@ bool TagSourceSearch::ParseMusicBrainzRelease(const QByteArray &data, Release *r
       track.title = json_track.value("title"_L1).toString();
       track.artist = MusicBrainzArtistCredit(json_track.value("artist-credit"_L1).toArray());
       if (track.artist.isEmpty()) track.artist = release->artist;
-      track.length_msec = static_cast<qint64>(json_track.value("length"_L1).toDouble());
+      track.length_msec = Utilities::DurationToNanosec(json_track.value("length"_L1).toDouble(), 1);
       release->tracks << track;
     }
   }

@@ -46,6 +46,7 @@
 #include "constants/timeconstants.h"
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
+#include "utilities/numberutils.h"
 #include "utilities/strutils.h"
 #include "utilities/coverutils.h"
 #include "utilities/urlpolicy.h"
@@ -735,7 +736,7 @@ void QobuzRequest::AlbumsReceived(QNetworkReply *reply, const Artist &artist_req
     if (obj_item.contains("maximum_sampling_rate"_L1)) {
       const double sampling_rate = obj_item["maximum_sampling_rate"_L1].toDouble();
       if (sampling_rate > 0) {
-        album.samplerate = static_cast<int>(sampling_rate * 1000);
+        album.samplerate = Utilities::DoubleToInt(sampling_rate * 1000);
       }
     }
 
@@ -1216,7 +1217,7 @@ void QobuzRequest::ParseSong(Song &song, const QJsonObject &json_obj, const Arti
     if (obj_album.contains("maximum_sampling_rate"_L1)) {
       const double sampling_rate = obj_album["maximum_sampling_rate"_L1].toDouble();
       if (sampling_rate > 0) {
-        song_album.samplerate = static_cast<int>(sampling_rate * 1000);
+        song_album.samplerate = Utilities::DoubleToInt(sampling_rate * 1000);
       }
     }
 

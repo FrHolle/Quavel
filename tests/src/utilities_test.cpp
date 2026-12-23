@@ -81,6 +81,7 @@
 #include "utilities/xmlutils.h"
 #include "utilities/strutils.h"
 #include "utilities/timeutils.h"
+#include "utilities/numberutils.h"
 #include "utilities/lrcutils.h"
 #include "utilities/randutils.h"
 #include "utilities/colorutils.h"
@@ -138,6 +139,20 @@ TEST(UtilitiesTest, DurationToNanosec) {
   EXPECT_EQ(0, Utilities::DurationToNanosec(-1e300, kNsecPerMsec));
   EXPECT_EQ(0, Utilities::DurationToNanosec(std::numeric_limits<double>::infinity(), kNsecPerSec));
   EXPECT_EQ(0, Utilities::DurationToNanosec(std::numeric_limits<double>::quiet_NaN(), kNsecPerSec));
+
+}
+
+// Numbers which don't fit in an integer are unknown.
+TEST(UtilitiesTest, DoubleToInt) {
+
+  EXPECT_EQ(44100, Utilities::DoubleToInt(44100.7));
+  EXPECT_EQ(-1, Utilities::DoubleToInt(-1.5));
+  EXPECT_EQ(std::numeric_limits<int>::max(), Utilities::DoubleToInt(2147483647.0));
+  EXPECT_EQ(std::numeric_limits<int>::min(), Utilities::DoubleToInt(-2147483648.0));
+  EXPECT_EQ(0, Utilities::DoubleToInt(2147483648.0));
+  EXPECT_EQ(0, Utilities::DoubleToInt(-1e300));
+  EXPECT_EQ(0, Utilities::DoubleToInt(std::numeric_limits<double>::infinity()));
+  EXPECT_EQ(0, Utilities::DoubleToInt(std::numeric_limits<double>::quiet_NaN()));
 
 }
 

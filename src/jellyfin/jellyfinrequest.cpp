@@ -47,6 +47,7 @@
 #include "utilities/coverutils.h"
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
+#include "utilities/numberutils.h"
 #include "utilities/strutils.h"
 #include "utilities/timeutils.h"
 #include "jellyfinservice.h"
@@ -606,7 +607,7 @@ bool JellyfinRequest::ParseAudio(Song &song, const QJsonObject &json_object) {
       if (!value_stream.isObject()) continue;
       const QJsonObject object_stream = value_stream.toObject();
       if (object_stream.value(u"Type"_s).toString() != "Audio"_L1) continue;
-      bitrate = static_cast<int>(object_stream.value(u"BitRate"_s).toDouble() / 1000.0);
+      bitrate = Utilities::DoubleToInt(object_stream.value(u"BitRate"_s).toDouble() / 1000.0);
       break;
     }
   }

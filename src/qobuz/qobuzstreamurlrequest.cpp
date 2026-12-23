@@ -39,6 +39,7 @@
 #include "constants/timeconstants.h"
 #include "qobuzservice.h"
 #include "qobuzbaserequest.h"
+#include "utilities/numberutils.h"
 #include "utilities/urlpolicy.h"
 #include "qobuzstreamurlrequest.h"
 
@@ -202,7 +203,7 @@ void QobuzStreamURLRequest::StreamURLReceived() {
   }
   int bit_depth = -1;
   if (json_object.contains("bit_depth"_L1)) {
-    bit_depth = static_cast<int>(json_object["bit_depth"_L1].toDouble());
+    bit_depth = Utilities::DoubleToInt(json_object["bit_depth"_L1].toDouble());
   }
 
   Q_EMIT StreamURLSuccess(id_, media_url_, url, filetype, samplerate, bit_depth, duration);
