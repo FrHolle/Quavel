@@ -46,6 +46,7 @@
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
 #include "utilities/coverutils.h"
+#include "utilities/timeutils.h"
 #include "tidalservice.h"
 #include "tidalurlhandler.h"
 #include "tidalbaserequest.h"
@@ -1131,7 +1132,7 @@ void TidalRequest::ParseSong(Song &song, const QJsonObject &json_obj, const Arti
   QVariant q_duration = json_duration.toVariant();
   qint64 duration = 0;
   if (q_duration.isValid()) {
-    duration = q_duration.toLongLong() * kNsecPerSec;
+    duration = Utilities::DurationToNanosec(q_duration.toDouble(), kNsecPerSec);
   }
   else {
     Error(u"Invalid duration for song."_s, json_duration);

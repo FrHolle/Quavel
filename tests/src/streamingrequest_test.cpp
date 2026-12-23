@@ -42,6 +42,7 @@
 #include <QNetworkReply>
 
 #include "includes/shared_ptr.h"
+#include "core/song.h"
 #include "core/settings.h"
 #include "core/taskmanager.h"
 #include "core/memorydatabase.h"
@@ -118,6 +119,8 @@ class FakeEmptyPageNetworkAccessManager : public NetworkAccessManager {
   QJsonValue song_item;
   // The offsets the songs were requested with.
   QList<int> requested_offsets;
+  // All the requested URLs.
+  QList<QUrl> requested_urls;
 
  protected:
   QNetworkReply *createRequest(const Operation op, const QNetworkRequest &network_request, QIODevice *outgoing_data) override {
@@ -126,6 +129,7 @@ class FakeEmptyPageNetworkAccessManager : public NetworkAccessManager {
     Q_UNUSED(outgoing_data)
 
     const QUrl url = network_request.url();
+    requested_urls << url;
     if (!url.path().endsWith(songs_path)) {
       return new FakeNetworkReply(network_request, "{}", this);
     }
@@ -419,6 +423,47 @@ TEST(StreamingRequestTest, QobuzEmptyPageIsNotRequestedAgain) {
 
   EXPECT_TRUE(spy.wait(5000));
   EXPECT_EQ(QList<int>() << 0 << FakeEmptyPageNetworkAccessManager::kFirstPageCount, network->requested_offsets);
+
+}
+
+// Regression test: the cover URL from the reply was used without checking it, so a reply could make the cover of the songs a local file, which was also requested to download it.
+TEST(StreamingRequestTest, QobuzCoverUrlFromReplyIsOnlyFromTheWeb) {
+
+  SetFakeQobuzSession();
+
+  SharedPtr<TaskManager> task_manager = make_shared<TaskManager>();
+  SharedPtr<MemoryDatabase> database = make_shared<MemoryDatabase>(task_manager);
+  SharedPtr<FakeEmptyPageNetworkAccessManager> network = make_shared<FakeEmptyPageNetworkAccessManager>();
+  network->songs_path = u"/favorite/getUserFavorites"_s;
+  network->song_item = QJsonDocument::fromJson(R"({"id": 1, "title": "Title", "track_number": 1, "duration": 200, "copyright": "", "streamable": true, "performer": {"id": 2, "name": "Artist"}, "album": {"id": "album", "title": "Album", "artist": {"id": 2, "name": "Artist"}, "image": {"large": "file:///etc/passwd"}}})").object();
+  network->make_reply = [](const int offset, const QJsonArray &items) {
+    QJsonObject tracks;
+    tracks["limit"_L1] = 100;
+    tracks["offset"_L1] = offset;
+    tracks["total"_L1] = items.count();
+    tracks["items"_L1] = items;
+    QJsonObject object;
+    object["tracks"_L1] = tracks;
+    return QJsonDocument(object).toJson(QJsonDocument::Compact);
+  };
+
+  QobuzService service(task_manager, database, network, make_shared<UrlHandlers>(), nullptr);
+  ASSERT_TRUE(service.authenticated());
+  QobuzUrlHandler url_handler(task_manager, &service);
+
+  QobuzRequest request(&service, &url_handler, network, QobuzRequest::Type::FavouriteSongs, nullptr);
+  QSignalSpy spy(&request, &QobuzRequest::Results);
+  request.Process();
+  ASSERT_TRUE(spy.wait(5000));
+
+  const SongMap songs = spy.first().value(1).value<SongMap>();
+  EXPECT_FALSE(songs.isEmpty()) << spy.first().value(2).toString().toStdString();
+  for (const Song &song : songs) {
+    EXPECT_FALSE(song.art_automatic().isLocalFile()) << song.art_automatic().toString().toStdString();
+  }
+  for (const QUrl &url : std::as_const(network->requested_urls)) {
+    EXPECT_FALSE(url.isLocalFile()) << url.toString().toStdString();
+  }
 
 }
 

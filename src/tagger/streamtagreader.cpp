@@ -19,6 +19,7 @@
  */
 
 #include <algorithm>
+#include <limits>
 
 #include <QObject>
 #include <QByteArray>
@@ -107,6 +108,8 @@ TagLib::ByteVector StreamTagReader::readBlock(const TagLibLengthType length) {
   network_request.setRawHeader("Range", QStringLiteral("bytes=%1-%2").arg(start).arg(end).toUtf8());
   network_request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
   network_request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
+  // Only the requested range is read from the reply, so it's not limited by the size the server announces, which is the size of the whole file from a server which doesn't support ranges.
+  network_request.setAttribute(NetworkAccessManager::kMaxReplySizeAttribute, std::numeric_limits<qint64>::max());
 
   ++num_requests_;
 
@@ -116,17 +119,32 @@ TagLib::ByteVector StreamTagReader::readBlock(const TagLibLengthType length) {
   int http_status_code = 0;
   QByteArray content_range;
   QByteArray data;
-  QMetaObject::invokeMethod(network_, [this, &network_request, &error, &error_string, &http_status_code, &content_range, &data]() {
+  QMetaObject::invokeMethod(network_, [this, &network_request, start, end, &error, &error_string, &http_status_code, &content_range, &data]() {
     QNetworkReply *reply = network_->get(network_request);
+    // Only the data up to the end of the requested range is read, a server which doesn't support ranges replies with the whole file, which can be larger than the memory, or endless.
+    // The reply is aborted when it has more data, the data which was read is used then.
+    bool read_enough = false;
+    const auto read_data = [reply, start, end, &data, &read_enough]() {
+      const int status_code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+      const qint64 needed_size = static_cast<qint64>(status_code == 200 ? end + 1 : end - start + 1);
+      data.append(reply->read(std::max(static_cast<qint64>(0), needed_size - data.size())));
+      if (data.size() < needed_size || reply->isFinished()) return;
+      const QVariant content_length = reply->header(QNetworkRequest::ContentLengthHeader);
+      if (reply->bytesAvailable() > 0 || !content_length.isValid() || content_length.toLongLong() > needed_size) {
+        read_enough = true;
+        reply->abort();
+      }
+    };
     QEventLoop event_loop;
+    QObject::connect(reply, &QNetworkReply::readyRead, &event_loop, read_data);
     QObject::connect(reply, &QNetworkReply::finished, &event_loop, &QEventLoop::quit);
-    event_loop.exec();
-    error = reply->error();
+    if (!reply->isFinished()) event_loop.exec();
+    if (!read_enough) read_data();
+    error = read_enough ? QNetworkReply::NoError : reply->error();
     error_string = reply->errorString();
     const QVariant http_status_code_attribute = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute);
     http_status_code = http_status_code_attribute.isValid() ? http_status_code_attribute.toInt() : 0;
     content_range = reply->rawHeader("Content-Range");
-    data = reply->readAll();
     delete reply;
   }, Qt::BlockingQueuedConnection);
 

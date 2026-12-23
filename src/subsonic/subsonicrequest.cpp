@@ -19,8 +19,6 @@
 
 #include "config.h"
 
-#include <cmath>
-
 #include <QObject>
 #include <QDir>
 #include <QMimeDatabase>
@@ -49,6 +47,7 @@
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
 #include "utilities/coverutils.h"
+#include "utilities/timeutils.h"
 #include "constants/timeconstants.h"
 #include "subsonicservice.h"
 #include "subsonicurlhandler.h"
@@ -515,7 +514,7 @@ QString SubsonicRequest::ParseSong(Song &song, const QJsonObject &json_object, c
   else {
     duration_sec = json_object["duration"_L1].toDouble();
   }
-  const qint64 duration = static_cast<qint64>(std::llround(duration_sec * static_cast<double>(kNsecPerSec)));
+  const qint64 duration = Utilities::DurationToNanosec(duration_sec, kNsecPerSec);
 
   int bitrate = 0;
   if (json_object.contains("bitRate"_L1)) {

@@ -425,6 +425,50 @@ TEST(SpotifyRequestTest, ArtistAlbumsByOtherArtistsAreSkipped) {
 
 }
 
+// Regression test: the cover URL from the reply was used without checking it, so a reply could make the cover of the songs a local file, which was also requested to download it.
+TEST(SpotifyRequestTest, CoverUrlFromReplyIsOnlyFromTheWeb) {
+
+  SetFakeSpotifySession();
+  {
+    Settings s;
+    s.beginGroup(QLatin1String(SpotifySettings::kSettingsGroup));
+    s.setValue(QLatin1String(SpotifySettings::kFetchAlbums), false);
+    s.endGroup();
+  }
+  const QScopeGuard remove_settings = qScopeGuard([]() {
+    Settings s;
+    s.beginGroup(QLatin1String(SpotifySettings::kSettingsGroup));
+    s.remove(QLatin1String(SpotifySettings::kFetchAlbums));
+    s.endGroup();
+  });
+
+  SharedPtr<TaskManager> task_manager = make_shared<TaskManager>();
+  SharedPtr<MemoryDatabase> database = make_shared<MemoryDatabase>(task_manager);
+  SharedPtr<FakeSpotifyNetworkAccessManager> network = make_shared<FakeSpotifyNetworkAccessManager>();
+  network->replies.insert(u"/search"_s, R"({"tracks": {"items": [{"type": "track", "id": "track1", "name": "Track 1", "uri": "spotify:track:track1", "duration_ms": 1000, "track_number": 1, "disc_number": 1,)"
+                                        R"( "artists": [{"type": "artist", "id": "artist", "name": "Artist"}],)"
+                                        R"( "album": {"type": "album", "id": "album", "name": "Album", "images": [{"url": "file:///etc/passwd", "width": 640, "height": 640}]}}],)"
+                                        R"( "limit": 50, "offset": 0, "total": 1}})");
+  SpotifyService service(task_manager, database, network, nullptr);
+  ASSERT_TRUE(service.authenticated());
+
+  SpotifyRequest request(&service, network, SpotifyRequest::Type::SearchSongs, nullptr);
+  QSignalSpy spy(&request, &SpotifyRequest::Results);
+  request.Search(1, u"search"_s);
+  request.Process();
+  ASSERT_TRUE(spy.wait(30000));
+
+  const SongMap songs = spy.first().value(1).value<SongMap>();
+  EXPECT_EQ(1, songs.count()) << spy.first().value(2).toString().toStdString();
+  for (const Song &song : songs) {
+    EXPECT_FALSE(song.art_automatic().isLocalFile()) << song.art_automatic().toString().toStdString();
+  }
+  for (const QUrl &url : std::as_const(network->requested_urls)) {
+    EXPECT_FALSE(url.isLocalFile()) << url.toString().toStdString();
+  }
+
+}
+
 // Regression test: the service deleted its collection backends with deleteLater(), which are owned by shared pointers, so a backend still used elsewhere, like by a running favorites load, was deleted when the service was removed, and deleted again when it was released.
 TEST(SpotifyRequestTest, CollectionBackendIsKeptWhileUsedAfterServiceIsDeleted) {
 

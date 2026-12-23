@@ -125,6 +125,22 @@ TEST(UtilitiesTest, PrettyTime) {
 
 }
 
+// Regression test: the duration in a network reply was multiplied without a check, a too large one overflowed.
+TEST(UtilitiesTest, DurationToNanosec) {
+
+  EXPECT_EQ(200 * kNsecPerSec, Utilities::DurationToNanosec(200.0, kNsecPerSec));
+  EXPECT_EQ(1500 * kNsecPerMsec, Utilities::DurationToNanosec(1.5, kNsecPerSec));
+  EXPECT_EQ(200000 * kNsecPerMsec, Utilities::DurationToNanosec(200000.0, kNsecPerMsec));
+  EXPECT_EQ(0, Utilities::DurationToNanosec(0.0, kNsecPerSec));
+  EXPECT_EQ(0, Utilities::DurationToNanosec(-1.0, kNsecPerSec));
+  EXPECT_EQ(0, Utilities::DurationToNanosec(9223372036854775807.0, 1));
+  EXPECT_EQ(0, Utilities::DurationToNanosec(1e300, kNsecPerMsec));
+  EXPECT_EQ(0, Utilities::DurationToNanosec(-1e300, kNsecPerMsec));
+  EXPECT_EQ(0, Utilities::DurationToNanosec(std::numeric_limits<double>::infinity(), kNsecPerSec));
+  EXPECT_EQ(0, Utilities::DurationToNanosec(std::numeric_limits<double>::quiet_NaN(), kNsecPerSec));
+
+}
+
 TEST(UtilitiesTest, PrettyTimeNanosec) {
 
   ASSERT_EQ(Utilities::PrettyTimeNanosec(9600 * kNsecPerSec + 500000000), u"2:40:00"_s);

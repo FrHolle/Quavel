@@ -47,6 +47,8 @@ namespace {
 
 // Replies to /fast at once, and to /slow when Release() is called, keeping the connections alive.
 // The replies to /cacheable can be saved in the cache, and have the number of the request.
+// /redirect-to-file redirects to a local file.
+// /large announces and sends 5000 bytes, /unbounded sends 5000 bytes without announcing the size and closes the connection.
 class FakeHttpServer : public QObject {
  public:
   explicit FakeHttpServer(QObject *parent = nullptr) : QObject(parent), server_(new QTcpServer(this)) {
@@ -96,6 +98,16 @@ class FakeHttpServer : public QObject {
       const QByteArray body = QByteArray::number(++cacheable_requests_);
       socket->write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: max-age=3600\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\nConnection: keep-alive\r\n\r\n" + body);
     }
+    else if (request_line.contains(" /redirect-to-file ")) {
+      socket->write("HTTP/1.1 302 Found\r\nLocation: file:///etc/passwd\r\nContent-Length: 0\r\nConnection: keep-alive\r\n\r\n");
+    }
+    else if (request_line.contains(" /large ")) {
+      socket->write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nContent-Length: 5000\r\nConnection: keep-alive\r\n\r\n" + QByteArray(5000, 'x'));
+    }
+    else if (request_line.contains(" /unbounded ")) {
+      socket->write("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n" + QByteArray(5000, 'x'));
+      socket->disconnectFromHost();
+    }
     else {
       Reply(socket);
     }
@@ -122,6 +134,13 @@ class NetworkAccessManagerTest : public ::testing::Test {
   QNetworkReply *Get(const QString &path) {
     QNetworkRequest network_request(server_.Url(path));
     network_request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
+    return network_.get(network_request);
+  }
+
+  QNetworkReply *GetWithMaxReplySize(const QString &path, const qint64 max_reply_size) {
+    QNetworkRequest network_request(server_.Url(path));
+    network_request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
+    network_request.setAttribute(NetworkAccessManager::kMaxReplySizeAttribute, max_reply_size);
     return network_.get(network_request);
   }
 
@@ -341,6 +360,54 @@ TEST_F(NetworkAccessManagerTest, ReplyWithCredentialsIsNotCached) {
   // A cached reply from a request without credentials is not used for one with credentials.
   EXPECT_EQ(QByteArray::number(++requests), GetCacheable("Authorization", "first account"));
   EXPECT_EQ(requests, server_.cacheable_requests());
+
+}
+
+// Regression test: a server could send a reply larger than the memory, the replies are kept in memory until they are read.
+TEST_F(NetworkAccessManagerTest, ReplyLargerThanAnnouncedLimitIsAborted) {
+
+  QNetworkReply *reply = GetWithMaxReplySize(u"/large"_s, 1000);
+  ASSERT_TRUE(WaitForFinished(reply));
+  EXPECT_EQ(QNetworkReply::OperationCanceledError, reply->error());
+  EXPECT_LE(reply->readAll().size(), 1000);
+  delete reply;
+
+}
+
+TEST_F(NetworkAccessManagerTest, ReplyWithoutSizeLargerThanLimitIsAborted) {
+
+  QNetworkReply *reply = GetWithMaxReplySize(u"/unbounded"_s, 1000);
+  ASSERT_TRUE(WaitForFinished(reply));
+  EXPECT_EQ(QNetworkReply::OperationCanceledError, reply->error());
+  delete reply;
+
+}
+
+TEST_F(NetworkAccessManagerTest, ReplyWithinLimitIsReceived) {
+
+  QNetworkReply *reply = GetWithMaxReplySize(u"/large"_s, 5000);
+  ASSERT_TRUE(WaitForFinished(reply));
+  EXPECT_EQ(QNetworkReply::NoError, reply->error());
+  EXPECT_EQ(5000, reply->readAll().size());
+  delete reply;
+
+  // Without the attribute, the default limit is used, which is much larger.
+  reply = Get(u"/unbounded"_s);
+  ASSERT_TRUE(WaitForFinished(reply));
+  EXPECT_EQ(QNetworkReply::NoError, reply->error());
+  EXPECT_EQ(5000, reply->readAll().size());
+  delete reply;
+
+}
+
+// A server can't make a reply read a local file with a redirect.
+TEST_F(NetworkAccessManagerTest, RedirectToLocalFileIsNotFollowed) {
+
+  QNetworkReply *reply = Get(u"/redirect-to-file"_s);
+  ASSERT_TRUE(WaitForFinished(reply));
+  EXPECT_NE(u"file"_s, reply->url().scheme());
+  EXPECT_FALSE(reply->readAll().contains("root:"));
+  delete reply;
 
 }
 

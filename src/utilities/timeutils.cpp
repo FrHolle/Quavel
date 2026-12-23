@@ -19,6 +19,7 @@
  */
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 #include <QtGlobal>
@@ -95,6 +96,17 @@ QString Ago(const qint64 seconds_since_epoch, const QLocale &locale) {
 
   // A time on a later day, for example from a clock which was wrong, has the date like the times more than a week ago.
   return locale.toString(then.date(), QLocale::ShortFormat);
+
+}
+
+qint64 DurationToNanosec(const double duration, const qint64 nsec_per_unit) {
+
+  const double nanosec = duration * static_cast<double>(nsec_per_unit);
+
+  // The highest qint64 is rounded up to 2^63 as a double, which is too large itself. The first comparison is false for NaN.
+  if (!(nanosec > 0.0) || nanosec >= static_cast<double>(std::numeric_limits<qint64>::max())) return 0;
+
+  return static_cast<qint64>(std::llround(nanosec));
 
 }
 

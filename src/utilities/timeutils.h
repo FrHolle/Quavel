@@ -34,6 +34,8 @@ QString PrettyTimeNanosec(const qint64 nanoseconds);
 QString WordyTime(const quint64 seconds);
 QString WordyTimeNanosec(const quint64 nanoseconds);
 QString Ago(const qint64 seconds_since_epoch, const QLocale &locale);
+// Converts a duration from an untrusted source, for example a network reply, returns 0 (unknown) when it's negative, not a number or too large for nanoseconds.
+qint64 DurationToNanosec(const double duration, const qint64 nsec_per_unit);
 QString PrettyFutureDate(const QDate date);
 QDateTime ParseRFC822DateTime(const QString &text);
 

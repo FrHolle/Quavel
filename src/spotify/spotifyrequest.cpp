@@ -42,6 +42,7 @@
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
 #include "utilities/coverutils.h"
+#include "utilities/timeutils.h"
 #include "core/logging.h"
 #include "core/networkaccessmanager.h"
 #include "core/song.h"
@@ -828,7 +829,10 @@ void SpotifyRequest::AlbumsReceived(QNetworkReply *reply, const Artist &artist_a
         if (width <= 300 || height <= 300) {
           continue;
         }
-        album.cover_url = QUrl(obj_image["url"_L1].toString());
+        // The cover is downloaded, or loaded as the cover of the song, so only covers from the web are used, not for example local files.
+        const QUrl image_url(obj_image["url"_L1].toString());
+        if (!UrlPolicy::IsSecureWebUrl(image_url)) continue;
+        album.cover_url = image_url;
       }
     }
 
@@ -1187,7 +1191,9 @@ void SpotifyRequest::ParseSong(Song &song, const QJsonObject &json_obj, const Ar
           if (width <= 300 || height <= 300) {
             continue;
           }
-          cover_url = QUrl(obj_image["url"_L1].toString());
+          const QUrl image_url(obj_image["url"_L1].toString());
+          if (!UrlPolicy::IsSecureWebUrl(image_url)) continue;
+          cover_url = image_url;
         }
       }
     }
@@ -1217,7 +1223,7 @@ void SpotifyRequest::ParseSong(Song &song, const QJsonObject &json_obj, const Ar
   QString song_id = json_obj["id"_L1].toString();
   QString title = json_obj["name"_L1].toString();
   QString uri = json_obj["uri"_L1].toString();
-  qint64 duration = json_obj["duration_ms"_L1].toVariant().toLongLong() * kNsecPerMsec;
+  qint64 duration = Utilities::DurationToNanosec(json_obj["duration_ms"_L1].toVariant().toDouble(), kNsecPerMsec);
   int track = json_obj["track_number"_L1].toInt();
   int disc = json_obj["disc_number"_L1].toInt();
 
