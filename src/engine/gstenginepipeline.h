@@ -40,6 +40,7 @@
 #include <QTimeLine>
 #include <QEasingCurve>
 #include <QList>
+#include <QPair>
 #include <QByteArray>
 #include <QVariant>
 #include <QString>
@@ -215,6 +216,8 @@ class GstEnginePipeline : public QObject {
   static GstBusSyncReply BusSyncCallback(GstBus *bus, GstMessage *msg, gpointer self);
   static gboolean BusWatchCallback(GstBus *bus, GstMessage *msg, gpointer self);
   static void TaskEnterCallback(GstTask *task, GThread *thread, gpointer self);
+  static void DecodebinPadAddedCallback(GstElement *decodebin, GstPad *pad, gpointer self);
+  static GstPadProbeReturn DecodebinSinkProbeCallback(GstPad *pad, GstPadProbeInfo *info, gpointer self);
 
   void HandleBusMessage(GstMessage *msg);
   void TagMessageReceived(GstMessage *msg);
@@ -224,6 +227,10 @@ class GstEnginePipeline : public QObject {
   void BufferingMessageReceived(GstMessage *msg);
   void FinishBuffering();
   void StreamStatusMessageReceived(GstMessage *msg);
+  void DecodebinStateChangedMessageReceived(GstMessage *msg);
+  void HoldDecodebinSinkPad(GstPad *pad);
+  void ReleaseDecodebinSinkPads();
+  void DisconnectDecodebin();
   void StreamStartMessageReceived();
 
   static QString ParseStrTag(GstTagList *list, const char *tag);
@@ -487,6 +494,14 @@ class GstEnginePipeline : public QObject {
   std::optional<gulong> upstream_events_probe_cb_id_;
   std::optional<gulong> buffer_probe_cb_id_;
   std::optional<gulong> pad_probe_cb_id_;
+
+  // The data going into decodebin3 is held until decodebin3 is PAUSED, see DecodebinStateChangedMessageReceived().
+  // decodebin_ is referenced, decodebin_sink_probes_ holds a reference to each pad with a probe, all are guarded by mutex_decodebin_.
+  QMutex mutex_decodebin_;
+  GstElement *decodebin_ = nullptr;
+  std::optional<gulong> decodebin_pad_added_cb_id_;
+  QList<QPair<GstPad*, gulong>> decodebin_sink_probes_;
+
   std::optional<gulong> element_added_cb_id_;
   std::optional<gulong> element_removed_cb_id_;
   std::optional<gulong> pad_added_cb_id_;

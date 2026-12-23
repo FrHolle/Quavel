@@ -559,6 +559,9 @@ void GstEnginePipeline::DisconnectCallbacks() {
       }
     }
 
+    // After the sync handler is removed, so no state change holds the decodebin3 pads again.
+    DisconnectDecodebin();
+
     // End this bus-watch session: bump the generation so any GstBusMessageEvent already posted from the GLib thread (Windows/macOS) is dropped on delivery instead of handled after teardown, and remove any such events still sitting in this object's event queue.
     bus_message_generation_.fetch_add(1);
     QCoreApplication::removePostedEvents(this, GstBusMessageEvent::EventType());
@@ -1901,6 +1904,11 @@ GstBusSyncReply GstEnginePipeline::BusSyncCallback(GstBus *bus, GstMessage *msg,
     instance->StreamStatusMessageReceived(msg);
   }
 
+  // The state changes of decodebin3 must be handled on the thread changing the state, before the data can flow, so handle them here and let them propagate too.
+  if (GST_MESSAGE_TYPE(msg) == GST_MESSAGE_STATE_CHANGED) {
+    instance->DecodebinStateChangedMessageReceived(msg);
+  }
+
   return GST_BUS_PASS;
 
 }
@@ -1917,6 +1925,132 @@ void GstEnginePipeline::StreamStatusMessageReceived(GstMessage *msg) {
       GstTask *task = static_cast<GstTask*>(g_value_get_object(val));
       gst_task_set_enter_callback(task, &TaskEnterCallback, this, nullptr);
     }
+  }
+
+}
+
+// decodebin3 adds an element for each new input stream when the first data of the stream arrives, and sets it to the state of decodebin3.
+// When the pipeline goes from READY to PAUSED, the source can start streaming before decodebin3 itself is PAUSED, the new element is then only set to READY, and the first data is refused with FLUSHING.
+// The source then stops streaming without an error, so the pipeline never prerolls, and playback never starts, this happens with a busy CPU.
+// So the data going into decodebin3 is held until decodebin3 is PAUSED.
+void GstEnginePipeline::DecodebinStateChangedMessageReceived(GstMessage *msg) {
+
+  GstElement *element = GST_IS_ELEMENT(GST_MESSAGE_SRC(msg)) ? GST_ELEMENT(GST_MESSAGE_SRC(msg)) : nullptr;
+  if (!element) return;
+  GstElementFactory *factory = gst_element_get_factory(element);
+  if (!factory || g_strcmp0(GST_OBJECT_NAME(factory), "decodebin3") != 0) return;
+
+  GstState old_state = GST_STATE_NULL, new_state = GST_STATE_NULL, pending = GST_STATE_NULL;
+  gst_message_parse_state_changed(msg, &old_state, &new_state, &pending);
+
+  QMutexLocker locker(&mutex_decodebin_);
+
+  if (decodebin_ != element) {
+    if (decodebin_) {
+      ReleaseDecodebinSinkPads();
+      if (decodebin_pad_added_cb_id_.has_value()) {
+        g_signal_handler_disconnect(G_OBJECT(decodebin_), decodebin_pad_added_cb_id_.value());
+        decodebin_pad_added_cb_id_.reset();
+      }
+      gst_object_unref(decodebin_);
+    }
+    decodebin_ = GST_ELEMENT(gst_object_ref(element));
+    decodebin_pad_added_cb_id_ = CHECKED_GCONNECT(G_OBJECT(decodebin_), "pad-added", &DecodebinPadAddedCallback, this);
+  }
+
+  if (new_state >= GST_STATE_PAUSED || new_state == GST_STATE_NULL) {
+    // The state is already set when the message is posted, so data arriving after this is not held.
+    ReleaseDecodebinSinkPads();
+  }
+  else if (new_state == GST_STATE_READY) {
+    // Also the pads added before, like after going back to READY.
+    GstIterator *it = gst_element_iterate_sink_pads(decodebin_);
+    GValue item = G_VALUE_INIT;
+    while (gst_iterator_next(it, &item) == GST_ITERATOR_OK) {
+      HoldDecodebinSinkPad(GST_PAD(g_value_get_object(&item)));
+      g_value_reset(&item);
+    }
+    g_value_unset(&item);
+    gst_iterator_free(it);
+  }
+
+}
+
+void GstEnginePipeline::DecodebinPadAddedCallback(GstElement *decodebin, GstPad *pad, gpointer self) {
+
+  GstEnginePipeline *instance = reinterpret_cast<GstEnginePipeline*>(self);
+
+  if (GST_PAD_DIRECTION(pad) != GST_PAD_SINK) return;
+
+  QMutexLocker locker(&instance->mutex_decodebin_);
+  if (decodebin != instance->decodebin_) return;
+  // Read the state with the lock, the state change message is handled after the state is set, so either the pad is held and released by it, or the state is already PAUSED.
+  GST_OBJECT_LOCK(decodebin);
+  const GstState state = GST_STATE(decodebin);
+  GST_OBJECT_UNLOCK(decodebin);
+  if (state == GST_STATE_READY) {
+    instance->HoldDecodebinSinkPad(pad);
+  }
+
+}
+
+// Must be called with mutex_decodebin_ locked.
+void GstEnginePipeline::HoldDecodebinSinkPad(GstPad *pad) {
+
+  for (const QPair<GstPad*, gulong> &probe : std::as_const(decodebin_sink_probes_)) {
+    if (probe.first == pad) return;
+  }
+
+  const gulong probe_id = gst_pad_add_probe(pad, GST_PAD_PROBE_TYPE_BLOCK_DOWNSTREAM, &DecodebinSinkProbeCallback, nullptr, nullptr);
+  if (probe_id == 0) return;
+  decodebin_sink_probes_ << qMakePair(GST_PAD(gst_object_ref(pad)), probe_id);
+
+}
+
+// Must be called with mutex_decodebin_ locked.
+void GstEnginePipeline::ReleaseDecodebinSinkPads() {
+
+  // Removing the probe lets the held data through.
+  for (const QPair<GstPad*, gulong> &probe : std::as_const(decodebin_sink_probes_)) {
+    gst_pad_remove_probe(probe.first, probe.second);
+    gst_object_unref(probe.first);
+  }
+  decodebin_sink_probes_.clear();
+
+}
+
+GstPadProbeReturn GstEnginePipeline::DecodebinSinkProbeCallback(GstPad *pad, GstPadProbeInfo *info, gpointer self) {
+
+  Q_UNUSED(self)
+
+  // Events which are not serialized, like flushing, are not held, they don't go to the new element.
+  if ((GST_PAD_PROBE_INFO_TYPE(info) & GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM) && !(gst_event_type_get_flags(GST_EVENT_TYPE(GST_PAD_PROBE_INFO_EVENT(info))) & GST_EVENT_TYPE_SERIALIZED)) {
+    return GST_PAD_PROBE_PASS;
+  }
+
+  // Hold the data until decodebin3 is PAUSED, the probe is removed then, which lets the data through, going to NULL flushes the pad, which also lets it through.
+  GstElement *decodebin = gst_pad_get_parent_element(pad);
+  if (!decodebin) return GST_PAD_PROBE_PASS;
+  GST_OBJECT_LOCK(decodebin);
+  const GstState state = GST_STATE(decodebin);
+  GST_OBJECT_UNLOCK(decodebin);
+  gst_object_unref(decodebin);
+
+  return state >= GST_STATE_PAUSED ? GST_PAD_PROBE_PASS : GST_PAD_PROBE_OK;
+
+}
+
+void GstEnginePipeline::DisconnectDecodebin() {
+
+  QMutexLocker locker(&mutex_decodebin_);
+  ReleaseDecodebinSinkPads();
+  if (decodebin_) {
+    if (decodebin_pad_added_cb_id_.has_value()) {
+      g_signal_handler_disconnect(G_OBJECT(decodebin_), decodebin_pad_added_cb_id_.value());
+      decodebin_pad_added_cb_id_.reset();
+    }
+    gst_object_unref(decodebin_);
+    decodebin_ = nullptr;
   }
 
 }
