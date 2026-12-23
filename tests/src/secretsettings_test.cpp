@@ -17,6 +17,8 @@
  *
  */
 
+#include "config.h"
+
 #include "gtest_include.h"
 
 #include <QMap>
@@ -37,6 +39,17 @@
 #include "credentialsmanager/credentialsbackendinterface.h"
 #include "credentialsmanager/credentialsresult.h"
 #include "import/playerimporter.h"
+#include "core/memorydatabase.h"
+#include "core/networkaccessmanager.h"
+#include "core/taskmanager.h"
+#include "covermanager/opentidalcoverprovider.h"
+#include "lyrics/geniuslyricsprovider.h"
+#include "scrobbler/lastfmscrobbler.h"
+#include "scrobbler/listenbrainzscrobbler.h"
+#include "scrobbler/scrobblersettingsservice.h"
+#ifdef HAVE_SPOTIFY
+#include "spotify/spotifyservice.h"
+#endif
 
 using std::make_shared;
 using namespace Qt::Literals::StringLiterals;
@@ -522,6 +535,67 @@ TEST_F(SecretSettingsTest, EmptyValueKeepsSecretWhichWasNotRead) {
   ProcessRequests();
   EXPECT_TRUE(keyring_.passwords.isEmpty());
   EXPECT_FALSE(StoredKeys().contains(u"NetworkProxy/password"_s));
+
+}
+
+// The services log out when the API client secret was removed or changed, but not when it could not be read.
+TEST_F(SecretSettingsTest, SessionsKeptWhenClientSecretWasNotRead) {
+
+  const QStringList groups = QStringList() << u"LastFM"_s << u"ListenBrainz"_s << u"Spotify"_s << u"GeniusLyrics"_s << u"OpenTidal"_s;
+  Start();
+  {
+    Settings s;
+    for (const QString &group : groups) {
+      s.setValue(QString(group + u"/client_id"_s), u"id"_s);
+      s.setValue(QString(group + u"/client_secret"_s), u"secret"_s);
+      s.setValue(QString(group + (group == "LastFM"_L1 ? u"/session_key"_s : u"/refresh_token"_s)), u"session"_s);
+    }
+    s.setValue(u"LastFM/username"_s, u"user"_s);
+  }
+  ProcessRequests();
+  const QMap<QString, QString> passwords = keyring_.passwords;
+  ASSERT_EQ(groups.count() * 2, passwords.count());
+
+  const SharedPtr<NetworkAccessManager> network = make_shared<NetworkAccessManager>();
+  const SharedPtr<ScrobblerSettingsService> scrobbler_settings = make_shared<ScrobblerSettingsService>();
+
+  keyring_.reads_fail = true;
+  Restart();
+  {
+    LastFMScrobbler lastfm(scrobbler_settings, network);
+    ListenBrainzScrobbler listenbrainz(scrobbler_settings, network);
+#ifdef HAVE_SPOTIFY
+    SpotifyService spotify(make_shared<TaskManager>(), make_shared<MemoryDatabase>(nullptr), network, nullptr);
+#endif
+    GeniusLyricsProvider genius(network);
+    OpenTidalCoverProvider opentidal(network);
+    // Saving the settings reloads the services again.
+    lastfm.ReloadSettings();
+    listenbrainz.ReloadSettings();
+#ifdef HAVE_SPOTIFY
+    spotify.ReloadSettings();
+#endif
+    genius.ReloadSettings();
+    opentidal.ReloadSettings();
+    EXPECT_FALSE(lastfm.authenticated());
+    ProcessRequests();
+  }
+  EXPECT_EQ(passwords, keyring_.passwords);
+
+  // The session is used again when the secrets can be read.
+  keyring_.reads_fail = false;
+  Restart();
+  {
+    LastFMScrobbler lastfm(scrobbler_settings, network);
+    EXPECT_TRUE(lastfm.authenticated());
+
+    // Removing the secret logs out.
+    Settings().setValue(u"LastFM/client_secret"_s, QString());
+    lastfm.ReloadSettings();
+    EXPECT_FALSE(lastfm.authenticated());
+    ProcessRequests();
+  }
+  EXPECT_FALSE(keyring_.passwords.contains(u"setting_lastfm_session_key"_s));
 
 }
 

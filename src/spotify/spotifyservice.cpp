@@ -81,6 +81,14 @@ QString CompiledClientSecret() {
 namespace {
 
 // The API credentials in the settings, or the compiled credentials, the settings must be in the Spotify group.
+// A client secret which could not be read is not a changed one, the session is kept.
+bool IsClientSecretUnread(const Settings &s) {
+
+  const bool use_custom_api_credentials = !SpotifyService::HasCompiledCredentials() || s.value(SpotifySettings::kUseCustomApiCredentials, false).toBool();
+  return use_custom_api_credentials && s.IsUnreadSecret(SpotifySettings::kClientSecret);
+
+}
+
 void ApiCredentialsFromSettings(const Settings &s, QString &client_id, QString &client_secret) {
 
   const bool use_custom_api_credentials = !SpotifyService::HasCompiledCredentials() || s.value(SpotifySettings::kUseCustomApiCredentials, false).toBool();
@@ -101,7 +109,7 @@ void SpotifyService::SaveSessionApiCredentialsHash() {
 
   Settings s;
   s.beginGroup(SpotifySettings::kSettingsGroup);
-  if (!s.contains(SpotifySettings::kSessionApiCredentialsHash)) {
+  if (!s.contains(SpotifySettings::kSessionApiCredentialsHash) && !IsClientSecretUnread(s)) {
     QString client_id;
     QString client_secret;
     ApiCredentialsFromSettings(s, client_id, client_secret);
@@ -299,20 +307,21 @@ void SpotifyService::ReloadSettings() {
   QString client_id;
   QString client_secret;
   ApiCredentialsFromSettings(s, client_id, client_secret);
+  const bool client_secret_unread = IsClientSecretUnread(s);
   // The API credentials the session belongs to are also kept in the settings as a hash, since they can be changed while Spotify is disabled, and the service is created again when it's enabled.
   const QString api_credentials_hash = ApiCredentialsHash(client_id, client_secret);
   const QString session_api_credentials_hash = s.value(SpotifySettings::kSessionApiCredentialsHash).toString();
   const bool api_credentials_changed = (api_credentials_initialized_ && (client_id != client_id_ || client_secret != client_secret_)) || (!session_api_credentials_hash.isEmpty() && session_api_credentials_hash != api_credentials_hash);
-  s.setValue(SpotifySettings::kSessionApiCredentialsHash, api_credentials_hash);
+  if (!client_secret_unread) s.setValue(SpotifySettings::kSessionApiCredentialsHash, api_credentials_hash);
   client_id_ = client_id;
   client_secret_ = client_secret;
   oauth_->set_client_id(client_id_);
   oauth_->set_client_secret(client_secret_);
   // A session granted under a since-changed client id must not survive, and an empty client id can never have a valid session of its own - clear unconditionally in that case (including on the very first call from the constructor, before oauth_->LoadSession() below has a chance to read a leftover persisted session back in).
-  if (api_credentials_changed || client_id_.isEmpty() || client_secret_.isEmpty()) {
+  if (!client_secret_unread && (api_credentials_changed || client_id_.isEmpty() || client_secret_.isEmpty())) {
     oauth_->ClearSession();
   }
-  api_credentials_initialized_ = true;
+  api_credentials_initialized_ = !client_secret_unread;
 
   quint64 search_delay = std::max(s.value(SpotifySettings::kSearchDelay, SpotifySettings::kDefaultSearchDelay).toULongLong(), 500ULL);
   artistssearchlimit_ = s.value(SpotifySettings::kArtistsSearchLimit, SpotifySettings::kDefaultArtistsSearchLimit).toInt();

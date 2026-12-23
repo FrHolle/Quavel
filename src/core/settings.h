@@ -41,6 +41,8 @@ class Settings : public QSettings {
   void setValue(QAnyStringView key, const QVariant &value);
   void remove(QAnyStringView key);
   bool contains(QAnyStringView key) const;
+  // Whether the key is a stored secret whose value is not known, because the credentials manager could not read it, value() is empty then.
+  bool IsUnreadSecret(QAnyStringView key) const;
 
  private:
   QString FullKey(QAnyStringView key) const;

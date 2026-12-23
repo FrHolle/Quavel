@@ -146,14 +146,16 @@ void LastFMScrobbler::ReloadSettings() {
   const bool use_custom_api_credentials = !HasCompiledCredentials() || s.value(LastFMSettings::kUseCustomApiCredentials, false).toBool();
   const QString api_key = use_custom_api_credentials ? s.value(LastFMSettings::kClientId).toString() : CompiledApiKey();
   const QString api_secret = use_custom_api_credentials ? s.value(LastFMSettings::kClientSecret).toString() : CompiledApiSecret();
+  // A secret which could not be read is not a changed one, the session is kept.
+  const bool api_secret_unread = use_custom_api_credentials && s.IsUnreadSecret(LastFMSettings::kClientSecret);
   s.endGroup();
 
   // A session granted under a since-changed API key/secret pair must not survive, and an empty key or secret can never have a valid session of its own - clear whenever either is now empty or either changed since the last (already-initialized) reload.
   const bool api_credentials_changed = api_credentials_initialized_ && (api_key != api_key_ || api_secret != api_secret_);
-  if (api_key.isEmpty() || api_secret.isEmpty() || api_credentials_changed) {
+  if (!api_secret_unread && (api_key.isEmpty() || api_secret.isEmpty() || api_credentials_changed)) {
     ClearSession();
   }
-  api_credentials_initialized_ = true;
+  api_credentials_initialized_ = !api_secret_unread;
 
   api_key_ = api_key;
   api_secret_ = api_secret;

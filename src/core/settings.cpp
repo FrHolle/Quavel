@@ -139,3 +139,11 @@ bool Settings::contains(QAnyStringView key) const {
   return QSettings::contains(key);
 
 }
+
+bool Settings::IsUnreadSecret(QAnyStringView key) const {
+
+  if (!secrets_) return false;
+  const SecretSettings *secret_settings = SecretSettings::Instance();
+  return secret_settings && secret_settings->IsUnread(FullKey(key));
+
+}

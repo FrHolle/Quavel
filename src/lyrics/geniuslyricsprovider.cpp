@@ -135,6 +135,8 @@ void GeniusLyricsProvider::ReloadSettings() {
   const bool use_custom_api_credentials = !has_compiled_api_credentials() || s.value(GeniusSettings::kUseCustomApiCredentials, false).toBool();
   const QString client_id = use_custom_api_credentials ? s.value(GeniusSettings::kClientId).toString() : CompiledClientId();
   const QString client_secret = use_custom_api_credentials ? s.value(GeniusSettings::kClientSecret).toString() : CompiledClientSecret();
+  // A client secret which could not be read is not a changed one, the session is kept.
+  const bool client_secret_unread = use_custom_api_credentials && s.IsUnreadSecret(GeniusSettings::kClientSecret);
   s.endGroup();
 
   const bool api_credentials_changed = api_credentials_initialized_ && (client_id != client_id_ || client_secret != client_secret_);
@@ -142,10 +144,10 @@ void GeniusLyricsProvider::ReloadSettings() {
   client_secret_ = client_secret;
   oauth_->set_client_id(client_id_);
   oauth_->set_client_secret(client_secret_);
-  if (api_credentials_changed || client_id_.isEmpty() || client_secret_.isEmpty()) {
+  if (!client_secret_unread && (api_credentials_changed || client_id_.isEmpty() || client_secret_.isEmpty())) {
     oauth_->ClearSession();
   }
-  api_credentials_initialized_ = true;
+  api_credentials_initialized_ = !client_secret_unread;
 
 }
 

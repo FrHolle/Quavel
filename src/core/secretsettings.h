@@ -81,6 +81,8 @@ class SecretSettings : public QObject {
 
   // Returns false if the value is not known, Settings then reads the settings file.
   bool Value(const QString &key, QString *value) const;
+  // Whether the secret is stored, but its value is not known.
+  bool IsUnread(const QString &key) const;
   // Saving an empty value removes the secret, unless the stored secret could not be read, then it's kept until Remove() is called.
   void SetValue(const QString &key, const QString &value);
   void Remove(const QString &key);

@@ -312,6 +312,13 @@ bool SecretSettings::Value(const QString &key, QString *value) const {
 
 }
 
+bool SecretSettings::IsUnread(const QString &key) const {
+
+  QMutexLocker l(&mutex_);
+  return unread_.contains(key);
+
+}
+
 void SecretSettings::SetValue(const QString &key, const QString &value) {
 
   if (value.isEmpty()) {

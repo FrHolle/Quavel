@@ -131,6 +131,8 @@ void OpenTidalCoverProvider::ReloadSettings() {
   const bool use_custom_api_credentials = !has_compiled_api_credentials() || s.value(OpenTidalSettings::kUseCustomApiCredentials, false).toBool();
   const QString client_id = use_custom_api_credentials ? s.value(OpenTidalSettings::kClientId).toString() : CompiledClientId();
   const QString client_secret = use_custom_api_credentials ? s.value(OpenTidalSettings::kClientSecret).toString() : CompiledClientSecret();
+  // A client secret which could not be read is not a changed one, the session is kept.
+  const bool client_secret_unread = use_custom_api_credentials && s.IsUnreadSecret(OpenTidalSettings::kClientSecret);
   s.endGroup();
 
   // Only clear a previously granted token (belonging to the old client id/secret) on an actual change after initialization - not on the very first ReloadSettings() call from the constructor, which would otherwise wipe a persisted session before LoadSession() reads it.
@@ -139,12 +141,12 @@ void OpenTidalCoverProvider::ReloadSettings() {
   client_secret_ = client_secret;
   oauth_->set_client_id(client_id_);
   oauth_->set_client_secret(client_secret_);
-  if (api_credentials_changed) {
+  if (api_credentials_changed && !client_secret_unread) {
     oauth_->ClearSession();
     // Clearing the session also stops a login without reporting that it finished, the searches log in with the new credentials.
     login_in_progress_ = false;
   }
-  api_credentials_initialized_ = true;
+  api_credentials_initialized_ = !client_secret_unread;
 
 }
 
