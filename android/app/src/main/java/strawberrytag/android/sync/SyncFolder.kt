@@ -74,7 +74,7 @@ class SyncFolder(private val dir: SyncDir) {
             val newIdentity = Age.newIdentity()
             val newRecipient = Age.recipientOf(newIdentity)
             // Die Schlüsseldatei ist eine age-Identitätsdatei, so kann auch das Werkzeug age die Gerätedateien entschlüsseln.
-            val keyText = "# Quavel sync key\n${Age.encodeIdentity(newIdentity)}\n"
+            val keyText = "# Strawberrytag sync key\n${Age.encodeIdentity(newIdentity)}\n"
             write(KEY_FILE, Age.encryptWithPassphrase(keyText.toByteArray(Charsets.ISO_8859_1), passphrase, scryptLogN))
             manifest["encryption"] = ENCRYPTION_AGE
             manifest["recipient"] = Age.encodeRecipient(newRecipient)

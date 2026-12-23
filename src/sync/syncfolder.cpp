@@ -168,7 +168,7 @@ bool SyncFolder::Create(const QString &passphrase, QByteArray *identity, QString
     const QByteArray new_identity = SyncAge::NewIdentity();
     const QByteArray new_recipient = SyncAge::RecipientOf(new_identity);
     // The key file is an age identity file, so the age tool can decrypt the device files with it.
-    const QByteArray key_text = "# Quavel sync key\n" + SyncAge::EncodeIdentity(new_identity).toLatin1() + '\n';
+    const QByteArray key_text = "# Strawberrytag sync key\n" + SyncAge::EncodeIdentity(new_identity).toLatin1() + '\n';
     const QByteArray key_file = SyncAge::EncryptWithPassphrase(key_text, passphrase);
     if (new_identity.isEmpty() || new_recipient.isEmpty() || key_file.isEmpty()) {
       if (error) *error = Tr("Could not create the key.");
