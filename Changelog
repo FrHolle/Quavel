@@ -2,6 +2,26 @@ Strawberry Music Player
 =======================
 Changelog
 
+Tonwerk 4.11.0 (2026.12.23):
+
+  This version contains security and stability improvements.
+
+  Bugfixes:
+    * Fixed playback sometimes not starting with newer GStreamer versions when the computer is busy
+    * Fixed saving M4A files losing the original year and joining several values into one
+    * Fixed files of a folder not being sorted by number in the tag table with the C locale
+
+  Enhancements:
+    * Animated GIF, PNG, WebP, AVIF and JPEG XL covers play while the song plays, and are embedded and saved unchanged
+    * Added estimating the tempo (BPM) from the audio in the tag table (Alt+7), and a BPM column
+    * Logins and other secrets of the settings are kept in the keyring of the system
+    * Playback resumes on start by default, turned on once by the update
+    * The tag sources match the files by length by default
+    * Contains the changes of Strawberry up to December 2026
+
+  Android 0.4.0:
+    * The queue and position are kept when the app is closed
+
 Version 1.2.31 (2026.10.03):
 
   Bugfixes:
