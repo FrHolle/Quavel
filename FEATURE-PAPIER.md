@@ -400,6 +400,12 @@ Beschreibung in 3.1, 3.2 und 3.6.
 
 ## 9. Releases
 
+### Quavel 5.0.1
+
+Release-Notes: `releases/release-notes-5.0.1.md`. Reiter „Hörwerke“ auf Deutsch richtig benannt (Englisch „Spoken word“)
+und direkt unter der Bibliothek, neue Reiter ändern die Reihenfolge der übrigen nicht mehr. Verbesserungen bei
+Sicherheit und Stabilität.
+
 ### Quavel 5.0.0
 
 Release-Notes: `releases/release-notes-5.0.0.md`. Linux und Windows. Neuer Name, bisher Tonwerk.

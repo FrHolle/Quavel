@@ -24,6 +24,7 @@
 #include <QJsonObject>
 #include <QList>
 #include <QLocale>
+#include <QFileInfo>
 #include <QString>
 #include <QTemporaryDir>
 #include <QUrl>
@@ -378,20 +379,22 @@ TEST(ResumeTest, MarksComeFirst) {
   const Song chapter = AlbumSong(u"Hörbuch"_s, 1, 100, u"Kapitel"_s);
   WorkResolver resolver([](const Song &song, bool*) { return SongList() << song; });
 
+  // With the drive on Windows, like the folders from the file dialog.
+  const QString root = QFileInfo(u"/musik"_s).absoluteFilePath();
   WorkMarks marks;
   marks.SetAlbum(WorkKey::AlbumKey(music), u"audiobook"_s);
-  marks.SetFolder(u"/musik/"_s, QLatin1String(WorkMarks::kMusic));
+  marks.SetFolder(root + u'/', QLatin1String(WorkMarks::kMusic));
   resolver.SetMarks(WorkMarks::FromJson(marks.ToJson()));
   EXPECT_EQ(resolver.Resolve(music).kind, u"audiobook"_s);
   EXPECT_FALSE(resolver.Resolve(chapter).is_valid());
 
   // The closest folder wins, and a folder with a similar name isn't inside.
-  marks.SetFolder(u"/musik/buch"_s, u"drama"_s);
-  EXPECT_EQ(marks.Folder(u"/musik/buch/cd 1"_s), u"drama"_s);
-  EXPECT_EQ(marks.Folder(u"/musik/buch 2"_s), u"music"_s);
-  EXPECT_TRUE(marks.Folder(u"/musik2"_s).isEmpty());
-  marks.SetFolder(u"/musik/buch"_s, QString());
-  EXPECT_EQ(marks.Folder(u"/musik/buch"_s), u"music"_s);
+  marks.SetFolder(root + u"/buch"_s, u"drama"_s);
+  EXPECT_EQ(marks.Folder(root + u"/buch/cd 1"_s), u"drama"_s);
+  EXPECT_EQ(marks.Folder(root + u"/buch 2"_s), u"music"_s);
+  EXPECT_TRUE(marks.Folder(root + u'2').isEmpty());
+  marks.SetFolder(root + u"/buch"_s, QString());
+  EXPECT_EQ(marks.Folder(root + u"/buch"_s), u"music"_s);
 
   EXPECT_TRUE(WorkMarks::FromJson(u"{\"albums\":{\"album:a|b\":\"unknown\"}}"_s).albums().isEmpty());
   EXPECT_TRUE(WorkMarks::FromJson(u"broken"_s).albums().isEmpty());

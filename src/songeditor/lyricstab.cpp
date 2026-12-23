@@ -143,19 +143,19 @@ void LyricsTab::ImportLyrics() {
 
   // Read at most one byte more than the limit, so a larger file isn't read into memory.
   QFile file(filename);
-  QByteArray data;
+  QByteArray file_data;
   if (QFileInfo(filename).isFile() && file.open(QIODevice::ReadOnly)) {
-    data = file.read(Utilities::kMaxTranscriptFileSize + 1);
+    file_data = file.read(Utilities::kMaxTranscriptFileSize + 1);
   }
   if (!file.isOpen()) {
     QMessageBox::warning(this, tr("Import lyrics"), Utilities::PlainTextForRichWidget(tr("Could not read the file %1.").arg(QDir::toNativeSeparators(filename))));
     return;
   }
-  if (data.size() > Utilities::kMaxTranscriptFileSize) {
+  if (file_data.size() > Utilities::kMaxTranscriptFileSize) {
     QMessageBox::warning(this, tr("Import lyrics"), Utilities::PlainTextForRichWidget(tr("The file %1 is too large.").arg(QDir::toNativeSeparators(filename))));
     return;
   }
-  const QString lyrics = ImportedLyrics(Utilities::TextFromData(data), synced_);
+  const QString lyrics = ImportedLyrics(Utilities::TextFromData(file_data), synced_);
   if (lyrics.isEmpty()) {
     QMessageBox::warning(this, tr("Import lyrics"), Utilities::PlainTextForRichWidget(synced_ ? tr("The file %1 has no lyrics with times.").arg(QDir::toNativeSeparators(filename)) : tr("The file %1 has no lyrics.").arg(QDir::toNativeSeparators(filename))));
     return;
@@ -207,8 +207,8 @@ void LyricsTab::ExportLyrics() {
   }
 
   QSaveFile file(filename);
-  const QByteArray data = text.toUtf8();
-  if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
+  const QByteArray file_data = text.toUtf8();
+  if (!file.open(QIODevice::WriteOnly) || file.write(file_data) != file_data.size() || !file.commit()) {
     QMessageBox::warning(this, tr("Export lyrics"), Utilities::PlainTextForRichWidget(tr("Could not write the file %1.").arg(QDir::toNativeSeparators(filename))));
   }
 
