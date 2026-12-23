@@ -2,7 +2,7 @@ Strawberry Music Player
 =======================
 Changelog
 
-Unreleased:
+Tonwerk 4.11.1 (2026.12.23):
 
   Bugfixes:
     * Fixed new songs being lost when closing the program before the collection scan is finished, which could leave most of the collection missing when songs are tracked by fingerprint
