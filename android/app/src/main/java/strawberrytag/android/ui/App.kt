@@ -22,6 +22,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,11 +46,13 @@ import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.Song
 import strawberrytag.android.server.ServerAlbum
+import strawberrytag.android.playback.Enqueued
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.server.ServerPlaylist
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import strawberrytag.android.server.isServer
@@ -107,12 +113,26 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
         )
     }
 
-    val actions = remember(app) {
+    // Meldung nach dem Einreihen, mit „Rückgängig“.
+    val snackbar = remember { SnackbarHostState() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun showEnqueued(enqueued: Enqueued?) {
+        if (enqueued == null) return
+        // Die Tastatur der Suche würde die Meldung verdecken.
+        keyboard?.hide()
+        snackbar.currentSnackbarData?.dismiss()
+        scope.launch {
+            val result = snackbar.showSnackbar(enqueued.message, actionLabel = "Rückgängig", duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) app.player.undo(enqueued)
+        }
+    }
+
+    val actions = remember(app, keyboard) {
         object : LibraryActions {
             override fun play(songs: List<Song>, index: Int, shuffle: Boolean) = app.player.play(songs, index, shuffle)
             override fun playWork(songs: List<Song>, index: Int, positionMs: Long) = app.player.playWork(songs, index, positionMs)
-            override fun playNext(songs: List<Song>) = app.player.playNext(songs)
-            override fun enqueue(songs: List<Song>) = app.player.enqueue(songs)
+            override fun playNext(songs: List<Song>) = showEnqueued(app.player.playNext(songs))
+            override fun enqueue(songs: List<Song>) = showEnqueued(app.player.enqueue(songs))
             override fun editTags(songs: List<Song>) {
                 // Titel vom Server lassen sich nicht bearbeiten, nur Dateien auf dem Gerät.
                 val local = songs.filterNot { it.isServer }
@@ -175,7 +195,11 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                 }
                             }
                         }
-                        MiniPlayer(playerState, app.player, onExpand = { nowPlaying = true }, Modifier.align(Alignment.BottomCenter))
+                        // Die Meldung steht über dem Miniplayer und verdeckt ihn nie.
+                        Column(Modifier.align(Alignment.BottomCenter)) {
+                            SnackbarHost(snackbar)
+                            MiniPlayer(playerState, app.player, onExpand = { nowPlaying = true })
+                        }
                     }
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                         NavigationBarItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text("Bibliothek") })

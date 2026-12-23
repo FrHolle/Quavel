@@ -25,6 +25,7 @@ import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.ResumeTracker
 import strawberrytag.android.resume.toWorkInput
 import strawberrytag.android.server.ServerAccess
+import java.util.UUID
 
 data class QueueEntry(val index: Int, val mediaId: String, val title: String, val artist: String, val uri: Uri?)
 
@@ -137,16 +138,28 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         p.play()
     }
 
-    fun playNext(songs: List<Song>) {
-        val p = controller ?: return
-        if (p.mediaItemCount == 0) return play(songs)
-        p.addMediaItems(p.currentMediaItemIndex + 1, songs.map { it.toMediaItem() })
+    fun playNext(songs: List<Song>): Enqueued? = add(songs, next = true)
+
+    fun enqueue(songs: List<Song>): Enqueued? = add(songs, next = false)
+
+    /** Reiht die Titel ein; null, wenn nichts eingereiht wurde. Ist die Warteschlange leer, startet stattdessen die Wiedergabe. */
+    private fun add(songs: List<Song>, next: Boolean): Enqueued? {
+        val p = controller ?: return null
+        if (songs.isEmpty()) return null
+        if (p.mediaItemCount == 0) {
+            play(songs)
+            return null
+        }
+        val enqueued = Enqueued(UUID.randomUUID().toString(), songs.size, next)
+        p.addMediaItems(if (next) p.currentMediaItemIndex + 1 else p.mediaItemCount, songs.map { it.toMediaItem(enqueued.id) })
+        return enqueued
     }
 
-    fun enqueue(songs: List<Song>) {
+    /** Entfernt genau die Einträge, die mit [enqueued] dazugekommen und noch da sind, nie den laufenden Titel. */
+    fun undo(enqueued: Enqueued) {
         val p = controller ?: return
-        if (p.mediaItemCount == 0) return play(songs)
-        p.addMediaItems(songs.map { it.toMediaItem() })
+        val ids = (0 until p.mediaItemCount).map { p.getMediaItemAt(it).enqueuedId }
+        enqueued.rangesToRemove(ids, p.currentMediaItemIndex).forEach { p.removeMediaItems(it.first, it.last + 1) }
     }
 
     fun playUri(uri: Uri) {
@@ -178,8 +191,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         val p = controller ?: return
         val byId = songs.associateBy { it.id.toString() }
         for (i in 0 until p.mediaItemCount) {
-            val song = byId[p.getMediaItemAt(i).mediaId] ?: continue
-            p.replaceMediaItem(i, song.toMediaItem())
+            val item = p.getMediaItemAt(i)
+            val song = byId[item.mediaId] ?: continue
+            p.replaceMediaItem(i, song.toMediaItem(item.enqueuedId))
         }
     }
 
@@ -194,7 +208,12 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
 internal const val EXTRA_SONG_ID = "song_id"
 
-fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
+/** Kennung aus [Enqueued.id], nur für „Rückgängig“; wird nicht mit der Warteschlange gespeichert. */
+internal const val EXTRA_ENQUEUED_ID = "enqueued_id"
+
+private val MediaItem.enqueuedId: String? get() = mediaMetadata.extras?.getString(EXTRA_ENQUEUED_ID)
+
+fun Song.toMediaItem(enqueuedId: String? = null): MediaItem = MediaItem.Builder()
     .setMediaId(id.toString())
     .setUri(uri)
     .setMediaMetadata(
@@ -214,6 +233,7 @@ fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
             .setExtras(
                 Bundle().apply {
                     putLong(EXTRA_SONG_ID, id)
+                    if (enqueuedId != null) putString(EXTRA_ENQUEUED_ID, enqueuedId)
                     // Für die Hörpositionen: Erkennung (.m4b, Ordner, MediaStore) und Titel-Schlüssel (mit Länge).
                     putString(ResumeTracker.EXTRA_DISPLAY_NAME, displayName)
                     putString(ResumeTracker.EXTRA_RELATIVE_PATH, relativePath)
