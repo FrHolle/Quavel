@@ -338,6 +338,28 @@ TEST_F(SettingsTransferTest, ExportLeavesOutTokensByName) {
 }
 
 // An oversized file is not read.
+// Without a QGuiApplication, like when importing from the command line, QSettings aborted when it read a value of a type like QBitmap.
+TEST_F(SettingsTransferTest, RejectsValuesNeedingGuiApplication) {
+
+  const QString filename = dir_.filePath(u"bitmap.ini"_s);
+  {
+    QFile file(filename);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write("[Export]\napplication=Tonwerk\nformat=1\n\n[General]\na=@Variant(\\0\\0\\0I)\n");
+  }
+  QString version;
+  QString error;
+  EXPECT_FALSE(SettingsTransfer::CheckExportFile(filename, &version, &error));
+  EXPECT_FALSE(SettingsTransfer::Import(filename).success);
+
+  EXPECT_TRUE(SettingsTransfer::HasValuesNeedingGuiApplication("a=@Variant(\\0\\0\\0\\x41)\n"));
+  EXPECT_TRUE(SettingsTransfer::HasValuesNeedingGuiApplication("a=\"@Variant(\\0\\0\\0\\x7f\\0\\0\\0\\bQPixmap\\0)\"\n"));
+  EXPECT_TRUE(SettingsTransfer::HasValuesNeedingGuiApplication("a=@Variant(\\0)\n"));
+  // Values written by QSettings itself, a QColor, a type known by name and a byte array, are read.
+  EXPECT_FALSE(SettingsTransfer::HasValuesNeedingGuiApplication("a=@Variant(\\0\\0\\0\\x43\\x1\\xff\\xff\\0\\0\\0\\0\\0\\0\\0\\0)\nb=@Variant(\\0\\0\\0\\x7f\\0\\0\\0\\x12QMap<int, QString>\\0\\0\\0\\0\\0)\nc=@ByteArray(abc)\n"));
+
+}
+
 TEST_F(SettingsTransferTest, RejectsOversizedFile) {
 
   const QString filename = dir_.filePath(u"large.ini"_s);
