@@ -221,4 +221,12 @@ QString RedactUrls(const QString &text, const QUrl &url) {
 
 }
 
+QString PlainTextForRichWidget(const QString &text) {
+
+  // Without a tag it's shown as plain text already.
+  if (!text.contains(u'<')) return text;
+  return "<p style=\"white-space:pre-wrap\">"_L1 + text.toHtmlEscaped() + "</p>"_L1;
+
+}
+
 }  // namespace Utilities

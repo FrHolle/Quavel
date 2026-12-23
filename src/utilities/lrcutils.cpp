@@ -56,6 +56,8 @@ std::optional<LRCLines> ParseLRC(const QString &lrc) {
   const qsizetype max_text_size = lrc.size() + kMaxExpandedSize;
   qsizetype text_size = 0;
 
+  constexpr qsizetype kMaxTimestampSize = 64;
+
   // Times are limited to 32-bit milliseconds as used by ID3v2 SYLT, they are kept as 64-bit until the offset is applied so overflow can be detected.
   constexpr qint64 kMaxTime = std::numeric_limits<uint>::max();
 
@@ -72,7 +74,9 @@ std::optional<LRCLines> ParseLRC(const QString &lrc) {
     }
     QString text = line.mid(text_start);
     QList<qint64> times;
-    QRegularExpressionMatch match = regex_timestamp.match(text);
+    // Each timestamp is matched on a short part of the line, so a line with a lot of them is read in linear time.
+    qsizetype pos = 0;
+    QRegularExpressionMatch match = regex_timestamp.match(text.left(kMaxTimestampSize));
     while (match.hasMatch()) {
       bool minutes_ok = false;
       const qint64 minutes = match.captured(1).toLongLong(&minutes_ok);
@@ -87,9 +91,11 @@ std::optional<LRCLines> ParseLRC(const QString &lrc) {
         return std::nullopt;
       }
       times << time;
-      text.remove(0, match.capturedLength(0));
-      match = regex_timestamp.match(text);
+      pos += match.capturedLength(0);
+      while (pos < text.size() && text.at(pos).isSpace()) ++pos;
+      match = regex_timestamp.match(text.mid(pos, kMaxTimestampSize));
     }
+    text.remove(0, pos);
     if (times.isEmpty()) {
       const QString trimmed = text.trimmed();
       if (trimmed.isEmpty()) continue;

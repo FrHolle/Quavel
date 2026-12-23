@@ -19,6 +19,7 @@
 
 #include "tagtablemodel.h"
 #include "tagformatparser.h"
+#include "utilities/strutils.h"
 
 #include <cmath>
 
@@ -291,8 +292,8 @@ QVariant TagTableModel::data(const QModelIndex &idx, const int role) const {
       return Value(idx.row(), field);
     }
     case Qt::ToolTipRole:
-      if (idx.column() == Column_Lyrics && !e.current.lyrics().isEmpty()) return e.current.lyrics().left(500);
-      if (idx.column() == Column_Filename || idx.column() == Column_Path) return e.current.url().toLocalFile();
+      if (idx.column() == Column_Lyrics && !e.current.lyrics().isEmpty()) return Utilities::PlainTextForRichWidget(e.current.lyrics().left(500));
+      if (idx.column() == Column_Filename || idx.column() == Column_Path) return Utilities::PlainTextForRichWidget(e.current.url().toLocalFile());
       return QVariant();
     case Qt::FontRole:
       if (IsFieldModified(idx.row(), field)) {

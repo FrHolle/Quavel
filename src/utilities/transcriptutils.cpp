@@ -74,7 +74,7 @@ qint64 CueTime(const QRegularExpressionMatch &match, const int group) {
 // Removes the formatting, and replaces the voice tags with the name of the speaker, only when it's another speaker than before.
 QString CueText(const QString &raw, QString &speaker) {
 
-  static const QRegularExpression regex_voice(u"<v(?:\\.[^\\s<>]*)?[ \\t]+([^<>]*)>"_s, QRegularExpression::CaseInsensitiveOption);
+  static const QRegularExpression regex_voice(u"<v(?:\\.[^\\s<>]*)?[ \\t]([^<>]*)>"_s, QRegularExpression::CaseInsensitiveOption);
   static const QRegularExpression regex_tag(u"</?(?:i|b|u|s|c|v|ruby|rt|lang|font)(?:[.\\s][^<>]*)?>|<\\d[\\d:.]*>|\\{\\\\[^{}]*\\}"_s, QRegularExpression::CaseInsensitiveOption);
 
   QString text;
@@ -169,14 +169,15 @@ QList<Cue> LRCToCues(const QString &lrc, const qint64 length_ms) {
   if (!lines.has_value()) return QList<Cue>();
 
   QList<Cue> cues;
+  // The first line with a later time.
+  qsizetype next = 0;
   for (qsizetype i = 0; i < lines->count(); ++i) {
     const LRCLine &line = lines->at(i);
+    while (next < lines->count() && lines->at(next).time <= line.time) ++next;
     if (line.text.isEmpty()) continue;
     Cue cue;
     cue.start = line.time;
     cue.text = line.text;
-    qsizetype next = i + 1;
-    while (next < lines->count() && lines->at(next).time == line.time) ++next;
     if (next < lines->count()) {
       cue.end = static_cast<qint64>(lines->at(next).time) - 1;
     }

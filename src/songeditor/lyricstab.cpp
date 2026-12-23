@@ -40,6 +40,7 @@
 
 #include "core/song.h"
 #include "utilities/lrcutils.h"
+#include "utilities/strutils.h"
 #include "utilities/textencodingutils.h"
 #include "utilities/transcriptutils.h"
 #include "widgets/textedit.h"
@@ -147,16 +148,16 @@ void LyricsTab::ImportLyrics() {
     data = file.read(Utilities::kMaxTranscriptFileSize + 1);
   }
   if (!file.isOpen()) {
-    QMessageBox::warning(this, tr("Import lyrics"), tr("Could not read the file %1.").arg(QDir::toNativeSeparators(filename)));
+    QMessageBox::warning(this, tr("Import lyrics"), Utilities::PlainTextForRichWidget(tr("Could not read the file %1.").arg(QDir::toNativeSeparators(filename))));
     return;
   }
   if (data.size() > Utilities::kMaxTranscriptFileSize) {
-    QMessageBox::warning(this, tr("Import lyrics"), tr("The file %1 is too large.").arg(QDir::toNativeSeparators(filename)));
+    QMessageBox::warning(this, tr("Import lyrics"), Utilities::PlainTextForRichWidget(tr("The file %1 is too large.").arg(QDir::toNativeSeparators(filename))));
     return;
   }
   const QString lyrics = ImportedLyrics(Utilities::TextFromData(data), synced_);
   if (lyrics.isEmpty()) {
-    QMessageBox::warning(this, tr("Import lyrics"), synced_ ? tr("The file %1 has no lyrics with times.").arg(QDir::toNativeSeparators(filename)) : tr("The file %1 has no lyrics.").arg(QDir::toNativeSeparators(filename)));
+    QMessageBox::warning(this, tr("Import lyrics"), Utilities::PlainTextForRichWidget(synced_ ? tr("The file %1 has no lyrics with times.").arg(QDir::toNativeSeparators(filename)) : tr("The file %1 has no lyrics.").arg(QDir::toNativeSeparators(filename))));
     return;
   }
 
@@ -192,7 +193,7 @@ void LyricsTab::ExportLyrics() {
     suffix = selected_filter == filter_srt ? u"srt"_s : selected_filter == filter_vtt ? u"vtt"_s : selected_filter == filter_lrc ? u"lrc"_s : u"txt"_s;
     filename += u'.' + suffix;
     // The file dialog only asked for the name without the extension.
-    if (QFile::exists(filename) && QMessageBox::question(this, tr("Export lyrics"), tr("The file %1 exists already. Replace it?").arg(QDir::toNativeSeparators(filename))) != QMessageBox::Yes) return;
+    if (QFile::exists(filename) && QMessageBox::question(this, tr("Export lyrics"), Utilities::PlainTextForRichWidget(tr("The file %1 exists already. Replace it?").arg(QDir::toNativeSeparators(filename)))) != QMessageBox::Yes) return;
   }
 
   QString text;
@@ -208,7 +209,7 @@ void LyricsTab::ExportLyrics() {
   QSaveFile file(filename);
   const QByteArray data = text.toUtf8();
   if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
-    QMessageBox::warning(this, tr("Export lyrics"), tr("Could not write the file %1.").arg(QDir::toNativeSeparators(filename)));
+    QMessageBox::warning(this, tr("Export lyrics"), Utilities::PlainTextForRichWidget(tr("Could not write the file %1.").arg(QDir::toNativeSeparators(filename))));
   }
 
 }

@@ -271,7 +271,8 @@ bool PlaylistDelegateBase::helpEvent(QHelpEvent *event, QAbstractItemView *view,
   QString text = displayText(idx.data(), QLocale::system());
 
   // Special case: we want newlines in the comment tooltip
-  if (idx.column() == static_cast<int>(Playlist::Column::Comment)) {
+  const bool is_html = idx.column() == static_cast<int>(Playlist::Column::Comment);
+  if (is_html) {
     text = idx.data(Qt::ToolTipRole).toString().toHtmlEscaped();
     text.replace("\\r\\n"_L1, "<br />"_L1);
     text.replace("\\n"_L1, "<br />"_L1);
@@ -287,7 +288,7 @@ bool PlaylistDelegateBase::helpEvent(QHelpEvent *event, QAbstractItemView *view,
       QRect displayed_text = view->visualRect(idx);
       bool is_elided = displayed_text.width() < real_text.width();
       if (is_elided) {
-        QToolTip::showText(event->globalPos(), text, view);
+        QToolTip::showText(event->globalPos(), is_html ? text : Utilities::PlainTextForRichWidget(text), view);
       }
       else {  // in case that another text was previously displayed
         QToolTip::hideText();

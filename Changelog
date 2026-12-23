@@ -4,6 +4,8 @@ Changelog
 
 Unreleased:
 
+  This version contains security and stability improvements.
+
   Enhancements:
     * The program is called Quavel now, settings exported by Tonwerk and Strawberrytag can still be imported
     * (Windows) The installer removes an installed Tonwerk or Strawberrytag

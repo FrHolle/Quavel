@@ -42,6 +42,7 @@
 #include "collection/collectionbackend.h"
 #include "covermanager/albumcoverloader.h"
 #include "covermanager/albumcoverloaderoptions.h"
+#include "utilities/strutils.h"
 #include "utilities/timeutils.h"
 #include "resumemanager.h"
 #include "resumestore.h"
@@ -240,7 +241,7 @@ void SpokenWorksView::AddWork(QTreeWidgetItem *section, const int index) {
 
   QTreeWidgetItem *item = new QTreeWidgetItem(section, QStringList() << work.title + u'\n' + details);
   item->setData(0, Role_Work, index);
-  item->setToolTip(0, item->text(0));
+  item->setToolTip(0, Utilities::PlainTextForRichWidget(item->text(0)));
   if (work.current >= 0) item->setData(0, Role_Progress, work.progress());
 
   const QString key = work.info.work;

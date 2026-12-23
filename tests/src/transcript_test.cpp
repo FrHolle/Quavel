@@ -19,6 +19,8 @@
 
 #include "gtest_include.h"
 
+#include <optional>
+
 #include <QByteArray>
 #include <QFile>
 #include <QIODevice>
@@ -31,6 +33,7 @@
 
 #include "songeditor/lyricstab.h"
 #include "utilities/lrcutils.h"
+#include "utilities/strutils.h"
 #include "utilities/transcriptutils.h"
 
 #include "test_utils.h"
@@ -100,6 +103,29 @@ TEST(TranscriptTest, ImportedLyrics) {
   EXPECT_EQ(LyricsTab::ImportedLyrics(u"[00:01.00]Hallo\n"_s, false), u"Hallo"_s);
   EXPECT_TRUE(LyricsTab::ImportedLyrics(u"Hallo\nWelt\n"_s, true).isEmpty());
   EXPECT_EQ(LyricsTab::ImportedLyrics(u"Hallo\r\nWelt\r\n"_s, false), u"Hallo\nWelt"_s);
+
+}
+
+// These take minutes when the time grows with the square of the size.
+TEST(TranscriptTest, LargeLines) {
+
+  const QString cue = u"00:00:01.000 --> 00:00:02.000\n"_s;
+  EXPECT_EQ(Utilities::TranscriptToLRC(cue + "<v"_L1 + QString(1000000, u' ') + u'\n'), u"[00:01.00]<v"_s);
+  EXPECT_EQ(Utilities::TranscriptToLRC(cue + "<v   Anna>Hallo\n"_L1), u"[00:01.00]Anna: Hallo"_s);
+
+  const std::optional<Utilities::LRCLines> lines = Utilities::ParseLRC(QStringLiteral("[00:01] ").repeated(200000) + "Hallo"_L1);
+  ASSERT_TRUE(lines.has_value());
+  EXPECT_EQ(lines->count(), 200000);
+  EXPECT_EQ(lines->last().text, u"Hallo"_s);
+
+  EXPECT_TRUE(Utilities::LRCToSRT(QStringLiteral("[00:01.00]a\n").repeated(200000), 0).endsWith("200000\n00:00:01,000 --> 00:00:11,000\na\n"_L1));
+
+}
+
+TEST(TranscriptTest, PlainTextForRichWidget) {
+
+  EXPECT_EQ(Utilities::PlainTextForRichWidget(u"A & B\nC"_s), u"A & B\nC"_s);
+  EXPECT_EQ(Utilities::PlainTextForRichWidget(u"<img src=\"a\">"_s), u"<p style=\"white-space:pre-wrap\">&lt;img src=&quot;a&quot;&gt;</p>"_s);
 
 }
 

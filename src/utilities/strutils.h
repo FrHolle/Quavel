@@ -52,6 +52,9 @@ QStringList Updateify(const QStringList &list);
 // Returns the plain text strings as HTML, escaped, with a line break after each.
 QString StringListToHTML(const QStringList &string_list);
 
+// Plain text for a tooltip or message box, which take text with tags in it as HTML, for example a title or file name with an image tag.
+QString PlainTextForRichWidget(const QString &text);
+
 // A URL without its user info, query and fragment, which can contain credentials, for example an access token in a stream URL, or in the fragment of an OAuth redirect.
 QString UrlForLog(const QUrl &url);
 QString UrlForLog(const QByteArray &url);

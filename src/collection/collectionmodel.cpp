@@ -76,6 +76,7 @@
 #include "covermanager/albumcoverloaderoptions.h"
 #include "covermanager/albumcoverloaderresult.h"
 #include "covermanager/albumcoverloader.h"
+#include "utilities/strutils.h"
 
 using namespace std::chrono_literals;
 using namespace Qt::Literals::StringLiterals;
@@ -304,8 +305,10 @@ QVariant CollectionModel::data(CollectionItem *item, const int role) const {
 
   switch (role) {
     case Qt::DisplayRole:
-    case Qt::ToolTipRole:
       return item->DisplayText();
+
+    case Qt::ToolTipRole:
+      return Utilities::PlainTextForRichWidget(item->DisplayText());
 
     case Qt::DecorationRole:
       switch (item->type) {

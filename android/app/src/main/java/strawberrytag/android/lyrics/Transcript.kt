@@ -22,7 +22,7 @@ object Transcript {
     private val time = Regex("""^\s*(?:(\d{1,3}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})\s*-->\s*(?:(\d{1,3}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})(?:\s.*)?$""")
     private val number = Regex("""^\s*\d+\s*$""")
     private val block = Regex("""^(?:NOTE|STYLE|REGION)(?:\s.*)?$""")
-    private val voice = Regex("""<v(?:\.[^\s<>]*)?[ \t]+([^<>]*)>""", RegexOption.IGNORE_CASE)
+    private val voice = Regex("""<v(?:\.[^\s<>]*)?[ \t]([^<>]*)>""", RegexOption.IGNORE_CASE)
     private val markup = Regex("""</?(?:i|b|u|s|c|v|ruby|rt|lang|font)(?:[.\s][^<>]*)?>|<\d[\d:.]*>|\{\\[^{}]*\}""", RegexOption.IGNORE_CASE)
     private val metadata = Regex("""^\s*\[(ar|ti):([^\]]*)]\s*$""", RegexOption.IGNORE_CASE)
 

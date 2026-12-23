@@ -41,6 +41,7 @@
 #include "core/iconloader.h"
 #include "core/settings.h"
 #include "settings/settingsdialog.h"
+#include "utilities/strutils.h"
 #include "resumerecord.h"
 #include "workkey.h"
 #include "workresolver.h"
@@ -181,7 +182,7 @@ void SpokenWorksSettingsPage::AddMark(QTableWidget *table, const QString &key, c
   QTableWidgetItem *item = new QTableWidgetItem(table == folders_ ? QDir::toNativeSeparators(key) : QString(key).remove(QLatin1String(key.startsWith("album:"_L1) ? "album:" : "dir:")).replace(u'|', u" \u2013 "_s));
   item->setFlags(item->flags() & ~Qt::ItemIsEditable);
   item->setData(Qt::UserRole, key);
-  item->setToolTip(item->text());
+  item->setToolTip(Utilities::PlainTextForRichWidget(item->text()));
   table->setItem(row, 0, item);
 
   QComboBox *combobox = new QComboBox(table);
