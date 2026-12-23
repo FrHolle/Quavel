@@ -398,6 +398,9 @@ int main(int argc, char *argv[]) {
     return 0;
   }
 
+  // The messages received until the main window is created are passed on to it then, waiting for the stored passwords can take a while.
+  const QMetaObject::Connection messages_connection = QObject::connect(&single_app, &KDSingleApplication::messageReceived, &a, [&messages_before_main_window](const QByteArray &message) { messages_before_main_window << message; });
+
   QThread::currentThread()->setObjectName(u"Main"_s);
 
   // A settings reset or import chosen in the running application before it restarted, done before anything reads the settings.
@@ -612,6 +615,7 @@ int main(int argc, char *argv[]) {
   QObject::connect(&mpris2, &Mpris2::RaiseMainWindow, &w, &MainWindow::Raise);
   QObject::connect(&mpris2, &Mpris2::ExitApplication, &w, &MainWindow::Exit);
 #endif
+  QObject::disconnect(messages_connection);
   QObject::connect(&single_app, &KDSingleApplication::messageReceived, &w, QOverload<const QByteArray&>::of(&MainWindow::CommandlineOptionsReceived));
   for (const QByteArray &message : as_const(messages_before_main_window)) {
     QMetaObject::invokeMethod(&w, [&w, message]() { w.CommandlineOptionsReceived(message); }, Qt::QueuedConnection);
