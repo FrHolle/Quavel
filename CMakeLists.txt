@@ -830,6 +830,7 @@ set(SOURCES
   src/settings/settingspage.cpp
   src/settings/streamingsettingspage.cpp
   src/settings/settingsitemdelegate.cpp
+  src/settings/settingssearch.cpp
   src/settings/behavioursettingspage.cpp
   src/settings/collectionsettingspage.cpp
   src/settings/collectionsettingsdirectorymodel.cpp
@@ -1188,6 +1189,7 @@ set(HEADERS
   src/settings/settingspage.h
   src/settings/streamingsettingspage.h
   src/settings/settingsitemdelegate.h
+  src/settings/settingssearch.h
   src/settings/behavioursettingspage.h
   src/settings/collectionsettingspage.h
   src/settings/collectionsettingsdirectorymodel.h

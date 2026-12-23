@@ -7266,6 +7266,14 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Streaming</source>
       <translation type="unfinished">Streaming</translation>
     </message>
+    <message>
+      <source>Search settings</source>
+      <translation>Einstellungen durchsuchen</translation>
+    </message>
+    <message>
+      <source>No settings found</source>
+      <translation>Keine Einstellungen gefunden</translation>
+    </message>
   </context>
   <context>
     <name>SmartPlaylistQuerySearchPage</name>
