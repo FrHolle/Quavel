@@ -274,6 +274,38 @@ class SyncTest {
         changed.checkEncryptionKept(null)
     }
 
+    /** Wer die Dateien im Ordner ändern kann, aber keinen Schlüssel hat, setzt einen anderen öffentlichen Schlüssel ins Manifest. */
+    @Test fun refusesSwappedPublicKey() {
+        val root = tempDir()
+        val folder = SyncFolder(FileSyncDir(root))
+        val identity = folder.create("correct horse battery staple", scryptLogN = 10)!!
+        val now = System.currentTimeMillis()
+        assertTrue(folder.writeOwnDevice(devA, listOf(record("work:a", 1000, SyncTimestamp(now, 0, devA))), identity, "test"))
+        val deviceFile = File(root, "Strawberrytag-Sync/devices/$devA/resume.json.age")
+        val before = deviceFile.readBytes()
+
+        val other = Age.newIdentity()
+        val manifest = File(root, "Strawberrytag-Sync/manifest.json")
+        manifest.writeText(manifest.readText().replace(Age.encodeRecipient(folder.recipient!!), Age.encodeRecipient(Age.recipientOf(other))))
+
+        val swapped = SyncFolder(FileSyncDir(root)).apply { open() }
+        assertFalse(swapped.isKeyOfFolder(identity))
+        // Auch ohne die Prüfung in AppSync verschlüsselt das Gerät nicht für den anderen Schlüssel, seine Datei bleibt, wie sie war.
+        try {
+            swapped.writeOwnDevice(devA, listOf(record("work:b", 2000, SyncTimestamp(now, 1, devA))), identity, "test")
+            fail()
+        } catch (e: SyncException) {
+            assertTrue(e.message!!.contains("Passphrase"))
+        }
+        assertArrayEquals(before, deviceFile.readBytes())
+        // Ein neues Gerät hält den Schlüssel des Ordners nicht für den neuen öffentlichen Schlüssel.
+        try {
+            swapped.unlock("correct horse battery staple")
+            fail()
+        } catch (e: SyncException) {
+        }
+    }
+
     @Test fun refusesNewerFormat() {
         val root = tempDir()
         File(root, "Strawberrytag-Sync").mkdirs()

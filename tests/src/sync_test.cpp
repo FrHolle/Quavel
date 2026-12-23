@@ -19,10 +19,13 @@
 
 #include "gtest_include.h"
 
+#include <algorithm>
+
 #include <QByteArray>
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QList>
 #include <QMap>
 #include <QString>
 #include <QTemporaryDir>
@@ -391,6 +394,54 @@ TEST(SyncFolderTest, RefusesTurnedOffEncryption) {
 
 }
 
+// Someone who can change the files in the shared folder, but has no key, puts another public key into the manifest.
+TEST(SyncFolderTest, RefusesSwappedPublicKey) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+
+  SyncFolder folder(dir.path());
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder.Create(u"a long passphrase"_s, &identity, &error)) << error.toStdString();
+  QList<ResumeRecord> records;
+  records << Record(u"mbalbum:1234"_s, 42000, SyncTimestamp(3000, 1, kDeviceA));
+  bool changed = false;
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceA, records, identity, u"test"_s, &changed, &error)) << error.toStdString();
+  QFile device_file(folder.root() + u"/devices/"_s + kDeviceA + u"/resume.json.age"_s);
+  ASSERT_TRUE(device_file.open(QIODevice::ReadOnly));
+  const QByteArray before = device_file.readAll();
+  device_file.close();
+
+  const QByteArray other_identity = SyncAge::NewIdentity();
+  QFile manifest(folder.root() + u"/manifest.json"_s);
+  ASSERT_TRUE(manifest.open(QIODevice::ReadWrite));
+  QByteArray text = manifest.readAll();
+  text.replace(SyncAge::EncodeRecipient(folder.recipient()).toLatin1(), SyncAge::EncodeRecipient(SyncAge::RecipientOf(other_identity)).toLatin1());
+  ASSERT_TRUE(manifest.resize(0));
+  ASSERT_EQ(text.size(), manifest.write(text));
+  manifest.close();
+
+  SyncFolder swapped(dir.path());
+  ASSERT_TRUE(swapped.Open(&error)) << error.toStdString();
+  EXPECT_FALSE(swapped.IsKeyOfFolder(identity));
+  EXPECT_FALSE(ResumeSync::CheckFolderKey(swapped, identity, &error));
+  // Also without that check, the device doesn't encrypt its positions for the other key, and its file stays as it was.
+  records << Record(u"mbalbum:5678"_s, 1000, SyncTimestamp(4000, 0, kDeviceA));
+  error.clear();
+  EXPECT_FALSE(swapped.WriteOwnDevice(kDeviceA, records, identity, u"test"_s, &changed, &error));
+  EXPECT_FALSE(changed);
+  EXPECT_FALSE(error.isEmpty());
+  ASSERT_TRUE(device_file.open(QIODevice::ReadOnly));
+  EXPECT_EQ(before, device_file.readAll());
+  device_file.close();
+  // A joining device doesn't take the key of the folder for the new public key.
+  QByteArray unlocked;
+  EXPECT_FALSE(swapped.Unlock(u"a long passphrase"_s, &unlocked, &error));
+  EXPECT_TRUE(unlocked.isEmpty());
+
+}
+
 TEST(SyncFolderTest, RefusesNewerFormats) {
 
   QTemporaryDir dir;
@@ -518,5 +569,289 @@ TEST(SyncAgeTest, CctvVectors) {
     }
   }
   EXPECT_GE(successes, 10);
+
+}
+
+// Interoperability with the Android app: tests/data/sync/interop/ has files encrypted by both, see the README.md there.
+// Each side decrypts the files of the other and its own older ones, so files and folders written by older versions stay readable.
+
+namespace {
+
+constexpr char kInteropPassphrase[] = "correct horse battery";
+constexpr char kInteropFolderPassphrase[] = "interop folder passphrase";
+const QList<int> kInteropSizes = { 0, 65536, 140000 };
+
+QString InteropDir() {
+  return QStringLiteral(STRAWBERRYTAG_SYNC_INTEROP_DIR);
+}
+
+QByteArray ReadInteropFile(const QString &name) {
+  QFile file(InteropDir() + u'/' + name);
+  if (!file.open(QIODevice::ReadOnly)) return QByteArray();
+  return file.readAll();
+}
+
+QByteArray InteropIdentity() {
+  return SyncAge::DecodeIdentity(QString::fromLatin1(ReadInteropFile(u"identity.txt"_s)));
+}
+
+// The records the device file of each side's folder has.
+QList<ResumeRecord> InteropRecords(const QString &device_id) {
+  QList<ResumeRecord> records;
+  records << Record(u"mbalbum:interop-1"_s, 123456, SyncTimestamp(1765530000000, 7, device_id));
+  records << Record(u"album:Autor|H\u00f6rbuch \u00fc"_s, 654321, SyncTimestamp(1765530001000, 0, device_id));
+  return records;
+}
+
+void ExpectInteropFiles(const QString &side, const QString &device_id) {
+
+  const QByteArray identity = InteropIdentity();
+  ASSERT_EQ(SyncAge::kX25519KeySize, identity.size());
+  for (const int size : kInteropSizes) {
+    const QString name = side + u"-x25519-"_s + QString::number(size) + u".age"_s;
+    const QByteArray ciphertext = ReadInteropFile(name);
+    ASSERT_TRUE(SyncAge::IsAgeFile(ciphertext)) << name.toStdString();
+    QByteArray plaintext;
+    QString error;
+    EXPECT_TRUE(SyncAge::DecryptWithIdentity(ciphertext, identity, &plaintext, &error)) << name.toStdString() << ": " << error.toStdString();
+    EXPECT_EQ(Pattern(size), plaintext) << name.toStdString();
+  }
+
+  QByteArray plaintext;
+  QString error;
+  EXPECT_TRUE(SyncAge::DecryptWithPassphrase(ReadInteropFile(side + u"-scrypt.age"_s), QLatin1String(kInteropPassphrase), &plaintext, &error)) << side.toStdString() << ": " << error.toStdString();
+  EXPECT_EQ(Pattern(70000), plaintext);
+
+  // A whole encrypted sync folder: join it with the passphrase and read the device file.
+  SyncFolder folder(InteropDir() + u'/' + side + u"-folder"_s);
+  ASSERT_TRUE(folder.Open(&error)) << side.toStdString() << ": " << error.toStdString();
+  EXPECT_EQ(SyncFolder::Encryption::Age, folder.encryption());
+  QByteArray folder_identity;
+  ASSERT_TRUE(folder.Unlock(QLatin1String(kInteropFolderPassphrase), &folder_identity, &error)) << side.toStdString() << ": " << error.toStdString();
+  EXPECT_TRUE(ResumeSync::CheckFolderKey(folder, folder_identity, &error)) << error.toStdString();
+  QList<ResumeRecord> records;
+  ASSERT_TRUE(folder.ReadDevice(device_id, folder_identity, &records, &error)) << side.toStdString() << ": " << error.toStdString();
+  const QList<ResumeRecord> expected = InteropRecords(device_id);
+  ASSERT_EQ(expected.count(), records.count());
+  for (const ResumeRecord &record : expected) {
+    const auto found = std::find_if(records.cbegin(), records.cend(), [&record](const ResumeRecord &r) { return r.work == record.work; });
+    ASSERT_NE(records.cend(), found) << record.work.toStdString();
+    EXPECT_EQ(record.pos_ms, found->pos_ms);
+    EXPECT_EQ(record.track, found->track);
+    EXPECT_EQ(record.track_dur_ms, found->track_dur_ms);
+    EXPECT_EQ(record.kind, found->kind);
+    EXPECT_EQ(record.t, found->t);
+  }
+
+}
+
+}  // namespace
+
+TEST(SyncInteropTest, DecryptsAndroidFiles) {
+  ExpectInteropFiles(u"android"_s, kDeviceB);
+}
+
+TEST(SyncInteropTest, DecryptsOwnOlderFiles) {
+  ExpectInteropFiles(u"desktop"_s, kDeviceA);
+}
+
+// Writes the desktop files of tests/data/sync/interop/ again when STRAWBERRYTAG_SYNC_INTEROP_WRITE is set (to any value).
+TEST(SyncInteropTest, WritesDesktopFiles) {
+
+  if (qEnvironmentVariableIsEmpty("STRAWBERRYTAG_SYNC_INTEROP_WRITE")) GTEST_SKIP() << "STRAWBERRYTAG_SYNC_INTEROP_WRITE is not set";
+  const QByteArray recipient = SyncAge::RecipientOf(InteropIdentity());
+  ASSERT_FALSE(recipient.isEmpty());
+  auto write = [](const QString &name, const QByteArray &data) {
+    ASSERT_FALSE(data.isEmpty());
+    QFile file(InteropDir() + u'/' + name);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+    ASSERT_EQ(data.size(), file.write(data));
+  };
+  for (const int size : kInteropSizes) {
+    write(u"desktop-x25519-"_s + QString::number(size) + u".age"_s, SyncAge::EncryptToRecipient(Pattern(size), recipient));
+  }
+  write(u"desktop-scrypt.age"_s, SyncAge::EncryptWithPassphrase(Pattern(70000), QLatin1String(kInteropPassphrase), 10));
+
+  QDir(InteropDir() + u"/desktop-folder"_s).removeRecursively();
+  SyncFolder folder(InteropDir() + u"/desktop-folder"_s);
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder.Create(QLatin1String(kInteropFolderPassphrase), &identity, &error)) << error.toStdString();
+  bool changed = false;
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceA, InteropRecords(kDeviceA), identity, u"interop-test"_s, &changed, &error)) << error.toStdString();
+
+}
+
+// Attacks on the encryption by someone who can change the files in the shared folder.
+
+namespace {
+
+QByteArray ReadAll(const QString &filename) {
+  QFile file(filename);
+  if (!file.open(QIODevice::ReadOnly)) return QByteArray();
+  return file.readAll();
+}
+
+bool WriteAll(const QString &filename, const QByteArray &data) {
+  QFile file(filename);
+  return file.open(QIODevice::WriteOnly | QIODevice::Truncate) && file.write(data) == data.size();
+}
+
+}  // namespace
+
+TEST(SyncAgeTest, RefusesEmptyAndIncompleteFiles) {
+
+  const QByteArray identity = SyncAge::NewIdentity();
+  const QByteArray ciphertext = SyncAge::EncryptToRecipient("x", SyncAge::RecipientOf(identity));
+  const qsizetype payload_start = ciphertext.indexOf('\n', ciphertext.indexOf("--- ")) + 1;
+  QByteArray plaintext = "unchanged";
+  QString error;
+  EXPECT_FALSE(SyncAge::IsAgeFile(QByteArray()));
+  for (const QByteArray &data : { QByteArray(), QByteArray("age-encryption.org/v1\n"), ciphertext.left(payload_start - 1), ciphertext.left(payload_start), ciphertext.left(payload_start + 16), ciphertext.left(payload_start + 16 + 15) }) {
+    error.clear();
+    EXPECT_FALSE(SyncAge::DecryptWithIdentity(data, identity, &plaintext, &error)) << data.size();
+    EXPECT_FALSE(error.isEmpty()) << data.size();
+    EXPECT_FALSE(SyncAge::DecryptWithPassphrase(data, u"passphrase"_s, &plaintext, &error)) << data.size();
+  }
+  // A failed decryption leaves the output alone.
+  EXPECT_EQ("unchanged", plaintext);
+
+}
+
+TEST(SyncAgeTest, UsesFreshRandomness) {
+
+  // Two encryptions of the same data share nothing but the header line: other ephemeral key, file key and payload nonce.
+  const QByteArray identity = SyncAge::NewIdentity();
+  EXPECT_EQ(SyncAge::kX25519KeySize, identity.size());
+  EXPECT_NE(identity, SyncAge::NewIdentity());
+  EXPECT_NE(QByteArray(SyncAge::kX25519KeySize, '\0'), identity);
+  const QByteArray recipient = SyncAge::RecipientOf(identity);
+  const QByteArray a = SyncAge::EncryptToRecipient(Pattern(1000), recipient);
+  const QByteArray b = SyncAge::EncryptToRecipient(Pattern(1000), recipient);
+  const QList<QByteArray> lines_a = a.split('\n');
+  const QList<QByteArray> lines_b = b.split('\n');
+  ASSERT_GE(lines_a.size(), 4);
+  ASSERT_GE(lines_b.size(), 4);
+  EXPECT_EQ(lines_a[0], lines_b[0]);
+  EXPECT_NE(lines_a[1], lines_b[1]);  // "-> X25519 <ephemeral public key>"
+  EXPECT_NE(lines_a[2], lines_b[2]);  // The wrapped file key.
+  EXPECT_NE(lines_a[3], lines_b[3]);  // The header MAC.
+  const qsizetype payload_a = a.indexOf('\n', a.indexOf("--- ")) + 1;
+  const qsizetype payload_b = b.indexOf('\n', b.indexOf("--- ")) + 1;
+  EXPECT_NE(a.mid(payload_a, 16), b.mid(payload_b, 16));  // The payload nonce.
+  // The scrypt salt too.
+  const QByteArray s1 = SyncAge::EncryptWithPassphrase("x", u"passphrase"_s, 10);
+  const QByteArray s2 = SyncAge::EncryptWithPassphrase("x", u"passphrase"_s, 10);
+  EXPECT_NE(s1.split('\n')[1], s2.split('\n')[1]);
+
+}
+
+TEST(SyncFolderTest, RefusesEncryptedFileOfAnotherDevice) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  SyncFolder folder(dir.path());
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder.Create(u"a long passphrase"_s, &identity, &error)) << error.toStdString();
+  bool changed = false;
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceA, QList<ResumeRecord>() << Record(u"work:a"_s, 1000, SyncTimestamp(3000, 0, kDeviceA)), identity, u"test"_s, &changed, &error));
+
+  // The file of A, copied to the folder of B, decrypts, but is refused: it says it's A's, and its records have A's clock.
+  ASSERT_TRUE(QDir().mkpath(folder.root() + u"/devices/"_s + kDeviceB));
+  ASSERT_TRUE(QFile::copy(folder.root() + u"/devices/"_s + kDeviceA + u"/resume.json.age"_s, folder.root() + u"/devices/"_s + kDeviceB + u"/resume.json.age"_s));
+  QList<ResumeRecord> records;
+  EXPECT_FALSE(folder.ReadDevice(kDeviceB, identity, &records, &error));
+  EXPECT_FALSE(error.isEmpty());
+  EXPECT_TRUE(records.isEmpty());
+
+}
+
+// An old file of a device, put back into the folder, doesn't bring back an old position: the records carry their clock, the newer wins.
+TEST(SyncFolderTest, IgnoresReplayedOldFile) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  SyncFolder folder(dir.path());
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder.Create(u"a long passphrase"_s, &identity, &error)) << error.toStdString();
+  const QString file_a = folder.root() + u"/devices/"_s + kDeviceA + u"/resume.json.age"_s;
+
+  ResumeStore store_b(dir.path() + u"/b.json"_s);
+  store_b.SetDeviceId(kDeviceB);
+  auto sync_b = [&]() {
+    int applied = 0;
+    for (const SyncFolder::DeviceRecords &device : folder.ReadOtherDevices(kDeviceB, identity)) {
+      EXPECT_TRUE(device.error.isEmpty()) << device.error.toStdString();
+      for (const ResumeRecord &record : device.records) {
+        if (store_b.ApplyRemote(record)) ++applied;
+      }
+    }
+    return applied;
+  };
+
+  bool changed = false;
+  const QString work = u"album:author|book"_s;
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceA, QList<ResumeRecord>() << Record(work, 1000, SyncTimestamp(1765530000000, 0, kDeviceA)), identity, u"test"_s, &changed, &error));
+  const QByteArray old_file = ReadAll(file_a);
+  ASSERT_FALSE(old_file.isEmpty());
+  EXPECT_EQ(1, sync_b());
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceA, QList<ResumeRecord>() << Record(work, 90000, SyncTimestamp(1765530060000, 0, kDeviceA)), identity, u"test"_s, &changed, &error));
+  EXPECT_EQ(1, sync_b());
+  EXPECT_EQ(90000, store_b.Get(work).pos_ms);
+
+  ASSERT_TRUE(WriteAll(file_a, old_file));
+  EXPECT_EQ(0, sync_b());
+  EXPECT_EQ(90000, store_b.Get(work).pos_ms);
+
+}
+
+// A file that can't be decrypted is reported, and changes nothing on this device: its positions stay, its own file is written again.
+TEST(SyncFolderTest, KeepsLocalPositionsOnDecryptionErrors) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  SyncFolder folder(dir.path());
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder.Create(u"a long passphrase"_s, &identity, &error)) << error.toStdString();
+  const QString work = u"album:author|book"_s;
+  bool changed = false;
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceA, QList<ResumeRecord>() << Record(work, 1000, SyncTimestamp(1765530090000, 0, kDeviceA)), identity, u"test"_s, &changed, &error));
+  const QString file_a = folder.root() + u"/devices/"_s + kDeviceA + u"/resume.json.age"_s;
+  const QByteArray good = ReadAll(file_a);
+  ASSERT_FALSE(good.isEmpty());
+
+  ResumeStore store_b(dir.path() + u"/b.json"_s);
+  store_b.SetDeviceId(kDeviceB);
+  ASSERT_TRUE(store_b.ApplyRemote(Record(work, 50000, SyncTimestamp(1765530000000, 0, kDeviceB))));
+  const QList<ResumeRecord> own_b = store_b.Records();
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceB, own_b, identity, u"test"_s, &changed, &error));
+  const QString file_b = folder.root() + u"/devices/"_s + kDeviceB + u"/resume.json.age"_s;
+
+  QByteArray changed_payload = good;
+  changed_payload[changed_payload.size() - 20] = static_cast<char>(changed_payload[changed_payload.size() - 20] ^ 1);
+  const QByteArray other_key = SyncAge::EncryptToRecipient(SyncFolder::EncodeRecords(kDeviceA, QList<ResumeRecord>() << Record(work, 1, SyncTimestamp(1765539999999, 0, kDeviceA)), u"test"_s), SyncAge::RecipientOf(SyncAge::NewIdentity()));
+  const QList<QByteArray> broken_files = { changed_payload, good.left(good.size() - 1), good + "x", QByteArray(), other_key, "not encrypted" };
+  for (const QByteArray &broken : broken_files) {
+    ASSERT_TRUE(WriteAll(file_a, broken));
+    const QList<SyncFolder::DeviceRecords> devices = folder.ReadOtherDevices(kDeviceB, identity);
+    ASSERT_EQ(1, devices.count());
+    EXPECT_FALSE(devices.first().error.isEmpty()) << broken.size();
+    EXPECT_TRUE(devices.first().records.isEmpty()) << broken.size();
+    EXPECT_EQ(50000, store_b.Get(work).pos_ms);
+    // The file of the other device is left as it is: only that device writes it.
+    EXPECT_EQ(broken, ReadAll(file_a));
+  }
+
+  // The own file damaged: it is written again from the positions of this device, nothing is lost.
+  ASSERT_TRUE(WriteAll(file_b, good.left(good.size() / 2)));
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceB, store_b.Records(), identity, u"test"_s, &changed, &error)) << error.toStdString();
+  EXPECT_TRUE(changed);
+  QList<ResumeRecord> back;
+  ASSERT_TRUE(folder.ReadDevice(kDeviceB, identity, &back, &error)) << error.toStdString();
+  ASSERT_EQ(1, back.count());
+  EXPECT_EQ(50000, back.first().pos_ms);
 
 }

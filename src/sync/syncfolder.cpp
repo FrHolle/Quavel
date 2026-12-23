@@ -294,6 +294,12 @@ bool SyncFolder::WriteOwnDevice(const QString &own_device_id, const QList<Resume
     if (error) *error = Tr("The device id is invalid.");
     return false;
   }
+  // Never encrypt to a public key that isn't the one of the own key: the manifest is in the shared folder, whoever can change it could
+  // otherwise make this device encrypt its positions for another key.
+  if (encryption_ == Encryption::Age && !IsKeyOfFolder(identity)) {
+    if (error) *error = Tr("The key of this device doesn't belong to the sync folder. Enter the passphrase again.");
+    return false;
+  }
 
   QList<ResumeRecord> own;
   for (const ResumeRecord &record : records) {
