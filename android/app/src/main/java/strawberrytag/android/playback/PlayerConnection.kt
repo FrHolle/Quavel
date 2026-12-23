@@ -192,7 +192,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     }
 }
 
-private const val EXTRA_SONG_ID = "song_id"
+internal const val EXTRA_SONG_ID = "song_id"
 
 fun Song.toMediaItem(): MediaItem = MediaItem.Builder()
     .setMediaId(id.toString())

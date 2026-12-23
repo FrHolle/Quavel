@@ -27,6 +27,7 @@ Unreleased:
     * JPEG XL covers, and AVIF covers on Android 11, are shown
     * Animated covers are embedded and kept unchanged when saving tags, the app asks before an animation is lost in M4A files
     * Covers can be embedded in FLAC files
+    * The notification shows covers of more Opus and M4A files
 
 Tonwerk 4.11.1 (2026.12.23):
 
