@@ -105,9 +105,23 @@ class ResumeLogicTest {
         assertTrue(store.applyRemote(local.copy(posMs = 2000, t = clock(now + 1, 0, "pixel"))))
         assertEquals(2000L, store.get("album:a|b")?.posMs)
 
+        // Mehr als einen Tag vor der Uhr: nicht übernehmen.
+        assertFalse(store.applyRemote(local.copy(posMs = 3000, t = clock(now + day + 1, 0, "pixel"))))
+        assertFalse(store.applyRemote(local.copy(work = "album:c|d", t = clock(now + day + 1, 0, "pixel"))))
+        assertNull(store.get("album:c|d"))
+        assertEquals(2000L, store.get("album:a|b")?.posMs)
+
         val first = store.setLocal(record("x", "podcast", 0), commit = false)
         val second = store.setLocal(record("x", "podcast", 0), commit = false)
         assertTrue(ResumeRecord.compareClock(second.t, first.t) > 0)
+    }
+
+    @Test fun storedRecordAheadIsReplaced() {
+        val store = ResumeStore(now = { now })
+        store.load(listOf(record("album:a|b", "audiobook", now + 30 * day)))
+        assertEquals(now, ResumeRecord.clockMs(store.setLocal(record("x", "podcast", 0), commit = false).t))
+        assertTrue(store.applyRemote(record("album:a|b", "audiobook", now - 1).copy(posMs = 4000)))
+        assertEquals(4000L, store.get("album:a|b")?.posMs)
     }
 
     @Test fun loadAndPrune() {

@@ -61,6 +61,7 @@ class ResumeStore : public QObject {
   // commit is true for the moments worth syncing (pause, stop, leaving the work), false for the regular saves while playing.
   ResumeRecord SetLocal(ResumeRecord record, const bool commit);
   // Applies a record from another device, last writer wins, returns true if it was taken.
+  // A record too far ahead of the clock is not taken, and replaced when it's already stored.
   bool ApplyRemote(const ResumeRecord &record);
 
   // Clock for new local records, the sync replaces the local clock with its hybrid logical clock.
@@ -81,6 +82,8 @@ class ResumeStore : public QObject {
 
  private:
   QString LocalClock();
+  // Whether the clock of record is more than SyncClock::kMaxDriftMs ahead of now.
+  bool IsClockAhead(const ResumeRecord &record) const;
   void ScheduleSave(const bool soon);
 
  private:

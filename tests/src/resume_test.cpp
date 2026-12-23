@@ -143,6 +143,17 @@ TEST(ResumeTest, JsonRoundTrip) {
   EXPECT_EQ(with_extra.ToJson(), json);
 }
 
+TEST(ResumeTest, PositionsAreLimited) {
+
+  const ResumeRecord large = ResumeRecord::FromJson(QJsonObject{ { u"pos_ms"_s, std::numeric_limits<qint64>::max() }, { u"track_dur_ms"_s, std::numeric_limits<qint64>::max() } });
+  EXPECT_EQ(large.pos_ms, ResumeRecord::kMaxPositionMs);
+  EXPECT_EQ(large.track_dur_ms, ResumeRecord::kMaxPositionMs);
+  const ResumeRecord negative = ResumeRecord::FromJson(QJsonObject{ { u"pos_ms"_s, std::numeric_limits<qint64>::min() }, { u"track_dur_ms"_s, -1 } });
+  EXPECT_EQ(negative.pos_ms, 0);
+  EXPECT_EQ(negative.track_dur_ms, 0);
+
+}
+
 TEST(ResumeTest, SafeSpeed) {
 
   EXPECT_DOUBLE_EQ(ResumeRecord::SafeSpeed(1.5), 1.5);
@@ -214,10 +225,44 @@ TEST(ResumeTest, StoreLastWriterWins) {
   EXPECT_TRUE(store.ApplyRemote(newer));
   EXPECT_EQ(store.Get(u"album:a|b"_s).pos_ms, 2000);
 
+  // A record more than a day ahead of the clock is not taken over.
+  ResumeRecord ahead = local;
+  ahead.pos_ms = 3000;
+  ahead.t = Clock(kNow + kDay + 1, 0, u"pixel"_s);
+  EXPECT_FALSE(store.ApplyRemote(ahead));
+  ahead.work = u"album:c|d"_s;
+  EXPECT_FALSE(store.ApplyRemote(ahead));
+  EXPECT_FALSE(store.Get(u"album:c|d"_s).is_valid());
+  EXPECT_EQ(store.Get(u"album:a|b"_s).pos_ms, 2000);
+
   // A second local change in the same millisecond still gets a newer clock value.
   const ResumeRecord first = store.SetLocal(Record(u"x"_s, u"podcast"_s, 0), false);
   const ResumeRecord second = store.SetLocal(Record(u"x"_s, u"podcast"_s, 0), false);
   EXPECT_GT(ResumeRecord::CompareClock(second.t, first.t), 0);
+
+}
+
+// A stored record more than a day ahead of the clock is replaced by any other record, and the local clock doesn't continue after it.
+TEST(ResumeTest, StoredRecordAheadIsReplaced) {
+
+  QTemporaryDir dir;
+  ResumeStore store(dir.filePath(u"hoerpositionen.json"_s));
+  qint64 now_ms = kNow + 30 * kDay;
+  store.SetNow([&now_ms]() { return now_ms; });
+  ResumeRecord record = Record(u"album:a|b"_s, u"audiobook"_s, 0);
+  record.t = Clock(now_ms, 0, u"pixel"_s);
+  ASSERT_TRUE(store.ApplyRemote(record));
+  store.Flush();
+
+  now_ms = kNow;
+  ResumeStore loaded(dir.filePath(u"hoerpositionen.json"_s));
+  loaded.SetNow([&now_ms]() { return now_ms; });
+  loaded.Load();
+  EXPECT_EQ(ResumeRecord::ClockMilliseconds(loaded.SetLocal(Record(u"x"_s, u"podcast"_s, 0), false).t), kNow);
+  record.pos_ms = 4000;
+  record.t = Clock(kNow - 1, 0, u"pixel"_s);
+  EXPECT_TRUE(loaded.ApplyRemote(record));
+  EXPECT_EQ(loaded.Get(u"album:a|b"_s).pos_ms, 4000);
 
 }
 

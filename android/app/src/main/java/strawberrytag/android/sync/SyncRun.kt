@@ -38,7 +38,10 @@ object SyncRun {
                 // Was der Speicher ohnehin gleich wieder wegwerfen würde, gar nicht erst übernehmen.
                 if (record.isDroppable(nowMs, ResumeStore.GRACE_DAYS)) continue
                 val t = SyncTimestamp.parse(record.t) ?: continue
-                if (!clock.observe(t)) ahead = true
+                if (!clock.observe(t)) {
+                    ahead = true
+                    continue
+                }
                 val adapted = if (record.extra.isEmpty()) record else record.copy(extra = record.extra.mapValues { adaptExtra(it.value) })
                 if (store.applyRemote(adapted)) applied++
             }

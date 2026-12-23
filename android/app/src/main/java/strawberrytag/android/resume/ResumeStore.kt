@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import strawberrytag.android.sync.SyncClock
 
 /**
  * Lesezeichen der Hörwerke. Gleiche Regeln wie `src/resume/resumestore.cpp` am Desktop:
@@ -49,7 +50,7 @@ class ResumeStore(
             if (!r.isValid) continue
             val existing = map[r.work]
             if (existing == null || ResumeRecord.compareClock(r.t, existing.t) > 0) map[r.work] = r
-            lastClockMs = maxOf(lastClockMs, ResumeRecord.clockMs(r.t))
+            if (!isClockAhead(r)) lastClockMs = maxOf(lastClockMs, ResumeRecord.clockMs(r.t))
         }
         prune()
         publish()
@@ -68,11 +69,14 @@ class ResumeStore(
         return stored
     }
 
-    /** Vom Sync: übernimmt den Eintrag, wenn er neuer ist; true, wenn übernommen. */
+    /** Ob der Zeitstempel mehr als [SyncClock.MAX_DRIFT_MS] vor der Uhr liegt. */
+    private fun isClockAhead(record: ResumeRecord) = ResumeRecord.clockMs(record.t) > now() + SyncClock.MAX_DRIFT_MS
+
+    /** Vom Sync: übernimmt den Eintrag, wenn er neuer ist und nicht zu weit vor der Uhr liegt; true, wenn übernommen. */
     @Synchronized fun applyRemote(record: ResumeRecord): Boolean {
-        if (!record.isValid) return false
+        if (!record.isValid || isClockAhead(record)) return false
         val existing = map[record.work]
-        if (existing != null && ResumeRecord.compareClock(record.t, existing.t) <= 0) return false
+        if (existing != null && !isClockAhead(existing) && ResumeRecord.compareClock(record.t, existing.t) <= 0) return false
         map[record.work] = record
         publish()
         persist(map.values.toList())

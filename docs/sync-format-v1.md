@@ -88,7 +88,8 @@ as text. Never compare the whole string.
 - When reading a record of another device, the clock moves past its `t`,
   unless `t` is more than 24 hours ahead of the wall clock (a device with a
   wrong clock must not drag the others into the future). Such a record is
-  still applied.
+  not applied, it is read again with the next sync. When the store already
+  has such a record, any other valid record for the `work` replaces it.
 
 ## Merge
 

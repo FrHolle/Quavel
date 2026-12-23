@@ -34,6 +34,7 @@
 
 #include "core/logging.h"
 #include "core/standardpaths.h"
+#include "sync/synchlc.h"
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -122,7 +123,7 @@ void ResumeStore::Load() {
     if (!existing.is_valid() || ResumeRecord::CompareClock(record.t, existing.t) > 0) {
       records_.insert(record.work, record);
     }
-    last_clock_ms_ = std::max(last_clock_ms_, ResumeRecord::ClockMilliseconds(record.t));
+    if (!IsClockAhead(record)) last_clock_ms_ = std::max(last_clock_ms_, ResumeRecord::ClockMilliseconds(record.t));
   }
 
   Prune();
@@ -187,11 +188,15 @@ ResumeRecord ResumeStore::SetLocal(ResumeRecord record, const bool commit) {
 
 }
 
+bool ResumeStore::IsClockAhead(const ResumeRecord &record) const {
+  return ResumeRecord::ClockMilliseconds(record.t) > now_() + SyncClock::kMaxDriftMs;
+}
+
 bool ResumeStore::ApplyRemote(const ResumeRecord &record) {
 
-  if (!record.is_valid()) return false;
+  if (!record.is_valid() || IsClockAhead(record)) return false;
   const ResumeRecord existing = records_.value(record.work);
-  if (existing.is_valid() && ResumeRecord::CompareClock(record.t, existing.t) <= 0) return false;
+  if (existing.is_valid() && !IsClockAhead(existing) && ResumeRecord::CompareClock(record.t, existing.t) <= 0) return false;
   records_.insert(record.work, record);
   dirty_ = true;
   ScheduleSave(true);

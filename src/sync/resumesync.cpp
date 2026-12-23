@@ -269,7 +269,8 @@ void ResumeSync::SyncFinished(const Result &result) {
       for (const ResumeRecord &record : device.records) {
         if (record.IsDroppable(now_ms, ResumeStore::kGraceDays)) continue;
         if (!clock_.Observe(SyncTimestamp::FromString(record.t))) {
-          qLog(Warning) << "Resume sync: the clock of device" << device.device_id << "is more than a day ahead";
+          qLog(Warning) << "Resume sync: the clock of device" << device.device_id << "is more than a day ahead, a position was not taken over";
+          continue;
         }
         if (store_->ApplyRemote(record)) ++applied;
       }
