@@ -2,6 +2,7 @@ package strawberrytag.android.data
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.util.LruCache
 import android.util.Size
@@ -29,7 +30,29 @@ object Artwork {
         return withContext(Dispatchers.IO) {
             runCatching { context.contentResolver.loadThumbnail(uri, Size(sizePx, sizePx), null) }
                 .getOrNull()
+                .let { it ?: extraFormat(context, uri, sizePx) }
                 ?.also { cache.put(key, it) }
+        }
+    }
+
+    /** Dateien ohne Cover, damit sie beim Blättern nicht immer wieder gelesen werden. */
+    private val without = LruCache<Uri, Boolean>(2000)
+
+    /** Eingebettete Cover, die das System nicht lesen kann (JPEG XL, AVIF vor Android 12). */
+    private fun extraFormat(context: Context, uri: Uri, sizePx: Int): Bitmap? {
+        if (without.get(uri) != null) return null
+        val bitmap = runCatching { embeddedPicture(context, uri) }.getOrNull()
+            ?.takeIf { it.size <= ImageData.MAX_BYTES }?.let { ExtraFormats.decode(it, sizePx) }
+        if (bitmap == null) without.put(uri, true)
+        return bitmap
+    }
+
+    /** Das eingebettete Bild einer lokalen Datei, unverändert. media3 liest aus M4A nur JPEG und PNG, das System auch GIF. */
+    fun embeddedPicture(context: Context, uri: Uri): ByteArray? {
+        if (uri.scheme != "content" && uri.scheme != "file") return null
+        return MediaMetadataRetriever().use {
+            it.setDataSource(context, uri)
+            it.embeddedPicture
         }
     }
 
@@ -39,6 +62,7 @@ object Artwork {
 
     /** Nach dem Schreiben eines Covers neu laden. */
     fun invalidate(uri: Uri) {
+        without.remove(uri)
         cache.snapshot().keys.filter { it.startsWith("$uri@") }.forEach { cache.remove(it) }
     }
 

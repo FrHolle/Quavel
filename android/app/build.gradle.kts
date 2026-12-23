@@ -39,6 +39,8 @@ android {
 
     packaging {
         resources.excludes += setOf("META-INF/LICENSE*", "META-INF/NOTICE*")
+        // Die Bilddecoder gepackt ablegen, das halbiert ihren Anteil am Download.
+        jniLibs.useLegacyPackaging = true
     }
 
     // Keine Angaben zu den Abhängigkeiten in das Paket schreiben.
@@ -73,6 +75,15 @@ dependencies {
 
     // Tags lesen und schreiben (ID3v1/v2, Vorbis Comments, FLAC, MP4, WMA, WAV, AIFF, DSF).
     implementation("net.jthink:jaudiotagger:3.0.1")
+
+    // Cover in Formaten, die Android nicht selbst liest. AVIF: offizielle Anbindung von libavif (BSD-2-Clause).
+    implementation("org.aomedia.avif.android:avif:1.3.0.841110fd")
+    // JPEG XL: jxl-coder (Apache-2.0) mit dem Decoder jxl-rs von libjxl (BSD-3-Clause). Bewusst die Vorabversion:
+    // Die stabile 2.6.1 enthält noch den alten C++-Decoder. AppCompat und Material benutzt sie nicht.
+    implementation("io.github.awxkee:jxl-coder:3.0.0-alpha12") {
+        exclude(group = "androidx.appcompat")
+        exclude(group = "com.google.android.material")
+    }
 
     testImplementation("junit:junit:4.13.2")
     // org.json steckt in android.jar nur als Attrappe; für die Unit-Tests der LRCLIB-Antworten die echte Bibliothek.

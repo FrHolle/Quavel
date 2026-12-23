@@ -16,19 +16,22 @@ class AnimatedImageTest {
         assertEquals(Format.Png, AnimatedImage.detect(cover("animated.png")))
         assertEquals(Format.WebP, AnimatedImage.detect(cover("animated.webp")))
         assertEquals(Format.Avif, AnimatedImage.detect(cover("animated.avif")))
+        assertEquals(Format.Jxl, AnimatedImage.detect(cover("animated.jxl")))
+        assertEquals(Format.Jxl, AnimatedImage.detect(cover("animated-container.jxl")))
     }
 
     @Test
     fun stillImagesAreNotAnimated() {
-        for (name in listOf("still.gif", "still.png", "still.webp", "still.avif", "still.jpg", "still.jxl")) {
+        for (name in listOf("still.gif", "still.png", "still.webp", "still.avif", "still.jpg", "still.jxl", "still-container.jxl")) {
             assertNull(name, AnimatedImage.detect(cover(name)))
         }
     }
 
     @Test
-    fun onlyWebpAndAvifAreLostInM4a() {
+    fun onlyGifAndPngAreKeptInM4a() {
         assertTrue(AnimatedImage.lostInM4a(cover("animated.webp")))
         assertTrue(AnimatedImage.lostInM4a(cover("animated.avif")))
+        assertTrue(AnimatedImage.lostInM4a(cover("animated.jxl")))
         assertFalse(AnimatedImage.lostInM4a(cover("animated.gif")))
         assertFalse(AnimatedImage.lostInM4a(cover("animated.png")))
         assertFalse(AnimatedImage.lostInM4a(cover("still.jpg")))
@@ -37,7 +40,7 @@ class AnimatedImageTest {
     @Test
     fun brokenDataNeverThrows() {
         assertNull(AnimatedImage.detect(ByteArray(0)))
-        for (name in listOf("animated.gif", "animated.png", "animated.webp", "animated.avif")) {
+        for (name in listOf("animated.gif", "animated.png", "animated.webp", "animated.avif", "animated.jxl", "animated-container.jxl")) {
             val data = cover(name)
             // Jede Länge abschneiden und jedes Byte des Kopfes auf Extremwerte setzen.
             for (n in 0 until minOf(data.size, 2000)) AnimatedImage.detect(data.copyOf(n))
@@ -46,6 +49,15 @@ class AnimatedImageTest {
             }
         }
         assertNull(AnimatedImage.detect(cover("animated.gif").copyOf(40)))
+    }
+
+    @Test
+    fun recognizesStillJxlAndAvif() {
+        assertTrue(AnimatedImage.isJxl(cover("still.jxl")))
+        assertTrue(AnimatedImage.isJxl(cover("still-container.jxl")))
+        assertTrue(AnimatedImage.isAvif(cover("still.avif")))
+        assertFalse(AnimatedImage.isAvif(cover("still.webp")))
+        assertFalse(AnimatedImage.isJxl(cover("still.jpg")))
     }
 
     @Test

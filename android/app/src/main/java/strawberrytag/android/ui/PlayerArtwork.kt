@@ -24,6 +24,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.withContext
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.CoverAnimation
 
@@ -54,7 +57,16 @@ fun PlayerArtwork(
     val enabled = animated && systemAnimations
     val animation by produceState<CoverAnimation?>(null, uri, picture, enabled, Artwork.generation) {
         value = null
-        if (enabled) value = CoverAnimation.load(context, uri, picture, sizePx)
+        if (!enabled) return@produceState
+        var loaded: CoverAnimation? = null
+        try {
+            // Nicht abbrechbar, damit ein geöffneter Decoder nie verloren geht.
+            withContext(NonCancellable) { loaded = CoverAnimation.load(context, uri, picture, sizePx) }
+            value = loaded
+            awaitCancellation()
+        } finally {
+            loaded?.close()
+        }
     }
     var frame by remember(animation) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(animation, playing, lifecycle) {

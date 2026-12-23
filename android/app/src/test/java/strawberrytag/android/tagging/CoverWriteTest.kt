@@ -25,6 +25,7 @@ class CoverWriteTest {
     private val covers = mapOf(
         "animated.gif" to "image/gif", "animated.png" to "image/png",
         "animated.webp" to "image/webp", "animated.avif" to "image/avif",
+        "animated.jxl" to "image/jxl",
     )
 
     @Test

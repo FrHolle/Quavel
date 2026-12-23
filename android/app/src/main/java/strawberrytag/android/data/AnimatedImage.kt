@@ -2,7 +2,7 @@ package strawberrytag.android.data
 
 /**
  * Erkennt animierte Cover am Inhalt, ohne sie zu dekodieren. Kaputte oder abgeschnittene Daten gelten als Standbild.
- * Was davon wirklich läuft, entscheidet das System beim Laden (siehe [CoverAnimation]).
+ * Abgespielt werden sie von [CoverAnimation].
  */
 object AnimatedImage {
     enum class Format(val mime: String) {
@@ -11,6 +11,7 @@ object AnimatedImage {
         Png("image/png"),
         WebP("image/webp"),
         Avif("image/avif"),
+        Jxl("image/jxl"),
     }
 
     /** Größere Animationen laufen nicht, wie am Desktop; jedes Einzelbild wird während der Wiedergabe dekodiert. */
@@ -21,13 +22,20 @@ object AnimatedImage {
         data.hasText(0, "GIF87a") || data.hasText(0, "GIF89a") -> Format.Gif.takeIf { gifAnimated(data) }
         data.size >= 8 && data.u32(0) == 0x89504E47L && data.u32(4) == 0x0D0A1A0AL -> Format.Png.takeIf { pngAnimated(data) }
         data.hasText(0, "RIFF") && data.hasText(8, "WEBP") -> Format.WebP.takeIf { webpAnimated(data) }
-        data.hasText(4, "ftyp") -> Format.Avif.takeIf { avifSequence(data) }
+        data.hasText(4, "ftyp") -> Format.Avif.takeIf { hasBrand(data, "avis") }
+        isJxl(data) -> Format.Jxl.takeIf { JxlHeader.isAnimated(data) }
         else -> null
     }
 
+    /** JPEG XL, animiert oder nicht: nackter Datenstrom oder Container. */
+    fun isJxl(data: ByteArray): Boolean = JxlHeader.isJxl(data)
+
+    /** AVIF, animiert oder nicht. */
+    fun isAvif(data: ByteArray): Boolean = data.hasText(4, "ftyp") && (hasBrand(data, "avif") || hasBrand(data, "avis"))
+
     /** M4A kennt als animiertes Cover nur GIF und PNG. */
     fun lostInM4a(data: ByteArray): Boolean = when (detect(data)) {
-        Format.WebP, Format.Avif -> true
+        Format.WebP, Format.Avif, Format.Jxl -> true
         Format.Gif, Format.Png, null -> false
     }
 
@@ -100,11 +108,11 @@ object AnimatedImage {
         return false
     }
 
-    /** Eine Bildfolge nennt `avis` als Haupt- oder verträgliche Marke. */
-    private fun avifSequence(d: ByteArray): Boolean {
+    /** Haupt- oder verträgliche Marke; `avis` steht für eine Bildfolge. */
+    private fun hasBrand(d: ByteArray, brand: String): Boolean {
         val end = minOf(d.u32(0), d.size.toLong(), 256L).toInt()
         // An Stelle 12 steht die Versionsnummer, keine Marke.
-        return (8..end - 4 step 4).any { it != 12 && d.hasText(it, "avis") }
+        return (8..end - 4 step 4).any { it != 12 && d.hasText(it, brand) }
     }
 
     private fun ByteArray.u8(i: Int) = this[i].toInt() and 0xFF
