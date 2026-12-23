@@ -29,7 +29,6 @@
 #include <gst/app/gstappsink.h>
 
 #include <QByteArray>
-#include <QFile>
 #include <QString>
 
 #include "core/logging.h"
@@ -118,7 +117,7 @@ TempoAnalysis::Result TempoAnalysis::Compute(const QString &filename, const std:
   // The buffers are limited, so decoding waits for the estimation.
   g_object_set(G_OBJECT(sink), "caps", caps, "sync", FALSE, "max-buffers", 16, nullptr);
   gst_caps_unref(caps);
-  g_object_set(G_OBJECT(src), "location", QFile::encodeName(filename).constData(), nullptr);
+  g_object_set(G_OBJECT(src), "location", filename.toUtf8().constData(), nullptr);
 
   if (!gst_element_link(src, decode) || !gst_element_link_many(convert, resample, sink, nullptr)) {
     qLog(Error) << "Failed to link the elements to estimate the tempo";
