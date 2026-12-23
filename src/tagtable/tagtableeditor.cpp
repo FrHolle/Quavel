@@ -29,6 +29,7 @@
 #include <QScrollArea>
 #include <QTableView>
 #include <QHeaderView>
+#include <QStandardItemModel>
 #include <QItemSelectionModel>
 #include <QItemSelection>
 #include <QComboBox>
@@ -115,6 +116,29 @@ constexpr int kCoverSize = 160;
 
 QString KeepText() { return QObject::tr("<keep>"); }
 QString BlankText() { return QObject::tr("<blank>"); }
+
+// Takes over the columns from a state which was saved when the table had fewer columns.
+// The state is not restored in the table itself: Qt 6.12 adds the missing columns without adding them to the length of the header, the state saved afterwards can't be restored anymore.
+void RestoreColumnsFromOldState(QHeaderView *header, const QByteArray &state, const int old_column_count) {
+
+  QStandardItemModel old_model(0, old_column_count);
+  QHeaderView old_header(Qt::Horizontal);
+  old_header.setModel(&old_model);
+  if (!old_header.restoreState(state)) return;
+
+  for (int visual_index = 0; visual_index < old_column_count; ++visual_index) {
+    const int column = old_header.logicalIndex(visual_index);
+    if (column < 0) continue;
+    const bool hidden = old_header.isSectionHidden(column);
+    // The size of a hidden column is 0.
+    old_header.setSectionHidden(column, false);
+    header->resizeSection(column, old_header.sectionSize(column));
+    header->setSectionHidden(column, hidden);
+    header->moveSection(header->visualIndex(column), visual_index);
+  }
+  header->setSortIndicator(old_header.sortIndicatorSection(), old_header.sortIndicatorOrder());
+
+}
 
 }  // namespace
 
@@ -442,7 +466,7 @@ void TagTableEditor::LoadSettings() {
     header->restoreState(s.value(kColumnsState).toByteArray());
   }
   else {
-    if (s.contains(kOldColumnsState)) header->restoreState(s.value(kOldColumnsState).toByteArray());
+    if (s.contains(kOldColumnsState)) RestoreColumnsFromOldState(header, s.value(kOldColumnsState).toByteArray(), TagTableModel::Column_Bpm);
     // The BPM are the last column of the model, but shown after the genre.
     header->moveSection(header->visualIndex(TagTableModel::Column_Bpm), header->visualIndex(TagTableModel::Column_Genre) + 1);
   }
