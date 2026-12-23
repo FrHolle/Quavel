@@ -22,6 +22,138 @@ Tonwerk 4.11.0 (2026.12.23):
   Android 0.4.0:
     * The queue and position are kept when the app is closed
 
+Tonwerk 4.10.0 (2026.12.17):
+
+  Enhancements:
+    * The program is called Tonwerk everywhere: window, menu entry, tray, notifications, media controls and messages
+    * Releases are numbered X.Y.Z, continuing from 1.2.31-tag4.9.0
+    * Settings exports are marked as Tonwerk exports, older exports can still be imported
+    * (Windows) The installer installs to its own Tonwerk folder and replaces an installed Strawberrytag, the settings are kept
+
+Tonwerk 1.2.31-tag4.9.0 (2026.12.17):
+
+  Bugfixes:
+    * Fixed many MusicBrainz searches and track loads failing when the server is busy, the request is now sent again
+    * Fixed a failed loading of tracks being shown as a failed search, and errors without a message
+    * Fixed a pasted Discogs token being added to the saved one, and unclear messages for a token which is not accepted
+    * Fixed the Subsonic connection test succeeding without valid credentials on some servers
+    * Fixed converting hanging the window with large files with many pictures, and losing the cover of M4A files
+    * Fixed artist and album being swapped in "Complete tags automatically"
+
+  Enhancements:
+    * Added format functions like $if, $num, $caps and $replace to the converters, the format action and the export
+    * Added opening a folder in the tag table without adding it to the collection
+    * Added creating a playlist or an M3U8 file from the tag table
+    * Added export templates with loops and escaping for HTML, XML, CSV and JSON
+
+Strawberrytag 1.2.31-tag4.8.0 (2026.12.17):
+
+  Bugfixes:
+    * Fixed converting to Opus, FLAC, Ogg Vorbis and M4A losing tags and pictures
+    * Fixed saving single tags joining several values of other fields and cutting the date
+    * Fixed encoders using other defaults than the options showed when they were never saved
+    * Fixed the MP3 quality slider showing better quality on the left
+
+  Enhancements:
+    * Converting keeps all text fields, the rating, the play count and all pictures, and ReplayGain where the format supports it
+    * MP3, Opus and Vorbis use variable bitrate by default
+    * The tag table shows and saves several values of a field separated by \\
+    * The convert dialog names the Ogg formats by their codec
+
+Strawberrytag 1.2.31-tag4.7.1 (2026.12.16):
+
+  Bugfixes:
+    * Fixed smart playlists, the tag table and the cover search not ignoring the case of letters like Ä, É or М
+
+Strawberrytag 1.2.31-tag4.7.0 (2026.12.16):
+
+  Bugfixes:
+    * Fixed the converters handling file names without a directory and unknown placeholders
+
+  Enhancements:
+    * Added optional sync of the resume positions between devices through a folder, optionally encrypted end to end
+    * Added a filter for incomplete tags to the tag table
+    * Special characters in file names are replaced by similar ones, simple characters or underscores can be chosen
+    * Added the placeholders %track3% and %track4%
+    * The AcoustID API key is hidden and kept in the system keyring
+
+  Android 0.3.0:
+    * Added optional sync of the resume positions, optionally encrypted end to end
+    * Added searching lyrics at LRCLIB and saving them to the tags
+    * Added recognizing songs by their fingerprint and searching single songs at MusicBrainz
+    * File names replace special characters like on the desktop
+
+Strawberrytag 1.2.31-tag4.6.1 (2026.12.16):
+
+  Enhancements:
+    * The round cover of the mini player fills the whole disc again, like on Android
+
+  Android 0.2.0:
+    * Audiobooks, radio plays and podcasts keep their position
+    * The library also shows podcasts and audiobooks which Android doesn't classify as music
+
+Strawberrytag 1.2.31-tag4.6.0 (2026.12.12):
+
+  Enhancements:
+    * Audiobooks, radio plays and podcasts keep their position for each work
+
+  Android 0.1.1:
+    * Security improvements
+    * Widget with the buttons below the title and artist, 4x2 by default
+
+  Android 0.1.0:
+    * First version: player with library, queue, sleep timer and synchronized lyrics, tag editor, MusicBrainz and a widget
+
+Strawberrytag 1.2.31-tag4.5.1 (2026.12.11):
+
+  Enhancements:
+    * The round cover of the mini player shows the whole picture
+
+Strawberrytag 1.2.31-tag4.5.0 (2026.12.11):
+
+  Enhancements:
+    * The cover and the text of the mini player form one block
+    * Added a round cover which spins while playing
+    * The analyzer can be chosen in the mini player
+
+Strawberrytag 1.2.31-tag4.4.2 (2026.12.10):
+
+  Enhancements:
+    * The analyzer of a wide mini player fills the space beside the text
+
+Strawberrytag 1.2.31-tag4.4.1 (2026.12.10):
+
+  Bugfixes:
+    * Fixed lyrics, text and buttons overlapping in a narrow mini player
+
+  Enhancements:
+    * Lined up cover, playback buttons and analyzer of the mini player
+
+Strawberrytag 1.2.31-tag4.4.0 (2026.12.10):
+
+  Enhancements:
+    * Added a mini player with analyzer, cover or lyrics and playback buttons
+
+Strawberrytag 1.2.31-tag4.3.0 (2026.12.09):
+
+  Bugfixes:
+    * Fixed the lyrics storage field being empty for songs which store their lyrics in different places
+
+  Enhancements:
+    * Added analyzer colors from the moodbar
+    * The moodbar shows the progress
+
+Strawberrytag 1.2.31-tag4.2.0 (2026.12.09):
+
+  Bugfixes:
+    * Existing cover files are only replaced after asking, and existing LRC files are never overwritten when converting
+
+  Enhancements:
+    * Added the import from Strawberry or Clementine into a portable copy (thanks to Genki, @Genki-jp0)
+    * Added export, import and reset of all settings
+    * Only suitable addresses are accepted for playback, covers, playlists and MPRIS (thanks to Genki, @Genki-jp0)
+    * (Windows) The release build is more restricted
+
 Version 1.2.31 (2026.10.03):
 
   Bugfixes:
