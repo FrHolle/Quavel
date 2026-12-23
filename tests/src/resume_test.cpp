@@ -518,7 +518,7 @@ TEST(ResumeTest, SpokenWorksOfCollection) {
 TEST(ResumeTest, MissingWorks) {
 
   const qint64 now = 1800000000000;
-  const auto record = [now](const QString &work, const int age, const QString &track = QString(), const QString &work_alt = QString(), const QString &track_alt = QString()) {
+  const auto record = [&](const QString &work, const int age, const QString &track = QString(), const QString &work_alt = QString(), const QString &track_alt = QString()) {
     ResumeRecord r;
     r.work = work;
     r.work_alt = work_alt;
