@@ -29,6 +29,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QSaveFile>
+#include <QSet>
 #include <QTimer>
 #include <QUuid>
 
@@ -126,6 +127,13 @@ void ResumeStore::Load() {
     if (!IsClockAhead(record)) last_clock_ms_ = std::max(last_clock_ms_, ResumeRecord::ClockMilliseconds(record.t));
   }
 
+  previous_.clear();
+  const QJsonArray previous_array = document.object()["previous"_L1].toArray();
+  for (const QJsonValue &value : previous_array) {
+    const ResumeRecord record = ResumeRecord::FromJson(value.toObject());
+    if (record.is_valid()) previous_.insert(record.work, record);
+  }
+
   Prune();
   Q_EMIT Changed();
 
@@ -145,6 +153,13 @@ void ResumeStore::Flush() {
   QJsonObject object;
   object["version"_L1] = kFormatVersion;
   object["records"_L1] = array;
+  if (!previous_.isEmpty()) {
+    QJsonArray previous_array;
+    for (const ResumeRecord &record : std::as_const(previous_)) {
+      previous_array.append(record.ToJson());
+    }
+    object["previous"_L1] = previous_array;
+  }
 
   QDir().mkpath(QFileInfo(filename_).absolutePath());
   QSaveFile file(filename_);
@@ -164,12 +179,29 @@ void ResumeStore::Flush() {
 QList<ResumeRecord> ResumeStore::Visible() const {
 
   const qint64 now_ms = now_();
+  QList<ResumeRecord> records = records_.values();
+  std::sort(records.begin(), records.end(), NewerFirst);
   QList<ResumeRecord> visible;
-  for (const ResumeRecord &record : records_) {
-    if (!record.IsExpired(now_ms)) visible << record;
+  QSet<QString> works;
+  QSet<QString> alts;
+  for (const ResumeRecord &record : std::as_const(records)) {
+    // A newer record of the same work with the other key replaces this one, also when it's finished.
+    const bool replaced = alts.contains(record.work) || (!record.work_alt.isEmpty() && works.contains(record.work_alt));
+    works << record.work;
+    if (!record.work_alt.isEmpty()) alts << record.work_alt;
+    if (!replaced && !record.IsExpired(now_ms)) visible << record;
   }
-  std::sort(visible.begin(), visible.end(), NewerFirst);
   return visible;
+
+}
+
+ResumeRecord ResumeStore::Find(const QString &work, const QString &work_alt) const {
+
+  ResumeRecord found;
+  for (const ResumeRecord &record : records_) {
+    if (record.IsSameWork(work, work_alt) && (!found.is_valid() || NewerFirst(record, found))) found = record;
+  }
+  return found;
 
 }
 
@@ -179,12 +211,23 @@ ResumeRecord ResumeStore::SetLocal(ResumeRecord record, const bool commit) {
   if (record.state.isEmpty()) record.state = QLatin1String(ResumeRecord::kStateInProgress);
   record.t = clock_();
   records_.insert(record.work, record);
+  if (!record.is_in_progress()) previous_.remove(record.work);
   dirty_ = true;
   if (commit) Prune();
   ScheduleSave(commit);
   Q_EMIT Changed();
   if (commit) Q_EMIT RecordCommitted(record);
   return record;
+
+}
+
+void ResumeStore::SetPrevious(const ResumeRecord &record) {
+
+  if (!record.is_valid()) return;
+  previous_.insert(record.work, record);
+  dirty_ = true;
+  ScheduleSave(true);
+  Q_EMIT Changed();
 
 }
 
@@ -230,6 +273,16 @@ void ResumeStore::Prune() {
       records_.remove(open[i].work);
     }
     changed = true;
+  }
+
+  for (auto it = previous_.begin(); it != previous_.end();) {
+    if (records_.value(it.key()).is_in_progress()) {
+      ++it;
+    }
+    else {
+      it = previous_.erase(it);
+      changed = true;
+    }
   }
 
   if (changed) {

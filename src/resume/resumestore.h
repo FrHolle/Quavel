@@ -57,6 +57,9 @@ class ResumeStore : public QObject {
   // The record of the work, or an invalid record if there's none.
   ResumeRecord Get(const QString &work) const { return records_.value(work); }
 
+  // The newest record of the work, also when another device stored it with the other key, or an invalid record if there's none.
+  ResumeRecord Find(const QString &work, const QString &work_alt) const;
+
   // Stores a local change with a new clock value.
   // commit is true for the moments worth syncing (pause, stop, leaving the work), false for the regular saves while playing.
   ResumeRecord SetLocal(ResumeRecord record, const bool commit);
@@ -72,6 +75,10 @@ class ResumeStore : public QObject {
   static QString NewDeviceId();
   // Clock used for "now" when expiring, replaceable for tests.
   void SetNow(const std::function<qint64()> &now) { now_ = now; }
+
+  // The position before a jump inside a work or starting over, to go back to it, kept on the device and never synced.
+  void SetPrevious(const ResumeRecord &record);
+  ResumeRecord Previous(const QString &work) const { return previous_.value(work); }
 
   // Drops records past their expiry plus the grace period, and the oldest unpinned records over kMaxOpenRecords.
   void Prune();
@@ -90,6 +97,7 @@ class ResumeStore : public QObject {
   QString filename_;
   QString device_id_;
   QMap<QString, ResumeRecord> records_;
+  QMap<QString, ResumeRecord> previous_;
   std::function<QString()> clock_;
   std::function<qint64()> now_;
   qint64 last_clock_ms_;

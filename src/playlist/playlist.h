@@ -24,6 +24,8 @@
 
 #include "config.h"
 
+#include <functional>
+
 #include <QtGlobal>
 #include <QObject>
 #include <QAbstractItemModel>
@@ -104,6 +106,14 @@ class Playlist : public QAbstractListModel {
   ~Playlist() override;
 
   void SkipTracks(const QModelIndexList &source_indexes);
+
+  // Tells spoken word works from music, for shuffle: works are played in order, and music isn't followed by a chapter from the middle of a work.
+  struct SpokenWorks {
+    std::function<bool(const Song &song)> is_spoken;
+    // Whether other belongs to the spoken word work of song.
+    std::function<bool(const Song &song, const Song &other)> is_same_work;
+  };
+  static void SetSpokenWorks(const SpokenWorks &spoken_works) { spoken_works_ = spoken_works; }
 
   // Always add new columns to the end of this enum - the values are persisted
   enum class Column {
@@ -397,6 +407,10 @@ class Playlist : public QAbstractListModel {
   void SetCurrentIsPaused(const bool paused);
   int NextVirtualIndex(int i, const bool ignore_repeat_track) const;
   int PreviousVirtualIndex(int i, const bool ignore_repeat_track) const;
+  // The virtual index of the next or previous row of the spoken word work of the current track with shuffle, or -1 if there's none.
+  int SpokenWorkVirtualIndex(const bool next) const;
+  // Whether the virtual index is a chapter that shuffle passes over.
+  bool IsSkippedByShuffle(const int i) const;
   bool FilterContainsVirtualIndex(const int i) const;
 
   template<typename T>
@@ -488,6 +502,7 @@ class Playlist : public QAbstractListModel {
 
   // Contains the indices into items_ in the order that they will be played.
   QList<int> virtual_items_;
+  static inline SpokenWorks spoken_works_;
 
   QList<QPersistentModelIndex> played_indexes_;
 

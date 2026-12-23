@@ -73,6 +73,14 @@ Strawberrytag only reads and writes files in it and contacts no server.
   (releases/KONZEPT-hoerpositionen.md, section 5): `work`, `kind`, `track`,
   `pos_ms`, `track_dur_ms`, `speed`, `state`, `pinned`, `t`. Unknown fields
   are kept and written again unchanged.
+- `work_alt`, `track_alt` (optional): the keys made from the tags only
+  (`album:…`, `meta:…`), written when `work` or `track` is made from a
+  MusicBrainz ID. A device that doesn't read the MusicBrainz IDs finds the
+  record with them. Two records are for the same work when their `work` is
+  equal, or the `work` of one is the `work_alt` of the other; the newer `t`
+  counts, and a device that goes on listening stores the position under the
+  `work` it found. The merge below still goes by `work` alone, so versions
+  without these fields work as before.
 - A reader skips records whose `t` is invalid or from another device than
   `device`, and refuses a file whose `device` isn't the name of its folder.
 

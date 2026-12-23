@@ -36,6 +36,7 @@
 #include <QMainWindow>
 #include <QApplication>
 #include <QObject>
+#include <QVBoxLayout>
 #include <QWidget>
 #include <QScreen>
 #include <QMetaObject>
@@ -110,6 +111,10 @@
 #include "core/secretsettings.h"
 #include "core/player.h"
 #include "resume/resumemanager.h"
+#include "resume/resumepromptbar.h"
+#include "resume/speedbutton.h"
+#include "resume/spokenworksview.h"
+#include "resume/treatasmenu.h"
 #include "sync/resumesync.h"
 #include "core/appearance.h"
 #include "utilities/envutils.h"
@@ -337,6 +342,7 @@ MainWindow::MainWindow(Application *app,
 #endif
       context_view_(new ContextView(this)),
       collection_view_(new CollectionViewContainer(this)),
+      spoken_works_view_(new SpokenWorksView(app->collection_backend(), app->albumcover_loader(), app->resume_manager(), this)),
       file_view_(new FileView(this)),
       device_view_(new DeviceViewContainer(this)),
       playlist_list_(new PlaylistListContainer(this)),
@@ -396,6 +402,7 @@ MainWindow::MainWindow(Application *app,
       playlist_skip_(nullptr),
       playlist_edit_lyrics_(nullptr),
       playlist_edit_tag_table_(nullptr),
+      playlist_treat_as_(nullptr),
       playlist_add_to_another_menu_(nullptr),
       playlistitem_actions_separator_(nullptr),
       playlist_rescan_songs_(nullptr),
@@ -444,6 +451,11 @@ MainWindow::MainWindow(Application *app,
 
   ui_->multi_loading_indicator->SetTaskManager(app_->task_manager());
   context_view_->Init(collection_view_->view(), album_cover_choice_controller_, app_->player(), app_->lyrics_providers());
+  context_view_->SetSkipLyricsSearchHook([this](const Song &song) {
+    // The songs in an audiobook have lyrics.
+    const WorkInfo info = app_->resume_manager()->Resolve(song);
+    return info.is_valid() && !info.music_track;
+  });
   ui_->widget_playing->Init(album_cover_choice_controller_);
 
   // Initialize the search widget
@@ -452,6 +464,7 @@ MainWindow::MainWindow(Application *app,
   // Add tabs to the fancy tab widget
   ui_->tabs->AddTab(context_view_, u"context"_s, IconLoader::Load(u"strawberry"_s, true, 0, 32), tr("Context"));
   ui_->tabs->AddTab(collection_view_, u"collection"_s, IconLoader::Load(u"library-music"_s, true, 0, 32), tr("Collection"));
+  ui_->tabs->AddTab(spoken_works_view_, u"audiobooks"_s, IconLoader::Load(u"headset"_s, true, 0, 32), tr("Audiobooks"));
   ui_->tabs->AddTab(queue_view_, u"queue"_s, IconLoader::Load(u"footsteps"_s, true, 0, 32), tr("Queue"));
   ui_->tabs->AddTab(playlist_list_, u"playlists"_s, IconLoader::Load(u"view-media-playlist"_s, true, 0, 32), tr("Playlists"));
   ui_->tabs->AddTab(smartplaylists_view_, u"smartplaylists"_s, IconLoader::Load(u"view-media-playlist"_s, true, 0, 32), tr("Smart playlists"));
@@ -481,6 +494,10 @@ MainWindow::MainWindow(Application *app,
   app_->player()->SetEqualizer(equalizer_);
   app_->player()->Init();
   app_->resume_manager()->Init();
+  if (QVBoxLayout *playlist_layout = qobject_cast<QVBoxLayout*>(ui_->playlist->layout())) {
+    playlist_layout->insertWidget(playlist_layout->indexOf(ui_->playlist->view()), new ResumePromptBar(&*app_->resume_manager(), ui_->playlist));
+  }
+  ui_->layout_player_controls->insertWidget(ui_->layout_player_controls->indexOf(ui_->widget_love), new SpeedButton(app_->resume_manager(), ui_->player_controls));
   app_->resume_sync()->Init();
 
   const uint volume = app_->player()->GetVolume();
@@ -759,6 +776,8 @@ MainWindow::MainWindow(Application *app,
 
   // Collection connections
   QObject::connect(&*app_->collection(), &CollectionManager::Error, this, &MainWindow::ShowErrorDialog);
+  collection_view_->view()->SetResumeManager(app_->resume_manager());
+  QObject::connect(spoken_works_view_, &SpokenWorksView::OpenSettings, this, [this]() { settings_dialog_->OpenAtPage(SettingsDialog::Page::SpokenWorks); });
   QObject::connect(collection_view_->view(), &CollectionView::AddToPlaylistSignal, this, &MainWindow::AddToPlaylist);
   QObject::connect(collection_view_->view(), &CollectionView::ShowSettingsDialog, this, &MainWindow::OpenCollectionSettingsDialog);
   QObject::connect(collection_view_->view(), &CollectionView::Error, this, &MainWindow::ShowErrorDialog);
@@ -853,6 +872,13 @@ MainWindow::MainWindow(Application *app,
   playlist_menu_->addAction(ui_->action_edit_track);
   playlist_edit_lyrics_ = playlist_menu_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &MainWindow::EditLyrics);
   playlist_edit_tag_table_ = playlist_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit in tag table..."), this, &MainWindow::EditInTagTable);
+  playlist_treat_as_ = new TreatAsMenu(app_->resume_manager(), [this]() {
+    SongList songs;
+    PlaylistItemPtrList items;
+    GetSelectedPlaylistSongs(songs, items);
+    return songs;
+  }, playlist_menu_);
+  playlist_menu_->addMenu(playlist_treat_as_);
   playlist_menu_->addAction(ui_->action_edit_value);
   playlist_menu_->addAction(ui_->action_renumber_tracks);
   playlist_menu_->addAction(ui_->action_selection_set_value);
@@ -1311,6 +1337,7 @@ void MainWindow::ReloadAllSettings() {
 
   // Other settings
   app_->collection()->ReloadSettings();
+  app_->resume_manager()->ReloadSettings();
   app_->player()->ReloadSettings();
   collection_view_->ReloadSettings();
   ui_->playlist->view()->ReloadSettings();
@@ -2322,6 +2349,7 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
   playlist_edit_lyrics_->setVisible(local_songs > 0 && editable > 0);
   playlist_edit_tag_table_->setEnabled(local_songs > 0 && editable > 0);
   playlist_edit_tag_table_->setVisible(local_songs > 0 && editable > 0);
+  playlist_treat_as_->menuAction()->setVisible(local_songs > 0 && editable > 0);
 #ifdef HAVE_TAGFETCHER
   ui_->action_auto_complete_tags->setEnabled(local_songs > 0 && editable > 0);
   ui_->action_auto_complete_tags->setVisible(local_songs > 0 && editable > 0);

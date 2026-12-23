@@ -22,6 +22,8 @@
 #include <limits>
 
 #include <QJsonObject>
+#include <QList>
+#include <QLocale>
 #include <QString>
 #include <QTemporaryDir>
 #include <QUrl>
@@ -31,7 +33,12 @@
 #include "resume/resumerecord.h"
 #include "resume/resumestore.h"
 #include "resume/resumemanager.h"
+#include "resume/resumepromptbar.h"
+#include "resume/spokenworks.h"
+#include "resume/spokenworkssettingspage.h"
+#include "resume/speedbutton.h"
 #include "resume/workkey.h"
+#include "resume/workresolver.h"
 
 using namespace Qt::Literals::StringLiterals;
 
@@ -310,4 +317,223 @@ TEST(ResumeTest, StoreCap) {
   EXPECT_TRUE(store.Get(u"w5"_s).is_valid());
   EXPECT_TRUE(store.Get(u"pinned"_s).is_valid());
 
+}
+
+namespace {
+
+Song AlbumSong(const QString &genre, const int track, const int seconds, const QString &album = u"Das Buch"_s) {
+  Song song = Chapter(genre, track);
+  song.set_album(album);
+  song.set_length_nanosec(seconds * kNsecPerSec);
+  return song;
+}
+
+WorkResolver Resolver(const SongList &songs) {
+  return WorkResolver([songs](const Song&, bool*) { return songs; });
+}
+
+}  // namespace
+
+// An audiobook with songs in between is one work, also for the songs.
+TEST(ResumeTest, AlbumDecides) {
+
+  Song first = AlbumSong(u"Hörbuch; Folk Rock"_s, 1, 115);
+  // Only one of the files has the MusicBrainz album ID, so it isn't used for the key.
+  first.set_musicbrainz_album_id(u"abc"_s);
+  const Song chapter = AlbumSong(u"Hörbuch"_s, 2, 243);
+  const Song song = AlbumSong(u"Folk Rock"_s, 3, 161);
+  WorkResolver resolver = Resolver(SongList() << first << chapter << song);
+
+  const WorkInfo info = resolver.Resolve(first);
+  EXPECT_EQ(info.kind, u"audiobook"_s);
+  EXPECT_EQ(info.work, u"album:erzählerin|das buch"_s);
+  EXPECT_FALSE(info.music_track);
+  EXPECT_EQ(resolver.Resolve(chapter).work, info.work);
+  const WorkInfo song_info = resolver.Resolve(song);
+  EXPECT_EQ(song_info.work, info.work);
+  EXPECT_TRUE(song_info.music_track);
+  EXPECT_TRUE(resolver.IsSameWork(song, info));
+  EXPECT_FALSE(resolver.IsSameWork(AlbumSong(u"Hörbuch"_s, 1, 100, u"Anderes"_s), info));
+
+}
+
+TEST(ResumeTest, MostlyMusicIsMusic) {
+
+  const Song spoken = AlbumSong(u"Hörspiel"_s, 1, 100);
+  const Song music = AlbumSong(u"Rock"_s, 2, 100);
+  EXPECT_FALSE(Resolver(SongList() << spoken << music).Resolve(spoken).is_valid());
+  EXPECT_FALSE(Resolver(SongList() << music).Resolve(music).is_valid());
+  EXPECT_EQ(WorkResolver::KindOfAlbum(SongList() << AlbumSong(u"Hörspiel"_s, 1, 101) << music, WorkKey::DefaultGenres()), u"drama"_s);
+  // Without the lengths, the songs are counted.
+  EXPECT_TRUE(WorkResolver::KindOfAlbum(SongList() << AlbumSong(u"Hörspiel"_s, 1, 0) << music, WorkKey::DefaultGenres()).isEmpty());
+  // Without the other songs, the song decides itself.
+  WorkResolver alone;
+  EXPECT_TRUE(alone.Resolve(spoken).is_valid());
+
+}
+
+TEST(ResumeTest, MarksComeFirst) {
+
+  const Song music = AlbumSong(u"Rock"_s, 1, 100);
+  const Song chapter = AlbumSong(u"Hörbuch"_s, 1, 100, u"Kapitel"_s);
+  WorkResolver resolver([](const Song &song, bool*) { return SongList() << song; });
+
+  WorkMarks marks;
+  marks.SetAlbum(WorkKey::AlbumKey(music), u"audiobook"_s);
+  marks.SetFolder(u"/musik/"_s, QLatin1String(WorkMarks::kMusic));
+  resolver.SetMarks(WorkMarks::FromJson(marks.ToJson()));
+  EXPECT_EQ(resolver.Resolve(music).kind, u"audiobook"_s);
+  EXPECT_FALSE(resolver.Resolve(chapter).is_valid());
+
+  // The closest folder wins, and a folder with a similar name isn't inside.
+  marks.SetFolder(u"/musik/buch"_s, u"drama"_s);
+  EXPECT_EQ(marks.Folder(u"/musik/buch/cd 1"_s), u"drama"_s);
+  EXPECT_EQ(marks.Folder(u"/musik/buch 2"_s), u"music"_s);
+  EXPECT_TRUE(marks.Folder(u"/musik2"_s).isEmpty());
+  marks.SetFolder(u"/musik/buch"_s, QString());
+  EXPECT_EQ(marks.Folder(u"/musik/buch"_s), u"music"_s);
+
+  EXPECT_TRUE(WorkMarks::FromJson(u"{\"albums\":{\"album:a|b\":\"unknown\"}}"_s).albums().isEmpty());
+  EXPECT_TRUE(WorkMarks::FromJson(u"broken"_s).albums().isEmpty());
+
+}
+
+// One device makes the key from the MusicBrainz ID, the other from the tags.
+TEST(ResumeTest, AlternativeKeys) {
+
+  Song chapter = AlbumSong(u"Hörbuch"_s, 1, 100);
+  chapter.set_musicbrainz_album_id(u"abc"_s);
+  chapter.set_musicbrainz_track_id(u"t1"_s);
+  WorkResolver resolver = Resolver(SongList() << chapter);
+  const WorkInfo info = resolver.Resolve(chapter);
+  EXPECT_EQ(info.work, u"mbalbum:abc"_s);
+  EXPECT_EQ(info.work_alt, u"album:erzählerin|das buch"_s);
+  EXPECT_EQ(info.track, u"mb:t1"_s);
+  EXPECT_EQ(info.track_alt, WorkKey::MetaKey(chapter));
+
+  QTemporaryDir dir;
+  ResumeStore store(dir.filePath(u"hoerpositionen.json"_s));
+  store.SetNow([]() { return kNow; });
+  ResumeRecord desktop = Record(info.work, info.kind, kNow - 2000);
+  desktop.work_alt = info.work_alt;
+  desktop.track = info.track;
+  desktop.track_alt = info.track_alt;
+  EXPECT_EQ(ResumeRecord::FromJson(desktop.ToJson()), desktop);
+  EXPECT_FALSE(Record(u"a"_s, u"drama"_s, kNow).ToJson().contains("work_alt"_L1));
+  EXPECT_TRUE(desktop.IsTrack(info.track_alt, QString()));
+  ASSERT_TRUE(store.ApplyRemote(desktop));
+  EXPECT_EQ(store.Find(info.work_alt, QString()).work, info.work);
+
+  // A newer record with the other key is the one to continue, and the only one in the list, also when it's finished.
+  ASSERT_TRUE(store.ApplyRemote(Record(info.work_alt, info.kind, kNow - 1000)));
+  EXPECT_EQ(store.Find(info.work, info.work_alt).work, info.work_alt);
+  ASSERT_EQ(store.Visible().count(), 1);
+  EXPECT_EQ(store.Visible().first().work, info.work_alt);
+  ASSERT_TRUE(store.ApplyRemote(Record(info.work_alt, info.kind, kNow - 500, u"finished"_s)));
+  EXPECT_TRUE(store.Visible().isEmpty());
+
+  // Two editions with different IDs and the same tags stay two works.
+  EXPECT_FALSE(desktop.IsSameWork(u"mbalbum:def"_s, info.work_alt));
+
+}
+
+// The position before a jump is kept in the file, until the work is finished.
+TEST(ResumeTest, PreviousPosition) {
+
+  QTemporaryDir dir;
+  const QString filename = dir.filePath(u"hoerpositionen.json"_s);
+  ResumeRecord record = Record(u"album:a|b"_s, u"audiobook"_s, kNow);
+  {
+    ResumeStore store(filename);
+    store.SetNow([]() { return kNow; });
+    record = store.SetLocal(record, true);
+    store.SetPrevious(record);
+    // Not synced, so it isn't one of the records.
+    EXPECT_EQ(store.Records().count(), 1);
+    store.Flush();
+  }
+  ResumeStore store(filename);
+  store.SetNow([]() { return kNow; });
+  store.Load();
+  EXPECT_EQ(store.Previous(u"album:a|b"_s), record);
+  record.state = QLatin1String(ResumeRecord::kStateFinished);
+  store.SetLocal(record, true);
+  EXPECT_FALSE(store.Previous(u"album:a|b"_s).is_valid());
+
+}
+
+// The works of the collection with their songs in order, like SpokenWorkTest on Android.
+TEST(ResumeTest, SpokenWorksOfCollection) {
+
+  SongList songs;
+  songs << AlbumSong(u"Hörbuch"_s, 1, 600, u"Buch 10"_s) << AlbumSong(u"Hörbuch"_s, 3, 600, u"Buch 2"_s) << AlbumSong(u"Hörbuch"_s, 1, 600, u"Buch 2"_s) << AlbumSong(u"Rock"_s, 2, 300, u"Buch 2"_s) << AlbumSong(u"Rock"_s, 1, 600, u"Platte"_s);
+  QList<SpokenWork> works = SpokenWork::FromSongs(songs, WorkResolver());
+  ASSERT_EQ(works.count(), 2);
+  EXPECT_EQ(works[0].title, u"Buch 2"_s);
+  EXPECT_EQ(works[1].title, u"Buch 10"_s);
+  SpokenWork &work = works[0];
+  ASSERT_EQ(work.songs.count(), 3);
+  EXPECT_EQ(work.songs[0].track(), 1);
+  EXPECT_EQ(work.songs[1].track(), 2);
+  EXPECT_EQ(work.songs[2].track(), 3);
+  EXPECT_EQ(work.length_ms, 25 * 60000);
+
+  const qint64 now = 1800000000000;
+  ResumeRecord record;
+  record.work = work.info.work;
+  record.kind = work.info.kind;
+  record.track = WorkKey::SongKey(work.songs[1]);
+  record.pos_ms = 120000;
+  record.state = QLatin1String(ResumeRecord::kStateInProgress);
+  record.t = u"1800000000000-0000-a"_s;
+  work.SetRecord(QList<ResumeRecord>() << record, now);
+  EXPECT_TRUE(work.in_progress);
+  EXPECT_EQ(work.current, 1);
+  EXPECT_EQ(work.position_ms, 12 * 60000);
+  EXPECT_NEAR(work.progress(), 0.48, 0.001);
+
+  // A work whose chapter is missing isn't offered to continue.
+  record.track = u"meta:weg"_s;
+  work.SetRecord(QList<ResumeRecord>() << record, now);
+  EXPECT_EQ(work.current, -1);
+
+  record.state = QLatin1String(ResumeRecord::kStateFinished);
+  work.SetRecord(QList<ResumeRecord>() << record, now);
+  EXPECT_TRUE(work.finished);
+  EXPECT_FALSE(work.in_progress);
+
+}
+
+TEST(ResumeTest, ExpiryPeriodsCanBeChanged) {
+
+  const qint64 day = 24LL * 60 * 60 * 1000;
+  const qint64 now = 1800000000000;
+  ResumeRecord record;
+  record.work = u"album:a|b"_s;
+  record.kind = QLatin1String(ResumeRecord::kKindAudiobook);
+  record.state = QLatin1String(ResumeRecord::kStateInProgress);
+  record.t = QString::number(now - 400 * day) + u"-0000-a"_s;
+  EXPECT_TRUE(record.IsExpired(now));
+  ResumeRecord::SetExpiryDays(record.kind, 0);
+  EXPECT_FALSE(record.IsExpired(now));
+  ResumeRecord::SetExpiryDays(record.kind, 500);
+  EXPECT_FALSE(record.IsExpired(now));
+  ResumeRecord::SetExpiryDays(record.kind, ResumeRecord::DefaultExpiryDays(record.kind));
+  EXPECT_TRUE(record.IsExpired(now));
+
+}
+
+TEST(ResumeTest, SettingsAndSpeedTexts) {
+
+  EXPECT_EQ(SpokenWorksSettingsPage::GenresFromText(u" Hörbuch \n\nhörbuch\nRadio  Play\n"_s), QStringList() << u"Hörbuch"_s << u"Radio Play"_s);
+  QLocale::setDefault(QLocale::c());
+  EXPECT_EQ(SpeedButton::SpeedText(1.25), u"1.25×"_s);
+  EXPECT_EQ(SpeedButton::SpeedText(1.0), u"1×"_s);
+
+}
+
+TEST(ResumeTest, PromptQuestion) {
+  EXPECT_EQ(ResumePromptBar::Question(u"Das Buch"_s, u"Kapitel 7"_s, 5025000), u"Das Buch – Kapitel 7: Continue at 1:23:45?"_s);
+  EXPECT_EQ(ResumePromptBar::Question(u"Dämmerland"_s, u"Dämmerland"_s, 65000), u"Dämmerland: Continue at 1:05?"_s);
+  EXPECT_EQ(ResumePromptBar::Question(QString(), QString(), 65000), u"Continue at 1:05?"_s);
 }

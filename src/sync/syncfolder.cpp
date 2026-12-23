@@ -246,7 +246,7 @@ bool SyncFolder::DecodeRecords(const QByteArray &data, const QString &device_id,
   const QJsonArray array = object["records"_L1].toArray();
   for (const QJsonValue &value : array) {
     const ResumeRecord record = ResumeRecord::FromJson(value.toObject());
-    if (!record.is_valid() || record.work.length() > kMaxWorkLength || record.track.length() > kMaxWorkLength) continue;
+    if (!record.is_valid() || record.work.length() > kMaxWorkLength || record.track.length() > kMaxWorkLength || record.work_alt.length() > kMaxWorkLength || record.track_alt.length() > kMaxWorkLength) continue;
     const SyncTimestamp t = SyncTimestamp::FromString(record.t);
     // A device writes only the records it changed itself.
     if (!t.is_valid() || t.device() != device_id) continue;

@@ -38,6 +38,16 @@ QString NormalizeKeyPart(const QString &text);
 // The kind of spoken word work ("audiobook", "drama" or "podcast"), or an empty string for music.
 QString DetectKind(const Song &song, const QStringList &genres = DefaultGenres());
 
+// Whether the song is a single file audiobook (.m4b), which is a work of its own.
+bool IsSingleFile(const Song &song);
+
+// Key of the album from the tags ("album:"), or of the folder ("dir:") without an album tag, empty for a stream without an album.
+// Unlike the work key, it's the same for all songs of an album, also when only some of them have MusicBrainz IDs.
+QString AlbumKey(const Song &song);
+
+// Track key from the tags ("meta:"), which every device can make, also without reading the MusicBrainz IDs.
+QString MetaKey(const Song &song);
+
 // Track key, the first available of "mb:", "mbr:" and "meta:"; a missing disc or track number is 0.
 // The full chain of KONZEPT-cloud-sync.md (aid:, audio:, rel:) belongs to the sync and replaces this later.
 QString SongKey(const Song &song);

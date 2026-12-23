@@ -107,6 +107,7 @@
 
 #include "radiosettingspage.h"
 #include "sync/syncsettingspage.h"
+#include "resume/spokenworkssettingspage.h"
 
 #include "ui_settingsdialog.h"
 
@@ -156,6 +157,7 @@ SettingsDialog::SettingsDialog(const SharedPtr<Player> player,
 #endif
   AddPage(Page::Transcoding, new TranscoderSettingsPage(this, this), general);
   AddPage(Page::Proxy, new NetworkProxySettingsPage(this, this), general);
+  AddPage(Page::SpokenWorks, new SpokenWorksSettingsPage(this, this), general);
   AddPage(Page::Sync, new SyncSettingsPage(this, resume_sync, this), general);
 
   QTreeWidgetItem *iface = AddCategory(tr("User interface"));

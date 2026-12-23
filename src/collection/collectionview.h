@@ -53,6 +53,8 @@ class TagEditor;
 class LyricsEditor;
 class TagTableEditor;
 class OrganizeDialog;
+class ResumeManager;
+class TreatAsMenu;
 
 class CollectionView : public CollectionTreeView {
   Q_OBJECT
@@ -72,6 +74,9 @@ class CollectionView : public CollectionTreeView {
             const SharedPtr<DeviceManager> device_manager,
             const SharedPtr<StreamingServices> streaming_services,
             const SharedPtr<CredentialsManager> credentials_manager);
+
+  // Needed for the "Treat album as" menu, set before the context menu is shown.
+  void SetResumeManager(const SharedPtr<ResumeManager> resume_manager) { resume_manager_ = resume_manager; }
 
   int TotalArtists() const { return total_artist_count_; }
   int TotalAlbums() const { return total_album_count_; }
@@ -129,6 +134,7 @@ class CollectionView : public CollectionTreeView {
   SharedPtr<CredentialsManager> credentials_manager_;
 
   SharedPtr<CollectionBackend> backend_;
+  SharedPtr<ResumeManager> resume_manager_;
 
   int total_artist_count_;
   int total_album_count_;
@@ -141,6 +147,7 @@ class CollectionView : public CollectionTreeView {
   QAction *action_edit_tag_table_;
   QAction *action_rescan_songs_;
   QAction *action_show_in_browser_;
+  TreatAsMenu *treat_as_menu_;
   QAction *action_show_in_various_;
   QAction *action_no_show_in_various_;
   QAction *action_delete_files_;

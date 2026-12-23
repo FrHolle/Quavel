@@ -99,6 +99,8 @@ class Ui_MainWindow;
 class StreamingLibraryView;
 class StreamingFavoritesView;
 class SmartPlaylistsViewContainer;
+class SpokenWorksView;
+class TreatAsMenu;
 #ifdef Q_OS_WIN32
 class Windows7ThumbBar;
 #endif
@@ -404,6 +406,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 
   ContextView *context_view_;
   CollectionViewContainer *collection_view_;
+  SpokenWorksView *spoken_works_view_;
   FileView *file_view_;
   DeviceViewContainer *device_view_;
   PlaylistListContainer *playlist_list_;
@@ -452,6 +455,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   QAction *playlist_skip_;
   QAction *playlist_edit_lyrics_;
   QAction *playlist_edit_tag_table_;
+  TreatAsMenu *playlist_treat_as_;
   QMenu *playlist_add_to_another_menu_;
   QList<QAction*> playlistitem_actions_;
   QAction *playlistitem_actions_separator_;

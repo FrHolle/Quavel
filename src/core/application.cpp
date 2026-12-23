@@ -224,7 +224,7 @@ class ApplicationImpl {
           return scrobbler;
         }),
         resume_store_([]() { return new ResumeStore(); }),
-        resume_manager_([app]() { return new ResumeManager(app->player(), app->playlist_manager(), app->resume_store()); }),
+        resume_manager_([app]() { return new ResumeManager(app->player(), app->playlist_manager(), app->resume_store(), app->collection_backend()); }),
         resume_sync_([app]() { return new ResumeSync(app->resume_store(), app->credentials_manager()); })
   {}
 

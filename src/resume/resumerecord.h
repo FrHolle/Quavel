@@ -40,6 +40,9 @@ struct ResumeRecord {
   QString work;
   QString kind;
   QString track;
+  // The keys made from the tags, when work or track are made from MusicBrainz IDs, so devices that don't read the IDs find the record too.
+  QString work_alt;
+  QString track_alt;
   qint64 pos_ms = 0;
   qint64 track_dur_ms = 0;
   double speed = 1.0;
@@ -60,6 +63,10 @@ struct ResumeRecord {
   bool is_valid() const { return !work.isEmpty() && !t.isEmpty(); }
   bool is_in_progress() const { return state == QLatin1String(kStateInProgress); }
 
+  // Whether both records are for the same work, also when one device made the key from the tags and the other from the MusicBrainz ID.
+  bool IsSameWork(const QString &other_work, const QString &other_work_alt) const;
+  bool IsTrack(const QString &other_track, const QString &other_track_alt) const;
+
   QJsonObject ToJson() const;
   static ResumeRecord FromJson(const QJsonObject &json);
 
@@ -70,6 +77,9 @@ struct ResumeRecord {
 
   // Expiry period in days for an untouched record of the kind, see section 7.2.
   static int ExpiryDays(const QString &kind);
+  static int DefaultExpiryDays(const QString &kind);
+  // Sets the period of a kind on this device, 0 is never.
+  static void SetExpiryDays(const QString &kind, const int days);
   // Whether the record no longer shows in the "continue listening" list.
   // Finished, cleared and removed records are hidden right away, pinned ones in progress never expire.
   bool IsExpired(const qint64 now_ms) const;

@@ -106,6 +106,7 @@ class SettingsDialog : public QDialog {
     Jellyfin,
     Radio,
     Sync,
+    SpokenWorks,
   };
 
   enum Role {

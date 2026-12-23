@@ -917,8 +917,15 @@ set(SOURCES
 
   src/resume/resumerecord.cpp
   src/resume/workkey.cpp
+  src/resume/workresolver.cpp
   src/resume/resumestore.cpp
   src/resume/resumemanager.cpp
+  src/resume/resumepromptbar.cpp
+  src/resume/spokenworks.cpp
+  src/resume/treatasmenu.cpp
+  src/resume/speedbutton.cpp
+  src/resume/spokenworksview.cpp
+  src/resume/spokenworkssettingspage.cpp
 
   src/sync/synchlc.cpp
   src/sync/syncage.cpp
@@ -1258,6 +1265,11 @@ set(HEADERS
 
   src/resume/resumestore.h
   src/resume/resumemanager.h
+  src/resume/resumepromptbar.h
+  src/resume/spokenworksview.h
+  src/resume/treatasmenu.h
+  src/resume/speedbutton.h
+  src/resume/spokenworkssettingspage.h
 
   src/sync/resumesync.h
   src/sync/syncsettingspage.h

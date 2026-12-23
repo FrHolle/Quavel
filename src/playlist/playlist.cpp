@@ -682,6 +682,50 @@ void Playlist::ShuffleModeChanged(const PlaylistSequence::ShuffleMode shuffle_mo
   ReshuffleIndices();
 }
 
+int Playlist::SpokenWorkVirtualIndex(const bool next) const {
+
+  if (ShuffleMode() == PlaylistSequence::ShuffleMode::Off || !spoken_works_.is_spoken || !current_item()) return -1;
+  const Song song = current_item_metadata();
+  if (!spoken_works_.is_spoken(song)) return -1;
+
+  const auto playable = [this](const int row) {
+    return !item_at(row)->GetShouldSkip() && filter_->filterAcceptsRow(row, QModelIndex());
+  };
+  const int step = next ? 1 : -1;
+  int found_row = -1;
+  for (int row = current_row() + step; row >= 0 && row < rowCount(); row += step) {
+    if (playable(row) && spoken_works_.is_same_work(song, item_at(row)->EffectiveMetadata())) {
+      found_row = row;
+      break;
+    }
+  }
+  if (found_row == -1 && next && RepeatMode() == PlaylistSequence::RepeatMode::Album) {
+    for (int row = 0; row <= current_row(); ++row) {
+      if (playable(row) && spoken_works_.is_same_work(song, item_at(row)->EffectiveMetadata())) {
+        found_row = row;
+        break;
+      }
+    }
+  }
+  // After the work comes music, without music in the playlist the next work.
+  if (found_row == -1) {
+    const bool has_music = std::any_of(virtual_items_.begin(), virtual_items_.end(), [this, &playable](const int row) { return playable(row) && !spoken_works_.is_spoken(item_at(row)->EffectiveMetadata()); });
+    const int row = current_row() + step;
+    if (!has_music && row >= 0 && row < rowCount() && playable(row)) found_row = row;
+  }
+
+  return found_row == -1 ? -1 : static_cast<int>(virtual_items_.indexOf(found_row));
+
+}
+
+bool Playlist::IsSkippedByShuffle(const int i) const {
+
+  if (ShuffleMode() == PlaylistSequence::ShuffleMode::Off || !spoken_works_.is_spoken) return false;
+  // Without a current track, playing starts with whatever comes first.
+  return current_item() && spoken_works_.is_spoken(item_at(virtual_items_[i])->EffectiveMetadata());
+
+}
+
 bool Playlist::FilterContainsVirtualIndex(const int i) const {
   if (i < 0 || i >= virtual_items_.count()) return false;
 
@@ -702,12 +746,18 @@ int Playlist::NextVirtualIndex(int i, const bool ignore_repeat_track) const {
     return i;
   }
 
+  // The chapters of a spoken word work are played in order.
+  if (i == current_virtual_index_) {
+    const int spoken_index = SpokenWorkVirtualIndex(true);
+    if (spoken_index != -1) return spoken_index;
+  }
+
   // If we're not bothered about whether a song is on the same album then return the next virtual index, whatever it is.
   if (!album_only) {
     ++i;
 
     // Advance i until we find any track that is in the filter, skipping the selected to be skipped
-    while (i < virtual_items_.count() && (!FilterContainsVirtualIndex(i) || item_at(virtual_items_[i])->GetShouldSkip())) {
+    while (i < virtual_items_.count() && (!FilterContainsVirtualIndex(i) || item_at(virtual_items_[i])->GetShouldSkip() || IsSkippedByShuffle(i))) {
       ++i;
     }
     return i;
@@ -745,6 +795,11 @@ int Playlist::PreviousVirtualIndex(int i, const bool ignore_repeat_track) const 
     return i;
   }
 
+  if (i == current_virtual_index_) {
+    const int spoken_index = SpokenWorkVirtualIndex(false);
+    if (spoken_index != -1) return spoken_index;
+  }
+
   // Without a current item, i is the position before the removed current item, so i itself is the first candidate.
   // Cap it at the last valid index, since i is past the end of the list when wrapping around.
   const int first_candidate = std::min(current_item_index_.isValid() ? i - 1 : i, static_cast<int>(virtual_items_.count()) - 1);
@@ -754,7 +809,7 @@ int Playlist::PreviousVirtualIndex(int i, const bool ignore_repeat_track) const 
     i = first_candidate;
 
     // Decrement i until we find any track that is in the filter
-    while (i >= 0 && (!FilterContainsVirtualIndex(i) || item_at(virtual_items_[i])->GetShouldSkip())) --i;
+    while (i >= 0 && (!FilterContainsVirtualIndex(i) || item_at(virtual_items_[i])->GetShouldSkip() || IsSkippedByShuffle(i))) --i;
     return i;
   }
 

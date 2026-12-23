@@ -22,6 +22,7 @@
 
 #include "config.h"
 
+#include <functional>
 #include <optional>
 
 #include <QtGlobal>
@@ -70,6 +71,10 @@ class ContextView : public QWidget {
   explicit ContextView(QWidget *parent = nullptr);
 
   void Init(CollectionView *collectionview, AlbumCoverChoiceController *album_cover_choice_controller, SharedPtr<Player> player, SharedPtr<LyricsProviders> lyrics_providers);
+
+  // Lyrics are not searched automatically for these songs, like audiobooks.
+  using SkipLyricsSearchHook = std::function<bool(const Song &song)>;
+  void SetSkipLyricsSearchHook(const SkipLyricsSearchHook &hook) { skip_lyrics_search_hook_ = hook; }
 
   ContextAlbum *album_widget() const { return widget_album_; }
   bool album_enabled() const { return action_show_album_->isChecked(); }
@@ -201,6 +206,7 @@ class ContextView : public QWidget {
   Song song_prev_;
   QImage image_original_;
   bool lyrics_tried_;
+  SkipLyricsSearchHook skip_lyrics_search_hook_;
   qint64 lyrics_id_;
   QString lyrics_;
   QString synced_lyrics_;

@@ -82,8 +82,12 @@ class Player : public PlayerInterface {
 
   // Called for every track that starts with the song, its playlist row, the requested offset and the kind of change, returns the offset to start at.
   // Used by ResumeManager to continue spoken word works where they were left.
-  using PlayOffsetHook = std::function<quint64(const Song &song, const int row, const quint64 offset_nanosec, const EngineBase::TrackChangeFlags change)>;
+  // The track is loaded paused when hold is set to true.
+  using PlayOffsetHook = std::function<quint64(const Song &song, const int row, const quint64 offset_nanosec, const EngineBase::TrackChangeFlags change, bool *hold)>;
   void SetPlayOffsetHook(const PlayOffsetHook &hook) { play_offset_hook_ = hook; }
+  // Returns the playback rate for a song, or 0 for music, which is played without changing the tempo.
+  using PlaybackRateHook = std::function<double(const Song &song)>;
+  void SetPlaybackRateHook(const PlaybackRateHook &hook) { playback_rate_hook_ = hook; }
 
  public Q_SLOTS:
   void ReloadSettings() override;
@@ -157,6 +161,8 @@ class Player : public PlayerInterface {
 
   // Returns the state of the current track, also while its URL is loading, when the engine still has the state of the previous track.
   EngineBase::State PlaybackState() const;
+  // Whether the song can follow the current track in the same pipeline, which starts it at normal speed.
+  bool CanPreloadWithRate(const Song &song) const;
 
   // Pauses or continues while the URL of the current track is loading, so the track starts paused or playing when it's loaded.
   void PauseLoadingTrack();
@@ -179,6 +185,7 @@ class Player : public PlayerInterface {
   bool playlists_loaded_;
   bool skip_resume_playback_;
   PlayOffsetHook play_offset_hook_;
+  PlaybackRateHook playback_rate_hook_;
   bool play_requested_;
 
   PlaylistItemPtr current_item_;

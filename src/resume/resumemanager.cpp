@@ -26,7 +26,9 @@
 #include <QRegularExpression>
 #include <QTimer>
 
+#include "constants/spokenworkssettings.h"
 #include "constants/timeconstants.h"
+#include "collection/collectionbackend.h"
 #include "core/logging.h"
 #include "core/player.h"
 #include "core/settings.h"
@@ -37,13 +39,9 @@
 #include "workkey.h"
 
 using namespace Qt::Literals::StringLiterals;
+using namespace SpokenWorksSettings;
 
 namespace {
-
-constexpr char kSettingsGroup[] = "Hoerpositionen";
-constexpr char kEnabled[] = "enabled";
-constexpr char kGenres[] = "genres";
-constexpr char kDeviceId[] = "device_id";
 
 // A new resume position is only made after listening longer than this, sampling a work leaves nothing behind.
 constexpr qint64 kMinListenedMsec = 2LL * 60 * 1000;
@@ -61,13 +59,20 @@ constexpr int kPendingJumpIntervalMsec = 500;
 
 }  // namespace
 
-ResumeManager::ResumeManager(const SharedPtr<Player> player, const SharedPtr<PlaylistManager> playlist_manager, const SharedPtr<ResumeStore> store, QObject *parent)
+ResumeManager::ResumeManager(const SharedPtr<Player> player, const SharedPtr<PlaylistManager> playlist_manager, const SharedPtr<ResumeStore> store, const SharedPtr<CollectionBackend> collection_backend, QObject *parent)
     : QObject(parent),
       player_(player),
       playlist_manager_(playlist_manager),
       store_(store),
+      collection_backend_(collection_backend),
       tick_timer_(new QTimer(this)),
+      resolver_([this](const Song &song, bool *complete) { return AlbumSongs(song, complete); }),
       enabled_(true),
+      ask_(true),
+      music_normal_speed_(true),
+      restarting_(false),
+      prompt_row_(-1),
+      prompt_timer_(new QTimer(this)),
       ticks_since_save_(0) {
 
   setObjectName(QLatin1String(metaObject()->className()));
@@ -75,10 +80,18 @@ ResumeManager::ResumeManager(const SharedPtr<Player> player, const SharedPtr<Pla
   tick_timer_->setInterval(kTickMsec);
   QObject::connect(tick_timer_, &QTimer::timeout, this, &ResumeManager::Tick);
 
+  prompt_timer_->setSingleShot(true);
+  prompt_timer_->setInterval(kPromptMsec);
+  QObject::connect(prompt_timer_, &QTimer::timeout, this, &ResumeManager::ContinuePrompt);
+
 }
 
 ResumeManager::~ResumeManager() {
-  if (player_) player_->SetPlayOffsetHook(nullptr);
+  if (player_) {
+    player_->SetPlayOffsetHook(nullptr);
+    player_->SetPlaybackRateHook(nullptr);
+  }
+  Playlist::SetSpokenWorks(Playlist::SpokenWorks());
 }
 
 void ResumeManager::Init() {
@@ -101,17 +114,36 @@ void ResumeManager::Init() {
 
   store_->Load();
 
-  player_->SetPlayOffsetHook([this](const Song &song, const int row, const quint64 offset_nanosec, const EngineBase::TrackChangeFlags change) {
-    return TrackStarting(song, row, offset_nanosec, change);
+  player_->SetPlayOffsetHook([this](const Song &song, const int row, const quint64 offset_nanosec, const EngineBase::TrackChangeFlags change, bool *hold) {
+    return TrackStarting(song, row, offset_nanosec, change, hold);
   });
+
+  player_->SetPlaybackRateHook([this](const Song &song) {
+    if (!enabled_) return 0.0;
+    const WorkInfo info = resolver_.Resolve(song);
+    return info.is_valid() ? SpeedOf(info) : 0.0;
+  });
+
+  // Spoken word works are played in order, also with shuffle.
+  Playlist::SpokenWorks spoken_works;
+  spoken_works.is_spoken = [this](const Song &song) { return enabled_ && resolver_.Resolve(song).is_valid(); };
+  spoken_works.is_same_work = [this](const Song &song, const Song &other) { return resolver_.IsSameWork(other, resolver_.Resolve(song)); };
+  Playlist::SetSpokenWorks(spoken_works);
 
   QObject::connect(&*player_, &Player::Playing, this, &ResumeManager::Playing);
   QObject::connect(&*player_, &Player::Resumed, this, &ResumeManager::Playing);
   QObject::connect(&*player_, &Player::Paused, this, &ResumeManager::PausedOrStopped);
   QObject::connect(&*player_, &Player::Stopped, this, [this]() {
     tick_timer_->stop();
+    CancelPrompt();
     LeaveCurrent(QString());
+    Q_EMIT SpeedChanged(0.0);
   });
+  if (collection_backend_) {
+    QObject::connect(&*collection_backend_, &CollectionBackend::SongsAdded, this, [this]() { resolver_.Clear(); });
+    QObject::connect(&*collection_backend_, &CollectionBackend::SongsChanged, this, [this]() { resolver_.Clear(); });
+    QObject::connect(&*collection_backend_, &CollectionBackend::SongsDeleted, this, [this]() { resolver_.Clear(); });
+  }
   QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &ResumeManager::SaveNow);
 
 }
@@ -121,8 +153,17 @@ void ResumeManager::ReloadSettings() {
   Settings s;
   s.beginGroup(kSettingsGroup);
   enabled_ = s.value(kEnabled, true).toBool();
-  genres_ = s.value(kGenres, WorkKey::DefaultGenres()).toStringList();
+  ask_ = s.value(kAsk, true).toBool();
+  music_normal_speed_ = s.value(kMusicNormalSpeed, true).toBool();
+  resolver_.SetGenres(s.value(kGenres, WorkKey::DefaultGenres()).toStringList());
+  resolver_.SetMarks(WorkMarks::FromJson(s.value(kMarks).toString()));
+  const QList<std::pair<const char*, QLatin1String>> expiry_settings = { { kExpiryDaysAudiobook, QLatin1String(ResumeRecord::kKindAudiobook) }, { kExpiryDaysDrama, QLatin1String(ResumeRecord::kKindDrama) }, { kExpiryDaysPodcast, QLatin1String(ResumeRecord::kKindPodcast) } };
+  for (const auto &[key, kind] : expiry_settings) {
+    ResumeRecord::SetExpiryDays(kind, s.value(key, ResumeRecord::DefaultExpiryDays(kind)).toInt());
+  }
   s.endGroup();
+
+  Q_EMIT WorksChanged();
 
 }
 
@@ -134,69 +175,167 @@ qint64 ResumeManager::RewindMsec(const qint64 paused_msec) {
 
 }
 
-quint64 ResumeManager::TrackStarting(const Song &song, const int row, const quint64 offset_nanosec, const EngineBase::TrackChangeFlags change) {
+qint64 ResumeManager::ResumeMsec(const ResumeRecord &record) {
+  return std::max(0LL, record.pos_ms - RewindMsec(QDateTime::currentMSecsSinceEpoch() - ResumeRecord::ClockMilliseconds(record.t)));
+}
 
+void ResumeManager::PlayWork(const QString &name, const SongList &songs, const int index, const qint64 position_ms) {
+
+  if (index < 0 || index >= songs.count()) return;
+
+  const WorkInfo info = resolver_.Resolve(songs[index]);
+  const auto row_of_song = [this, &songs, &info, index](Playlist *playlist) {
+    return playlist ? RowOfTrack(playlist, info, WorkKey::SongKey(songs[index]), WorkKey::MetaKey(songs[index])) : -1;
+  };
+
+  // The current playlist first, then any other playlist with the chapter.
+  Playlist *playlist = playlist_manager_->current();
+  int row = row_of_song(playlist);
+  if (row == -1) {
+    const QList<Playlist*> playlists = playlist_manager_->GetAllPlaylists();
+    for (Playlist *other_playlist : playlists) {
+      row = row_of_song(other_playlist);
+      if (row != -1) {
+        playlist = other_playlist;
+        break;
+      }
+    }
+  }
+  if (row == -1) {
+    playlist_manager_->New(name.isEmpty() ? tr("Audiobook") : name, songs);
+    playlist = playlist_manager_->current();
+    row = row_of_song(playlist);
+    if (row == -1) return;
+  }
+
+  playlist_manager_->SetCurrentPlaylist(playlist->id());
+  playlist_manager_->SetActivePlaylist(playlist->id());
+
+  // It's already decided where to play, so it's not asked again.
+  restarting_ = true;
+  player_->PlayAt(row, false, static_cast<quint64>(std::max(0LL, position_ms)) * kNsecPerMsec, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Always, false);
+  restarting_ = false;
+
+}
+
+void ResumeManager::MarkAlbums(const SongList &songs, const QString &mark) {
+
+  WorkMarks marks = resolver_.marks();
+  for (const Song &song : songs) {
+    marks.SetAlbum(WorkKey::AlbumKey(song), mark);
+  }
+
+  Settings s;
+  s.beginGroup(kSettingsGroup);
+  s.setValue(kMarks, marks.ToJson());
+  s.endGroup();
+  resolver_.SetMarks(marks);
+  Q_EMIT WorksChanged();
+
+}
+
+QString ResumeManager::MarkOfAlbums(const SongList &songs) const {
+
+  if (songs.isEmpty()) return QString();
+  const QString mark = resolver_.marks().Album(WorkKey::AlbumKey(songs.first()));
+  return std::all_of(songs.begin(), songs.end(), [this, &mark](const Song &song) { return resolver_.marks().Album(WorkKey::AlbumKey(song)) == mark; }) ? mark : QString();
+
+}
+
+quint64 ResumeManager::TrackStarting(const Song &song, const int row, const quint64 offset_nanosec, const EngineBase::TrackChangeFlags change, bool *hold) {
+
+  CancelPrompt();
   if (!enabled_) return offset_nanosec;
 
-  const QString kind = WorkKey::DetectKind(song, genres_);
-  const QString work = kind.isEmpty() ? QString() : WorkKey::ForSong(song, kind);
+  const WorkInfo info = resolver_.Resolve(song);
+  const QString work = info.work;
 
-  if (current_.is_valid() && current_.work != work) {
+  if (current_.is_valid() && current_.info.work != work) {
     LeaveCurrent(work);
   }
 
   if (work.isEmpty()) {
     current_ = Current();
+    Q_EMIT SpeedChanged(0.0);
     return offset_nanosec;
   }
 
-  const bool entering = current_.work != work;
-  if (entering) current_ = Current();
+  const bool entering = current_.info.work != work;
+  const bool manual = !(change & EngineBase::TrackChangeType::Auto);
+  const ResumeRecord record = store_->Find(info.work, info.work_alt);
+  if (entering) {
+    current_ = Current();
+    current_.speed = record.is_valid() ? ResumeRecord::SafeSpeed(record.speed) : 1.0;
+  }
+  else if (manual && !restarting_ && current_.track_listened_ms >= kMinListenedMsec && current_.info.track != info.track && record.is_valid() && record.is_in_progress()) {
+    store_->SetPrevious(CurrentRecord(record));
+  }
   pending_jump_ = PendingJump();
-  current_.work = work;
-  current_.kind = kind;
-  current_.track = WorkKey::SongKey(song);
+  current_.info = info;
   current_.row = row;
+  Q_EMIT SpeedChanged(speed());
   current_.pos_ms = static_cast<qint64>(offset_nanosec / kNsecPerMsec);
   current_.dur_ms = song.length_nanosec() > 0 ? song.length_nanosec() / kNsecPerMsec : 0;
+  current_.track_listened_ms = 0;
+  current_.touched = false;
   ticks_since_save_ = 0;
 
-  const ResumeRecord record = store_->Get(work);
   const qint64 now_ms = QDateTime::currentMSecsSinceEpoch();
 
+  // Starting over or going to another chapter from the menu, instead of continuing at the saved position.
+  const bool jumping_away = restarting_ && record.is_valid() && record.is_in_progress() && (offset_nanosec == 0 || !record.IsTrack(info.track, info.track_alt));
+
   if (!entering) {
-    // The next chapter of the same work.
-    if (record.is_valid() && record.is_in_progress()) SaveCurrent(false);
+    // The next chapter of the same work, or starting over instead of continuing.
+    if (jumping_away) store_->SetPrevious(record);
+    if (record.is_valid() && record.is_in_progress() && offset_nanosec == 0) {
+      current_.touched = true;
+      SaveCurrent(false);
+    }
     return offset_nanosec;
   }
 
+  if (restarting_) {
+    if (jumping_away) store_->SetPrevious(record);
+    return offset_nanosec;
+  }
   // Strawberry's own resume at startup, or a deliberate start position, wins.
   if (offset_nanosec != 0) return offset_nanosec;
   if (!record.is_valid() || record.IsExpired(now_ms)) return offset_nanosec;
 
-  const qint64 resume_ms = std::max(0LL, record.pos_ms - RewindMsec(now_ms - ResumeRecord::ClockMilliseconds(record.t)));
+  const qint64 resume_ms = ResumeMsec(record);
 
-  if (record.track == current_.track) {
+  if (record.IsTrack(info.track, info.track_alt)) {
     if (resume_ms < kMinResumeMsec) return offset_nanosec;
     qLog(Debug) << "Continuing" << work << "at" << resume_ms << "ms";
     current_.pos_ms = resume_ms;
     // The work was listened to before, continuing it saves right away.
     current_.listened_ms = kMinListenedMsec;
+    if (ask_ && manual) {
+      *hold = true;
+      StartPrompt(row, song, resume_ms);
+    }
     return static_cast<quint64>(resume_ms) * kNsecPerMsec;
   }
 
   // Playing the album or folder from its start continues at the saved chapter, picking a chapter plays that chapter.
-  if (change & EngineBase::TrackChangeType::Auto) return offset_nanosec;
+  if (!manual) return offset_nanosec;
   Playlist *playlist = playlist_manager_->active();
-  if (!playlist || !IsFirstRowOfWork(playlist, work, row)) return offset_nanosec;
+  if (!playlist || !IsFirstRowOfWork(playlist, info, row)) {
+    store_->SetPrevious(record);
+    return offset_nanosec;
+  }
 
   // The tags of the other files of a playlist can still be loading, so the saved chapter is looked for again for a few seconds.
   // Until then the position isn't saved, so the start of the first chapter doesn't replace it.
-  pending_jump_.work = work;
+  pending_jump_.info = info;
   pending_jump_.track = record.track;
+  pending_jump_.track_alt = record.track_alt;
   pending_jump_.row = row;
   pending_jump_.resume_ms = resume_ms;
   pending_jump_.tries = 0;
+  pending_jump_.ask = ask_;
+  *hold = ask_;
   QTimer::singleShot(0, this, &ResumeManager::TryPendingJump);
   return offset_nanosec;
 
@@ -206,25 +345,30 @@ void ResumeManager::TryPendingJump() {
 
   if (!pending_jump_.is_valid()) return;
   // The user went on with something else meanwhile.
-  if (current_.work != pending_jump_.work || current_.row != pending_jump_.row) {
+  if (current_.info.work != pending_jump_.info.work || current_.row != pending_jump_.row) {
     pending_jump_ = PendingJump();
     return;
   }
 
   Playlist *playlist = playlist_manager_->active();
-  const int resume_row = playlist ? RowOfTrack(playlist, pending_jump_.work, pending_jump_.track) : -1;
+  const int resume_row = playlist ? RowOfTrack(playlist, pending_jump_.info, pending_jump_.track, pending_jump_.track_alt) : -1;
   if (resume_row >= 0 && resume_row != pending_jump_.row) {
     const qint64 resume_ms = pending_jump_.resume_ms;
-    qLog(Debug) << "Continuing" << pending_jump_.work << "at row" << resume_row << "at" << resume_ms << "ms";
+    qLog(Debug) << "Continuing" << pending_jump_.info.work << "at row" << resume_row << "at" << resume_ms << "ms";
+    const bool ask = pending_jump_.ask;
+    const int picked_row = pending_jump_.row;
     pending_jump_ = PendingJump();
     current_.listened_ms = kMinListenedMsec;
-    player_->PlayAt(resume_row, false, static_cast<quint64>(resume_ms) * kNsecPerMsec, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Maybe, false);
+    player_->PlayAt(resume_row, ask, static_cast<quint64>(resume_ms) * kNsecPerMsec, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Maybe, false);
+    if (ask && playlist->has_item_at(resume_row)) StartPrompt(picked_row, playlist->item_at(resume_row)->EffectiveMetadata(), resume_ms);
     return;
   }
 
   if (++pending_jump_.tries >= kPendingJumpTries) {
-    qLog(Debug) << "Saved chapter of" << pending_jump_.work << "is not in the playlist";
+    qLog(Debug) << "Saved chapter of" << pending_jump_.info.work << "is not in the playlist";
+    const bool ask = pending_jump_.ask;
     pending_jump_ = PendingJump();
+    if (ask && player_->GetState() == EngineBase::State::Paused) player_->PlayPause();
     return;
   }
   QTimer::singleShot(kPendingJumpIntervalMsec, this, &ResumeManager::TryPendingJump);
@@ -243,6 +387,8 @@ void ResumeManager::Tick() {
     if (length_ns > 0) current_.dur_ms = length_ns / kNsecPerMsec;
   }
   current_.listened_ms += kTickMsec;
+  current_.track_listened_ms += kTickMsec;
+  current_.touched = true;
 
   if (++ticks_since_save_ >= kTicksPerSave) {
     ticks_since_save_ = 0;
@@ -251,8 +397,83 @@ void ResumeManager::Tick() {
 
 }
 
+void ResumeManager::StartPrompt(const int row, const Song &song, const qint64 position_ms) {
+
+  prompt_row_ = row;
+  prompt_timer_->start();
+  Q_EMIT PromptStarted(song.album(), song.title(), position_ms);
+
+}
+
+void ResumeManager::CancelPrompt() {
+
+  if (!is_prompt_active()) return;
+  prompt_row_ = -1;
+  prompt_timer_->stop();
+  Q_EMIT PromptFinished();
+
+}
+
+void ResumeManager::ContinuePrompt() {
+
+  if (!is_prompt_active()) return;
+  CancelPrompt();
+  if (player_->GetState() == EngineBase::State::Paused) player_->PlayPause();
+
+}
+
+void ResumeManager::RestartPrompt() {
+
+  if (!is_prompt_active()) return;
+  const int row = prompt_row_;
+  CancelPrompt();
+  restarting_ = true;
+  player_->PlayAt(row, false, 0, EngineBase::TrackChangeFlags(EngineBase::TrackChangeType::Manual) | EngineBase::TrackChangeType::Restart, Playlist::AutoScroll::Maybe, false);
+  restarting_ = false;
+
+}
+
+double ResumeManager::SpeedOf(const WorkInfo &info) const {
+
+  if (info.music_track && music_normal_speed_) return 1.0;
+  if (current_.is_valid() && current_.info.work == info.work) return current_.speed;
+  const ResumeRecord record = store_->Find(info.work, info.work_alt);
+  return record.is_valid() ? ResumeRecord::SafeSpeed(record.speed) : 1.0;
+
+}
+
+bool ResumeManager::supports_speed() const {
+  return player_->engine() && player_->engine()->SupportsPlaybackRate();
+}
+
+bool ResumeManager::can_change_speed() const {
+
+  // A song in an audiobook is played at normal speed.
+  return current_.is_valid() && !(current_.info.music_track && music_normal_speed_) && supports_speed();
+
+}
+
+void ResumeManager::SetSpeed(const double speed) {
+
+  if (!can_change_speed()) return;
+
+  current_.speed = ResumeRecord::SafeSpeed(speed);
+  player_->engine()->ChangePlaybackRate(current_.speed);
+  ResumeRecord record = store_->Find(current_.info.work, current_.info.work_alt);
+  if (record.is_valid() && record.is_in_progress()) {
+    record.speed = current_.speed;
+    store_->SetLocal(record, player_->GetState() != EngineBase::State::Playing);
+  }
+  Q_EMIT SpeedChanged(current_.speed);
+
+}
+
 void ResumeManager::Playing() {
+
+  // Play was pressed while asking.
+  CancelPrompt();
   if (current_.is_valid()) tick_timer_->start();
+
 }
 
 void ResumeManager::PausedOrStopped() {
@@ -271,20 +492,13 @@ void ResumeManager::SaveNow() {
 
 void ResumeManager::SaveCurrent(const bool commit) {
 
-  if (!current_.is_valid() || pending_jump_.is_valid()) return;
+  if (!current_.is_valid() || !current_.touched || pending_jump_.is_valid()) return;
 
-  const ResumeRecord existing = store_->Get(current_.work);
+  const ResumeRecord existing = store_->Find(current_.info.work, current_.info.work_alt);
   const bool has_record = existing.is_valid() && existing.is_in_progress();
   if (!has_record && current_.listened_ms < kMinListenedMsec) return;
 
-  ResumeRecord record;
-  record.work = current_.work;
-  record.kind = current_.kind;
-  record.track = current_.track;
-  record.pos_ms = current_.pos_ms;
-  record.track_dur_ms = current_.dur_ms;
-  record.speed = existing.is_valid() ? existing.speed : 1.0;
-  record.pinned = existing.is_valid() && existing.pinned;
+  ResumeRecord record = CurrentRecord(existing);
   record.state = QLatin1String(ResumeRecord::kStateInProgress);
 
   // Nothing changed since the last save, a pause right after a save doesn't need a new clock value.
@@ -305,37 +519,30 @@ void ResumeManager::LeaveCurrent(const QString &next_work) {
 
   if (!current_.is_valid()) return;
 
-  if (NearEnd() && next_work != current_.work) {
+  if (NearEnd() && next_work != current_.info.work) {
     Playlist *playlist = playlist_manager_->active();
     int next_row = -1;
     if (playlist) {
       for (int i = current_.row + 1; i < playlist->rowCount(); ++i) {
-        const Song song = playlist->item_at(i)->EffectiveMetadata();
-        const QString kind = WorkKey::DetectKind(song, genres_);
-        if (!kind.isEmpty() && WorkKey::ForSong(song, kind) == current_.work) {
+        if (resolver_.IsSameWork(playlist->item_at(i)->EffectiveMetadata(), current_.info)) {
           next_row = i;
           break;
         }
       }
     }
-    const ResumeRecord existing = store_->Get(current_.work);
+    const ResumeRecord existing = store_->Find(current_.info.work, current_.info.work_alt);
     if (next_row >= 0) {
       // A chapter ended and the playlist went on with something else, continue with the next chapter of the work.
-      current_.track = WorkKey::SongKey(playlist->item_at(next_row)->EffectiveMetadata());
+      current_.info = resolver_.Resolve(playlist->item_at(next_row)->EffectiveMetadata());
       current_.pos_ms = 0;
       current_.dur_ms = 0;
+      current_.touched = true;
       SaveCurrent(true);
     }
     else if ((existing.is_valid() && existing.is_in_progress()) || current_.listened_ms >= kMinListenedMsec) {
-      ResumeRecord record = existing;
-      record.work = current_.work;
-      record.kind = current_.kind;
-      record.track = current_.track;
-      record.pos_ms = current_.pos_ms;
-      record.track_dur_ms = current_.dur_ms;
-      if (!existing.is_valid()) record.speed = 1.0;
+      ResumeRecord record = CurrentRecord(existing);
       record.state = QLatin1String(ResumeRecord::kStateFinished);
-      qLog(Debug) << "Finished" << current_.work;
+      qLog(Debug) << "Finished" << current_.info.work;
       store_->SetLocal(record, true);
     }
   }
@@ -347,25 +554,62 @@ void ResumeManager::LeaveCurrent(const QString &next_work) {
 
 }
 
-int ResumeManager::RowOfTrack(Playlist *playlist, const QString &work, const QString &track) const {
+int ResumeManager::RowOfTrack(Playlist *playlist, const WorkInfo &info, const QString &track, const QString &track_alt) const {
 
+  ResumeRecord record;
+  record.track = track;
+  record.track_alt = track_alt;
   for (int i = 0; i < playlist->rowCount(); ++i) {
     const Song song = playlist->item_at(i)->EffectiveMetadata();
-    if (WorkKey::SongKey(song) != track) continue;
-    const QString kind = WorkKey::DetectKind(song, genres_);
-    if (!kind.isEmpty() && WorkKey::ForSong(song, kind) == work) return i;
+    if (resolver_.IsSameWork(song, info) && record.IsTrack(WorkKey::SongKey(song), WorkKey::MetaKey(song))) return i;
   }
   return -1;
 
 }
 
-bool ResumeManager::IsFirstRowOfWork(Playlist *playlist, const QString &work, const int row) const {
+bool ResumeManager::IsFirstRowOfWork(Playlist *playlist, const WorkInfo &info, const int row) const {
 
   for (int i = 0; i < row && i < playlist->rowCount(); ++i) {
-    const Song song = playlist->item_at(i)->EffectiveMetadata();
-    const QString kind = WorkKey::DetectKind(song, genres_);
-    if (!kind.isEmpty() && WorkKey::ForSong(song, kind) == work) return false;
+    if (resolver_.IsSameWork(playlist->item_at(i)->EffectiveMetadata(), info)) return false;
   }
   return true;
+
+}
+
+SongList ResumeManager::AlbumSongs(const Song &song, bool *complete) const {
+
+  if (collection_backend_) {
+    const SongList songs = collection_backend_->GetAlbumSongs(song.effective_albumartist(), song.album());
+    if (!songs.isEmpty()) return songs;
+  }
+
+  // Files outside of the collection, their tags can still be loading.
+  *complete = false;
+  SongList songs;
+  const Playlist *playlist = playlist_manager_->active();
+  if (playlist) {
+    for (int i = 0; i < playlist->rowCount(); ++i) {
+      const Song playlist_song = playlist->item_at(i)->EffectiveMetadata();
+      if (playlist_song.album().compare(song.album(), Qt::CaseInsensitive) == 0) songs << playlist_song;
+    }
+  }
+  return songs;
+
+}
+
+ResumeRecord ResumeManager::CurrentRecord(const ResumeRecord &existing) const {
+
+  ResumeRecord record = existing;
+  if (!existing.is_valid()) {
+    record.work = current_.info.work;
+    record.work_alt = current_.info.work_alt;
+  }
+  record.kind = current_.info.kind;
+  record.track = current_.info.track;
+  record.track_alt = current_.info.track_alt;
+  record.pos_ms = current_.pos_ms;
+  record.track_dur_ms = current_.dur_ms;
+  record.speed = current_.speed;
+  return record;
 
 }

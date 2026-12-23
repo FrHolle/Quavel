@@ -1892,6 +1892,52 @@ TEST_F(PlaylistTest, RemoveCurrentWithRepeatAlbumGoesBackOnSameAlbum) {
 }
 
 // Regression test: with inside album shuffle, removing the current track must still advance to the next track on the same album in the shuffle order.
+// The chapters of a spoken word work are played in order with shuffle, and music isn't followed by a chapter.
+TEST_F(PlaylistTest, ShufflePlaysSpokenWorksInOrder) {
+
+  Playlist::SpokenWorks spoken_works;
+  spoken_works.is_spoken = [](const Song &song) { return song.album().startsWith("Book"_L1); };
+  spoken_works.is_same_work = [](const Song &song, const Song &other) { return song.album() == other.album(); };
+  Playlist::SetSpokenWorks(spoken_works);
+
+  PlaylistItemPtrList items;
+  for (int i = 0; i < 20; ++i) {
+    items << MakeMockItemP(u"Track %1"_s.arg(i), u"Artist"_s, i % 2 == 0 ? u"Book"_s : u"Music"_s);
+  }
+  playlist_.InsertItems(items);
+  playlist_.sequence()->SetShuffleMode(PlaylistSequence::ShuffleMode::All);
+
+  playlist_.set_current_row(4);
+  EXPECT_EQ(6, playlist_.next_row());
+  playlist_.set_current_row(6);
+  EXPECT_EQ(8, playlist_.next_row());
+
+  // After the last chapter comes music, and no chapter after it.
+  playlist_.set_current_row(18);
+  int next_row = playlist_.next_row();
+  if (next_row != -1) {
+    EXPECT_EQ(1, next_row % 2);
+  }
+  playlist_.set_current_row(1);
+  for (int i = 0; i < 20; ++i) {
+    next_row = playlist_.next_row();
+    if (next_row == -1) break;
+    EXPECT_EQ(1, next_row % 2);
+    playlist_.set_current_row(next_row);
+  }
+
+  // Without music, the next work follows.
+  playlist_.Clear();
+  playlist_.InsertItems(PlaylistItemPtrList() << MakeMockItemP(u"One"_s, u"Artist"_s, u"Book 1"_s) << MakeMockItemP(u"Two"_s, u"Artist"_s, u"Book 2"_s) << MakeMockItemP(u"Three"_s, u"Artist"_s, u"Book 1"_s));
+  playlist_.set_current_row(0);
+  EXPECT_EQ(2, playlist_.next_row());
+  playlist_.set_current_row(1);
+  EXPECT_EQ(2, playlist_.next_row());
+
+  Playlist::SetSpokenWorks(Playlist::SpokenWorks());
+
+}
+
 TEST_F(PlaylistTest, RemoveCurrentWithInsideAlbumShuffleAdvancesOnSameAlbum) {
 
   const PlaylistItemPtr item_x1 = MakeMockItemP(u"X1"_s, u"Artist"_s, u"Album X"_s);

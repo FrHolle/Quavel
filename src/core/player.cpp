@@ -434,7 +434,7 @@ void Player::HandleLoadResult(const UrlHandler::LoadResult &result) {
         current_item_ = current_item;
         play_offset_nanosec_ = 0;
       }
-      else if (is_next && !current_item->EffectiveMetadata().is_module_music()) {
+      else if (is_next && !current_item->EffectiveMetadata().is_module_music() && CanPreloadWithRate(song)) {
         qLog(Debug) << "Preloading next song" << next_item->EffectiveMetadata().title() << Utilities::UrlForLog(result.stream_url_);
         engine_->StartPreloading(next_item->OriginalUrl(), result.stream_url_, song.has_cue(), song.beginning_nanosec(), song.end_nanosec());
       }
@@ -957,9 +957,13 @@ void Player::PlayAt(const int index, const bool pause, const quint64 offset_nano
   Playlist *active_playlist = playlist_manager_->active();
   current_item_ = active_playlist->current_item();
 
+  bool hold = false;
   if (play_offset_hook_ && current_item_) {
-    play_offset_nanosec_ = play_offset_hook_(current_item_->EffectiveMetadata(), active_playlist->current_row(), play_offset_nanosec_, change);
+    play_offset_nanosec_ = play_offset_hook_(current_item_->EffectiveMetadata(), active_playlist->current_row(), play_offset_nanosec_, change, &hold);
   }
+  if (engine_) engine_->SetNextPlaybackRate(playback_rate_hook_ && current_item_ ? playback_rate_hook_(current_item_->EffectiveMetadata()) : 0.0);
+  const bool start_paused = pause || hold;
+  if (hold) pause_time_ = QDateTime::currentDateTime();
 
   // play_offset_nanosec_ was already set to offset_nanosec above, and is only raised here if it's too low for the scan requirements.
   play_end_sec_ = 0;
@@ -993,7 +997,7 @@ void Player::PlayAt(const int index, const bool pause, const quint64 offset_nano
 
   if (url_handlers_->CanHandle(url)) {
     // HandleLoadResult() uses these when the URL finished loading, also when it's already loading, so it plays as requested now, for example not paused anymore.
-    pause_ = pause;
+    pause_ = start_paused;
     stream_change_type_ = change;
     autoscroll_ = autoscroll;
 
@@ -1015,14 +1019,14 @@ void Player::PlayAt(const int index, const bool pause, const quint64 offset_nano
   else if (!UrlPolicy::IsEngineUrlAllowed(url, source)) {
     qLog(Error) << "Refusing to play" << Utilities::UrlForLog(url) << "for a song from" << Song::TextForSource(source);
     // Reported like an URL handler error, which counts the error and continues with the next song.
-    pause_ = pause;
+    pause_ = start_paused;
     stream_change_type_ = change;
     autoscroll_ = autoscroll;
     HandleLoadResult(UrlHandler::LoadResult(current_item_->OriginalUrl(), UrlHandler::LoadResult::Type::Error, tr("Refusing to play %1, the URL is not allowed for the source of the song.").arg(Utilities::UrlForLog(url))));
   }
   else {
     qLog(Debug) << "Playing song" << current_item_->EffectiveMetadata().title() << Utilities::UrlForLog(url) << "position" << play_offset_nanosec_;
-    engine_->Play(current_item_->OriginalUrl(), url, pause, change, current_item_->EffectiveMetadata().has_cue(), static_cast<quint64>(current_item_->effective_beginning_nanosec()), current_item_->effective_end_nanosec(), play_offset_nanosec_, current_item_->EffectiveMetadata().ebur128_integrated_loudness_lufs());
+    engine_->Play(current_item_->OriginalUrl(), url, start_paused, change, current_item_->EffectiveMetadata().has_cue(), static_cast<quint64>(current_item_->effective_beginning_nanosec()), current_item_->effective_end_nanosec(), play_offset_nanosec_, current_item_->EffectiveMetadata().ebur128_integrated_loudness_lufs());
   }
 
 }
@@ -1271,7 +1275,18 @@ void Player::TrackAboutToEnd() {
     return;
   }
 
+  // Not preloaded, PlayAt() starts it with its own rate when this track ended.
+  if (!CanPreloadWithRate(next_item->EffectiveMetadata())) return;
+
   engine_->StartPreloading(next_item->OriginalUrl(), url, next_item->EffectiveMetadata().has_cue(), next_item->effective_beginning_nanosec(), next_item->effective_end_nanosec());
+
+}
+
+bool Player::CanPreloadWithRate(const Song &song) const {
+
+  const double current_rate = engine_->next_playback_rate();
+  const double rate = playback_rate_hook_ ? playback_rate_hook_(song) : 0.0;
+  return rate == current_rate && (rate == 0.0 || rate == 1.0);
 
 }
 

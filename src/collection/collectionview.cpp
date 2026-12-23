@@ -58,6 +58,7 @@
 #include "tagtable/tagtableeditor.h"
 #include "dialogs/deleteconfirmationdialog.h"
 #include "organize/organizedialog.h"
+#include "resume/treatasmenu.h"
 #include "organize/organizeerrordialog.h"
 #include "constants/collectionsettings.h"
 
@@ -77,6 +78,7 @@ CollectionView::CollectionView(QWidget *parent)
       action_edit_tag_table_(nullptr),
       action_rescan_songs_(nullptr),
       action_show_in_browser_(nullptr),
+      treat_as_menu_(nullptr),
       action_show_in_various_(nullptr),
       action_no_show_in_various_(nullptr),
       action_delete_files_(nullptr),
@@ -171,6 +173,11 @@ void CollectionView::AddContextMenuActions(QMenu *menu) {
 
   action_rescan_songs_ = menu->addAction(tr("Rescan song(s)"), this, &CollectionView::RescanSongs);
 
+  if (resume_manager_) {
+    treat_as_menu_ = new TreatAsMenu(resume_manager_, [this]() { return GetSelectedSongs(); }, menu);
+    menu->addMenu(treat_as_menu_);
+  }
+
   menu->addSeparator();
   action_show_in_various_ = menu->addAction(tr("Show in various artists"), this, &CollectionView::ShowInVarious);
   action_no_show_in_various_ = menu->addAction(tr("Don't show in various artists"), this, &CollectionView::NoShowInVarious);
@@ -224,6 +231,8 @@ void CollectionView::UpdateContextMenuActions(const bool has_selection) {
 
   action_delete_files_->setVisible(delete_files_);
   action_delete_files_->setEnabled(delete_files_ && has_selected_elements);
+
+  if (treat_as_menu_) treat_as_menu_->menuAction()->setVisible(has_selected_elements);
 
   action_show_in_various_->setVisible(has_selection);
   action_no_show_in_various_->setVisible(has_selection);

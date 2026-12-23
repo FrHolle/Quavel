@@ -50,7 +50,7 @@ QString DetectKind(const Song &song, const QStringList &genres) {
     return QLatin1String(ResumeRecord::kKindDrama);
   }
 
-  if (song.url().isLocalFile() && song.url().path().endsWith(".m4b"_L1, Qt::CaseInsensitive)) {
+  if (IsSingleFile(song)) {
     return QLatin1String(ResumeRecord::kKindAudiobook);
   }
 
@@ -65,6 +65,32 @@ QString DetectKind(const Song &song, const QStringList &genres) {
 
 }
 
+bool IsSingleFile(const Song &song) {
+  return song.url().isLocalFile() && song.url().path().endsWith(".m4b"_L1, Qt::CaseInsensitive);
+}
+
+QString AlbumKey(const Song &song) {
+
+  if (!song.album().isEmpty()) {
+    return "album:"_L1 + NormalizeKeyPart(song.effective_albumartist()) + u'|' + NormalizeKeyPart(song.album());
+  }
+  if (song.url().isLocalFile()) {
+    // Local folder for now, the sync replaces it with the library root id and the relative folder.
+    return "dir:"_L1 + QFileInfo(song.url().toLocalFile()).absolutePath();
+  }
+  return QString();
+
+}
+
+QString MetaKey(const Song &song) {
+
+  // Length rounded to 2 seconds, so different decoders reporting a slightly different length still match.
+  const qint64 length_sec = song.length_nanosec() > 0 ? song.length_nanosec() / kNsecPerSec : 0;
+  const qint64 length_rounded = qRound64(static_cast<double>(length_sec) / 2.0) * 2;
+  return "meta:"_L1 + NormalizeKeyPart(song.effective_albumartist()) + u'|' + NormalizeKeyPart(song.album()) + u'|' + QString::number(std::max(0, song.disc())) + u'|' + QString::number(std::max(0, song.track())) + u'|' + NormalizeKeyPart(song.title()) + u'|' + QString::number(length_rounded);
+
+}
+
 QString SongKey(const Song &song) {
 
   if (!song.musicbrainz_track_id().isEmpty()) {
@@ -74,32 +100,22 @@ QString SongKey(const Song &song) {
     return "mbr:"_L1 + song.musicbrainz_recording_id() + u'|' + song.musicbrainz_album_id();
   }
 
-  // Length rounded to 2 seconds, so different decoders reporting a slightly different length still match.
-  const qint64 length_sec = song.length_nanosec() > 0 ? song.length_nanosec() / kNsecPerSec : 0;
-  const qint64 length_rounded = qRound64(static_cast<double>(length_sec) / 2.0) * 2;
-  return "meta:"_L1 + NormalizeKeyPart(song.effective_albumartist()) + u'|' + NormalizeKeyPart(song.album()) + u'|' + QString::number(std::max(0, song.disc())) + u'|' + QString::number(std::max(0, song.track())) + u'|' + NormalizeKeyPart(song.title()) + u'|' + QString::number(length_rounded);
+  return MetaKey(song);
 
 }
 
 QString ForSong(const Song &song, const QString &kind) {
 
-  const bool single_file = song.url().isLocalFile() && song.url().path().endsWith(".m4b"_L1, Qt::CaseInsensitive);
-  if (kind == QLatin1String(ResumeRecord::kKindPodcast) || single_file) {
+  if (kind == QLatin1String(ResumeRecord::kKindPodcast) || IsSingleFile(song)) {
     return SongKey(song);
   }
 
   if (!song.musicbrainz_album_id().isEmpty()) {
     return "mbalbum:"_L1 + song.musicbrainz_album_id();
   }
-  if (!song.album().isEmpty()) {
-    return "album:"_L1 + NormalizeKeyPart(song.effective_albumartist()) + u'|' + NormalizeKeyPart(song.album());
-  }
-  if (song.url().isLocalFile()) {
-    // Local folder for now, the sync replaces it with the library root id and the relative folder.
-    return "dir:"_L1 + QFileInfo(song.url().toLocalFile()).absolutePath();
-  }
 
-  return SongKey(song);
+  const QString album_key = AlbumKey(song);
+  return album_key.isEmpty() ? SongKey(song) : album_key;
 
 }
 
