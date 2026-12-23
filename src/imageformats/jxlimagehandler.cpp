@@ -79,11 +79,50 @@ constexpr int kMinFrameDelayMs = 20;
 
 using DecoderPtr = std::unique_ptr<JxlDecoder, DecoderDeleter>;
 
+// The layers of a shown frame are drawn on the whole image one after another, this is the largest number of pixels drawn for one shown frame.
+constexpr quint64 kMaxLayerPixels = 256ULL * 1024ULL * 1024ULL;
+
 // JPEG XL can keep four earlier frames that later frames are drawn on.
 constexpr size_t kMaxReferenceFrames = 4;
 
 int MultiplyChannel(const int a, const int b) {
   return (a * b + 127) / 255;
+}
+
+// Goes through the headers of the frames, without decoding them, and checks that none of the shown frames has too many layers.
+bool LayersAllowed(const QByteArray &data) {
+
+  const DecoderPtr decoder(JxlDecoderCreate(nullptr));
+  if (!decoder) return false;
+  if (JxlDecoderSetCoalescing(decoder.get(), JXL_FALSE) != JXL_DEC_SUCCESS) return false;
+  if (JxlDecoderSubscribeEvents(decoder.get(), JXL_DEC_BASIC_INFO | JXL_DEC_FRAME) != JXL_DEC_SUCCESS) return false;
+  if (JxlDecoderSetInput(decoder.get(), reinterpret_cast<const uint8_t*>(data.constData()), static_cast<size_t>(data.size())) != JXL_DEC_SUCCESS) return false;
+  JxlDecoderCloseInput(decoder.get());
+
+  quint64 image_pixels = 0;
+  quint64 layer_pixels = 0;
+  for (;;) {
+    switch (JxlDecoderProcessInput(decoder.get())) {
+      case JXL_DEC_BASIC_INFO:{
+        JxlBasicInfo info{};
+        if (JxlDecoderGetBasicInfo(decoder.get(), &info) != JXL_DEC_SUCCESS || !ImageLimits::SizeAllowed(info.xsize, info.ysize)) return false;
+        image_pixels = static_cast<quint64>(info.xsize) * info.ysize;
+        break;
+      }
+      case JXL_DEC_FRAME:{
+        JxlFrameHeader frame_header{};
+        if (JxlDecoderGetFrameHeader(decoder.get(), &frame_header) != JXL_DEC_SUCCESS) return false;
+        layer_pixels += image_pixels;
+        if (layer_pixels > kMaxLayerPixels) return false;
+        if (frame_header.duration > 0) layer_pixels = 0;
+        break;
+      }
+      default:
+        // Either all frames are checked, or decoding the image stops at the same place.
+        return true;
+    }
+  }
+
 }
 
 // Draws a frame, which can be only a part of the image, on the canvas, both are RGBA8888 without premultiplied alpha.
@@ -143,6 +182,7 @@ struct JxlImageHandler::ReadState {
   bool last_frame = false;
   // Whether the frames of an animation are put together here instead of by the decoder.
   bool compose = false;
+  bool layers_checked = false;
   JxlFrameHeader frame_header{};
   std::array<QImage, kMaxReferenceFrames> reference_frames;
   int frame_delay = 0;
@@ -212,6 +252,14 @@ bool JxlImageHandler::CreateDecoder() const {
   if (!state.runner) state.runner = CreateRunner();
 
   if (!StartDecoder()) return false;
+
+  if (!state.layers_checked) {
+    if (!LayersAllowed(state.data)) {
+      qLog(Error) << "JPEG XL image has too many layers";
+      return false;
+    }
+    state.layers_checked = true;
+  }
 
   // The decoder of libjxl 0.7 fails for animations where a frame is only a part of the image, when they are written by cjxl 0.7.
   // It can still decode the parts, so they are put together here.

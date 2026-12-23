@@ -428,6 +428,46 @@ TEST_P(AnimatedCoverFormatsTest, CorruptAnimationIsHandled) {
 
 INSTANTIATE_TEST_SUITE_P(Formats, AnimatedCoverFormatsTest, ::testing::ValuesIn(AnimatedFormats()), [](const ::testing::TestParamInfo<QString> &param_info) { return param_info.param.toStdString(); });
 
+#ifdef HAVE_AVIF
+TEST(CoverImageFormatsTest, LongAvifFrameIsLimited) {
+
+  QFile file(u":/covers/animated.avif"_s);
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  QByteArray data = file.readAll();
+  // One unit of the time is a second, and each frame is shown for the largest number of units.
+  const qsizetype pos_mdhd = data.indexOf("mdhd");
+  const qsizetype pos_stts = data.indexOf("stts");
+  ASSERT_GT(pos_mdhd, 0);
+  ASSERT_GT(pos_stts, 0);
+  data.replace(pos_mdhd + 16, 4, QByteArray("\x00\x00\x00\x01", 4));
+  data.replace(pos_stts + 16, 4, QByteArray("\xff\xff\xff\xff", 4));
+
+  QBuffer buffer(&data);
+  ASSERT_TRUE(buffer.open(QIODevice::ReadOnly));
+  QImageReader reader(&buffer);
+  ASSERT_FALSE(reader.read().isNull());
+  EXPECT_EQ(60000, reader.nextImageDelay());
+
+}
+#endif
+
+#ifdef HAVE_JXL
+// These images have five layers without a duration, which are drawn on each other for one frame that is shown.
+TEST(CoverImageFormatsTest, JxlLayersAreLimited) {
+
+  const auto read = [](const char *base64) {
+    QByteArray data = QByteArray::fromBase64(base64);
+    QBuffer buffer(&data);
+    buffer.open(QIODevice::ReadOnly);
+    return QImageReader(&buffer).read();
+  };
+
+  EXPECT_EQ(QSize(32, 32), read("/wpHBE0AYE0IiAAAAAIIIhECAEgASxKlQgVSLB38D8DytAgAyD5CCIgAAAACCCIRAgBIAEsSpUIFUiwd/A/A8rQIAMg+QgiIAAAAAggiEQIASABLEqVCBVIsHfwPwPK0CADIPkIIiAAAAAIIIhECAEgASxKlQgVSLB38D8DytAgAyD5CCIgAAAACCCJRAQBIAEsSpUIFUiwd/A/A8rQIAMg+Qg==").size());
+  EXPECT_TRUE(read("/wr6/xE0AYA1AQiIAAAAAggiEQIASABLEqVCBVIsHfwPwPK0CADIPkIIiAAAAAIIIhECAEgASxKlQgVSLB38D8DytAgAyD5CCIgAAAACCCIRAgBIAEsSpUIFUiwd/A/A8rQIAMg+QgiIAAAAAggiEQIASABLEqVCBVIsHfwPwPK0CADIPkIIiAAAAAIIIlEBAEgASxKlQgVSLB38D8DytAgAyD5C").isNull());
+
+}
+#endif
+
 // In these files the later frames are only the changed part of the image, a square that moves to the right.
 class PartialFramesTest : public ::testing::TestWithParam<QString> {};
 
