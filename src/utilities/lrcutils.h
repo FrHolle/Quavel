@@ -44,7 +44,10 @@ std::optional<LRCLines> ParseLRC(const QString &lrc);
 // Returns the filename of the LRC file next to the media file, the existing one if there is one, otherwise the one to create.
 QString LRCFilename(const QString &media_filename);
 
-// Returns the synchronized lyrics in the LRC file, or an empty string if the file is not a regular file, can't be read, is larger than kMaxLRCFileSize or is not valid LRC with timed lines.
+// How large the file can be, transcripts (SRT and WebVTT) are larger than LRC files.
+qint64 MaxLRCFileSize(const QString &lrc_filename);
+
+// Returns the synchronized lyrics in the LRC file, transcripts (SRT and WebVTT) are converted, or an empty string if the file is not a regular file, can't be read, is larger than MaxLRCFileSize() or is not valid LRC with timed lines.
 QString ReadLRCFile(const QString &lrc_filename);
 
 }  // namespace Utilities

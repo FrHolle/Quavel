@@ -392,6 +392,9 @@ void SongEditor::SelectionChanged() {
     lyrics_tab->lyrics()->setEnabled(enabled);
     lyrics_tab->storage()->setEnabled(enabled);
     UpdateStorageComboBox(lyrics_tab->storage(), indexes, lyrics_tab->synced());
+    // Lyrics are only imported and exported for a single song.
+    const Song song = indexes.count() == 1 ? data_.at(indexes.first().row()).original_ : Song();
+    lyrics_tab->SetSong(song.url().toLocalFile(), song.length_nanosec() / kNsecPerMsec);
   }
 
   // The lyrics can be completed automatically for multiple songs, choosing the lyrics from a search is only for a single song.

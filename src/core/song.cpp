@@ -242,7 +242,9 @@ const QStringList Song::kRejectedExtensions = QStringList() << u"tmp"_s
                                                             << u"rar"_s
                                                             << u"wvc"_s
                                                             << u"zst"_s
-                                                            << u"lrc"_s;
+                                                            << u"lrc"_s
+                                                            << u"srt"_s
+                                                            << u"vtt"_s;
 
 namespace {
 

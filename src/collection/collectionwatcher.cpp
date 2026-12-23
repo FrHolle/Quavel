@@ -724,6 +724,7 @@ void CollectionWatcher::ScanSubdirectory(const CollectionDirectory &dir, const Q
   // The modification times of the covers, which are read once for all the songs in the directory.
   QHash<QString, qint64> art_automatic_mtimes;
   QMap<QString, QString> lrc_files;
+  QMap<QString, QString> transcript_files;
   QStringList cue_files;
   // The media files found in the directory, not changed after listing the directory.
   QStringList initial_files_on_disk;
@@ -777,6 +778,14 @@ void CollectionWatcher::ScanSubdirectory(const CollectionDirectory &dir, const Q
           lrc_files.insert(Utilities::PathWithoutFilenameExtension(child_filepath), child_filepath);
           t.AddToProgress(1);
         }
+        else if (ext_part == "vtt"_L1 || ext_part == "srt"_L1) {
+          // Transcripts are used like LRC files when there is none, WebVTT is preferred since it has the names of the speakers.
+          const QString path_without_extension = Utilities::PathWithoutFilenameExtension(child_filepath);
+          if (ext_part == "vtt"_L1 || !transcript_files.contains(path_without_extension)) {
+            transcript_files.insert(path_without_extension, child_filepath);
+          }
+          t.AddToProgress(1);
+        }
         else if (ext_part == "cue"_L1) {
           // CUE sheets are loaded before the media files, since a CUE sheet can have songs for several media files.
           cue_files << child_filepath;
@@ -794,6 +803,10 @@ void CollectionWatcher::ScanSubdirectory(const CollectionDirectory &dir, const Q
         }
       }
     }
+  }
+
+  for (auto it = transcript_files.constBegin(); it != transcript_files.constEnd(); ++it) {
+    if (!lrc_files.contains(it.key())) lrc_files.insert(it.key(), it.value());
   }
 
   if (stop_or_abort_requested()) return;
@@ -1859,8 +1872,8 @@ void CollectionWatcher::SetLyricsFromStorage(Song &song, const Song &matching_so
   }
 
   // Skip reading larger files completely, Utilities::ReadLRCFile() also limits how much it reads.
-  if (lrc_fileinfo.size() > Utilities::kMaxLRCFileSize) {
-    qLog(Warning) << "Ignoring LRC file" << lrc_file << "which is larger than" << Utilities::kMaxLRCFileSize << "bytes";
+  if (lrc_fileinfo.size() > Utilities::MaxLRCFileSize(lrc_file)) {
+    qLog(Warning) << "Ignoring LRC file" << lrc_file << "which is larger than" << Utilities::MaxLRCFileSize(lrc_file) << "bytes";
     return;
   }
 

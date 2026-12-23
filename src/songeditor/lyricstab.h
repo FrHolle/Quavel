@@ -22,6 +22,7 @@
 
 #include "config.h"
 
+#include <QtGlobal>
 #include <QObject>
 #include <QWidget>
 #include <QString>
@@ -54,6 +55,12 @@ class LyricsTab : public QWidget {
   QPushButton *search_button() const;
   QLabel *status() const;
 
+  // The song the lyrics are imported and exported for, an empty filename disables it.
+  void SetSong(const QString &filename, const qint64 length_ms);
+
+  // Lyrics for the tab from a text, LRC, SRT or WebVTT file, or an empty string if it doesn't have any.
+  static QString ImportedLyrics(const QString &text, const bool synced);
+
  Q_SIGNALS:
   // Completing the lyrics automatically, searching for lyrics, the storage or what to search for was changed by the user.
   void FetchLyrics();
@@ -61,9 +68,16 @@ class LyricsTab : public QWidget {
   void StorageChanged(const int index);
   void SearchTypeChanged(const int index);
 
+ private Q_SLOTS:
+  void ImportLyrics();
+  void ExportLyrics();
+  void UpdateExport();
+
  private:
   const bool synced_;
   Ui_LyricsTab *ui_;
+  QString song_filename_;
+  qint64 song_length_ms_;
 };
 
 #endif  // LYRICSTAB_H

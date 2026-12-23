@@ -112,6 +112,20 @@
       </widget>
      </item>
      <item>
+      <widget class="QPushButton" name="import_lyrics">
+       <property name="text">
+        <string>Import...</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="export_lyrics">
+       <property name="text">
+        <string>Export...</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <spacer name="spacer_fetch">
        <property name="orientation">
         <enum>Qt::Horizontal</enum>

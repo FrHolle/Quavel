@@ -1,0 +1,95 @@
+{
+  "to_lrc": [
+    {
+      "name": "srt",
+      "input": "1\n00:00:01,500 --> 00:00:03,000\nErste Zeile\nzweite  Zeile\n\n2\n00:00:03,100 --> 00:00:05,000\n<i>Kursiv</i> und {\\an8}oben\n",
+      "lrc": "[00:01.50]Erste Zeile zweite Zeile\n[00:03.10]Kursiv und oben"
+    },
+    {
+      "name": "crlf_bom",
+      "input": "﻿1\r\n00:00:01,000 --> 00:00:02,000\r\nHallo\r\n\r\n2\r\n00:00:02,000 --> 00:00:03,000\r\nWelt\r\n",
+      "lrc": "[00:01.00]Hallo\n[00:02.00]Welt"
+    },
+    {
+      "name": "over_99_minutes",
+      "input": "1\n01:39:59,990 --> 01:40:02,000\nLang\n\n2\n10:00:00,004 --> 10:00:02,000\nLänger\n",
+      "lrc": "[99:59.99]Lang\n[100:02.00]\n[600:00.00]Länger"
+    },
+    {
+      "name": "empty_cues",
+      "input": "1\n00:00:01,000 --> 00:00:02,000\n\n2\n00:00:02,000 --> 00:00:03,000\n<b></b>\n\n3\n00:00:03,000 --> 00:00:04,000\nText\n",
+      "lrc": "[00:03.00]Text"
+    },
+    {
+      "name": "overlap_sorted",
+      "input": "1\n00:00:05,000 --> 00:00:09,000\nZweite\n\n2\n00:00:01,000 --> 00:00:20,000\nErste\n\n3\n00:00:22,000 --> 00:00:23,000\nDritte\n",
+      "lrc": "[00:01.00]Erste\n[00:05.00]Zweite\n[00:22.00]Dritte"
+    },
+    {
+      "name": "gap",
+      "input": "1\n00:00:01,000 --> 00:00:02,000\nA\n\n2\n00:00:05,000 --> 00:00:06,000\nB\n\n3\n00:00:09,001 --> 00:00:10,000\nC\n",
+      "lrc": "[00:01.00]A\n[00:05.00]B\n[00:06.00]\n[00:09.00]C"
+    },
+    {
+      "name": "vtt",
+      "input": "WEBVTT - Titel\n\nSTYLE\n::cue { color: red }\n\nREGION\nid:a\n\nNOTE Kommentar\nzweite Zeile\n\nintro\n00:01.000 --> 00:02.000 align:start position:10%\n<c.gelb>Tom &amp; <00:01.500>Jerry</c> &lt;3\n\n01:00:00.000 --> 01:00:01.000\nEnde\n",
+      "lrc": "[00:01.00]Tom & Jerry <3\n[00:02.00]\n[60:00.00]Ende"
+    },
+    {
+      "name": "speakers",
+      "input": "WEBVTT\n\n00:01.000 --> 00:02.000\n<v Anna>Hallo</v>\n\n00:02.000 --> 00:03.000\n<v.laut Anna>Noch da?</v>\n\n00:03.000 --> 00:04.000\n<v Bob>Ja.</v>\n<v Anna>Gut.</v>\n\n00:04.000 --> 00:05.000\nStille\n\n00:05.000 --> 00:06.000\n<v Anna>Weiter\n",
+      "lrc": "[00:01.00]Anna: Hallo\n[00:02.00]Noch da?\n[00:03.00]Bob: Ja. Anna: Gut.\n[00:04.00]Stille\n[00:05.00]Anna: Weiter"
+    },
+    {
+      "name": "without_blank_lines",
+      "input": "1\n00:00:01,000 --> 00:00:02,000\nEins\n2\n00:00:02,000 --> 00:00:03,000\nZwei\n1984\n",
+      "lrc": "[00:01.00]Eins\n[00:02.00]Zwei 1984"
+    },
+    {
+      "name": "invalid_time",
+      "input": "1\n00:61:01,000 --> 00:61:02,000\nFalsch\n\n2\n00:00:02,000 --> 00:00:03,000\nRichtig\n",
+      "lrc": "[00:02.00]Richtig"
+    },
+    {
+      "name": "keeps_other_brackets",
+      "input": "1\n00:00:01,000 --> 00:00:02,000\n1 < 2 <seufzt> {leise}\n",
+      "lrc": "[00:01.00]1 < 2 <seufzt> {leise}"
+    },
+    {
+      "name": "no_transcript",
+      "input": "Nur Text\nohne Zeiten\n",
+      "lrc": ""
+    },
+    {
+      "name": "empty",
+      "input": "",
+      "lrc": ""
+    }
+  ],
+  "from_lrc": [
+    {
+      "name": "simple",
+      "lrc": "[ar:Anna Autorin]\n[ti:Kapitel 1]\n[00:01.00]Anna: Hallo\n[00:02.50]\n[00:05.00]Er sagte: 1 < 2 & 3",
+      "length_ms": 8000,
+      "srt": "1\n00:00:01,000 --> 00:00:02,499\nAnna: Hallo\n\n2\n00:00:05,000 --> 00:00:08,000\nEr sagte: 1 < 2 & 3\n",
+      "vtt": "WEBVTT\n\nNOTE Artist: Anna Autorin\n\nNOTE Title: Kapitel 1\n\n00:00:01.000 --> 00:00:02.499\n<v Anna>Hallo\n\n00:00:05.000 --> 00:00:08.000\nEr sagte: 1 &lt; 2 &amp; 3\n",
+      "text": "Anna: Hallo\n\nEr sagte: 1 < 2 & 3\n"
+    },
+    {
+      "name": "last_line_10_seconds_offset",
+      "lrc": "[offset:500]\n[100:01.00]Dr. Ödön: Weiter\n[100:01.00]Zugleich",
+      "length_ms": 0,
+      "srt": "1\n01:40:00,500 --> 01:40:10,500\nDr. Ödön: Weiter\n\n2\n01:40:00,500 --> 01:40:10,500\nZugleich\n",
+      "vtt": "WEBVTT\n\n01:40:00.500 --> 01:40:10.500\n<v Dr. Ödön>Weiter\n\n01:40:00.500 --> 01:40:10.500\nZugleich\n",
+      "text": "Dr. Ödön: Weiter\nZugleich\n"
+    },
+    {
+      "name": "plain_text",
+      "lrc": "Eins\r\nZwei\rDrei",
+      "length_ms": 1000,
+      "srt": "",
+      "vtt": "",
+      "text": "Eins\nZwei\nDrei"
+    }
+  ]
+}

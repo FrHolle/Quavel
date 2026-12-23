@@ -587,6 +587,44 @@ TEST_F(CollectionWatcherTest, UnreadableCueSheetDetectsAddedLrcFile) {
 
 }
 
+// A transcript next to the media file is used as synchronized lyrics, an LRC file is preferred.
+TEST_F(CollectionWatcherTest, TranscriptFileIsUsedAsSyncedLyrics) {
+
+  QTemporaryDir temp_dir(QDir::current().filePath(u"collectionwatcher_test-XXXXXX"_s));
+  ASSERT_TRUE(temp_dir.isValid());
+  CreateAlbumWithCueSheet(temp_dir);
+  if (HasFatalFailure()) return;
+  ASSERT_TRUE(QFile::remove(temp_dir.filePath(u"Album.cue"_s)));
+  backend_->AddDirectory(temp_dir.path());
+
+  const auto synced_lyrics = [this]() {
+    const SongList songs = backend_->GetAllSongs();
+    for (const Song &song : songs) {
+      if (!song.unavailable() && song.url().toLocalFile().endsWith(u"/CD1.mp3"_s)) return song.synced_lyrics();
+    }
+    return QString();
+  };
+
+  WriteFile(temp_dir.filePath(u"CD1.srt"_s), "1\n00:00:01,000 --> 00:00:02,000\nAnna sagt Hallo\n");
+  if (HasFatalFailure()) return;
+  ScanDirectoryToCollection(temp_dir.path());
+  EXPECT_EQ(u"[00:01.00]Anna sagt Hallo"_s, synced_lyrics());
+  EXPECT_EQ(2, AvailableSongs().count());
+
+  WriteFile(temp_dir.filePath(u"CD1.vtt"_s), "WEBVTT\n\n00:01.000 --> 00:02.000\n<v Anna>Hallo\n");
+  if (HasFatalFailure()) return;
+  SetModificationTime(temp_dir.filePath(u"CD1.vtt"_s), QDateTime::currentDateTime().addSecs(60));
+  ScanDirectoryToCollection(temp_dir.path());
+  EXPECT_EQ(u"[00:01.00]Anna: Hallo"_s, synced_lyrics());
+
+  WriteFile(temp_dir.filePath(u"CD1.lrc"_s), "[00:01.00]LRC\n");
+  if (HasFatalFailure()) return;
+  SetModificationTime(temp_dir.filePath(u"CD1.lrc"_s), QDateTime::currentDateTime().addSecs(120));
+  ScanDirectoryToCollection(temp_dir.path());
+  EXPECT_EQ(u"[00:01.00]LRC"_s, synced_lyrics().trimmed());
+
+}
+
 // Regression test: after a CUE sheet newer than the media file lost its tracks, the song for the whole media file was considered changed on every scan, since the mtime of the CUE sheet was still used.
 TEST_F(CollectionWatcherTest, CueSheetWithoutTracksAnymoreIsNotRescanned) {
 
