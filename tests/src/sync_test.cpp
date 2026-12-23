@@ -391,6 +391,54 @@ TEST(SyncFolderTest, RefusesTurnedOffEncryption) {
 
 }
 
+// Someone who can change the files in the shared folder, but has no key, puts another public key into the manifest.
+TEST(SyncFolderTest, RefusesSwappedPublicKey) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+
+  SyncFolder folder(dir.path());
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder.Create(u"a long passphrase"_s, &identity, &error)) << error.toStdString();
+  QList<ResumeRecord> records;
+  records << Record(u"mbalbum:1234"_s, 42000, SyncTimestamp(3000, 1, kDeviceA));
+  bool changed = false;
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceA, records, identity, u"test"_s, &changed, &error)) << error.toStdString();
+  QFile device_file(folder.root() + u"/devices/"_s + kDeviceA + u"/resume.json.age"_s);
+  ASSERT_TRUE(device_file.open(QIODevice::ReadOnly));
+  const QByteArray before = device_file.readAll();
+  device_file.close();
+
+  const QByteArray other_identity = SyncAge::NewIdentity();
+  QFile manifest(folder.root() + u"/manifest.json"_s);
+  ASSERT_TRUE(manifest.open(QIODevice::ReadWrite));
+  QByteArray text = manifest.readAll();
+  text.replace(SyncAge::EncodeRecipient(folder.recipient()).toLatin1(), SyncAge::EncodeRecipient(SyncAge::RecipientOf(other_identity)).toLatin1());
+  ASSERT_TRUE(manifest.resize(0));
+  ASSERT_EQ(text.size(), manifest.write(text));
+  manifest.close();
+
+  SyncFolder swapped(dir.path());
+  ASSERT_TRUE(swapped.Open(&error)) << error.toStdString();
+  EXPECT_FALSE(swapped.IsKeyOfFolder(identity));
+  EXPECT_FALSE(ResumeSync::CheckFolderKey(swapped, identity, &error));
+  // Also without that check, the device doesn't encrypt its positions for the other key, and its file stays as it was.
+  records << Record(u"mbalbum:5678"_s, 1000, SyncTimestamp(4000, 0, kDeviceA));
+  error.clear();
+  EXPECT_FALSE(swapped.WriteOwnDevice(kDeviceA, records, identity, u"test"_s, &changed, &error));
+  EXPECT_FALSE(changed);
+  EXPECT_FALSE(error.isEmpty());
+  ASSERT_TRUE(device_file.open(QIODevice::ReadOnly));
+  EXPECT_EQ(before, device_file.readAll());
+  device_file.close();
+  // A joining device doesn't take the key of the folder for the new public key.
+  QByteArray unlocked;
+  EXPECT_FALSE(swapped.Unlock(u"a long passphrase"_s, &unlocked, &error));
+  EXPECT_TRUE(unlocked.isEmpty());
+
+}
+
 TEST(SyncFolderTest, RefusesNewerFormats) {
 
   QTemporaryDir dir;
