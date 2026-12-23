@@ -371,11 +371,11 @@ inline void DontThrottle(QObject *object) {
 }
 
 // The number of forged replies for each parser, the environment variable can set more for a longer run.
-inline int ForgedReplyIterations() {
+inline int ForgedReplyIterations(const int default_iterations = 150) {
 
   bool ok = false;
   const int iterations = qEnvironmentVariableIntValue("STRAWBERRY_FORGED_REPLY_ITERATIONS", &ok);
-  return ok && iterations > 0 ? iterations : 150;
+  return ok && iterations > 0 ? iterations : default_iterations;
 
 }
 
