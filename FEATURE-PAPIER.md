@@ -401,6 +401,26 @@ Beschreibung in 3.1, 3.2 und 3.6.
 
 ## 9. Releases
 
+### Tonwerk 4.11.0
+
+Release-Notes: `releases/release-notes-4.11.0.md`. Linux und Windows.
+
+- Animierte Cover (GIF, APNG, WebP, AVIF, JPEG XL) laufen während der Wiedergabe (`AnimatedCover`, Plugins in
+  `src/imageformats/`). Vor dem Einbetten in M4A fragt `AnimatedCoverDialog`, wenn die Animation verloren ginge.
+- Tag-Tabelle: Spalte BPM und Dialog „Tempo schätzen“ (Abschnitt 3.4a).
+- Anmeldungen und andere Geheimnisse der Einstellungen liegen im Schlüsselbund (`SecretSettings`), vorhandene werden
+  beim ersten Start übernommen.
+- Verbesserungen bei Sicherheit und Stabilität für Dateien, Netzantworten und den Abgleich der Hörpositionen.
+- Wiedergabe startet auch mit neueren GStreamer-Versionen unter Last zuverlässig.
+- Übernahme von Strawberry bis Dezember 2026.
+
+### Android 0.4.0
+
+Tag `android-v0.4.0`.
+
+- Warteschlange, Titel und Position bleiben erhalten, wenn die App geschlossen wird.
+- Verbesserungen beim Abgleich der Hörpositionen.
+
 ### 1.2.31-tag4.8.0
 
 Release-Notes: `releases/release-notes-1.2.31-tag4.8.0.md`. Linux und Windows.
