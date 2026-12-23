@@ -48,6 +48,8 @@ struct ResumeRecord {
   static constexpr double kMinSpeed = 0.25;
   static constexpr double kMaxSpeed = 4.0;
   static double SafeSpeed(const double speed);
+  // Positions and lengths are limited to this, so they can be converted to nanoseconds.
+  static constexpr qint64 kMaxPositionMs = 1000LL * 1000 * 1000 * 1000;
   QString state;
   bool pinned = false;
   // Hybrid logical clock "<milliseconds>-<counter>-<device>", decides last writer wins.

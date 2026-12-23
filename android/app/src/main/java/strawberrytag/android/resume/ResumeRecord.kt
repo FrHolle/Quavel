@@ -48,6 +48,11 @@ data class ResumeRecord(
 
         const val DAY_MS = 24L * 60 * 60 * 1000
 
+        /** Obergrenze für Positionen und Längen, wie `kMaxPositionMs` am Desktop. */
+        const val MAX_POSITION_MS = 1_000_000_000_000L
+
+        fun safePosition(ms: Long): Long = ms.coerceIn(0, MAX_POSITION_MS)
+
         fun expiryDays(kind: String): Int = when (kind) {
             KIND_PODCAST -> 90
             KIND_DRAMA -> 180

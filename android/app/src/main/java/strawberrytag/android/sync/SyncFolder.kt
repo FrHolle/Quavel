@@ -203,8 +203,8 @@ class SyncFolder(private val dir: SyncDir) {
             work = m["work"] as? String ?: "",
             kind = m["kind"] as? String ?: "",
             track = m["track"] as? String ?: "",
-            posMs = (m["pos_ms"] as? Number)?.toLong() ?: 0,
-            trackDurMs = (m["track_dur_ms"] as? Number)?.toLong() ?: 0,
+            posMs = ResumeRecord.safePosition((m["pos_ms"] as? Number)?.toLong() ?: 0),
+            trackDurMs = ResumeRecord.safePosition((m["track_dur_ms"] as? Number)?.toLong() ?: 0),
             // Wie ResumeTracker.safeSpeed: ungültige Geschwindigkeiten bringen ExoPlayer zum Absturz.
             speed = (m["speed"] as? Number)?.toDouble()?.takeIf { it.isFinite() }?.coerceIn(0.25, 4.0) ?: 1.0,
             state = m["state"] as? String ?: ResumeRecord.STATE_IN_PROGRESS,

@@ -83,8 +83,8 @@ ResumeRecord ResumeRecord::FromJson(const QJsonObject &json) {
   record.work = json["work"_L1].toString();
   record.kind = json["kind"_L1].toString();
   record.track = json["track"_L1].toString();
-  record.pos_ms = json["pos_ms"_L1].toInteger();
-  record.track_dur_ms = json["track_dur_ms"_L1].toInteger();
+  record.pos_ms = std::clamp(json["pos_ms"_L1].toInteger(), static_cast<qint64>(0), kMaxPositionMs);
+  record.track_dur_ms = std::clamp(json["track_dur_ms"_L1].toInteger(), static_cast<qint64>(0), kMaxPositionMs);
   record.speed = SafeSpeed(json["speed"_L1].toDouble(1.0));
   record.state = json["state"_L1].toString(QLatin1String(kStateInProgress));
   record.pinned = json["pinned"_L1].toBool(false);

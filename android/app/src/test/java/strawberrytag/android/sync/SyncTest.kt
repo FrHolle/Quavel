@@ -211,6 +211,15 @@ class SyncTest {
         assertEquals("Die Datei des Geräts gehört zu einem anderen Gerät.", others[1].error)
     }
 
+    @Test fun positionsAreLimited() {
+        val large = SyncFolder.recordFromMap(mapOf("pos_ms" to Long.MAX_VALUE, "track_dur_ms" to Long.MAX_VALUE))
+        assertEquals(ResumeRecord.MAX_POSITION_MS, large.posMs)
+        assertEquals(ResumeRecord.MAX_POSITION_MS, large.trackDurMs)
+        val negative = SyncFolder.recordFromMap(mapOf("pos_ms" to Long.MIN_VALUE, "track_dur_ms" to -1))
+        assertEquals(0L, negative.posMs)
+        assertEquals(0L, negative.trackDurMs)
+    }
+
     @Test fun readsDesktopFiles() {
         // So schreibt Qt die Datei am Desktop: Zahlen ohne Nachkommastellen, Felder alphabetisch.
         val json = """{"app":"strawberrytag-desktop/1.2.31-tag4.6.0","device":"$devB","format":"strawberrytag-sync-resume","records":[""" +
