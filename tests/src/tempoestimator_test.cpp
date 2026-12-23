@@ -147,7 +147,7 @@ TEST(TempoEstimatorTest, NoiseIsNotReliable) {
 
 }
 
-// Broken files can decode to samples which are not numbers, one of them must not spoil the whole song.
+// Samples which are not numbers are left out.
 TEST(TempoEstimatorTest, InvalidSamplesAreIgnored) {
 
   QList<float> samples = Drums(120.0, 44100, 20);
@@ -158,7 +158,7 @@ TEST(TempoEstimatorTest, InvalidSamplesAreIgnored) {
 
 }
 
-TEST(TempoEstimatorTest, InvalidSampleRateDoesNotCrash) {
+TEST(TempoEstimatorTest, InvalidSampleRate) {
 
   const QList<float> samples = Drums(120.0, 8000, 20);
   Estimate(samples, 0);

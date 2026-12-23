@@ -60,7 +60,7 @@ class M3UParser : public ParserBase {
   void Save(const QString &playlist_name, const SongList &songs, QIODevice *device, const QDir &dir = QDir(), const PlaylistSettings::PathType path_type = PlaylistSettings::PathType::Automatic) const override;
 
   static constexpr int kMaxNestingDepth = 5;
-  // A nested playlist can reference another one many times, which multiplies the number of tracks with each level, so small files could expand to more tracks than fit in memory.
+  // Playlists can reference other playlists, the number of tracks loaded from all of them is limited.
   // The tracks from nested playlists are only added while a playlist has fewer tracks than this.
   static constexpr qsizetype kMaxNestedSongs = 100000;
 

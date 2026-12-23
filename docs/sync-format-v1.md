@@ -133,23 +133,16 @@ decrypted with the `age` or `rage` tools.
   synced. There is no recovery without the passphrase.
 - A device that has the identity refuses a folder whose manifest says
   `"none"` now, and never encrypts its device file to a `recipient` that
-  isn't the public key of its identity (someone who can change the manifest
-  could otherwise make it encrypt for another key).
+  isn't the public key of its identity.
 
-What the encryption protects, and what not:
+What the encryption does, and what not:
 
-- Without the passphrase, the positions can't be read, and a changed,
-  truncated or extended device file is refused (header MAC, Poly1305 tag of
-  every chunk, last-chunk flag). A file that can't be decrypted is reported
+- Without the passphrase, the positions can't be read, and a device file
+  that was changed is refused. A file that can't be decrypted is reported
   and changes nothing on the reading device.
-- An older device file put back into the folder doesn't bring back older
-  positions: every record carries its clock `t`, and the newer one wins.
-- It doesn't prove who wrote a device file. The `recipient` is public, so
-  anyone who can write to the folder can write a device file that decrypts
-  (age has no sender authentication). Such a file still has to pass the
-  reader checks above (the `device` of the file is the name of its folder,
-  the records have that device's clock).
-- The device ids (folder names), the number of devices, the file sizes and
+- It doesn't show which device wrote a file, so only share the folder with
+  devices and people you trust.
+- The names of the device folders, the number of devices, the file sizes and
   the times of the changes are visible.
 
 Checking the desktop implementation against an independent one: the test

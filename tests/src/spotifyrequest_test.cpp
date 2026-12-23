@@ -457,7 +457,7 @@ TEST(SpotifyRequestTest, ArtistAlbumsByOtherArtistsAreSkipped) {
 
 }
 
-// Regression test: the cover URL from the reply was used without checking it, so a reply could make the cover of the songs a local file, which was also requested to download it.
+// Only web addresses are used as cover URL from the reply.
 TEST(SpotifyRequestTest, CoverUrlFromReplyIsOnlyFromTheWeb) {
 
   SetFakeSpotifySession();

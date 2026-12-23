@@ -41,7 +41,7 @@ class NetworkAccessManager : public QNetworkAccessManager {
   explicit NetworkAccessManager(QObject *parent = nullptr);
   ~NetworkAccessManager() override;
 
-  // The most bytes a reply may have, a larger reply is aborted, so a server can't use up the memory, the replies are kept in memory until they are read.
+  // The most bytes a reply may have, a larger reply is aborted.
   // A request can set another limit with this attribute, as a qint64.
   static constexpr QNetworkRequest::Attribute kMaxReplySizeAttribute = static_cast<QNetworkRequest::Attribute>(QNetworkRequest::User + 1);
   static constexpr qint64 kDefaultMaxReplySize = 128LL * 1024LL * 1024LL;

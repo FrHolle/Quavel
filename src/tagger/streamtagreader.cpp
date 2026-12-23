@@ -121,7 +121,7 @@ TagLib::ByteVector StreamTagReader::readBlock(const TagLibLengthType length) {
   QByteArray data;
   QMetaObject::invokeMethod(network_, [this, &network_request, start, end, &error, &error_string, &http_status_code, &content_range, &data]() {
     QNetworkReply *reply = network_->get(network_request);
-    // Only the data up to the end of the requested range is read, a server which doesn't support ranges replies with the whole file, which can be larger than the memory, or endless.
+    // Only the data up to the end of the requested range is read, a server which doesn't support ranges replies with the whole file.
     // The reply is aborted when it has more data, the data which was read is used then.
     bool read_enough = false;
     const auto read_data = [reply, start, end, &data, &read_enough]() {

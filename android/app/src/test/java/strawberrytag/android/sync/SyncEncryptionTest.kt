@@ -13,10 +13,10 @@ import strawberrytag.android.resume.ResumeRecord
 import strawberrytag.android.resume.ResumeStore
 
 /**
- * Angriffe auf die Verschlüsselung durch jemanden, der die Dateien im geteilten Ordner ändern kann.
- * Gleiche Fälle wie die Tests nach „Attacks on the encryption“ in `tests/src/sync_test.cpp` am Desktop.
+ * Geänderte Dateien im geteilten Ordner und die Verschlüsselungsfunktionen mit bekannten Werten.
+ * Gleiche Fälle wie in `tests/src/sync_test.cpp` am Desktop.
  */
-class SyncAttackTest {
+class SyncEncryptionTest {
     private val devA = "a".repeat(32)
     private val devB = "b".repeat(32)
     private val work = "album:author|book"

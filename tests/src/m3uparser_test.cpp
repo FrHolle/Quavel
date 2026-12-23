@@ -60,7 +60,7 @@ bool WriteFile(const QString &path, const QString &content) {
   return true;
 }
 
-// A sequential device which never ends, like a device file, with the same line over and over.
+// A sequential device without an end, with the same line over and over.
 class EndlessDevice : public QIODevice {
  public:
   bool isSequential() const override { return true; }
@@ -337,7 +337,7 @@ TEST_F(M3UParserTest, RepeatedNonCyclicReferenceExpandsEachTime) {
   EXPECT_EQ(result.songs[1].url(), QUrl::fromLocalFile(leaf.fileName()));
 }
 
-// Small playlists which reference each other many times multiply the number of tracks with each level, the expansion must stop at the track limit instead of filling the memory.
+// Playlists which reference each other are loaded up to the track limit.
 TEST_F(M3UParserTest, RepeatedNestedReferencesAreLimited) {
   QTemporaryDir tmp;
   ASSERT_TRUE(tmp.isValid());
@@ -364,7 +364,7 @@ TEST_F(M3UParserTest, RepeatedNestedReferencesAreLimited) {
   EXPECT_EQ(result.songs.last().url(), QUrl(u"http://example.com/stream"_s + QString::number((M3UParser::kMaxNestedSongs - 1) % kCount)));
 }
 
-// The playlist is read into memory as a whole, a device which never ends must not be read until the memory is full.
+// The playlist is only read up to the size limit.
 TEST_F(M3UParserTest, EndlessDeviceIsNotLoaded) {
   EndlessDevice device;
   ASSERT_TRUE(device.open(QIODevice::ReadOnly));

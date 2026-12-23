@@ -39,7 +39,7 @@
 #include <QNetworkRequest>
 #include <QNetworkReply>
 
-#include "replyforger.h"
+#include "replychanger.h"
 
 #include "includes/shared_ptr.h"
 #include "core/logging.h"
@@ -81,8 +81,8 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace {
 
-// The many errors of the forged replies are not logged.
-class ForgedRepliesTest : public ::testing::Test {
+// The many errors of the changed replies are not logged.
+class ChangedRepliesTest : public ::testing::Test {
  protected:
   void SetUp() override { logging::SetLevels(u"*:0"_s); }
   void TearDown() override { logging::SetLevels(u"*:4"_s); }
@@ -111,13 +111,13 @@ QStringList HtmlTokens() {
 
 }
 
-// Runs the lyrics provider with forged replies for each seed, it has to finish the search without crashing.
-void RunLyricsProvider(const std::function<LyricsProvider*(SharedPtr<NetworkAccessManager>)> &create_provider, const std::function<void(ForgingNetworkAccessManager*)> &add_replies, const QStringList &keys) {
+// Runs the lyrics provider with changed replies for each seed, it has to finish the search.
+void RunLyricsProvider(const std::function<LyricsProvider*(SharedPtr<NetworkAccessManager>)> &create_provider, const std::function<void(ChangingNetworkAccessManager*)> &add_replies, const QStringList &keys) {
 
-  const int iterations = ForgedReplyIterations();
+  const int iterations = ChangedReplyIterations();
   for (int seed = 0; seed < iterations; ++seed) {
     SCOPED_TRACE(QStringLiteral("seed %1").arg(seed).toStdString());
-    SharedPtr<ForgingNetworkAccessManager> network = make_shared<ForgingNetworkAccessManager>(static_cast<quint32>(seed), keys);
+    SharedPtr<ChangingNetworkAccessManager> network = make_shared<ChangingNetworkAccessManager>(static_cast<quint32>(seed), keys);
     add_replies(&*network);
     std::unique_ptr<LyricsProvider> provider(create_provider(network));
     bool finished = false;
@@ -130,20 +130,20 @@ void RunLyricsProvider(const std::function<LyricsProvider*(SharedPtr<NetworkAcce
     request.duration = 200000;
     ASSERT_TRUE(provider->StartSearchAsync(1, request));
     EXPECT_TRUE(ProcessEventsUntil([&finished]() { return finished; }));
-    EXPECT_LE(network->requests(), ForgingNetworkAccessManager::kMaxRequests);
+    EXPECT_LE(network->requests(), ChangingNetworkAccessManager::kMaxRequests);
     provider.reset();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
   }
 
 }
 
-// Runs the cover provider with forged replies for each seed, it has to finish the search without crashing.
-void RunCoverProvider(const std::function<CoverProvider*(SharedPtr<NetworkAccessManager>)> &create_provider, const std::function<void(ForgingNetworkAccessManager*)> &add_replies, const QStringList &keys) {
+// Runs the cover provider with changed replies for each seed, it has to finish the search.
+void RunCoverProvider(const std::function<CoverProvider*(SharedPtr<NetworkAccessManager>)> &create_provider, const std::function<void(ChangingNetworkAccessManager*)> &add_replies, const QStringList &keys) {
 
-  const int iterations = ForgedReplyIterations();
+  const int iterations = ChangedReplyIterations();
   for (int seed = 0; seed < iterations; ++seed) {
     SCOPED_TRACE(QStringLiteral("seed %1").arg(seed).toStdString());
-    SharedPtr<ForgingNetworkAccessManager> network = make_shared<ForgingNetworkAccessManager>(static_cast<quint32>(seed), keys);
+    SharedPtr<ChangingNetworkAccessManager> network = make_shared<ChangingNetworkAccessManager>(static_cast<quint32>(seed), keys);
     add_replies(&*network);
     std::unique_ptr<CoverProvider> provider(create_provider(network));
     DontThrottle(&*provider);
@@ -153,29 +153,29 @@ void RunCoverProvider(const std::function<CoverProvider*(SharedPtr<NetworkAccess
       GTEST_SKIP() << "The provider has no API key in this build.";
     }
     EXPECT_TRUE(ProcessEventsUntil([&finished]() { return finished; }));
-    EXPECT_LE(network->requests(), ForgingNetworkAccessManager::kMaxRequests);
+    EXPECT_LE(network->requests(), ChangingNetworkAccessManager::kMaxRequests);
     provider.reset();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
   }
 
 }
 
-// Runs the radio service with forged replies for each seed, it has to finish getting the channels without crashing.
+// Runs the radio service with changed replies for each seed, it has to finish getting the channels.
 template<typename T>
-void RunRadioService(const std::function<void(ForgingNetworkAccessManager*)> &add_replies, const QStringList &keys) {
+void RunRadioService(const std::function<void(ChangingNetworkAccessManager*)> &add_replies, const QStringList &keys) {
 
-  const int iterations = ForgedReplyIterations();
+  const int iterations = ChangedReplyIterations();
   for (int seed = 0; seed < iterations; ++seed) {
     SCOPED_TRACE(QStringLiteral("seed %1").arg(seed).toStdString());
     SharedPtr<TaskManager> task_manager = make_shared<TaskManager>();
-    SharedPtr<ForgingNetworkAccessManager> network = make_shared<ForgingNetworkAccessManager>(static_cast<quint32>(seed), keys);
+    SharedPtr<ChangingNetworkAccessManager> network = make_shared<ChangingNetworkAccessManager>(static_cast<quint32>(seed), keys);
     add_replies(&*network);
     std::unique_ptr<T> service = std::make_unique<T>(task_manager, network);
     bool finished = false;
     QObject::connect(&*service, &RadioService::NewChannels, &*service, [&finished]() { finished = true; });
     service->GetChannels();
     EXPECT_TRUE(ProcessEventsUntil([&finished]() { return finished; }));
-    EXPECT_LE(network->requests(), ForgingNetworkAccessManager::kMaxRequests);
+    EXPECT_LE(network->requests(), ChangingNetworkAccessManager::kMaxRequests);
     service.reset();
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
   }
@@ -184,27 +184,27 @@ void RunRadioService(const std::function<void(ForgingNetworkAccessManager*)> &ad
 
 }  // namespace
 
-TEST_F(ForgedRepliesTest, LrcLibLyricsProvider) {
+TEST_F(ChangedRepliesTest, LrcLibLyricsProvider) {
 
   RunLyricsProvider([](SharedPtr<NetworkAccessManager> network) { return new LrcLibLyricsProvider(network); },
-                    [](ForgingNetworkAccessManager *network) {
+                    [](ChangingNetworkAccessManager *network) {
                       network->AddJsonReply(u"lrclib.net"_s, R"({"id": 1, "trackName": "Title", "artistName": "Artist", "albumName": "Album", "duration": 200, "instrumental": false, "plainLyrics": "la la", "syncedLyrics": "[00:01.00] la\n[00:02.50] la"})");
                     },
                     QStringList() << u"albumName"_s << u"artistName"_s << u"duration"_s << u"message"_s << u"name"_s << u"plainLyrics"_s << u"statusCode"_s << u"syncedLyrics"_s << u"trackName"_s << u"error"_s);
 
 }
 
-TEST_F(ForgedRepliesTest, OVHLyricsProvider) {
+TEST_F(ChangedRepliesTest, OVHLyricsProvider) {
 
   RunLyricsProvider([](SharedPtr<NetworkAccessManager> network) { return new OVHLyricsProvider(network); },
-                    [](ForgingNetworkAccessManager *network) {
+                    [](ChangingNetworkAccessManager *network) {
                       network->AddJsonReply(u"lyrics.ovh"_s, R"({"lyrics": "la la\nla la"})");
                     },
                     QStringList() << u"error"_s << u"lyrics"_s);
 
 }
 
-TEST_F(ForgedRepliesTest, HtmlLyricsProviders) {
+TEST_F(ChangedRepliesTest, HtmlLyricsProviders) {
 
   const QList<std::function<LyricsProvider*(SharedPtr<NetworkAccessManager>)>> providers = {
     [](SharedPtr<NetworkAccessManager> network) { return new LetrasLyricsProvider(network); },
@@ -213,27 +213,27 @@ TEST_F(ForgedRepliesTest, HtmlLyricsProviders) {
     [](SharedPtr<NetworkAccessManager> network) { return new SongLyricsComLyricsProvider(network); },
   };
   for (const std::function<LyricsProvider*(SharedPtr<NetworkAccessManager>)> &create_provider : providers) {
-    RunLyricsProvider(create_provider, [](ForgingNetworkAccessManager *network) { network->AddTextReply(u"http"_s, HtmlTokens()); }, QStringList());
+    RunLyricsProvider(create_provider, [](ChangingNetworkAccessManager *network) { network->AddTextReply(u"http"_s, HtmlTokens()); }, QStringList());
   }
 
 }
 
-TEST_F(ForgedRepliesTest, DeezerCoverProvider) {
+TEST_F(ChangedRepliesTest, DeezerCoverProvider) {
 
   RunCoverProvider([](SharedPtr<NetworkAccessManager> network) { return new DeezerCoverProvider(network); },
-                   [](ForgingNetworkAccessManager *network) {
+                   [](ChangingNetworkAccessManager *network) {
                      network->AddJsonReply(u"deezer"_s, R"({"data": [{"id": 1, "title": "Album", "type": "album", "cover_big": "https://127.0.0.1/big.jpg", "cover_xl": "https://127.0.0.1/xl.jpg", "artist": {"id": 2, "name": "Artist"}, "album": {"id": 1, "title": "Album", "cover_big": "https://127.0.0.1/big.jpg", "cover_xl": "https://127.0.0.1/xl.jpg"}}], "total": 1})");
                    },
                    QStringList() << u"album"_s << u"artist"_s << u"code"_s << u"cover_big"_s << u"cover_xl"_s << u"data"_s << u"DATA"_s << u"error"_s << u"id"_s << u"message"_s << u"name"_s << u"title"_s << u"type"_s);
 
 }
 
-TEST_F(ForgedRepliesTest, DiscogsCoverProvider) {
+TEST_F(ChangedRepliesTest, DiscogsCoverProvider) {
 
   SetApiCredentials(u"Discogs"_s, DiscogsSettings::kUseCustomApiCredentials, DiscogsSettings::kClientId, DiscogsSettings::kClientSecret);
 
   RunCoverProvider([](SharedPtr<NetworkAccessManager> network) { return new DiscogsCoverProvider(network); },
-                   [](ForgingNetworkAccessManager *network) {
+                   [](ChangingNetworkAccessManager *network) {
                      network->AddJsonReply(u"/database/search"_s, R"({"results": [{"id": 1, "type": "master", "title": "Artist - Album", "resource_url": "https://api.discogs.com/masters/1"}, {"id": 2, "type": "release", "title": "Album", "resource_url": "https://api.discogs.com/releases/2"}]})");
                      network->AddJsonReply(u"api.discogs.com/"_s, R"({"id": 1, "title": "Album", "artists": [{"name": "Artist"}], "images": [{"type": "primary", "resource_url": "https://127.0.0.1/1.jpg", "width": 600, "height": 600}, {"type": "secondary", "resource_url": "https://127.0.0.1/2.jpg", "width": 0, "height": 0}]})");
                    },
@@ -241,22 +241,22 @@ TEST_F(ForgedRepliesTest, DiscogsCoverProvider) {
 
 }
 
-TEST_F(ForgedRepliesTest, LastFmCoverProvider) {
+TEST_F(ChangedRepliesTest, LastFmCoverProvider) {
 
   SetApiCredentials(QLatin1String(LastFMScrobbler::kSettingsGroup), LastFMSettings::kUseCustomApiCredentials, LastFMSettings::kClientId, LastFMSettings::kClientSecret);
 
   RunCoverProvider([](SharedPtr<NetworkAccessManager> network) { return new LastFmCoverProvider(network); },
-                   [](ForgingNetworkAccessManager *network) {
+                   [](ChangingNetworkAccessManager *network) {
                      network->AddJsonReply(u"audioscrobbler"_s, R"({"results": {"albummatches": {"album": [{"name": "Album", "artist": "Artist", "image": [{"#text": "https://127.0.0.1/s.png", "size": "small"}, {"#text": "https://127.0.0.1/xl.png", "size": "extralarge"}]}]}, "trackmatches": {"track": [{"name": "Title", "artist": "Artist", "image": [{"#text": "https://127.0.0.1/l.png", "size": "large"}]}]}}})");
                    },
                    QStringList() << u"album"_s << u"albummatches"_s << u"artist"_s << u"error"_s << u"extralarge"_s << u"image"_s << u"large"_s << u"medium"_s << u"message"_s << u"name"_s << u"results"_s << u"size"_s << u"small"_s << u"track"_s << u"trackmatches"_s << u"#text"_s);
 
 }
 
-TEST_F(ForgedRepliesTest, MusicbrainzCoverProvider) {
+TEST_F(ChangedRepliesTest, MusicbrainzCoverProvider) {
 
   RunCoverProvider([](SharedPtr<NetworkAccessManager> network) { return new MusicbrainzCoverProvider(network); },
-                   [](ForgingNetworkAccessManager *network) {
+                   [](ChangingNetworkAccessManager *network) {
                      network->AddJsonReply(u"musicbrainz"_s, R"({"releases": [{"id": "0a1b2c3d-0000-0000-0000-000000000000", "title": "Album", "artist-credit": [{"name": "Artist", "artist": {"id": "1", "name": "Artist"}}]}]})");
                    },
                    QStringList() << u"artist"_s << u"artist-credit"_s << u"error"_s << u"help"_s << u"id"_s << u"name"_s << u"releases"_s << u"title"_s);
@@ -264,15 +264,15 @@ TEST_F(ForgedRepliesTest, MusicbrainzCoverProvider) {
 }
 
 #ifdef HAVE_TAGFETCHER
-TEST_F(ForgedRepliesTest, MusicBrainzClient) {
+TEST_F(ChangedRepliesTest, MusicBrainzClient) {
 
   const QStringList keys = QStringList() << u"artist"_s << u"artist-credit"_s << u"date"_s << u"discs"_s << u"error"_s << u"id"_s << u"joinphrase"_s << u"length"_s << u"media"_s << u"name"_s << u"position"_s << u"releases"_s << u"sort-name"_s << u"status"_s << u"title"_s << u"tracks"_s << u"recording"_s;
   const QByteArray release = R"({"id": "r1", "title": "Album", "status": "Official", "date": "2001-02-03", "artist-credit": [{"name": "Artist", "joinphrase": " & ", "artist": {"id": "a1", "name": "Artist", "sort-name": "Artist, The"}}], "media": [{"position": 1, "discs": [{"id": "disc"}], "tracks": [{"id": "t1", "position": 1, "title": "Title", "length": 200000, "artist-credit": [{"name": "Artist", "artist": {"id": "a1", "name": "Artist", "sort-name": "Artist"}}]}]}]})";
 
-  const int iterations = ForgedReplyIterations();
+  const int iterations = ChangedReplyIterations();
   for (int seed = 0; seed < iterations; ++seed) {
     SCOPED_TRACE(QStringLiteral("seed %1").arg(seed).toStdString());
-    SharedPtr<ForgingNetworkAccessManager> network = make_shared<ForgingNetworkAccessManager>(static_cast<quint32>(seed), keys);
+    SharedPtr<ChangingNetworkAccessManager> network = make_shared<ChangingNetworkAccessManager>(static_cast<quint32>(seed), keys);
     network->AddJsonReply(u"/recording/"_s, R"({"id": "rec", "title": "Title", "length": 200000, "artist-credit": [{"name": "Artist", "artist": {"id": "a1", "name": "Artist", "sort-name": "Artist"}}], "releases": [)" + release + "]}");
     network->AddJsonReply(u"/discid/"_s, R"({"id": "disc", "releases": [)" + release + "]}");
     MusicBrainzClient client(network);
@@ -283,22 +283,22 @@ TEST_F(ForgedRepliesTest, MusicBrainzClient) {
     client.StartMbIdRequest(1, QStringList() << u"mbid1"_s << u"mbid2"_s);
     client.StartDiscIdRequest(u"disc"_s);
     EXPECT_TRUE(ProcessEventsUntil([&finished]() { return finished == 2; }));
-    EXPECT_LE(network->requests(), ForgingNetworkAccessManager::kMaxRequests);
+    EXPECT_LE(network->requests(), ChangingNetworkAccessManager::kMaxRequests);
   }
 
 }
 
 #endif  // HAVE_TAGFETCHER
 
-TEST_F(ForgedRepliesTest, RadioBrowserService) {
+TEST_F(ChangedRepliesTest, RadioBrowserService) {
 
   const QStringList keys = QStringList() << u"codec"_s << u"country"_s << u"countrycode"_s << u"favicon"_s << u"language"_s << u"name"_s << u"stationcount"_s << u"tags"_s << u"url"_s << u"url_resolved"_s << u"votes"_s << u"stationuuid"_s << u"bitrate"_s;
 
-  const int iterations = ForgedReplyIterations();
+  const int iterations = ChangedReplyIterations();
   for (int seed = 0; seed < iterations; ++seed) {
     SCOPED_TRACE(QStringLiteral("seed %1").arg(seed).toStdString());
     SharedPtr<TaskManager> task_manager = make_shared<TaskManager>();
-    SharedPtr<ForgingNetworkAccessManager> network = make_shared<ForgingNetworkAccessManager>(static_cast<quint32>(seed), keys);
+    SharedPtr<ChangingNetworkAccessManager> network = make_shared<ChangingNetworkAccessManager>(static_cast<quint32>(seed), keys);
     network->AddJsonReply(u"/json/stats"_s, R"({"supported_version": 1, "software_version": "0.7", "status": "OK", "stations": 10, "stations_broken": 0, "tags": 5, "clicks_last_hour": 1, "clicks_last_day": 1, "languages": 1, "countries": 1})");
     network->AddJsonReply(u"/json/stations/search"_s, R"([{"stationuuid": "1", "name": "Station", "url": "https://127.0.0.1/stream", "url_resolved": "https://127.0.0.1/stream.mp3", "favicon": "https://127.0.0.1/icon.png", "tags": "rock,pop", "country": "Germany", "countrycode": "DE", "language": "german", "votes": 10, "codec": "MP3", "bitrate": 128}])");
     network->AddJsonReply(u"/json/countries"_s, R"([{"name": "Germany", "iso_3166_1": "DE", "stationcount": 10}])");
@@ -308,14 +308,14 @@ TEST_F(ForgedRepliesTest, RadioBrowserService) {
     QObject::connect(&service, &RadioBrowserService::SearchError, &service, [&finished]() { finished = true; });
     service.Search(u"query"_s);
     EXPECT_TRUE(ProcessEventsUntil([&finished]() { return finished; }));
-    EXPECT_LE(network->requests(), ForgingNetworkAccessManager::kMaxRequests);
+    EXPECT_LE(network->requests(), ChangingNetworkAccessManager::kMaxRequests);
   }
 
 }
 
-TEST_F(ForgedRepliesTest, SomaFMService) {
+TEST_F(ChangedRepliesTest, SomaFMService) {
 
-  RunRadioService<SomaFMService>([](ForgingNetworkAccessManager *network) {
+  RunRadioService<SomaFMService>([](ChangingNetworkAccessManager *network) {
                                    network->AddTextReply(u".pls"_s, QStringList() << u"[playlist]\n"_s << u"File1=https://127.0.0.1/stream\n"_s << u"Title1=Channel\n"_s << u"Length1=-1\n"_s << u"NumberOfEntries=99999999\n"_s << u"File99999999999999999999=https://127.0.0.1/x\n"_s << u"File-1=file:///etc/passwd\n"_s << u"File0=\n"_s << u"Version=2\n"_s << u"="_s << u"\n"_s);
                                    network->AddJsonReply(u"somafm.com"_s, R"({"channels": [{"id": "groovesalad", "title": "Groove Salad", "image": "https://127.0.0.1/image.png", "playlists": [{"url": "https://somafm.com/groovesalad.pls", "format": "mp3", "quality": "highest"}, {"url": "https://somafm.com/groovesalad130.pls", "format": "aac", "quality": "high"}]}]})");
                                  },
@@ -335,7 +335,7 @@ class ManyChannelsNetworkAccessManager : public NetworkAccessManager {
     Q_UNUSED(outgoing_data)
     ++requests;
     if (network_request.url().path().endsWith(u".pls"_s)) {
-      return new ForgedReply(network_request, operation, 200, QNetworkReply::NoError, "[playlist]\nFile1=https://127.0.0.1/stream\nNumberOfEntries=1\n", this);
+      return new ChangedReply(network_request, operation, 200, QNetworkReply::NoError, "[playlist]\nFile1=https://127.0.0.1/stream\nNumberOfEntries=1\n", this);
     }
     QJsonArray channels;
     for (int i = 0; i < 1000; ++i) {
@@ -345,14 +345,14 @@ class ManyChannelsNetworkAccessManager : public NetworkAccessManager {
       playlists << QJsonObject{ { u"url"_s, u"https://127.0.0.1/same.pls"_s }, { u"format"_s, u"aac"_s }, { u"quality"_s, u"highest"_s } };
       channels << QJsonObject{ { u"title"_s, QStringLiteral("Channel %1").arg(i) }, { u"image"_s, u"https://127.0.0.1/image.png"_s }, { u"playlists"_s, playlists } };
     }
-    return new ForgedReply(network_request, operation, 200, QNetworkReply::NoError, QJsonDocument(QJsonObject{ { u"channels"_s, channels } }).toJson(QJsonDocument::Compact), this);
+    return new ChangedReply(network_request, operation, 200, QNetworkReply::NoError, QJsonDocument(QJsonObject{ { u"channels"_s, channels } }).toJson(QJsonDocument::Compact), this);
   }
 };
 
 }  // namespace
 
-// Regression test: the playlist of each channel in the reply was requested at once, so a reply with many channels started that many requests.
-TEST_F(ForgedRepliesTest, SomaFMServiceRequestsLimitedNumberOfPlaylists) {
+// Regression test: the playlist of each channel in the reply was requested at once.
+TEST_F(ChangedRepliesTest, SomaFMServiceRequestsLimitedNumberOfPlaylists) {
 
   SharedPtr<TaskManager> task_manager = make_shared<TaskManager>();
   SharedPtr<ManyChannelsNetworkAccessManager> network = make_shared<ManyChannelsNetworkAccessManager>();
@@ -372,9 +372,9 @@ TEST_F(ForgedRepliesTest, SomaFMServiceRequestsLimitedNumberOfPlaylists) {
 
 }
 
-TEST_F(ForgedRepliesTest, RadioParadiseService) {
+TEST_F(ChangedRepliesTest, RadioParadiseService) {
 
-  RunRadioService<RadioParadiseService>([](ForgingNetworkAccessManager *network) {
+  RunRadioService<RadioParadiseService>([](ChangingNetworkAccessManager *network) {
                                           network->AddJsonReply(u"radioparadise"_s, R"({"channels": [{"chan_name": "Main Mix", "streams": [{"label": "FLAC", "url": "https://127.0.0.1/flac"}, {"label": "MP3", "url": "https://127.0.0.1/mp3"}]}]})");
                                         },
                                         QStringList() << u"chan_name"_s << u"channels"_s << u"label"_s << u"streams"_s << u"url"_s);
@@ -384,7 +384,7 @@ TEST_F(ForgedRepliesTest, RadioParadiseService) {
 namespace {
 
 // Settings of a scrobbler which is logged in and sends the scrobbles without a delay.
-void SetForgedScrobblerSession() {
+void SetChangedScrobblerSession() {
 
   Settings s;
   s.remove(QLatin1String(ScrobblerSettings::kSettingsGroup));
@@ -430,17 +430,17 @@ Song MakeScrobbleSong() {
 
 }  // namespace
 
-TEST_F(ForgedRepliesTest, LastFMScrobbler) {
+TEST_F(ChangedRepliesTest, LastFMScrobbler) {
 
   const QByteArray scrobble = R"({"artist": {"#text": "Artist"}, "album": {"#text": "Album"}, "albumArtist": {"#text": ""}, "track": {"#text": "Title"}, "timestamp": "1", "ignoredMessage": {"code": "0", "#text": ""}})";
   const QStringList keys = QStringList() << u"scrobbles"_s << u"scrobble"_s << u"@attr"_s << u"accepted"_s << u"ignored"_s << u"artist"_s << u"album"_s << u"albumArtist"_s << u"track"_s << u"timestamp"_s << u"ignoredMessage"_s << u"#text"_s << u"code"_s << u"nowplaying"_s << u"error"_s << u"message"_s << u"lfm"_s << u"status"_s;
 
-  const int iterations = ForgedReplyIterations();
+  const int iterations = ChangedReplyIterations();
   for (int seed = 0; seed < iterations; ++seed) {
     SCOPED_TRACE(QStringLiteral("seed %1").arg(seed).toStdString());
-    // A forged error can clear the session.
-    SetForgedScrobblerSession();
-    SharedPtr<ForgingNetworkAccessManager> network = make_shared<ForgingNetworkAccessManager>(static_cast<quint32>(seed), keys);
+    // An error in a changed reply can clear the session.
+    SetChangedScrobblerSession();
+    SharedPtr<ChangingNetworkAccessManager> network = make_shared<ChangingNetworkAccessManager>(static_cast<quint32>(seed), keys);
     // All requests have the same URL, the scrobble is one object or an array.
     network->AddJsonReply(u"audioscrobbler"_s, R"({"nowplaying": {}, "lfm": {"status": "ok"}, "scrobbles": {"@attr": {"accepted": 1, "ignored": 0}, "scrobble": )" + (seed % 2 == 0 ? scrobble : QByteArray("[" + scrobble + "," + scrobble + "]")) + "}}");
     LastFMScrobbler scrobbler(make_shared<ScrobblerSettingsService>(), network);
@@ -450,19 +450,19 @@ TEST_F(ForgedRepliesTest, LastFMScrobbler) {
     scrobbler.Scrobble(song);
     scrobbler.Love();
     EXPECT_TRUE(ProcessEventsUntil([network, &scrobbler]() { return network->requests() >= 3 && !scrobbler.submitted() && network->findChildren<QNetworkReply*>().isEmpty(); }));
-    EXPECT_LE(network->requests(), ForgingNetworkAccessManager::kMaxRequests);
+    EXPECT_LE(network->requests(), ChangingNetworkAccessManager::kMaxRequests);
   }
 
 }
 
-TEST_F(ForgedRepliesTest, ListenBrainzScrobbler) {
+TEST_F(ChangedRepliesTest, ListenBrainzScrobbler) {
 
-  const int iterations = ForgedReplyIterations();
+  const int iterations = ChangedReplyIterations();
   for (int seed = 0; seed < iterations; ++seed) {
     SCOPED_TRACE(QStringLiteral("seed %1").arg(seed).toStdString());
-    // A forged error can clear the session.
-    SetForgedScrobblerSession();
-    SharedPtr<ForgingNetworkAccessManager> network = make_shared<ForgingNetworkAccessManager>(static_cast<quint32>(seed), QStringList() << u"status"_s << u"code"_s << u"error"_s << u"error_description"_s);
+    // An error in a changed reply can clear the session.
+    SetChangedScrobblerSession();
+    SharedPtr<ChangingNetworkAccessManager> network = make_shared<ChangingNetworkAccessManager>(static_cast<quint32>(seed), QStringList() << u"status"_s << u"code"_s << u"error"_s << u"error_description"_s);
     network->AddJsonReply(u"submit-listens"_s, R"({"status": "ok"})");
     ListenBrainzScrobbler scrobbler(make_shared<ScrobblerSettingsService>(), network);
     ASSERT_TRUE(scrobbler.authenticated());

@@ -61,7 +61,7 @@ class ParserBase : public QObject {
 
   virtual bool TryMagic(const QByteArray &data) const = 0;
 
-  // Playlists are read into memory as a whole, a larger file isn't a playlist, and could need more memory than there is, like a device file which never ends.
+  // Playlists are read into memory as a whole, a larger file isn't a playlist.
   static constexpr qint64 kMaxFileSize = 50 * 1024 * 1024;
 
   // Loads all songs from playlist found at path 'playlist_path' in directory 'dir'.

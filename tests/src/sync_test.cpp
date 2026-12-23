@@ -394,7 +394,7 @@ TEST(SyncFolderTest, RefusesTurnedOffEncryption) {
 
 }
 
-// Someone who can change the files in the shared folder, but has no key, puts another public key into the manifest.
+// The manifest has another public key than the one of the own key.
 TEST(SyncFolderTest, RefusesSwappedPublicKey) {
 
   QTemporaryDir dir;
@@ -682,7 +682,7 @@ TEST(SyncInteropTest, WritesDesktopFiles) {
 
 }
 
-// Attacks on the encryption by someone who can change the files in the shared folder.
+// Files in the shared folder which were changed, and the encryption functions with known values.
 
 namespace {
 

@@ -134,8 +134,7 @@ class SyncFolder(private val dir: SyncDir) {
     /** Schreibt die eigenen Einträge (Zeitstempel mit eigener Geräte-ID), nur wenn sie sich geändert haben; true, wenn geschrieben. */
     fun writeOwnDevice(ownDeviceId: String, records: List<ResumeRecord>, identity: ByteArray?, app: String): Boolean {
         if (!SyncClock.isValidDeviceId(ownDeviceId)) throw SyncException("Die Geräte-ID ist ungültig.")
-        // Nie für einen öffentlichen Schlüssel verschlüsseln, der nicht zum eigenen Schlüssel gehört: Das Manifest liegt im geteilten Ordner,
-        // wer es ändern kann, brächte das Gerät sonst dazu, seine Hörpositionen für einen anderen Schlüssel zu verschlüsseln.
+        // Nur für den öffentlichen Schlüssel des eigenen Schlüssels verschlüsseln, auch wenn im Manifest ein anderer steht.
         if (encrypted && !isKeyOfFolder(identity)) throw SyncException("Der Schlüssel dieses Geräts gehört nicht zum Sync-Ordner. Bitte die Passphrase erneut eingeben.")
         val own = records.filter { SyncTimestamp.parse(it.t)?.device == ownDeviceId }
         val plaintext = encodeRecords(ownDeviceId, own, app)

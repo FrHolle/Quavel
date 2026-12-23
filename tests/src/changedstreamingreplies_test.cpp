@@ -34,7 +34,7 @@
 #include <QEvent>
 #include <QCoreApplication>
 
-#include "replyforger.h"
+#include "replychanger.h"
 
 #include "includes/shared_ptr.h"
 #include "core/logging.h"
@@ -87,8 +87,8 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace {
 
-// The many errors of the forged replies are not logged.
-class ForgedStreamingRepliesTest : public ::testing::Test {
+// The many errors of the changed replies are not logged.
+class ChangedStreamingRepliesTest : public ::testing::Test {
  protected:
   void SetUp() override {
     logging::SetLevels(u"*:0"_s);
@@ -128,21 +128,21 @@ class ForgedStreamingRepliesTest : public ::testing::Test {
     std::vector<std::shared_ptr<void>> objects_;
   };
 
-  // Runs a request with forged replies for each seed, start() creates the objects and starts the request, it has to finish without crashing.
-  void Run(const QStringList &keys, const std::function<void(ForgingNetworkAccessManager*)> &add_replies, const std::function<void(SharedPtr<NetworkAccessManager>, Objects*, bool*)> &start) {
+  // Runs a request with changed replies for each seed, start() creates the objects and starts the request.
+  void Run(const QStringList &keys, const std::function<void(ChangingNetworkAccessManager*)> &add_replies, const std::function<void(SharedPtr<NetworkAccessManager>, Objects*, bool*)> &start) {
 
     // The services are run for each type of request, so fewer are enough.
-    const int iterations = ForgedReplyIterations(40);
+    const int iterations = ChangedReplyIterations(40);
     for (int seed = 0; seed < iterations; ++seed) {
       SCOPED_TRACE(QStringLiteral("seed %1").arg(seed).toStdString());
-      SharedPtr<ForgingNetworkAccessManager> network = make_shared<ForgingNetworkAccessManager>(static_cast<quint32>(seed), keys);
+      SharedPtr<ChangingNetworkAccessManager> network = make_shared<ChangingNetworkAccessManager>(static_cast<quint32>(seed), keys);
       add_replies(&*network);
       bool finished = false;
       {
         Objects objects;
         start(network, &objects, &finished);
         EXPECT_TRUE(ProcessEventsUntil([&finished]() { return finished; }, 30000));
-        EXPECT_LE(network->requests(), ForgingNetworkAccessManager::kMaxRequests);
+        EXPECT_LE(network->requests(), ChangingNetworkAccessManager::kMaxRequests);
       }
     }
 
@@ -164,7 +164,7 @@ QStringList ImageTokens() {
 
 #ifdef HAVE_SUBSONIC
 
-TEST_F(ForgedStreamingRepliesTest, SubsonicRequest) {
+TEST_F(ChangedStreamingRepliesTest, SubsonicRequest) {
 
   {
     Settings s;
@@ -180,7 +180,7 @@ TEST_F(ForgedStreamingRepliesTest, SubsonicRequest) {
 
   const QByteArray song = R"({"id": "s1", "parent": "al1", "title": "Title", "album": "Album", "artist": "Artist", "track": 1, "discNumber": 1, "year": 2001, "genre": "Rock", "coverArt": "al-1", "size": 1000, "contentType": "audio/mpeg", "suffix": "mp3", "duration": 200, "bitRate": 320, "path": "a/b.mp3", "created": "2020-01-01T00:00:00.000Z", "albumId": "al1", "artistId": "ar1", "type": "music", "musicBrainzId": "mb1"})";
   Run(QStringList() << u"album"_s << u"albumId"_s << u"albumList"_s << u"albumList2"_s << u"artist"_s << u"artistId"_s << u"bitRate"_s << u"contentType"_s << u"coverArt"_s << u"created"_s << u"discNumber"_s << u"duration"_s << u"genre"_s << u"id"_s << u"musicBrainzId"_s << u"name"_s << u"size"_s << u"song"_s << u"suffix"_s << u"title"_s << u"track"_s << u"type"_s << u"year"_s << u"subsonic-response"_s << u"status"_s << u"error"_s << u"code"_s << u"message"_s,
-      [song](ForgingNetworkAccessManager *network) {
+      [song](ChangingNetworkAccessManager *network) {
         network->AddTextReply(u"getCoverArt"_s, ImageTokens());
         network->AddJsonReply(u"getAlbumList2"_s, R"({"subsonic-response": {"status": "ok", "version": "1.16.1", "albumList2": {"album": [{"id": "al1", "name": "Album", "artist": "Artist", "artistId": "ar1", "coverArt": "al-1", "songCount": 1, "duration": 200, "year": 2001}, {"id": "al2", "name": "Album 2", "artist": "Artist"}]}}})");
         network->AddJsonReply(u"getAlbum"_s, R"({"subsonic-response": {"status": "ok", "version": "1.16.1", "album": {"id": "al1", "name": "Album", "artist": "Artist", "artistId": "ar1", "coverArt": "al-1", "song": [)" + song + "," + song + "]}}}");
@@ -200,7 +200,7 @@ TEST_F(ForgedStreamingRepliesTest, SubsonicRequest) {
 
 #ifdef HAVE_PLEX
 
-TEST_F(ForgedStreamingRepliesTest, PlexRequest) {
+TEST_F(ChangedStreamingRepliesTest, PlexRequest) {
 
   {
     Settings s;
@@ -214,7 +214,7 @@ TEST_F(ForgedStreamingRepliesTest, PlexRequest) {
 
   const QByteArray track = R"({"ratingKey": "5", "parentRatingKey": "4", "grandparentRatingKey": "3", "title": "Title", "parentTitle": "Album", "grandparentTitle": "Artist", "originalTitle": "Artist", "index": 1, "parentIndex": 1, "parentYear": 2001, "year": 2001, "duration": 200000, "addedAt": 1600000000, "updatedAt": 1600000001, "parentThumb": "/library/metadata/4/thumb/1600000000", "thumb": "/library/metadata/5/thumb/1", "Media": [{"bitrate": 320, "container": "flac", "Part": [{"key": "/library/parts/1/file.flac", "size": 1000, "container": "flac"}]}]})";
   Run(QStringList() << u"addedAt"_s << u"artist"_s << u"bitrate"_s << u"container"_s << u"Directory"_s << u"duration"_s << u"grandparentRatingKey"_s << u"grandparentTitle"_s << u"index"_s << u"key"_s << u"Media"_s << u"Metadata"_s << u"originalTitle"_s << u"parentIndex"_s << u"parentRatingKey"_s << u"parentThumb"_s << u"parentTitle"_s << u"parentYear"_s << u"Part"_s << u"ratingKey"_s << u"size"_s << u"thumb"_s << u"title"_s << u"totalSize"_s << u"type"_s << u"updatedAt"_s << u"year"_s << u"MediaContainer"_s << u"errors"_s,
-      [track](ForgingNetworkAccessManager *network) {
+      [track](ChangingNetworkAccessManager *network) {
         network->AddTextReply(u"/thumb/"_s, ImageTokens());
         network->AddJsonReply(u"/all"_s, R"({"MediaContainer": {"size": 2, "totalSize": 2, "offset": 0, "Metadata": [)" + track + "," + track + "]}}");
         network->AddJsonReply(u"/library/sections"_s, R"({"MediaContainer": {"size": 1, "Directory": [{"key": "1", "type": "artist", "title": "Music"}, {"key": "2", "type": "movie", "title": "Movies"}]}})");
@@ -234,7 +234,7 @@ TEST_F(ForgedStreamingRepliesTest, PlexRequest) {
 
 #ifdef HAVE_JELLYFIN
 
-TEST_F(ForgedStreamingRepliesTest, JellyfinRequest) {
+TEST_F(ChangedStreamingRepliesTest, JellyfinRequest) {
 
   {
     Settings s;
@@ -254,7 +254,7 @@ TEST_F(ForgedStreamingRepliesTest, JellyfinRequest) {
   for (const JellyfinBaseRequest::Type type : types) {
     SCOPED_TRACE(QStringLiteral("type %1").arg(static_cast<int>(type)).toStdString());
     Run(QStringList() << u"Album"_s << u"AlbumArtist"_s << u"AlbumArtistId"_s << u"AlbumId"_s << u"AlbumPrimaryImageTag"_s << u"ArtistIds"_s << u"ArtistItems"_s << u"Artists"_s << u"BitRate"_s << u"Container"_s << u"Genres"_s << u"Id"_s << u"ImageTags"_s << u"IndexNumber"_s << u"Items"_s << u"MediaStreams"_s << u"Name"_s << u"ParentIndexNumber"_s << u"Primary"_s << u"ProductionYear"_s << u"RunTimeTicks"_s << u"TotalRecordCount"_s << u"Type"_s << u"StartIndex"_s,
-        [artist, album, song](ForgingNetworkAccessManager *network) {
+        [artist, album, song](ChangingNetworkAccessManager *network) {
           network->AddTextReply(u"/Images/"_s, ImageTokens());
           network->AddJsonReply(u"/Items"_s, R"({"Items": [)" + artist + "," + album + "," + song + "," + song + R"(], "TotalRecordCount": 4, "StartIndex": 0})");
         },
@@ -280,7 +280,7 @@ TEST_F(ForgedStreamingRepliesTest, JellyfinRequest) {
 
 namespace {
 
-void SetForgedTidalSession() {
+void SetChangedTidalSession() {
 
   Settings s;
   s.remove(QLatin1String(TidalSettings::kSettingsGroup));
@@ -298,9 +298,9 @@ const QStringList kTidalKeys = QStringList() << u"album"_s << u"allowStreaming"_
 
 }  // namespace
 
-TEST_F(ForgedStreamingRepliesTest, TidalRequest) {
+TEST_F(ChangedStreamingRepliesTest, TidalRequest) {
 
-  SetForgedTidalSession();
+  SetChangedTidalSession();
 
   const QByteArray artist = R"({"id": 1, "name": "Artist", "type": "MAIN"})";
   const QByteArray album = R"({"id": 2, "title": "Album", "type": "ALBUM", "cover": "aaaa-bbbb-cccc", "explicit": false, "audioQuality": "LOSSLESS", "artist": )" + artist + R"(, "artists": [)" + artist + "]}";
@@ -311,7 +311,7 @@ TEST_F(ForgedStreamingRepliesTest, TidalRequest) {
   for (const TidalBaseRequest::Type type : types) {
     SCOPED_TRACE(QStringLiteral("type %1").arg(static_cast<int>(type)).toStdString());
     Run(kTidalKeys,
-        [page, artist, album, track](ForgingNetworkAccessManager *network) {
+        [page, artist, album, track](ChangingNetworkAccessManager *network) {
           network->AddTextReply(u"/images/"_s, ImageTokens());
           network->AddJsonReply(u"/tracks"_s, page(track));
           network->AddJsonReply(u"/albums"_s, page(album));
@@ -332,12 +332,12 @@ TEST_F(ForgedStreamingRepliesTest, TidalRequest) {
 
 }
 
-TEST_F(ForgedStreamingRepliesTest, TidalStreamURLRequest) {
+TEST_F(ChangedStreamingRepliesTest, TidalStreamURLRequest) {
 
-  SetForgedTidalSession();
+  SetChangedTidalSession();
 
   Run(kTidalKeys + (QStringList() << u"assetpresentation"_s << u"audioquality"_s << u"bitDepth"_s << u"codec"_s << u"codecs"_s << u"encryptionKey"_s << u"encryptionType"_s << u"manifest"_s << u"mimeType"_s << u"sampleRate"_s << u"securityToken"_s << u"securityType"_s << u"soundQuality"_s << u"trackId"_s << u"urls"_s << u"urlusagemode"_s),
-      [](ForgingNetworkAccessManager *network) {
+      [](ChangingNetworkAccessManager *network) {
         network->AddJsonReply(u"playbackinfo"_s, R"({"trackId": 3, "assetPresentation": "FULL", "audioMode": "STEREO", "audioQuality": "LOSSLESS", "manifestMimeType": "application/vnd.tidal.bts", "manifest": "eyJtaW1lVHlwZSI6ImF1ZGlvL2ZsYWMiLCJjb2RlY3MiOiJmbGFjIiwiZW5jcnlwdGlvblR5cGUiOiJOT05FIiwidXJscyI6WyJodHRwczovLzEyNy4wLjAuMS90cmFjay5mbGFjIl19", "bitDepth": 16, "sampleRate": 44100})");
       },
       [this](SharedPtr<NetworkAccessManager> network, Objects *objects, bool *finished) {
@@ -357,7 +357,7 @@ TEST_F(ForgedStreamingRepliesTest, TidalStreamURLRequest) {
 
 namespace {
 
-void SetForgedQobuzSession() {
+void SetChangedQobuzSession() {
 
   Settings s;
   s.remove(QLatin1String(QobuzSettings::kSettingsGroup));
@@ -373,9 +373,9 @@ const QStringList kQobuzKeys = QStringList() << u"album"_s << u"album_id"_s << u
 
 }  // namespace
 
-TEST_F(ForgedStreamingRepliesTest, QobuzRequest) {
+TEST_F(ChangedStreamingRepliesTest, QobuzRequest) {
 
-  SetForgedQobuzSession();
+  SetChangedQobuzSession();
 
   const QByteArray artist = R"({"id": 1, "name": "Artist"})";
   const QByteArray album = R"({"id": "al2", "title": "Album", "version": "Deluxe", "released_at": 978307200, "artist": )" + artist + R"(, "image": {"large": "https://127.0.0.1/cover.jpg"}, "genre": {"name": "Rock"}, "streamable": true, "maximum_bit_depth": 16, "maximum_sampling_rate": 44.1})";
@@ -386,7 +386,7 @@ TEST_F(ForgedStreamingRepliesTest, QobuzRequest) {
   for (const QobuzBaseRequest::Type type : types) {
     SCOPED_TRACE(QStringLiteral("type %1").arg(static_cast<int>(type)).toStdString());
     Run(kQobuzKeys,
-        [page, artist, album, track](ForgingNetworkAccessManager *network) {
+        [page, artist, album, track](ChangingNetworkAccessManager *network) {
           network->AddTextReply(u"cover.jpg"_s, ImageTokens());
           network->AddJsonReply(u"artist/get"_s, R"({"id": 1, "name": "Artist", "albums": )" + page(album) + "}");
           network->AddJsonReply(u"album/get"_s, album.chopped(1) + R"(, "tracks": )" + page(track) + "}");
@@ -409,12 +409,12 @@ TEST_F(ForgedStreamingRepliesTest, QobuzRequest) {
 
 }
 
-TEST_F(ForgedStreamingRepliesTest, QobuzStreamURLRequest) {
+TEST_F(ChangedStreamingRepliesTest, QobuzStreamURLRequest) {
 
-  SetForgedQobuzSession();
+  SetChangedQobuzSession();
 
   Run(kQobuzKeys + (QStringList() << u"bit_depth"_s << u"format_id"_s << u"mime_type"_s << u"sampling_rate"_s << u"track_id"_s << u"url"_s),
-      [](ForgingNetworkAccessManager *network) {
+      [](ChangingNetworkAccessManager *network) {
         network->AddJsonReply(u"getFileUrl"_s, R"({"track_id": 3, "format_id": 27, "mime_type": "audio/flac", "sampling_rate": 44.1, "bit_depth": 16, "duration": 200, "url": "https://127.0.0.1/track.flac"})");
       },
       [this](SharedPtr<NetworkAccessManager> network, Objects *objects, bool *finished) {
@@ -432,7 +432,7 @@ TEST_F(ForgedStreamingRepliesTest, QobuzStreamURLRequest) {
 
 #ifdef HAVE_SPOTIFY
 
-TEST_F(ForgedStreamingRepliesTest, SpotifyRequest) {
+TEST_F(ChangedStreamingRepliesTest, SpotifyRequest) {
 
   {
     Settings s;
@@ -455,7 +455,7 @@ TEST_F(ForgedStreamingRepliesTest, SpotifyRequest) {
   for (const SpotifyBaseRequest::Type type : types) {
     SCOPED_TRACE(QStringLiteral("type %1").arg(static_cast<int>(type)).toStdString());
     Run(QStringList() << u"after"_s << u"album"_s << u"albums"_s << u"artist"_s << u"artists"_s << u"cursors"_s << u"disc_number"_s << u"duration_ms"_s << u"genres"_s << u"height"_s << u"id"_s << u"images"_s << u"item"_s << u"items"_s << u"limit"_s << u"name"_s << u"next"_s << u"offset"_s << u"total"_s << u"track"_s << u"track_number"_s << u"tracks"_s << u"type"_s << u"uri"_s << u"url"_s << u"width"_s << u"error"_s << u"status"_s << u"message"_s,
-        [page, artist, album, track](ForgingNetworkAccessManager *network) {
+        [page, artist, album, track](ChangingNetworkAccessManager *network) {
           network->AddTextReply(u".jpg"_s, ImageTokens());
           network->AddJsonReply(u"me/following"_s, R"({"artists": )" + page(artist + "," + artist) + "}");
           network->AddJsonReply(u"me/albums"_s, page(R"({"album": )" + album + "}," + album));

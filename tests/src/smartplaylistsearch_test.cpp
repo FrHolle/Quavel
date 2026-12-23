@@ -113,7 +113,7 @@ TEST(SmartPlaylistSearchTest, LoadWithUnknownFieldsIgnoresThem) {
   EXPECT_TRUE(sql.contains("ORDER BY title ASC"_L1)) << "sql: " << sql.toStdString();
 }
 
-// The values of the terms are numbers and text, other types are not read, QDataStream crashed on a date and time with an invalid time spec.
+// The values of the terms are numbers and text, other types are not read.
 TEST(SmartPlaylistSearchTest, LoadRefusesValuesWhichAreNotNumbersOrText) {
 
   QByteArray data;

@@ -57,7 +57,7 @@ enum class ServerMode {
   WrongRange,
   // With the requested range, but with less data.
   ShortRange,
-  // With the whole file without its size, followed by data which never ends.
+  // With the whole file without its size, followed by more data.
   EndlessWholeFile,
 };
 
@@ -213,7 +213,7 @@ TEST(StreamTagReaderTest, ReadsRequestedRangesFromWholeFile) {
 
 }
 
-// Regression test: the whole reply of a server which doesn't support ranges was read, which could be larger than the memory, or endless.
+// Only the requested ranges are read from a server which doesn't support ranges.
 TEST(StreamTagReaderTest, ReadsRequestedRangesFromEndlessReply) {
 
   TestReadBlocks(ServerMode::EndlessWholeFile);

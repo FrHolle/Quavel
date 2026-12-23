@@ -17,8 +17,8 @@
  *
  */
 
-#ifndef REPLYFORGER_H
-#define REPLYFORGER_H
+#ifndef REPLYCHANGER_H
+#define REPLYCHANGER_H
 
 #include <algorithm>
 #include <cstring>
@@ -48,14 +48,14 @@
 
 #include "core/networkaccessmanager.h"
 
-// Forges broken and malicious replies, to test that the parsers of the replies from servers don't crash and don't hang.
+// Makes changed replies for testing the parsers of the replies from servers.
 // The replies are valid replies with random parts replaced by values of the wrong type, missing or extra keys, empty or long arrays, extreme numbers and strange strings, or garbage.
 // The same seed gives the same replies, so a failure can be reproduced with the seed in the failure message.
 
 // A finished reply with the given status and data, finished() is emitted from the event loop like for a real reply.
-class ForgedReply : public QNetworkReply {
+class ChangedReply : public QNetworkReply {
  public:
-  explicit ForgedReply(const QNetworkRequest &network_request, const QNetworkAccessManager::Operation operation, const int http_status_code, const QNetworkReply::NetworkError network_error, const QByteArray &data, QObject *parent = nullptr) : QNetworkReply(parent), data_(data), pos_(0) {
+  explicit ChangedReply(const QNetworkRequest &network_request, const QNetworkAccessManager::Operation operation, const int http_status_code, const QNetworkReply::NetworkError network_error, const QByteArray &data, QObject *parent = nullptr) : QNetworkReply(parent), data_(data), pos_(0) {
 
     setRequest(network_request);
     setUrl(network_request.url());
@@ -65,7 +65,7 @@ class ForgedReply : public QNetworkReply {
     }
     setHeader(QNetworkRequest::ContentLengthHeader, data_.size());
     if (network_error != QNetworkReply::NoError) {
-      setError(network_error, QStringLiteral("Forged network error"));
+      setError(network_error, QStringLiteral("Changed network error"));
     }
     open(QIODevice::ReadOnly | QIODevice::Unbuffered);
     setFinished(true);
@@ -93,10 +93,10 @@ class ForgedReply : public QNetworkReply {
   qint64 pos_;
 };
 
-class ReplyForger {
+class ReplyChanger {
  public:
   // The keys are the keys the parsers look for, objects in random values get these keys.
-  explicit ReplyForger(const quint32 seed, const QStringList &keys) : random_(seed), keys_(keys) {}
+  explicit ReplyChanger(const quint32 seed, const QStringList &keys) : random_(seed), keys_(keys) {}
 
   int Bounded(const int highest) { return highest <= 0 ? 0 : static_cast<int>(random_.bounded(highest)); }
   bool Chance(const int percent) { return Bounded(100) < percent; }
@@ -243,7 +243,7 @@ class ReplyForger {
   }
 
   // A mutated version of the valid reply, or garbage.
-  QByteArray ForgeJson(const QJsonValue &valid_reply) {
+  QByteArray ChangeJson(const QJsonValue &valid_reply) {
 
     if (Chance(10)) return Garbage();
     if (valid_reply.isUndefined() || valid_reply.isNull()) {
@@ -254,7 +254,7 @@ class ReplyForger {
   }
 
   // Text made of the tokens, like HTML made of tags the parsers look for.
-  QByteArray ForgeText(const QStringList &tokens) {
+  QByteArray ChangeText(const QStringList &tokens) {
 
     if (Chance(5)) return Garbage();
     QString text;
@@ -271,18 +271,18 @@ class ReplyForger {
   const QStringList keys_;
 };
 
-// Answers all requests with forged replies, the reply for a URL is forged from the valid reply for the first path the URL contains.
-class ForgingNetworkAccessManager : public NetworkAccessManager {
+// Answers all requests with changed replies, the reply for a URL is made from the valid reply for the first path the URL contains.
+class ChangingNetworkAccessManager : public NetworkAccessManager {
  public:
-  // More requests than this are answered with an error, more requests than expected show that a parser requests the same data again, maybe forever.
+  // More requests than this are answered with an error, more requests than expected show that a parser requests the same data again.
   static constexpr int kMaxRequests = 500;
 
-  explicit ForgingNetworkAccessManager(const quint32 seed, const QStringList &keys) : forger_(seed, keys), requests_(0) {}
+  explicit ChangingNetworkAccessManager(const quint32 seed, const QStringList &keys) : changer_(seed, keys), requests_(0) {}
 
-  ReplyForger &forger() { return forger_; }
+  ReplyChanger &changer() { return changer_; }
   int requests() const { return requests_; }
 
-  // The replies are forged from the valid JSON reply.
+  // The replies are made from the valid JSON reply.
   void AddJsonReply(const QString &path, const QByteArray &valid_reply) {
     const QJsonDocument json_document = QJsonDocument::fromJson(valid_reply);
     json_replies_ << qMakePair(path, json_document.isArray() ? QJsonValue(json_document.array()) : QJsonValue(json_document.object()));
@@ -300,16 +300,16 @@ class ForgingNetworkAccessManager : public NetworkAccessManager {
 
     ++requests_;
     if (requests_ > kMaxRequests) {
-      return new ForgedReply(network_request, operation, 0, QNetworkReply::ConnectionRefusedError, QByteArray(), this);
+      return new ChangedReply(network_request, operation, 0, QNetworkReply::ConnectionRefusedError, QByteArray(), this);
     }
 
     const QString url = network_request.url().toString();
 
     int http_status_code = 200;
     QNetworkReply::NetworkError network_error = QNetworkReply::NoError;
-    if (forger_.Chance(10)) {
+    if (changer_.Chance(10)) {
       static const QList<int> http_status_codes = { 0, 204, 301, 400, 401, 403, 404, 429, 500, 503 };
-      http_status_code = http_status_codes.at(forger_.Bounded(static_cast<int>(http_status_codes.size())));
+      http_status_code = http_status_codes.at(changer_.Bounded(static_cast<int>(http_status_codes.size())));
       if (http_status_code == 0) network_error = QNetworkReply::RemoteHostClosedError;
       else if (http_status_code >= 400) network_error = http_status_code >= 500 ? QNetworkReply::InternalServerError : QNetworkReply::ContentNotFoundError;
     }
@@ -318,7 +318,7 @@ class ForgingNetworkAccessManager : public NetworkAccessManager {
     bool found = false;
     for (const QPair<QString, QStringList> &text_reply : std::as_const(text_replies_)) {
       if (url.contains(text_reply.first)) {
-        data = forger_.ForgeText(text_reply.second);
+        data = changer_.ChangeText(text_reply.second);
         found = true;
         break;
       }
@@ -331,15 +331,15 @@ class ForgingNetworkAccessManager : public NetworkAccessManager {
           break;
         }
       }
-      data = forger_.ForgeJson(valid_reply);
+      data = changer_.ChangeJson(valid_reply);
     }
 
-    return new ForgedReply(network_request, operation, http_status_code, network_error, data, this);
+    return new ChangedReply(network_request, operation, http_status_code, network_error, data, this);
 
   }
 
  private:
-  ReplyForger forger_;
+  ReplyChanger changer_;
   int requests_;
   QList<QPair<QString, QJsonValue>> json_replies_;
   QList<QPair<QString, QStringList>> text_replies_;
@@ -370,13 +370,13 @@ inline void DontThrottle(QObject *object) {
 
 }
 
-// The number of forged replies for each parser, the environment variable can set more for a longer run.
-inline int ForgedReplyIterations(const int default_iterations = 150) {
+// The number of changed replies for each parser, the environment variable can set more for a longer run.
+inline int ChangedReplyIterations(const int default_iterations = 150) {
 
   bool ok = false;
-  const int iterations = qEnvironmentVariableIntValue("STRAWBERRY_FORGED_REPLY_ITERATIONS", &ok);
+  const int iterations = qEnvironmentVariableIntValue("STRAWBERRY_CHANGED_REPLY_ITERATIONS", &ok);
   return ok && iterations > 0 ? iterations : default_iterations;
 
 }
 
-#endif  // REPLYFORGER_H
+#endif  // REPLYCHANGER_H

@@ -178,7 +178,7 @@ TEST_F(PLSParserTest, EntriesWithoutFileAreSkipped) {
   EXPECT_EQ(result.songs[0].title(), u"First"_s);
 }
 
-// A length which doesn't fit in nanoseconds overflowed when it was converted, it's not used, like a negative length.
+// A length which doesn't fit in nanoseconds is not used, like a negative length.
 TEST_F(PLSParserTest, TooLongLengthIsNotUsed) {
   QTemporaryDir tmp;
   ASSERT_TRUE(tmp.isValid());

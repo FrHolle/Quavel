@@ -125,7 +125,7 @@ TEST(UtilitiesTest, PrettyTime) {
 
 }
 
-// Regression test: the duration in a network reply was multiplied without a check, a too large one overflowed.
+// Durations which don't fit in nanoseconds are unknown.
 TEST(UtilitiesTest, DurationToNanosec) {
 
   EXPECT_EQ(200 * kNsecPerSec, Utilities::DurationToNanosec(200.0, kNsecPerSec));

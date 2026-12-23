@@ -1636,7 +1636,7 @@ TEST_F(PlaylistTest, UndoingASortAlsoRevertsSortState) {
 // The rows used to be removed in ascending order, so every removal shifted the rows after it and the wrong items were removed.
 
 // Regression test: the playlist pointer in dragged playlist rows was used when the process ID was the ID of this process, but a drag from another program can contain any pointer and process ID.
-TEST_F(PlaylistTest, DropOfForgedPlaylistRowsDoesNotUsePointer) {
+TEST_F(PlaylistTest, DropOfChangedPlaylistRowsDoesNotUsePointer) {
 
   playlist_.InsertItems(PlaylistItemPtrList() << MakeMockItemP(u"One"_s) << MakeMockItemP(u"Two"_s));
   ASSERT_EQ(2, playlist_.rowCount(QModelIndex()));

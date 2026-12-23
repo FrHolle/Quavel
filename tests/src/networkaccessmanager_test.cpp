@@ -363,7 +363,7 @@ TEST_F(NetworkAccessManagerTest, ReplyWithCredentialsIsNotCached) {
 
 }
 
-// Regression test: a server could send a reply larger than the memory, the replies are kept in memory until they are read.
+// Replies larger than the limit are aborted.
 TEST_F(NetworkAccessManagerTest, ReplyLargerThanAnnouncedLimitIsAborted) {
 
   QNetworkReply *reply = GetWithMaxReplySize(u"/large"_s, 1000);
@@ -400,7 +400,7 @@ TEST_F(NetworkAccessManagerTest, ReplyWithinLimitIsReceived) {
 
 }
 
-// A server can't make a reply read a local file with a redirect.
+// A redirect to a local file is not followed.
 TEST_F(NetworkAccessManagerTest, RedirectToLocalFileIsNotFollowed) {
 
   QNetworkReply *reply = Get(u"/redirect-to-file"_s);
