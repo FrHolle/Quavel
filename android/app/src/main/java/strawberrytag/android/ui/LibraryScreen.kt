@@ -1,5 +1,6 @@
 package strawberrytag.android.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -57,6 +58,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -80,7 +82,7 @@ interface LibraryActions {
     fun enqueue(songs: List<Song>)
     fun editTags(songs: List<Song>)
     fun openAlbum(album: Album)
-    fun openGroup(title: String, group: Group)
+    fun openGroup(kind: GroupKind, group: Group)
 }
 
 private val localTabs = listOf("Titel", "Hörwerke", "Alben", "Interpreten", "Genres", "Ordner")
@@ -94,6 +96,8 @@ fun LibraryScreen(
     bottomPadding: androidx.compose.ui.unit.Dp,
     onOpenSync: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    /** Etwas anderes liegt darüber; „Zurück“ gehört dann nicht der Bibliothek. */
+    covered: Boolean = false,
     server: (@Composable (query: String, padding: PaddingValues) -> Unit)? = null,
 ) {
     // Der Bereich „Server“ erscheint nur, wenn die Anbindung eingeschaltet ist.
@@ -101,7 +105,7 @@ fun LibraryScreen(
     var tab by rememberSaveable { mutableStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
-    var selection by remember { mutableStateOf(setOf<Long>()) }
+    var selection by rememberSaveable(stateSaver = selectionSaver) { mutableStateOf(emptySet()) }
     val q = query.trim()
     val works = rememberSpokenWorks(snapshot)
 
@@ -111,11 +115,17 @@ fun LibraryScreen(
         }
     }
 
+    // Gelöschte Titel aus der Auswahl nehmen, aber erst, wenn die Bibliothek geladen ist.
+    LaunchedEffect(snapshot) {
+        if (snapshot.loaded && selection.isNotEmpty()) selection = selection intersect snapshot.songs.map { it.id }.toSet()
+    }
+    BackHandler(enabled = selection.isNotEmpty() && !covered) { selection = emptySet() }
+
     Column(Modifier.fillMaxSize()) {
-        if (selection.isNotEmpty()) {
-            val selected = snapshot.songs.filter { it.id in selection }
+        val selected = remember(snapshot, selection) { if (selection.isEmpty()) emptyList() else snapshot.songs.filter { it.id in selection } }
+        if (selected.isNotEmpty()) {
             SelectionBar(
-                count = selection.size,
+                count = selected.size,
                 onClear = { selection = emptySet() },
                 onPlay = { actions.play(selected); selection = emptySet() },
                 onPlayNext = { actions.playNext(selected); selection = emptySet() },
@@ -134,7 +144,8 @@ fun LibraryScreen(
         }
         if (searching) {
             val focus = remember { FocusRequester() }
-            LaunchedEffect(Unit) { focus.requestFocus() }
+            // Beim Zurückkehren zu einer Suche mit Text bleibt die Tastatur zu.
+            LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
             OutlinedTextField(
                 query, { query = it },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(focus),
@@ -176,13 +187,16 @@ fun LibraryScreen(
             }
             "Hörwerke" -> SpokenWorksTab(works, q, contentPadding, actions)
             "Alben" -> AlbumGrid(snapshot.albums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, contentPadding, actions)
-            "Interpreten" -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Person, contentPadding) { actions.openGroup(it.name, it) }
-            "Genres" -> GroupList(snapshot.genres.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Style, contentPadding) { actions.openGroup(it.name, it) }
+            "Interpreten" -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Person, contentPadding) { actions.openGroup(GroupKind.Artist, it) }
+            "Genres" -> GroupList(snapshot.genres.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Style, contentPadding) { actions.openGroup(GroupKind.Genre, it) }
             "Server" -> server?.invoke(q, contentPadding)
-            "Ordner" -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Folder, contentPadding, isPath = true) { actions.openGroup(it.name.substringAfterLast('/'), it) }
+            "Ordner" -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Folder, contentPadding, isPath = true) { actions.openGroup(GroupKind.Folder, it) }
         }
     }
 }
+
+/** Nur die IDs, je 8 Byte. */
+private val selectionSaver = Saver<Set<Long>, LongArray>(save = { it.toLongArray() }, restore = { it.toSet() })
 
 private fun Set<Long>.toggle(id: Long) = if (id in this) this - id else this + id
 
