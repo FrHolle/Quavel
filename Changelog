@@ -16,7 +16,7 @@ Unreleased:
     * Audiobooks are not shuffled, and their lyrics are not searched automatically
     * Added importing SRT and WebVTT transcripts as synchronized lyrics, also from files next to the song, and exporting lyrics as SRT, WebVTT, LRC or text
 
-  Android 5.0.0:
+  Android 0.5.0:
     * The app is called Quavel, it's still updated in place
     * Added an audiobooks tab and a row to continue listening in the library
     * Added the playback speed, the question before continuing, settings and "treat as" for audiobooks
