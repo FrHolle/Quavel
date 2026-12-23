@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.Uri
 import androidx.core.content.edit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import strawberrytag.android.data.ImageData
 import strawberrytag.android.data.SecretStore
 import strawberrytag.android.data.Song
@@ -74,6 +77,7 @@ object ServerAccess {
         secrets.set(SECRET_PASSWORD, credentials.password)
         prefs().edit { putBoolean(KEY_ENABLED, true); putString(KEY_TYPE, type) }
         covers.evictAll()
+        foundAlbums.clear()
     }
 
     // --- Streaming-Qualität ---
@@ -113,6 +117,7 @@ object ServerAccess {
         secrets.set(SECRET_USER, "")
         secrets.set(SECRET_PASSWORD, "")
         covers.evictAll()
+        foundAlbums.clear()
     }
 
     // --- Adressen ohne Zugangsdaten ---
@@ -156,6 +161,26 @@ object ServerAccess {
         val client = client() ?: return null
         val data = runCatching { client.coverArt(id, size) }.getOrNull() ?: return null
         return ImageData.decode(data, size)?.also { covers.put(key, it) }
+    }
+
+    // --- Album zu einem Hörwerk ohne Dateien ---
+
+    /** Schon gesuchte Alben, auch erfolglos; Fehler werden nicht gemerkt und später erneut versucht. */
+    private val foundAlbums = java.util.concurrent.ConcurrentHashMap<Pair<String, String>, java.util.Optional<ServerAlbum>>()
+
+    suspend fun findAlbum(title: String, artist: String): ServerAlbum? = withContext(Dispatchers.IO) {
+        if (title.isEmpty()) return@withContext null
+        val client = client() ?: return@withContext null
+        val key = title to artist
+        foundAlbums[key]?.let { return@withContext it.orElse(null) }
+        val albums = try {
+            client.search(title).albums
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return@withContext null
+        }
+        SubsonicClient.matchAlbum(albums, title, artist).also { foundAlbums[key] = java.util.Optional.ofNullable(it) }
     }
 
     // --- Titel als Song ---

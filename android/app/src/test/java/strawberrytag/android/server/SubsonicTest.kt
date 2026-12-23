@@ -11,6 +11,17 @@ import org.junit.Test
 class SubsonicTest {
 
     @Test
+    fun matchesAlbumOfSpokenWork() {
+        fun album(id: String, name: String, artist: String) = ServerAlbum(id, name, artist, 0, "", 0)
+        val albums = listOf(album("1", "Der Schwarm", "Andere"), album("2", "Der  Schwarm", "Frank Schätzing"), album("3", "Der Schwarm 2", "Frank Schätzing"))
+        assertEquals("2", SubsonicClient.matchAlbum(albums, "der schwarm", "frank schätzing")?.id)
+        // Ohne passenden Interpreten nur bei eindeutigem Titel.
+        assertNull(SubsonicClient.matchAlbum(albums, "der schwarm", "x"))
+        assertEquals("3", SubsonicClient.matchAlbum(albums, "der schwarm 2", "x")?.id)
+        assertNull(SubsonicClient.matchAlbum(albums, "schwarm", "frank schätzing"))
+    }
+
+    @Test
     fun tokenMatchesSubsonicDocumentation() {
         // Beispiel aus der Subsonic-API-Dokumentation: Passwort "sesame", Salt "c19b2d".
         assertEquals("26719a1196d2a940705a59634eb18eab", SubsonicClient.token("sesame", "c19b2d"))

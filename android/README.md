@@ -77,6 +77,10 @@ Kapitel werden nie zufällig gespielt. Ein Album, das überwiegend gesprochen is
 gehört ganz zum Hörwerk, auch mit Liedern darin; ein Album lässt sich auch von
 Hand als Hörbuch oder Musik behandeln. Genres, Ordner, Fristen und Rückfrage
 stehen in den Einstellungen (`resume/`, `ui/SpokenWorks.kt`).
+Angefangene Hörwerke von anderen Geräten, deren Dateien hier fehlen, stehen im
+Reiter ausgegraut unter „Weiterhören“ und lassen sich dort nicht abspielen. Das
+Cover kommt vom eigenen Server, wenn die Anbindung eingeschaltet ist und es das
+Album dort gibt (`resume/MissingWork.kt`).
 
 **Hörpositionen abgleichen (optional, aus):** Über das Sync-Symbol oben in der
 Bibliothek einen Ordner wählen, den Syncthing, der Nextcloud- oder
