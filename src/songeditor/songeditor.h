@@ -136,6 +136,8 @@ class SongEditor : public QDialog {
   virtual QString SettingsGroup() const = 0;
   // Saves the songs, the loading indicator is shown, it calls SaveDataFinished() when it's finished, or SongSaveFinished() for each song saved to the file.
   virtual void Save() = 0;
+  // Called before saving, returns false when the user canceled saving, then the dialog stays open and nothing is changed.
+  virtual bool PrepareSave() { return true; }
   // Updates the UI of the subclass for the selected songs, after the fields and the lyrics tabs were updated.
   virtual void UpdateSelection(const QModelIndexList &indexes) { Q_UNUSED(indexes) }
   // The subclass can disable its own widgets while loading or saving.

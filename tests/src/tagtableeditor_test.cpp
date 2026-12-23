@@ -74,6 +74,8 @@
 #include "tagtable/tagexport.h"
 #include "core/mimedata.h"
 
+#include "animatedcoveranswer.h"
+
 using namespace Qt::Literals::StringLiterals;
 using std::make_shared;
 
@@ -776,6 +778,50 @@ TEST_F(TagTableEditorTest, CoverFromMimeDataOnlyReadsRegularFilesUpToTheLimit) {
 #endif
 
 }
+
+#ifdef HAVE_JXL
+// Only the MP4 files get the animated cover as file, the other files keep the animation when it's embedded.
+TEST_F(TagTableEditorTest, AnimatedCoverAsksBeforeEmbeddingInMP4) {
+
+  const QString m4a_file = CopyResource(u":/audio/strawberry.m4a"_s, u"song.m4a"_s);
+  const QString mp3_file = CopyResource(u":/audio/strawberry.mp3"_s, u"song.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(m4a_file) << ReadSong(mp3_file)));
+  const QByteArray m4a_data = ReadCoverFile(m4a_file);
+  const QByteArray mp3_data = ReadCoverFile(mp3_file);
+  const AlbumCoverImageResult cover = AnimatedJxlCover();
+  const QString cover_file = dir_.filePath(u"cover.jxl"_s);
+  const QList<int> rows = QList<int>() << 0 << 1;
+
+  {
+    AnimatedCoverAnswer answer(QMessageBox::RejectRole);
+    EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, rows, cover.image_data, cover.mime_type, true, false));
+    EXPECT_EQ(1, answer.shown());
+    EXPECT_EQ(m4a_data, ReadCoverFile(m4a_file));
+    EXPECT_EQ(mp3_data, ReadCoverFile(mp3_file));
+    EXPECT_FALSE(QFile::exists(cover_file));
+  }
+  {
+    AnimatedCoverAnswer answer(QMessageBox::ActionRole);
+    EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, rows, cover.image_data, cover.mime_type, true, false));
+    EXPECT_EQ(1, answer.shown());
+    EXPECT_EQ(m4a_data, ReadCoverFile(m4a_file));
+    EXPECT_EQ(cover.image_data, ReadCoverFile(cover_file));
+    QByteArray embedded_data;
+    ASSERT_TRUE(tagger_client_->LoadCoverDataBlocking(mp3_file, embedded_data).success());
+    EXPECT_EQ(cover.image_data, embedded_data);
+  }
+  {
+    AnimatedCoverAnswer answer(QMessageBox::AcceptRole);
+    EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, rows, cover.image_data, cover.mime_type, true, false));
+    EXPECT_EQ(1, answer.shown());
+    QByteArray embedded_data;
+    ASSERT_TRUE(tagger_client_->LoadCoverDataBlocking(m4a_file, embedded_data).success());
+    EXPECT_TRUE(embedded_data.startsWith("\xff\xd8"));
+  }
+
+}
+#endif  // HAVE_JXL
 
 }  // namespace
 

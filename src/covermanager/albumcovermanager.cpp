@@ -86,6 +86,7 @@
 #include "albumcovermanager.h"
 #include "albumcoversearcher.h"
 #include "albumcoverchoicecontroller.h"
+#include "animatedcoverdialog.h"
 #include "albumcoverexport.h"
 #include "albumcoverexporter.h"
 #include "albumcoverfetcher.h"
@@ -370,6 +371,7 @@ void AlbumCoverManager::AbortRequests() {
   cover_exporter_->Cancel();
 
   cover_fetching_tasks_.clear();
+  fetched_animated_covers_.clear();
   cover_fetcher_->Clear();
   progress_bar_->hide();
   abort_progress_->hide();
@@ -645,6 +647,7 @@ void AlbumCoverManager::StartFetching() {
   if (cover_fetching_tasks_.isEmpty()) {
     jobs_ = 0;
     fetch_statistics_ = CoverSearchStatistics();
+    fetched_animated_covers_.clear();
   }
 
 }
@@ -655,7 +658,12 @@ void AlbumCoverManager::AlbumCoverFetched(const quint64 id, const AlbumCoverImag
 
   AlbumItem *album_item = cover_fetching_tasks_.take(id);
   if (!result.image.isNull()) {
-    SaveAndSetCover(album_item, result);
+    if (AlbumLosesAnimation(album_item) && ImageUtils::AnimationLostInMP4(result.image_data)) {
+      fetched_animated_covers_ << std::make_pair(album_item, result);
+    }
+    else {
+      SaveAndSetCover(album_item, result);
+    }
   }
 
   if (cover_fetching_tasks_.isEmpty()) {
@@ -664,6 +672,34 @@ void AlbumCoverManager::AlbumCoverFetched(const quint64 id, const AlbumCoverImag
 
   fetch_statistics_ += statistics;
   UpdateStatusText();
+
+  if (cover_fetching_tasks_.isEmpty()) {
+    SaveFetchedAnimatedCovers();
+  }
+
+}
+
+void AlbumCoverManager::SaveFetchedAnimatedCovers() {
+
+  if (fetched_animated_covers_.isEmpty()) return;
+
+  const AnimatedCoverDialog::Answer answer = AnimatedCoverDialog::Ask(this);
+  if (answer == AnimatedCoverDialog::Answer::Cancel) {
+    // The window can be deleted while asking, then nothing of it can be used, the covers are cleared when fetching the next covers.
+    return;
+  }
+
+  // The covers are cleared while asking when the albums are cleared.
+  const QList<std::pair<AlbumItem*, AlbumCoverImageResult>> covers = std::exchange(fetched_animated_covers_, {});
+  for (const std::pair<AlbumItem*, AlbumCoverImageResult> &cover : covers) {
+    if (answer == AnimatedCoverDialog::Answer::StillImage) {
+      SaveAndSetCover(cover.first, cover.second);
+      continue;
+    }
+    const Song song = AlbumItemAsSong(cover.first);
+    const QUrl cover_url = album_cover_choice_controller_->SaveAnimatedCoverToAlbumDir(song.effective_albumartist(), song.effective_album(), QFileInfo(song.url().toLocalFile()).path(), cover.second);
+    if (!cover_url.isEmpty()) SetCoverFileInsteadOfEmbedding(cover.first, cover_url);
+  }
 
 }
 
@@ -901,9 +937,36 @@ bool AlbumCoverManager::SaveEmbeddedCover(const AlbumItem *album_item) const {
 
 }
 
+bool AlbumCoverManager::AlbumLosesAnimation(const AlbumItem *album_item) const {
+  return SaveEmbeddedCover(album_item) && Song::is_mp4(static_cast<Song::FileType>(album_item->data(Role_Filetype).toInt()));
+}
+
+void AlbumCoverManager::SetCoverFileInsteadOfEmbedding(AlbumItem *album_item, const QUrl &cover_url) {
+
+  Song song = AlbumItemAsSong(album_item);
+  // An embedded cover already in the files is shown before the cover file, and it's not replaced, so it's no longer used, like when clearing the cover, without changing the files.
+  // The album item only has the embedded cover state of its first file, so this is done for all the files, and only for the files of this album, a copy of the album in another file type is listed as another album, and its embedded cover is still used.
+  album_item->setData(Role_ArtEmbedded, false);
+  album_cover_choice_controller_->SaveArtEmbeddedToSong(song, false, album_item->urls);
+  album_cover_choice_controller_->SaveArtManualToSong(song, cover_url);
+  UpdateCoverInList(album_item, cover_url);
+
+}
+
 void AlbumCoverManager::SaveImageToAlbums(Song &song, const AlbumCoverImageResult &result) {
 
   const bool save_embedded = album_cover_choice_controller_->get_save_album_cover_type() == CoverOptions::CoverType::Embedded;
+
+  // The user is asked once for all the albums.
+  bool animated_cover_file = false;
+  const QList<QListWidgetItem*> list_widget_items = context_menu_items_;
+  if (std::any_of(list_widget_items.begin(), list_widget_items.end(), [this](QListWidgetItem *list_widget_item) { return AlbumLosesAnimation(static_cast<AlbumItem*>(list_widget_item)); }) && ImageUtils::AnimationLostInMP4(result.image_data)) {
+    const AnimatedCoverDialog::Answer answer = AnimatedCoverDialog::Ask(this);
+    if (answer == AnimatedCoverDialog::Answer::Cancel) return;
+    // The albums are cleared when another artist is selected.
+    if (context_menu_items_ != list_widget_items) return;
+    animated_cover_file = answer == AnimatedCoverDialog::Answer::File;
+  }
 
   QUrl cover_url;
   if (!save_embedded) {
@@ -918,6 +981,12 @@ void AlbumCoverManager::SaveImageToAlbums(Song &song, const AlbumCoverImageResul
   // Force the found cover on all of the selected items
   for (QListWidgetItem *list_widget_item : std::as_const(context_menu_items_)) {
     AlbumItem *album_item = static_cast<AlbumItem*>(list_widget_item);
+    if (animated_cover_file && AlbumLosesAnimation(album_item)) {
+      const Song album_song = AlbumItemAsSong(album_item);
+      const QUrl animated_cover_url = album_cover_choice_controller_->SaveAnimatedCoverToAlbumDir(album_song.effective_albumartist(), album_song.effective_album(), QFileInfo(album_song.url().toLocalFile()).path(), result);
+      if (!animated_cover_url.isEmpty()) SetCoverFileInsteadOfEmbedding(album_item, animated_cover_url);
+      continue;
+    }
     if (SaveEmbeddedCover(album_item)) {
       SaveEmbeddedCoverToFiles(album_item, SaveTagCoverData(result.image_data, result.mime_type), !result.image_data.isEmpty());
       continue;
@@ -927,11 +996,8 @@ void AlbumCoverManager::SaveImageToAlbums(Song &song, const AlbumCoverImageResul
     // The cover can't be embedded for this album, it's saved to a file for the album instead, like when saving a cover for a song from the player.
     if (save_embedded) {
       album_cover_url = result.cover_url.isValid() && result.cover_url.isLocalFile() ? result.cover_url : album_cover_choice_controller_->SaveCoverToFileAutomatic(current_song, result);
-      if (album_cover_url.isEmpty()) continue;
-      // An embedded cover already in the files is shown before the cover file, and it can't be replaced, so it's no longer used, like when clearing the cover, without changing the files.
-      // The album item only has the embedded cover state of its first file, so this is done for all the files, and only for the files of this album, a copy of the album in another file type is listed as another album, and its embedded cover is still used.
-      album_item->setData(Role_ArtEmbedded, false);
-      album_cover_choice_controller_->SaveArtEmbeddedToSong(current_song, false, album_item->urls);
+      if (!album_cover_url.isEmpty()) SetCoverFileInsteadOfEmbedding(album_item, album_cover_url);
+      continue;
     }
     album_cover_choice_controller_->SaveArtManualToSong(current_song, album_cover_url);
     UpdateCoverInList(album_item, album_cover_url);

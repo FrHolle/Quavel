@@ -29,6 +29,7 @@
 #include <QAbstractItemModel>
 #include <QString>
 #include <QList>
+#include <QSet>
 #include <QImage>
 
 #include "includes/shared_ptr.h"
@@ -64,6 +65,8 @@ class TagFetcher;
 class TagEditor : public SongEditor {
   Q_OBJECT
 
+  friend class TagEditorTestAccess;
+
  public:
   explicit TagEditor(const SharedPtr<NetworkAccessManager> network,
                      const SharedPtr<TaggerClient> tagger_client,
@@ -85,6 +88,7 @@ class TagEditor : public SongEditor {
   // SongEditor
   QString SettingsGroup() const override;
   void Save() override;
+  bool PrepareSave() override;
   void UpdateSelection(const QModelIndexList &indexes) override;
   void LoadingChanged(const bool loading) override;
   void NoSongs() override;
@@ -159,6 +163,9 @@ class TagEditor : public SongEditor {
   bool cover_art_is_set_;
 
   AlbumCoverLoaderOptions::Types cover_types_;
+
+  // The rows of the songs whose animated cover is saved as file instead of being embedded, set before saving.
+  QSet<int> animated_cover_file_rows_;
 };
 
 #endif  // TAGEDITOR_H

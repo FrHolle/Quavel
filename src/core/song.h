@@ -448,6 +448,7 @@ class Song {
   bool titlesort_supported() const;
 
   static bool save_embedded_cover_supported(const FileType filetype);
+  static bool is_mp4(const FileType filetype) { return filetype == FileType::MP4 || filetype == FileType::ALAC; }
   bool save_embedded_cover_supported() const { return url().isLocalFile() && save_embedded_cover_supported(filetype()) && !has_cue(); };
 
   bool id3v2_tags_supported() const;

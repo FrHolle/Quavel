@@ -50,6 +50,7 @@
 #include <QTemporaryDir>
 #include <QDialogButtonBox>
 #include <QMessageBox>
+#include <QDir>
 #include <QTimer>
 #include <QApplication>
 
@@ -77,6 +78,7 @@
 #include "widgets/searchfield.h"
 
 #include "deleteconfirmationanswer.h"
+#include "animatedcoveranswer.h"
 
 using namespace Qt::Literals::StringLiterals;
 using std::make_shared;
@@ -141,6 +143,9 @@ class AlbumCoverManagerTest : public ::testing::Test {
     CoverSearchStatistics statistics;
     statistics.missing_images_ = 1;
     cover_manager_->AlbumCoverFetched(cover_manager_->cover_fetching_tasks_.firstKey(), AlbumCoverImageResult(), statistics);
+  }
+  void FinishFetchingCover(const AlbumCoverImageResult &result) {
+    cover_manager_->AlbumCoverFetched(cover_manager_->cover_fetching_tasks_.firstKey(), result, CoverSearchStatistics());
   }
   int ProgressMaximum() const { return cover_manager_->progress_bar_->maximum(); }
   QString StatusText() const { return cover_manager_->statusBar()->currentMessage(); }
@@ -987,5 +992,82 @@ TEST_F(AlbumCoverManagerTest, DeleteCoverKeepsSharedCoverFileWhenCoverFileChange
   EXPECT_EQ(QUrl::fromLocalFile(shared_cover_filename), unchanged_album_item->data(kRoleArtManual).toUrl());
 
 }
+
+#ifdef HAVE_JXL
+// The user is asked once for all selected albums, only the MP4 albums get the animated cover as file.
+TEST_F(AlbumCoverManagerTest, AnimatedCoverAsksOnceForMP4Albums) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  QList<QListWidgetItem*> album_items;
+  for (const QString &name : {u"1/song.m4a"_s, u"2/song.m4a"_s, u"3/song.flac"_s}) {
+    const QString filename = temp_dir.filePath(name);
+    ASSERT_TRUE(QDir().mkpath(QFileInfo(filename).path()));
+    ASSERT_TRUE(QFile::copy(u":/audio/strawberry."_s + QFileInfo(name).suffix(), filename));
+    ASSERT_TRUE(QFile::setPermissions(filename, QFile::ReadOwner | QFile::WriteOwner));
+    AlbumItem *album_item = AddAlbum();
+    SetAlbum(album_item, u"Album "_s + name.left(1), name.endsWith(u"m4a"_s) ? Song::FileType::MP4 : Song::FileType::FLAC, QUrl::fromLocalFile(filename));
+    album_items << album_item;
+  }
+  SetSaveEmbeddedCover();
+  SetContextMenuItems(album_items);
+  const AlbumCoverImageResult cover = AnimatedJxlCover();
+
+  {
+    AnimatedCoverAnswer answer(QMessageBox::RejectRole);
+    SaveImageToAlbums(cover);
+    EXPECT_EQ(1, answer.shown());
+    for (QListWidgetItem *item : std::as_const(album_items)) {
+      EXPECT_FALSE(CoverIsBeingEmbedded(static_cast<AlbumItem*>(item)));
+      EXPECT_TRUE(item->data(kRoleArtManual).toUrl().isEmpty());
+    }
+  }
+
+  AnimatedCoverAnswer answer(QMessageBox::ActionRole);
+  SaveImageToAlbums(cover);
+  EXPECT_EQ(1, answer.shown());
+  for (const int i : {0, 1}) {
+    AlbumItem *album_item = static_cast<AlbumItem*>(album_items.at(i));
+    EXPECT_FALSE(CoverIsBeingEmbedded(album_item));
+    const QString cover_file = album_item->data(kRoleArtManual).toUrl().toLocalFile();
+    EXPECT_EQ(QFileInfo(album_item->urls.first().toLocalFile()).path(), QFileInfo(cover_file).path());
+    EXPECT_EQ(cover.image_data, ReadCoverFile(cover_file));
+  }
+  AlbumItem *flac_item = static_cast<AlbumItem*>(album_items.at(2));
+  ASSERT_TRUE(QTest::qWaitFor([this, flac_item]() { return !CoverIsBeingEmbedded(flac_item); }, 10000));
+  QByteArray embedded_data;
+  ASSERT_TRUE(tagger_client_->LoadCoverDataBlocking(flac_item->urls.first().toLocalFile(), embedded_data).success());
+  EXPECT_EQ(cover.image_data, embedded_data);
+
+}
+
+// Covers fetched for several albums are saved when all of them are fetched, and the user is only asked once.
+TEST_F(AlbumCoverManagerTest, FetchedAnimatedCoversAskOnce) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  QList<QListWidgetItem*> album_items;
+  for (const QString &name : {u"1"_s, u"2"_s}) {
+    ASSERT_TRUE(QDir(temp_dir.path()).mkpath(name));
+    AlbumItem *album_item = AddAlbum();
+    SetAlbum(album_item, u"Album "_s + name, Song::FileType::MP4, QUrl::fromLocalFile(temp_dir.filePath(name + u"/song.m4a"_s)));
+    album_items << album_item;
+  }
+  SetSaveEmbeddedCover();
+  SetContextMenuItems(album_items);
+  FetchSingleCover();
+  ASSERT_EQ(2, FetchingCovers());
+
+  AnimatedCoverAnswer answer(QMessageBox::ActionRole);
+  FinishFetchingCover(AnimatedJxlCover());
+  EXPECT_EQ(0, answer.shown());
+  FinishFetchingCover(AnimatedJxlCover());
+  EXPECT_EQ(1, answer.shown());
+  for (QListWidgetItem *item : std::as_const(album_items)) {
+    EXPECT_EQ(AnimatedJxlCover().image_data, ReadCoverFile(item->data(kRoleArtManual).toUrl().toLocalFile()));
+  }
+
+}
+#endif  // HAVE_JXL
 
 }  // namespace

@@ -264,6 +264,14 @@ QString ImageUtils::AnimatedCoverImageFormat(const QByteArray &data) {
 
 }
 
+bool ImageUtils::AnimationLostInMP4(const QByteArray &data) {
+
+  const QString animated_format = AnimatedCoverImageFormat(data);
+
+  return !animated_format.isEmpty() && animated_format != "gif"_L1 && animated_format != "png"_L1;
+
+}
+
 QImage ImageUtils::ScaleImage(const QImage &image, const QSize desired_size, const qreal device_pixel_ratio, const Padding padding) {
 
   if (image.isNull()) return image;

@@ -174,7 +174,10 @@ keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.
   als 2048 × 2048 Pixeln. Beim Einbetten und Speichern bleibt eine animierte
   Datei unverändert, auch wenn ein anderes Bildformat eingestellt ist.
   Ausnahme ist M4A: Dort sind nur GIF und PNG als animiertes Cover möglich,
-  die übrigen Formate werden zu einem JPEG-Standbild.
+  die übrigen Formate werden zu einem JPEG-Standbild. Tonwerk fragt vorher,
+  ob das Standbild eingebettet oder die Animation als Datei im Albumordner
+  gespeichert werden soll. Nur beim Umwandeln von Dateien nach M4A wird ohne
+  Rückfrage das Standbild eingebettet.
 
 ## Suche: Groß- und Kleinschreibung
 

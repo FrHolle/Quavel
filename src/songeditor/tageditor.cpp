@@ -46,6 +46,7 @@
 #include <QMap>
 #include <QSet>
 #include <QHash>
+#include <QByteArray>
 #include <QIODevice>
 #include <QVariant>
 #include <QString>
@@ -114,6 +115,7 @@
 #  include "trackselectiondialog.h"
 #endif
 #include "covermanager/albumcoverchoicecontroller.h"
+#include "covermanager/animatedcoverdialog.h"
 #include "covermanager/albumcoverloader.h"
 #include "covermanager/albumcoverloaderoptions.h"
 #include "covermanager/albumcoverloaderresult.h"
@@ -985,6 +987,60 @@ void TagEditor::RestoreOriginalCover(Data &tag_data) {
 
 }
 
+bool TagEditor::PrepareSave() {
+
+  animated_cover_file_rows_.clear();
+  if (!ui_->checkbox_embedded_cover->isChecked()) return true;
+
+  // An animated cover can lose its animation when it's embedded, the user is asked once for all the songs, before anything is changed.
+  QSet<int> rows;
+  // The songs mostly have the same cover, which is only read and checked once.
+  QHash<QString, bool> files_checked;
+  QByteArray last_image_data;
+  bool last_animation_lost = false;
+  for (int i = 0; i < data_.count(); ++i) {
+    const Data &tag_data = data_.at(i);
+    if (!AnimatedCoverDialog::SongLosesAnimation(tag_data.original_)) continue;
+    if (tag_data.cover_action_ == UpdateCoverAction::New) {
+      if (tag_data.cover_result_.image_data != last_image_data) {
+        last_image_data = tag_data.cover_result_.image_data;
+        last_animation_lost = ImageUtils::AnimationLostInMP4(last_image_data);
+      }
+      if (last_animation_lost) rows << i;
+    }
+    // The cover file is embedded when the song has no embedded cover yet, see Save().
+    else if (tag_data.cover_action_ == UpdateCoverAction::None && !tag_data.original_.art_embedded()) {
+      QString filename;
+      if (tag_data.original_.art_manual_is_valid()) {
+        filename = tag_data.original_.art_manual().toLocalFile();
+      }
+      else if (tag_data.original_.art_automatic_is_valid()) {
+        filename = tag_data.original_.art_automatic().toLocalFile();
+      }
+      if (filename.isEmpty()) continue;
+      if (!files_checked.contains(filename)) {
+        files_checked.insert(filename, ImageUtils::AnimationLostInMP4(Utilities::ReadDataFromFile(filename)));
+      }
+      if (files_checked.value(filename)) rows << i;
+    }
+  }
+  if (rows.isEmpty()) return true;
+
+  switch (AnimatedCoverDialog::Ask(this)) {
+    case AnimatedCoverDialog::Answer::StillImage:
+      return true;
+    case AnimatedCoverDialog::Answer::File:
+      animated_cover_file_rows_ = rows;
+      return true;
+    case AnimatedCoverDialog::Answer::Cancel:
+      break;
+  }
+
+  // The dialog can be deleted while asking.
+  return false;
+
+}
+
 void TagEditor::Save() {
 
   // A cover file which changed or was created since the user confirmed deleting the cover is another cover.
@@ -1020,6 +1076,8 @@ void TagEditor::Save() {
   QHash<QString, QByteArray> cover_files_data;
   for (int i = 0; i < data_.count(); ++i) {
     Data &tag_data = data_[i];
+    // The song already has the animated cover as file.
+    if (animated_cover_file_rows_.contains(i)) continue;
     if (!ui_->checkbox_embedded_cover->isChecked() || cover_delete_restored.value(i) || tag_data.cover_action_ != UpdateCoverAction::None || tag_data.original_.art_embedded() || !tag_data.original_.save_embedded_cover_supported()) continue;
     if (tag_data.original_.art_manual_is_valid()) {
       embedded_cover_from_files[i] = tag_data.original_.art_manual().toLocalFile();
@@ -1077,6 +1135,7 @@ void TagEditor::Save() {
   const auto cover_file_kept = [&cover_files_kept](const QUrl &url) { return url.isValid() && url.isLocalFile() && cover_files_kept.contains(url.toLocalFile()); };
 
   QMap<QString, QUrl> cover_urls;
+  QMap<QString, QUrl> animated_cover_urls;
 
   // Embedded covers are saved in the image format from the settings.
   QString cover_save_format;
@@ -1103,15 +1162,33 @@ void TagEditor::Save() {
     const bool save_tags = !song_without_lyrics.IsMetadataEqual(ref.original_) || save_lyrics_tags || save_synced_lyrics_tags;
     const bool save_rating = !ref.current_.IsRatingEqual(ref.original_);
     const bool save_playcount = ref.current_.playcount() == 0 && ref.current_.skipcount() == 0 && ref.current_.lastplayed() == -1 && !ref.current_.IsPlayStatisticsEqual(ref.original_);
+    const bool animated_cover_file = animated_cover_file_rows_.contains(i);
     // The checkbox is from the selected song, deleting the cover also changes the other songs of the album, so the embedded cover of each song is deleted when the song has one.
-    const bool save_embedded_cover = ref.cover_action_ == UpdateCoverAction::Delete ? ref.original_.art_embedded() && ref.original_.save_embedded_cover_supported() : ref.cover_action_ != UpdateCoverAction::None && ui_->checkbox_embedded_cover->isChecked() && ref.original_.save_embedded_cover_supported();
+    const bool save_embedded_cover = ref.cover_action_ == UpdateCoverAction::Delete ? ref.original_.art_embedded() && ref.original_.save_embedded_cover_supported() : ref.cover_action_ != UpdateCoverAction::None && !animated_cover_file && ui_->checkbox_embedded_cover->isChecked() && ref.original_.save_embedded_cover_supported();
 
     if (ref.cover_action_ != UpdateCoverAction::None) {
       switch (ref.cover_action_) {
         case UpdateCoverAction::None:
           break;
         case UpdateCoverAction::New:{
-          if ((!ref.current_.effective_albumartist().isEmpty() && !ref.current_.album().isEmpty()) &&
+          if (animated_cover_file) {
+            const QString album_dir = QFileInfo(ref.current_.url().toLocalFile()).path();
+            const QString cover_key = album_dir + u'\n' + ref.current_.effective_albumartist() + u'\n' + ref.current_.effective_album();
+            if (!animated_cover_urls.contains(cover_key)) {
+              animated_cover_urls.insert(cover_key, album_cover_choice_controller_->SaveAnimatedCoverToAlbumDir(ref.current_.effective_albumartist(), ref.current_.effective_album(), album_dir, ref.cover_result_));
+            }
+            const QUrl cover_url = animated_cover_urls.value(cover_key);
+            if (cover_url.isValid()) {
+              // An embedded cover already in the file is shown before the cover file, so it's no longer used, without changing the file.
+              ref.current_.set_art_embedded(false);
+              ref.current_.set_art_manual(cover_url);
+              ref.current_.set_art_unset(false);
+            }
+            else {
+              RestoreOriginalCover(ref);
+            }
+          }
+          else if ((!ref.current_.effective_albumartist().isEmpty() && !ref.current_.album().isEmpty()) &&
               (!ui_->checkbox_embedded_cover->isChecked() || !ref.original_.save_embedded_cover_supported())) {
             QUrl cover_url;
             if (!ref.cover_result_.cover_url.isEmpty() && ref.cover_result_.cover_url.isLocalFile() && QFile::exists(ref.cover_result_.cover_url.toLocalFile())) {

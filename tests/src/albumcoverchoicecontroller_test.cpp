@@ -48,6 +48,8 @@
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QTimer>
+#include <QEventLoop>
+#include <QDir>
 #include <QSignalSpy>
 #include <QScopeGuard>
 #include <QApplication>
@@ -84,6 +86,7 @@
 #include "utilities/imageutils.h"
 
 #include "deleteconfirmationanswer.h"
+#include "animatedcoveranswer.h"
 
 using namespace Qt::Literals::StringLiterals;
 using std::make_shared;
@@ -1475,5 +1478,150 @@ TEST_F(AlbumCoverChoiceControllerTest, SaveCoverUsesLastExtension) {
   EXPECT_FALSE(QFile::exists(temp_dir.filePath(u"cover.v2.jpg"_s)));
 
 }
+
+#ifdef HAVE_JXL
+// MP4 files can't have an animated JPEG XL cover, so the user is asked once for all files of the album before the animation is lost.
+TEST_F(AlbumCoverChoiceControllerTest, AnimatedCoverAsksBeforeEmbeddingInMP4) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+
+  // The songs of the album are read in another thread, which has its own database with the in-memory database, so the database is in a file.
+  QTemporaryDir database_dir;
+  ASSERT_TRUE(database_dir.isValid());
+  collection_backend_.reset();
+  database_.reset();
+  database_ = make_shared<Database>(task_manager_, nullptr, database_dir.filePath(u"strawberry.db"_s));
+  const QScopeGuard close_database([this]() { database_->Close(); });
+  collection_backend_ = make_shared<CollectionBackend>();
+  collection_backend_->Init(database_, task_manager_, Song::Source::Collection, QLatin1String(CollectionManager::kSongsTable), QLatin1String(CollectionManager::kDirsTable), QLatin1String(CollectionManager::kSubdirsTable));
+  collection_backend_->AddDirectory(temp_dir.path());
+  SongList songs;
+  for (const QString &name : {u"1.m4a"_s, u"2.m4a"_s, u"3.mp3"_s}) {
+    const QString filename = temp_dir.filePath(name);
+    ASSERT_TRUE(QFile::copy(u":/audio/strawberry."_s + QFileInfo(name).suffix(), filename));
+    ASSERT_TRUE(QFile::setPermissions(filename, QFile::ReadOwner | QFile::WriteOwner));
+    Song song(Song::Source::LocalFile);
+    ASSERT_TRUE(tagger_client_->ReadFileBlocking(filename, song).success());
+    song.set_source(Song::Source::Collection);
+    song.set_directory_id(1);
+    song.set_artist(u"Artist"_s);
+    song.set_albumartist(u"Artist"_s);
+    song.set_album(u"Album"_s);
+    song.set_art_embedded(false);
+    songs << song;
+  }
+  collection_backend_->AddOrUpdateSongs(songs);
+  ASSERT_EQ(3, collection_backend_->GetAllSongs().count());
+  const auto file_data = [&songs]() {
+    QList<QByteArray> data;
+    for (const Song &song : songs) data << ReadCoverFile(song.url().toLocalFile());
+    return data;
+  };
+  const auto cover_data = [this, &songs](const int i) {
+    QByteArray data;
+    tagger_client_->LoadCoverDataBlocking(songs.at(i).url().toLocalFile(), data);
+    return data;
+  };
+  const QList<QByteArray> original_data = file_data();
+
+  AlbumCoverChoiceController controller;
+  controller.Init(make_shared<NetworkAccessManager>(), tagger_client_, collection_backend_, albumcover_loader_, make_shared<CurrentAlbumCoverLoader>(albumcover_loader_), make_shared<CoverProviders>(), make_shared<StreamingServices>());
+  const AlbumCoverImageResult cover = AnimatedJxlCover();
+  ASSERT_FALSE(cover.image.isNull());
+  const auto process_events = []() {
+    QEventLoop loop;
+    QTimer::singleShot(300, &loop, &QEventLoop::quit);
+    loop.exec();
+  };
+
+  // Nothing is changed when canceled.
+  {
+    AnimatedCoverAnswer answer(QMessageBox::RejectRole);
+    controller.SaveCoverEmbeddedToCollectionSongs(songs.first(), cover);
+    ASSERT_TRUE(WaitFor([&answer]() { return answer.shown() > 0; }));
+    process_events();
+    EXPECT_EQ(1, answer.shown());
+    EXPECT_EQ(original_data, file_data());
+    EXPECT_EQ(QStringList(), QDir(temp_dir.path()).entryList(QStringList() << u"*.jxl"_s));
+  }
+
+  // The animated cover is saved unchanged in the album folder, the songs are not changed.
+  {
+    AnimatedCoverAnswer answer(QMessageBox::ActionRole);
+    controller.SaveCoverEmbeddedToCollectionSongs(songs.first(), cover);
+    ASSERT_TRUE(WaitFor([this]() { return collection_backend_->GetAllSongs().last().art_manual().isLocalFile(); }));
+    process_events();
+    EXPECT_EQ(1, answer.shown());
+    EXPECT_EQ(original_data, file_data());
+    const SongList collection_songs = collection_backend_->GetAllSongs();
+    for (const Song &song : collection_songs) {
+      const QString cover_file = song.art_manual().toLocalFile();
+      EXPECT_EQ(QFileInfo(temp_dir.path()).canonicalFilePath(), QFileInfo(QFileInfo(cover_file).path()).canonicalFilePath());
+      EXPECT_EQ(cover.image_data, ReadCoverFile(cover_file));
+      EXPECT_FALSE(song.art_embedded());
+    }
+  }
+
+  // A cover file from the disk is asked about too, the MP4 files get a still image, the MP3 file keeps the animation.
+  {
+    const QString cover_file = temp_dir.filePath(u"chosen.jxl"_s);
+    ASSERT_TRUE(QFile::copy(u":/covers/animated.jxl"_s, cover_file));
+    AnimatedCoverAnswer answer(QMessageBox::AcceptRole);
+    controller.SaveCoverEmbeddedToCollectionSongs(songs.first(), cover_file);
+    ASSERT_TRUE(WaitFor([&cover_data, &cover]() { return cover_data(2) == cover.image_data; }));
+    EXPECT_EQ(1, answer.shown());
+    for (const int i : {0, 1}) {
+      ASSERT_TRUE(WaitFor([&cover_data, i]() { return cover_data(i).startsWith("\xff\xd8"); }));
+    }
+  }
+
+  // A GIF keeps its animation, so nothing is asked.
+  {
+    const QByteArray gif_data = ReadCoverFile(u":/covers/animated.gif"_s);
+    AnimatedCoverAnswer answer(QMessageBox::RejectRole);
+    controller.SaveCoverEmbeddedToCollectionSongs(songs.first(), QString(), gif_data, u"image/gif"_s);
+    ASSERT_TRUE(WaitFor([&cover_data, &gif_data]() { return cover_data(0) == gif_data && cover_data(1) == gif_data; }));
+    EXPECT_EQ(0, answer.shown());
+  }
+
+}
+
+// Another cover file in the album folder is not overwritten, the same cover is only saved once.
+TEST_F(AlbumCoverChoiceControllerTest, AnimatedCoverFileKeepsOtherFiles) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  {
+    Settings s;
+    s.beginGroup(CoversSettings::kSettingsGroup);
+    s.setValue(CoversSettings::kSaveOverwrite, false);
+    s.endGroup();
+  }
+  AlbumCoverChoiceController controller;
+  controller.Init(make_shared<NetworkAccessManager>(), tagger_client_, collection_backend_, albumcover_loader_, make_shared<CurrentAlbumCoverLoader>(albumcover_loader_), make_shared<CoverProviders>(), make_shared<StreamingServices>());
+  controller.ReloadSettings();
+
+  AlbumCoverImageResult cover = AnimatedJxlCover();
+  const QUrl first_url = controller.SaveAnimatedCoverToAlbumDir(u"Artist"_s, u"Album"_s, temp_dir.path(), cover);
+  ASSERT_TRUE(first_url.isLocalFile());
+  EXPECT_EQ(first_url, controller.SaveAnimatedCoverToAlbumDir(u"Artist"_s, u"Album"_s, temp_dir.path(), cover));
+
+  QFile file(first_url.toLocalFile());
+  ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+  file.write("other");
+  file.close();
+  const QUrl second_url = controller.SaveAnimatedCoverToAlbumDir(u"Artist"_s, u"Album"_s, temp_dir.path(), cover);
+  EXPECT_NE(first_url, second_url);
+  EXPECT_EQ("other", ReadCoverFile(first_url.toLocalFile()));
+  EXPECT_EQ(cover.image_data, ReadCoverFile(second_url.toLocalFile()));
+
+  // A cover file which is already in the folder is used as it is.
+  cover.cover_url = second_url;
+  EXPECT_EQ(second_url, controller.SaveAnimatedCoverToAlbumDir(u"Artist"_s, u"Album"_s, temp_dir.path(), cover));
+  EXPECT_EQ(2, QDir(temp_dir.path()).entryList(QDir::Files).count());
+
+}
+#endif  // HAVE_JXL
 
 }  // namespace

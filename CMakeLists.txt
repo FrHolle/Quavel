@@ -795,6 +795,7 @@ set(SOURCES
   src/covermanager/coversearchstatisticsdialog.cpp
   src/covermanager/coverexportrunnable.cpp
   src/covermanager/animatedcover.cpp
+  src/covermanager/animatedcoverdialog.cpp
   src/covermanager/currentalbumcoverloader.cpp
   src/covermanager/confirmedcoverfiles.cpp
   src/covermanager/coverfromurldialog.cpp

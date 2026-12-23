@@ -50,6 +50,8 @@
 #include <QPixmap>
 #include <QKeySequence>
 #include <QSet>
+#include <QHash>
+#include <QUrl>
 #include <QFileDialog>
 #include <QStandardPaths>
 #include <QTextStream>
@@ -72,6 +74,7 @@
 #include "constants/filefilterconstants.h"
 #include "constants/timeconstants.h"
 #include "covermanager/albumcoverloaderoptions.h"
+#include "covermanager/animatedcoverdialog.h"
 #include "utilities/coverutils.h"
 #include "core/logging.h"
 #include "core/iconloader.h"
@@ -953,6 +956,21 @@ void TagTableEditor::TagSources() {
 
 QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file) {
 
+  // An animated cover can lose its animation when it's embedded, these files get the cover file in the album folder instead when the user chose that.
+  bool animated_cover_file = false;
+  if (embed && std::any_of(rows.begin(), rows.end(), [this](const int row) { return AnimatedCoverDialog::SongLosesAnimation(model_->entry(row).current); }) && ImageUtils::AnimationLostInMP4(image_data)) {
+    switch (AnimatedCoverDialog::Ask(this)) {
+      case AnimatedCoverDialog::Answer::StillImage:
+        break;
+      case AnimatedCoverDialog::Answer::File:
+        animated_cover_file = true;
+        break;
+      case AnimatedCoverDialog::Answer::Cancel:
+        return QStringList();
+    }
+  }
+  const auto save_as_file = [this, animated_cover_file](const int row) { return animated_cover_file && AnimatedCoverDialog::SongLosesAnimation(model_->entry(row).current); };
+
   QStringList errors;
   // The cover is converted once to the image format from the settings, data already in that format is kept.
   QString cover_format;
@@ -976,15 +994,19 @@ QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray 
     progress.setMinimumDuration(500);
     for (int i = 0; i < rows.count(); ++i) {
       progress.setValue(i);
+      if (save_as_file(rows.at(i))) continue;
       const QString filename = model_->entry(rows.at(i)).current.url().toLocalFile();
       const TaggerResult result = tagger_client_->SaveCoverBlocking(filename, SaveTagCoverData(cover_data, cover_mimetype));
       if (!result.success()) errors << tr("Could not embed the cover in %1: %2").arg(filename, result.error_string());
     }
     progress.setValue(static_cast<int>(rows.count()));
   }
-  if (!cover_data.isEmpty() && save_cover_file) {
+  // The directories with the new cover file.
+  QSet<QString> cover_directories;
+  if (!cover_data.isEmpty() && (save_cover_file || animated_cover_file)) {
     QSet<QString> directories;
     for (const int row : rows) {
+      if (!save_cover_file && !save_as_file(row)) continue;
       directories << QFileInfo(model_->entry(row).current.url().toLocalFile()).path();
     }
     QStringList filenames;
@@ -1000,7 +1022,12 @@ QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray 
           QFile file(filename);
           same_data = file.open(QIODevice::ReadOnly) && file.read(cover_data.size() + 1) == cover_data;
         }
-        if (!same_data) existing_filenames << filename;
+        if (same_data) {
+          cover_directories << directory;
+        }
+        else {
+          existing_filenames << filename;
+        }
         continue;
       }
       filenames << filename;
@@ -1017,8 +1044,17 @@ QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray 
       QSaveFile file(filename);
       if (!file.open(QIODevice::WriteOnly) || file.write(cover_data) != cover_data.size() || !file.commit()) {
         errors << tr("Could not save the cover to %1").arg(filename);
+        continue;
       }
+      cover_directories << QFileInfo(filename).path();
     }
+  }
+  // Found before reloading, which reads the songs again.
+  QHash<int, QUrl> cover_files;
+  for (const int row : rows) {
+    if (!save_as_file(row)) continue;
+    const QString directory = QFileInfo(model_->entry(row).current.url().toLocalFile()).path();
+    cover_files.insert(row, cover_directories.contains(directory) ? QUrl::fromLocalFile(QDir(directory).filePath(u"cover."_s + cover_format)) : QUrl());
   }
   ReloadRows(rows);
   const bool cover_embedded = !cover_data.isEmpty() && embed;
@@ -1028,7 +1064,15 @@ QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray 
   for (const int row : rows) {
     Song song = model_->entry(row).current;
     if (!song.is_local_collection_song()) continue;
-    if (cover_embedded) {
+    if (cover_files.contains(row)) {
+      // The cover file is used instead of an embedded cover already in the file, the cover is not changed when the cover file wasn't saved.
+      const QUrl cover_url = cover_files.value(row);
+      if (cover_url.isEmpty()) continue;
+      song.set_art_embedded(false);
+      song.set_art_manual(cover_url);
+      song.set_art_unset(false);
+    }
+    else if (cover_embedded) {
       // The new embedded cover replaces the manual cover, like in the tag editor, otherwise the previous manual cover would be shown before it.
       song.clear_art_manual();
       song.set_art_unset(false);
