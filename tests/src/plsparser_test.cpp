@@ -178,6 +178,20 @@ TEST_F(PLSParserTest, EntriesWithoutFileAreSkipped) {
   EXPECT_EQ(result.songs[0].title(), u"First"_s);
 }
 
+// A length which doesn't fit in nanoseconds overflowed when it was converted, it's not used, like a negative length.
+TEST_F(PLSParserTest, TooLongLengthIsNotUsed) {
+  QTemporaryDir tmp;
+  ASSERT_TRUE(tmp.isValid());
+
+  const QString playlist = tmp.filePath(u"playlist.pls"_s);
+  ASSERT_TRUE(WriteFile(playlist, "[playlist]\r\nFile1=http://example.com/stream\r\nLength1=2099999999999999\r\nNumberOfEntries=1\r\n"));
+
+  PLSParser parser = MakeParser();
+  const ParserBase::LoadResult result = Load(parser, playlist);
+  ASSERT_EQ(result.songs.size(), 1);
+  EXPECT_LE(result.songs[0].length_nanosec(), 0);
+}
+
 // PLS playlists that are not in UTF-8 are decoded with the detected encoding, here Cyrillic text in windows-1251.
 TEST_F(PLSParserTest, Windows1251TitleIsDecoded) {
   QTemporaryDir tmp;
