@@ -173,6 +173,12 @@ class AlbumCoverManager : public QMainWindow {
   // Until the thumbnail is loaded, the album is checked for a cover instead of the thumbnail.
   bool ItemHasCover(const AlbumItem &album_item) const;
   bool SaveEmbeddedCover(const AlbumItem *album_item) const;
+  // Whether the cover is embedded in the files of the album, but only as still image.
+  bool AlbumLosesAnimation(const AlbumItem *album_item) const;
+  // Sets the cover file for the album, for an album whose cover isn't embedded with the save type for embedded covers.
+  void SetCoverFileInsteadOfEmbedding(AlbumItem *album_item, const QUrl &cover_url);
+  // Saves the fetched animated covers, the user is asked once for all of them.
+  void SaveFetchedAnimatedCovers();
 
  Q_SIGNALS:
   void Error(const QString &error);
@@ -238,6 +244,8 @@ class AlbumCoverManager : public QMainWindow {
   AlbumCoverFetcher *cover_fetcher_;
   QMap<quint64, AlbumItem*> cover_fetching_tasks_;
   CoverSearchStatistics fetch_statistics_;
+  // Fetched covers which would lose their animation when embedded, saved when all covers are fetched.
+  QList<std::pair<AlbumItem*, AlbumCoverImageResult>> fetched_animated_covers_;
 
   AlbumCoverSearcher *cover_searcher_;
   AlbumCoverExport *cover_export_;

@@ -81,12 +81,18 @@
 #include "utilities/coveroptions.h"
 
 #include "deleteconfirmationanswer.h"
+#include "animatedcoveranswer.h"
 #include "fakekeyring.h"
 
 using namespace Qt::Literals::StringLiterals;
 using std::make_shared;
 
 // clazy:excludeall=non-pod-global-static
+
+class TagEditorTestAccess {
+ public:
+  static void SetNewCover(TagEditor *editor, const AlbumCoverImageResult &result) { editor->UpdateCover(TagEditor::UpdateCoverAction::New, result); }
+};
 
 namespace {
 
@@ -1652,5 +1658,73 @@ TEST_F(SongEditorTest, TagEditorEmbedsCoverFileDeletedForAnotherAlbum) {
   }
 
 }
+
+#ifdef HAVE_JXL
+// The user is asked before anything is saved, the tag editor stays open with the changes when canceled.
+TEST_F(SongEditorTest, TagEditorAsksBeforeEmbeddingAnimatedCoverInMP4) {
+
+  const AlbumCoverImageResult cover = AnimatedJxlCover();
+
+  // A new cover, and the cover file the song already has.
+  for (const bool new_cover : {true, false}) {
+    for (const QMessageBox::ButtonRole role : {QMessageBox::AcceptRole, QMessageBox::ActionRole}) {
+      QTemporaryDir temp_dir;
+      ASSERT_TRUE(temp_dir.isValid());
+      const QString filename = temp_dir.filePath(u"song.m4a"_s);
+      ASSERT_TRUE(QFile::copy(u":/audio/strawberry.m4a"_s, filename));
+      ASSERT_TRUE(QFile::setPermissions(filename, QFile::ReadOwner | QFile::WriteOwner));
+      ASSERT_TRUE(tagger_client_->SaveCoverBlocking(filename, SaveTagCoverData()).success());
+      Song song(Song::Source::LocalFile);
+      ASSERT_TRUE(tagger_client_->ReadFileBlocking(filename, song).success());
+      ASSERT_FALSE(song.art_embedded());
+      const QString existing_cover = temp_dir.filePath(u"existing.jxl"_s);
+      if (!new_cover) {
+        ASSERT_TRUE(QFile::copy(u":/covers/animated.jxl"_s, existing_cover));
+        song.set_art_manual(QUrl::fromLocalFile(existing_cover));
+      }
+      const QByteArray original_data = ReadCoverFile(filename);
+
+      SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagger_client_);
+      TagEditor editor(make_shared<NetworkAccessManager>(), tagger_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
+      ASSERT_TRUE(editor.SetSongs(SongList() << song));
+      ASSERT_TRUE(WaitFor([&editor]() { return editor.songs().count() == 1; }));
+      if (new_cover) TagEditorTestAccess::SetNewCover(&editor, cover);
+      editor.findChild<QCheckBox*>(u"checkbox_embedded_cover"_s)->setChecked(true);
+      QSignalSpy spy_accepted(&editor, &QDialog::accepted);
+
+      {
+        AnimatedCoverAnswer answer(QMessageBox::RejectRole);
+        editor.accept();
+        EXPECT_EQ(1, answer.shown());
+        QCoreApplication::processEvents();
+        EXPECT_EQ(0, spy_accepted.count());
+        EXPECT_EQ(original_data, ReadCoverFile(filename));
+        EXPECT_EQ(1, editor.songs().count());
+      }
+
+      AnimatedCoverAnswer answer(role);
+      editor.accept();
+      ASSERT_TRUE(WaitFor([&spy_accepted]() { return spy_accepted.count() > 0; }));
+      EXPECT_EQ(1, answer.shown());
+      if (role == QMessageBox::ActionRole) {
+        EXPECT_EQ(original_data, ReadCoverFile(filename));
+        const QStringList cover_files = QDir(temp_dir.path()).entryList(QStringList() << u"*.jxl"_s);
+        ASSERT_EQ(1, cover_files.count());
+        EXPECT_EQ(cover.image_data, ReadCoverFile(temp_dir.filePath(cover_files.first())));
+        if (!new_cover) {
+          EXPECT_EQ(u"existing.jxl"_s, cover_files.first());
+        }
+      }
+      else {
+        QByteArray embedded_data;
+        ASSERT_TRUE(tagger_client_->LoadCoverDataBlocking(filename, embedded_data).success());
+        EXPECT_TRUE(embedded_data.startsWith("\xff\xd8"));
+      }
+      QThreadPool::globalInstance()->waitForDone();
+    }
+  }
+
+}
+#endif  // HAVE_JXL
 
 }  // namespace

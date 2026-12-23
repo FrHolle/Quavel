@@ -70,6 +70,7 @@
 #include "utilities/coveroptions.h"
 #include "utilities/coverutils.h"
 #include "utilities/imageutils.h"
+#include "utilities/fileutils.h"
 #include "dialogs/deleteconfirmationdialog.h"
 #include "core/logging.h"
 #include "core/song.h"
@@ -84,6 +85,7 @@
 #include "albumcoverloader.h"
 #include "albumcoversearcher.h"
 #include "albumcoverimageresult.h"
+#include "animatedcoverdialog.h"
 #include "coverfromurldialog.h"
 #include "currentalbumcoverloader.h"
 
@@ -704,6 +706,21 @@ void AlbumCoverChoiceController::SaveAutomaticCover(SongList songs, const AlbumC
   // The cover is saved once for each destination, and set for the other songs with the same destination, songs of the album in another directory get their own cover file when the cover is saved in the album directory.
   // The cover of collection songs is embedded in all files of the album at once, the cover of other songs is embedded in each file.
   // Without embedding, the cover is saved in the cache directory when the save type is embedded, like for songs which can't have an embedded cover.
+  // An animated cover can't be embedded in all files, the user is asked once for all the songs, for collection songs when the songs of the album are loaded.
+  bool animated_cover_confirmed = false;
+  if (save == AutomaticCoverSave::Embed && get_save_album_cover_type() == CoverOptions::CoverType::Embedded && std::any_of(songs.cbegin(), songs.cend(), [](const Song &song) { return song.source() != Song::Source::Collection && AnimatedCoverDialog::SongLosesAnimation(song); }) && ImageUtils::AnimationLostInMP4(result.image_data)) {
+    switch (AnimatedCoverDialog::Ask(this)) {
+      case AnimatedCoverDialog::Answer::StillImage:
+        animated_cover_confirmed = true;
+        break;
+      case AnimatedCoverDialog::Answer::File:
+        SetAnimatedCoverFile(songs, result);
+        return;
+      case AnimatedCoverDialog::Answer::Cancel:
+        return;
+    }
+  }
+
   QMap<QString, QUrl> cover_urls;
   QSet<QUrl> embedded_urls;
   bool collection_embedded = false;
@@ -715,6 +732,10 @@ void AlbumCoverChoiceController::SaveAutomaticCover(SongList songs, const AlbumC
       }
       else {
         embedded_urls.insert(song.url());
+      }
+      if (animated_cover_confirmed) {
+        SaveCoverEmbeddedToSong(song, QString(), result.image_data, result.mime_type);
+        continue;
       }
       SaveCoverEmbeddedToCollectionSongs(song, result);
       continue;
@@ -1003,26 +1024,96 @@ QUrl AlbumCoverChoiceController::SaveCoverToFileAutomatic(const Song::Source sou
   // The cover is saved in the format from the settings, data in another format is converted.
   const QByteArray image_data = animated_format.isEmpty() ? CoverDataInSaveFormat(result) : result.image_data;
   if (!image_data.isEmpty()) {
-    QSaveFile save_file(filepath);
-    if (save_file.open(QIODevice::WriteOnly)) {
-      // A short write is a failure too, QSaveFile discards the file if it is not committed, so an existing cover is not left truncated.
-      if (save_file.write(image_data) == image_data.size() && save_file.commit()) {
-        return QUrl::fromLocalFile(filepath);
-      }
-      qLog(Error) << "Failed to write cover to file" << filepath << save_file.errorString();
-      Q_EMIT Error(tr("Failed to write cover to file %1: %2").arg(filepath, save_file.errorString()));
+    return WriteCoverFile(filepath, image_data);
+  }
+
+  qLog(Error) << "Could not encode the cover as" << ImageUtils::CoverImageFormatName(save_format) << "for" << filepath;
+  Q_EMIT Error(tr("Could not save the cover as %1 to file %2.").arg(ImageUtils::CoverImageFormatName(save_format), filepath));
+
+  return QUrl();
+
+}
+
+QUrl AlbumCoverChoiceController::WriteCoverFile(const QString &filepath, const QByteArray &image_data) {
+
+  QSaveFile save_file(filepath);
+  if (save_file.open(QIODevice::WriteOnly)) {
+    // A short write is a failure too, QSaveFile discards the file if it is not committed, so an existing cover is not left truncated.
+    if (save_file.write(image_data) == image_data.size() && save_file.commit()) {
+      return QUrl::fromLocalFile(filepath);
     }
-    else {
-      qLog(Error) << "Failed to open cover file" << filepath << "for writing:" << save_file.errorString();
-      Q_EMIT Error(tr("Failed to open cover file %1 for writing: %2").arg(filepath, save_file.errorString()));
-    }
+    qLog(Error) << "Failed to write cover to file" << filepath << save_file.errorString();
+    Q_EMIT Error(tr("Failed to write cover to file %1: %2").arg(filepath, save_file.errorString()));
   }
   else {
-    qLog(Error) << "Could not encode the cover as" << ImageUtils::CoverImageFormatName(save_format) << "for" << filepath;
-    Q_EMIT Error(tr("Could not save the cover as %1 to file %2.").arg(ImageUtils::CoverImageFormatName(save_format), filepath));
+    qLog(Error) << "Failed to open cover file" << filepath << "for writing:" << save_file.errorString();
+    Q_EMIT Error(tr("Failed to open cover file %1 for writing: %2").arg(filepath, save_file.errorString()));
   }
 
   return QUrl();
+
+}
+
+QUrl AlbumCoverChoiceController::SaveAnimatedCoverToAlbumDir(const QString &artist, const QString &album, const QString &album_dir, const AlbumCoverImageResult &result) {
+
+  if (album_dir.isEmpty() || result.image_data.isEmpty()) return QUrl();
+
+  if (result.cover_url.isLocalFile()) {
+    const QFileInfo fileinfo(result.cover_url.toLocalFile());
+    if (fileinfo.isFile() && QDir(fileinfo.path()) == QDir(album_dir)) return result.cover_url;
+  }
+
+  // The album directory is only used for collection songs with the settings, here the user chose it.
+  CoverOptions options = cover_options_;
+  options.cover_type = CoverOptions::CoverType::Album;
+  QString filepath = CoverUtils::CoverFilePath(options, Song::Source::Collection, artist, album, QString(), album_dir, QUrl(), ImageUtils::AnimatedCoverImageFormat(result.image_data));
+  if (filepath.isEmpty()) return QUrl();
+
+  Q_FOREVER {
+    const QFileInfo fileinfo(filepath);
+    if (!fileinfo.exists() && !fileinfo.isSymLink()) break;
+    // The same cover was saved before, only a regular file of the same size is read.
+    if (fileinfo.isFile() && fileinfo.size() == result.image_data.size() && Utilities::ReadDataFromFile(filepath) == result.image_data) return QUrl::fromLocalFile(filepath);
+    if (options.cover_overwrite && fileinfo.isFile()) break;
+    filepath = fileinfo.path() + "/0"_L1 + fileinfo.fileName();
+  }
+
+  return WriteCoverFile(filepath, result.image_data);
+
+}
+
+void AlbumCoverChoiceController::SetAnimatedCoverFile(SongList songs, const AlbumCoverImageResult &result) {
+
+  if (songs.isEmpty()) return;
+
+  if (songs.first().source() == Song::Source::Collection) {
+    // The manual cover is set for all songs of the album, so the cover is only saved once.
+    Song song = songs.first();
+    const QUrl cover_url = SaveAnimatedCoverToAlbumDir(song.effective_albumartist(), song.effective_album(), QFileInfo(song.url().toLocalFile()).path(), result);
+    if (cover_url.isEmpty()) return;
+    QList<QUrl> urls;
+    for (const Song &album_song : std::as_const(songs)) {
+      urls << album_song.url();
+      // The cover shown for the current song is only updated when it's set for that song.
+      if (album_song == current_albumcover_loader_->last_song()) song = album_song;
+    }
+    // An embedded cover already in the files is shown before the cover file, so it's no longer used, without changing the files.
+    SaveArtEmbeddedToSong(song, false, urls);
+    SaveArtManualToSong(song, cover_url);
+    return;
+  }
+
+  QMap<QString, QUrl> cover_urls;
+  for (Song &song : songs) {
+    const QString album_dir = QFileInfo(song.url().toLocalFile()).path();
+    if (!cover_urls.contains(album_dir)) {
+      cover_urls.insert(album_dir, SaveAnimatedCoverToAlbumDir(song.effective_albumartist(), song.effective_album(), album_dir, result));
+    }
+    const QUrl cover_url = cover_urls.value(album_dir);
+    if (cover_url.isEmpty()) continue;
+    SaveArtEmbeddedToSong(song, false);
+    SaveArtManualToSong(song, cover_url);
+  }
 
 }
 
@@ -1050,7 +1141,7 @@ void AlbumCoverChoiceController::SaveCoverEmbeddedToCollectionSongs(const Song &
     SaveCoverEmbeddedToCollectionSongs(song.effective_albumartist(), song.effective_album(), cover_filename, image_data, mime_type);
   }
   else {
-    SaveCoverEmbeddedToSong(song, cover_filename, image_data, mime_type);
+    SaveCoverEmbeddedToSongs(SongList() << song, cover_filename, image_data, mime_type);
   }
 
 }
@@ -1067,11 +1158,38 @@ void AlbumCoverChoiceController::SaveCoverEmbeddedToCollectionSongs(const QStrin
   QObject::connect(watcher, &QFutureWatcher<SongList>::finished, this, [this, watcher, cover_filename, image_data, mime_type]() {
     const SongList collection_songs = watcher->result();
     watcher->deleteLater();
-    for (const Song &collection_song : collection_songs) {
-      SaveCoverEmbeddedToSong(collection_song, cover_filename, image_data, mime_type);
-    }
+    SaveCoverEmbeddedToSongs(collection_songs, cover_filename, image_data, mime_type);
   });
   watcher->setFuture(future);
+
+}
+
+void AlbumCoverChoiceController::SaveCoverEmbeddedToSongs(const SongList &songs, const QString &cover_filename, const QByteArray &image_data, const QString &mime_type) {
+
+  if (std::any_of(songs.begin(), songs.end(), &AnimatedCoverDialog::SongLosesAnimation)) {
+    AlbumCoverImageResult result;
+    result.image_data = image_data;
+    result.mime_type = mime_type;
+    if (!cover_filename.isEmpty()) {
+      result.cover_url = QUrl::fromLocalFile(cover_filename);
+      if (image_data.isEmpty()) result.image_data = Utilities::ReadDataFromFile(cover_filename);
+    }
+    if (ImageUtils::AnimationLostInMP4(result.image_data)) {
+      switch (AnimatedCoverDialog::Ask(this)) {
+        case AnimatedCoverDialog::Answer::StillImage:
+          break;
+        case AnimatedCoverDialog::Answer::File:
+          SetAnimatedCoverFile(songs, result);
+          return;
+        case AnimatedCoverDialog::Answer::Cancel:
+          return;
+      }
+    }
+  }
+
+  for (const Song &song : songs) {
+    SaveCoverEmbeddedToSong(song, cover_filename, image_data, mime_type);
+  }
 
 }
 

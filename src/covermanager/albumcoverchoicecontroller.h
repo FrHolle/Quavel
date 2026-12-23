@@ -211,6 +211,10 @@ class AlbumCoverChoiceController : public QWidget {
   void SaveCoverEmbeddedToCollectionSongs(const QString &effective_albumartist, const QString &effective_album, const QString &cover_filename, const QByteArray &image_data = QByteArray(), const QString &mime_type = QString());
   void SaveCoverEmbeddedToSong(const Song &song, const QString &cover_filename, const QByteArray &image_data, const QString &mime_type = QString());
 
+  // Saves the animated cover unchanged as file in the album directory, also when covers are embedded or saved in the cache with the settings.
+  // A cover file which is already in the directory is used as it is, another file is only overwritten when that's set in the settings.
+  QUrl SaveAnimatedCoverToAlbumDir(const QString &artist, const QString &album, const QString &album_dir, const AlbumCoverImageResult &result);
+
   static bool CanAcceptDrag(const QDragEnterEvent *e);
 
  public Q_SLOTS:
@@ -231,6 +235,11 @@ class AlbumCoverChoiceController : public QWidget {
 
   static bool IsKnownImageExtension(const QString &suffix);
   QByteArray CoverDataInSaveFormat(const AlbumCoverImageResult &result) const;
+  // Embeds the cover in the files of the songs, the user is asked first when an animated cover would lose its animation in some of them.
+  void SaveCoverEmbeddedToSongs(const SongList &songs, const QString &cover_filename, const QByteArray &image_data, const QString &mime_type);
+  QUrl WriteCoverFile(const QString &filepath, const QByteArray &image_data);
+  // Saves the animated cover to a file and sets it as the manual cover of the songs, instead of embedding it.
+  void SetAnimatedCoverFile(SongList songs, const AlbumCoverImageResult &result);
   static bool IsInCoverCache(const Song::Source source, const QString &filename);
   bool DeleteCoverFile(const Song::Source source, const QUrl &url, const ConfirmedCoverFiles &confirmed_files);
 

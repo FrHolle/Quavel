@@ -55,6 +55,8 @@ class ImageUtils {
   // The cover image format of animated data, empty for a still image.
   // Animated covers are kept in their format, converting them would keep only the first frame.
   static QString AnimatedCoverImageFormat(const QByteArray &data);
+  // Whether the data is animated in a format MP4 files have no type for, these covers are converted to a still JPEG image there.
+  static bool AnimationLostInMP4(const QByteArray &data);
   static QImage ScaleImage(const QImage &image, const QSize desired_size, const qreal device_pixel_ratio, const Padding padding);
   static QImage GenerateNoCoverImage(const QSize size, const qreal device_pixel_ratio);
 

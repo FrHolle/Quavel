@@ -418,6 +418,29 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
   </context>
   <context>
+    <name>AnimatedCoverDialog</name>
+    <message>
+      <source>Animated cover</source>
+      <translation>Animiertes Titelbild</translation>
+    </message>
+    <message>
+      <source>M4A files only support GIF and PNG as animated cover. The cover is embedded as still image (JPEG).</source>
+      <translation>M4A-Dateien unterstützen nur GIF und PNG als animiertes Cover. Das Cover wird als Standbild (JPEG) eingebettet.</translation>
+    </message>
+    <message>
+      <source>Embed as still image</source>
+      <translation>Als Standbild einbetten</translation>
+    </message>
+    <message>
+      <source>Save as file in the album folder</source>
+      <translation>Als Datei im Albumordner speichern</translation>
+    </message>
+    <message>
+      <source>Keeps the animation, the cover is not embedded.</source>
+      <translation>Die Animation bleibt erhalten, das Cover wird nicht eingebettet.</translation>
+    </message>
+  </context>
+  <context>
     <name>AnalyzerContainer</name>
     <message>
       <source>Framerate</source>

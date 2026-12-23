@@ -289,6 +289,8 @@ void SongEditor::accept() {
     }
   }
 
+  if (!PrepareSave()) return;
+
   // Show the loading indicator
   if (!SetLoading(tr("Saving tracks") + u"..."_s)) return;
 
