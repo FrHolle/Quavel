@@ -10653,6 +10653,10 @@ Möchten Sie wirklich fortfahren?</translation>
   <context>
       <name>SyncFolder</name>
       <message>
+        <source>The key of this device doesn't belong to the sync folder. Enter the passphrase again.</source>
+        <translation>Der Schlüssel dieses Geräts gehört nicht zum Sync-Ordner. Gib die Passphrase erneut ein.</translation>
+      </message>
+      <message>
         <source>Could not create the folder %1.</source>
         <translation>Der Ordner %1 konnte nicht angelegt werden.</translation>
       </message>
