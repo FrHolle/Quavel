@@ -145,6 +145,7 @@ class ContextView : public QWidget {
   void Seeked(const qint64 microseconds);
   void SongChanged(const Song &song);
   void AlbumCoverLoaded(const Song &song, const QImage &image);
+  void AlbumCoverFrame(const QImage &image);
 
  private:
   CollectionView *collectionview_;

@@ -73,6 +73,7 @@ class ContextView;
 class CollectionViewContainer;
 class CollectionFilter;
 class AlbumCoverChoiceController;
+class AnimatedCover;
 class CommandlineOptions;
 class DeviceViewContainer;
 class SongEditor;
@@ -148,6 +149,8 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 
  Q_SIGNALS:
   void AlbumCoverReady(const Song &song, const QImage &image);
+  // A frame of the animated cover of the current song.
+  void AlbumCoverFrame(const QImage &image);
   void SearchCoverInProgress();
   // Signals that stop playing after track was toggled.
   void StopAfterToggled(const bool stop);
@@ -395,6 +398,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   // The playlist the songs of the tag table were opened from.
   QPointer<Playlist> tag_table_playlist_;
   AlbumCoverChoiceController *album_cover_choice_controller_;
+  AnimatedCover *animated_cover_;
 
   GlobalShortcutsManager *globalshortcuts_manager_;
 

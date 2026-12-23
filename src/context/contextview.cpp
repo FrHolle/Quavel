@@ -1124,6 +1124,14 @@ void ContextView::AlbumCoverLoaded(const Song &song, const QImage &image) {
 
 }
 
+void ContextView::AlbumCoverFrame(const QImage &image) {
+
+  if (!song_playing_.is_valid()) return;
+
+  widget_album_->SetFrame(image);
+
+}
+
 void ContextView::ActionShowAlbum() {
 
   Settings s;

@@ -958,8 +958,11 @@ QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray 
   QString cover_format;
   int cover_quality = -1;
   CoverUtils::LoadSaveFormat(&cover_format, &cover_quality);
+  // An animated cover is kept in its own format, converting it would keep only the first frame.
+  const QString animated_format = ImageUtils::AnimatedCoverImageFormat(image_data);
+  if (!animated_format.isEmpty()) cover_format = animated_format;
   QByteArray cover_data = image_data;
-  if (ImageUtils::CoverImageFormatFromMimeType(mimetype) != cover_format || !QImage().loadFromData(cover_data, cover_format.toLatin1().constData())) {
+  if (animated_format.isEmpty() && (ImageUtils::CoverImageFormatFromMimeType(mimetype) != cover_format || !QImage().loadFromData(cover_data, cover_format.toLatin1().constData()))) {
     QImage image;
     cover_data = image.loadFromData(image_data) ? ImageUtils::SaveImageToData(image, cover_format, cover_quality) : QByteArray();
   }

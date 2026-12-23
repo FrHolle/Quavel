@@ -50,6 +50,11 @@ class ImageUtils {
   static QString CoverImageFormatMimeType(const QString &extension);
   static QString CoverImageFormatFromMimeType(const QString &mimetype);
   static QByteArray SaveImageToData(const QImage &image, const QString &extension, const int quality = -1);
+  // Whether the data is an image with more than one frame, like an animated GIF, PNG, WebP, AVIF or JPEG XL.
+  static bool IsAnimatedImage(const QByteArray &data);
+  // The cover image format of animated data, empty for a still image.
+  // Animated covers are kept in their format, converting them would keep only the first frame.
+  static QString AnimatedCoverImageFormat(const QByteArray &data);
   static QImage ScaleImage(const QImage &image, const QSize desired_size, const qreal device_pixel_ratio, const Padding padding);
   static QImage GenerateNoCoverImage(const QSize size, const qreal device_pixel_ratio);
 

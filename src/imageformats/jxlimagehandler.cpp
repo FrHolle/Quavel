@@ -17,8 +17,11 @@
  *
  */
 
+#include <array>
+#include <cstring>
 #include <memory>
 #include <cmath>
+#include <limits>
 #include <vector>
 
 #include <QtGlobal>
@@ -71,9 +74,85 @@ float DistanceFromQuality(const int quality) {
 
 }
 
+// Frames shown shorter than this are shown this long, like browsers do, so a broken animation can't keep the processor busy.
+constexpr int kMinFrameDelayMs = 20;
+
+using DecoderPtr = std::unique_ptr<JxlDecoder, DecoderDeleter>;
+
+// JPEG XL can keep four earlier frames that later frames are drawn on.
+constexpr size_t kMaxReferenceFrames = 4;
+
+int MultiplyChannel(const int a, const int b) {
+  return (a * b + 127) / 255;
+}
+
+// Draws a frame, which can be only a part of the image, on the canvas, both are RGBA8888 without premultiplied alpha.
+void BlendFrame(QImage *canvas, const QImage &frame, const JxlLayerInfo &layer_info, const bool premultiplied) {
+
+  const qint64 x0 = layer_info.have_crop ? layer_info.crop_x0 : 0;
+  const qint64 y0 = layer_info.have_crop ? layer_info.crop_y0 : 0;
+  const JxlBlendMode mode = layer_info.blend_info.blendmode;
+
+  // The frame can reach over the edges of the image.
+  const qint64 x_begin = qMax(static_cast<qint64>(0), x0);
+  const qint64 y_begin = qMax(static_cast<qint64>(0), y0);
+  const qint64 x_end = qMin(static_cast<qint64>(canvas->width()), x0 + frame.width());
+  const qint64 y_end = qMin(static_cast<qint64>(canvas->height()), y0 + frame.height());
+  if (x_begin >= x_end) return;
+
+  for (qint64 y = y_begin; y < y_end; ++y) {
+    uchar *dst = canvas->scanLine(static_cast<int>(y)) + x_begin * 4;
+    const uchar *src = frame.constScanLine(static_cast<int>(y - y0)) + (x_begin - x0) * 4;
+    if (mode == JXL_BLEND_REPLACE) {
+      std::memcpy(dst, src, static_cast<size_t>(x_end - x_begin) * 4);
+      continue;
+    }
+    for (qint64 x = x_begin; x < x_end; ++x, dst += 4, src += 4) {
+      const int src_alpha = src[3];
+      const int dst_alpha = dst[3];
+      if (mode == JXL_BLEND_BLEND) {
+        const int dst_weight = MultiplyChannel(dst_alpha, 255 - src_alpha);
+        const int alpha = src_alpha + dst_weight;
+        for (int i = 0; i < 3; ++i) {
+          if (premultiplied) dst[i] = static_cast<uchar>(qMin(255, src[i] + MultiplyChannel(dst[i], 255 - src_alpha)));
+          else dst[i] = alpha == 0 ? 0 : static_cast<uchar>((src[i] * src_alpha + dst[i] * dst_weight + alpha / 2) / alpha);
+        }
+        dst[3] = static_cast<uchar>(alpha);
+      }
+      else {
+        // These modes combine the colors, the alpha channel of the image is kept.
+        for (int i = 0; i < 3; ++i) {
+          if (mode == JXL_BLEND_MUL) dst[i] = static_cast<uchar>(MultiplyChannel(dst[i], src[i]));
+          else dst[i] = static_cast<uchar>(qMin(255, dst[i] + (mode == JXL_BLEND_MULADD ? MultiplyChannel(src[i], src_alpha) : src[i])));
+        }
+      }
+    }
+  }
+
+}
+
 }  // namespace
 
+struct JxlImageHandler::ReadState {
+  QByteArray data;
+  DecoderPtr decoder;
+  RunnerPtr runner;
+  JxlBasicInfo info{};
+  bool failed = false;
+  bool finished = false;
+  bool last_frame = false;
+  // Whether the frames of an animation are put together here instead of by the decoder.
+  bool compose = false;
+  JxlFrameHeader frame_header{};
+  std::array<QImage, kMaxReferenceFrames> reference_frames;
+  int frame_delay = 0;
+  int next_delay = 0;
+  int current_frame = -1;
+};
+
 JxlImageHandler::JxlImageHandler() : quality_(kDefaultQuality) {}
+
+JxlImageHandler::~JxlImageHandler() = default;
 
 bool JxlImageHandler::CanRead(QIODevice *device) {
 
@@ -90,6 +169,9 @@ bool JxlImageHandler::CanRead(QIODevice *device) {
 
 bool JxlImageHandler::canRead() const {
 
+  // While reading an animation the data is already read from the device, it can be read as long as frames are left.
+  if (read_state_) return !read_state_->failed && !read_state_->finished;
+
   if (CanRead(device())) {
     setFormat("jxl");
     return true;
@@ -99,80 +181,240 @@ bool JxlImageHandler::canRead() const {
 
 }
 
+bool JxlImageHandler::StartReading() const {
+
+  if (read_state_) return !read_state_->failed;
+
+  if (!device()) return false;
+
+  read_state_ = std::make_unique<ReadState>();
+  read_state_->data = device()->readAll();
+
+  return CreateDecoder();
+
+}
+
+bool JxlImageHandler::CreateDecoder() const {
+
+  ReadState &state = *read_state_;
+  state.decoder.reset();
+  state.failed = true;
+  state.finished = false;
+  state.last_frame = false;
+  state.frame_header = JxlFrameHeader{};
+  state.reference_frames.fill(QImage());
+  state.frame_delay = 0;
+  state.next_delay = 0;
+  state.current_frame = -1;
+
+  if (state.data.isEmpty()) return false;
+
+  if (!state.runner) state.runner = CreateRunner();
+
+  if (!StartDecoder()) return false;
+
+  // The decoder of libjxl 0.7 fails for animations where a frame is only a part of the image, when they are written by cjxl 0.7.
+  // It can still decode the parts, so they are put together here.
+  // With an orientation the position of the parts would have to be turned too, this is left to the decoder.
+  if (!state.compose && state.info.have_animation && state.info.orientation == JXL_ORIENT_IDENTITY) {
+    state.compose = true;
+    if (!StartDecoder()) return false;
+  }
+
+  state.failed = false;
+  return true;
+
+}
+
+bool JxlImageHandler::StartDecoder() const {
+
+  ReadState &state = *read_state_;
+
+  state.decoder.reset(JxlDecoderCreate(nullptr));
+  if (!state.decoder) return false;
+
+  if (state.runner && JxlDecoderSetParallelRunner(state.decoder.get(), JxlThreadParallelRunner, state.runner.get()) != JXL_DEC_SUCCESS) {
+    return false;
+  }
+
+  if (state.compose && JxlDecoderSetCoalescing(state.decoder.get(), JXL_FALSE) != JXL_DEC_SUCCESS) {
+    return false;
+  }
+
+  if (JxlDecoderSubscribeEvents(state.decoder.get(), JXL_DEC_BASIC_INFO | JXL_DEC_FRAME | JXL_DEC_FULL_IMAGE) != JXL_DEC_SUCCESS) {
+    return false;
+  }
+
+  if (JxlDecoderSetInput(state.decoder.get(), reinterpret_cast<const uint8_t*>(state.data.constData()), static_cast<size_t>(state.data.size())) != JXL_DEC_SUCCESS) {
+    return false;
+  }
+  JxlDecoderCloseInput(state.decoder.get());
+
+  // The basic info tells the size and whether the image is animated, before any frame is decoded.
+  if (JxlDecoderProcessInput(state.decoder.get()) != JXL_DEC_BASIC_INFO) {
+    qLog(Error) << "Could not read JPEG XL image";
+    return false;
+  }
+  if (JxlDecoderGetBasicInfo(state.decoder.get(), &state.info) != JXL_DEC_SUCCESS) return false;
+  if (!ImageLimits::SizeAllowed(state.info.xsize, state.info.ysize)) {
+    qLog(Error) << "JPEG XL image size" << state.info.xsize << "x" << state.info.ysize << "is not supported";
+    return false;
+  }
+
+  return true;
+
+}
+
 bool JxlImageHandler::read(QImage *image) {
 
-  if (!image || !device()) return false;
+  if (!image || !StartReading()) return false;
 
-  const QByteArray data = device()->readAll();
-  if (data.isEmpty()) return false;
+  ReadState &state = *read_state_;
+  if (state.finished) return false;
 
-  std::unique_ptr<JxlDecoder, DecoderDeleter> decoder(JxlDecoderCreate(nullptr));
-  if (!decoder) return false;
-
-  RunnerPtr runner = CreateRunner();
-  if (runner && JxlDecoderSetParallelRunner(decoder.get(), JxlThreadParallelRunner, runner.get()) != JXL_DEC_SUCCESS) {
-    return false;
-  }
-
-  if (JxlDecoderSubscribeEvents(decoder.get(), JXL_DEC_BASIC_INFO | JXL_DEC_FULL_IMAGE) != JXL_DEC_SUCCESS) {
-    return false;
-  }
-
-  if (JxlDecoderSetInput(decoder.get(), reinterpret_cast<const uint8_t*>(data.constData()), static_cast<size_t>(data.size())) != JXL_DEC_SUCCESS) {
-    return false;
-  }
-  JxlDecoderCloseInput(decoder.get());
-
-  JxlBasicInfo info{};
+  JxlDecoder *decoder = state.decoder.get();
+  const JxlBasicInfo &info = state.info;
   QImage rgba_image;
   JxlPixelFormat pixel_format = { 4, JXL_TYPE_UINT8, JXL_NATIVE_ENDIAN, 0 };
 
   for (;;) {
-    const JxlDecoderStatus status = JxlDecoderProcessInput(decoder.get());
+    const JxlDecoderStatus status = JxlDecoderProcessInput(decoder);
     switch (status) {
-      case JXL_DEC_BASIC_INFO:{
-        if (JxlDecoderGetBasicInfo(decoder.get(), &info) != JXL_DEC_SUCCESS) return false;
-        if (!ImageLimits::SizeAllowed(info.xsize, info.ysize)) {
-          qLog(Error) << "JPEG XL image size" << info.xsize << "x" << info.ysize << "is not supported";
+      case JXL_DEC_FRAME:{
+        JxlFrameHeader frame_header{};
+        if (JxlDecoderGetFrameHeader(decoder, &frame_header) != JXL_DEC_SUCCESS) {
+          state.failed = true;
           return false;
+        }
+        state.frame_header = frame_header;
+        state.last_frame = frame_header.is_last == JXL_TRUE;
+        state.frame_delay = 0;
+        if (info.have_animation && info.animation.tps_numerator > 0) {
+          const quint64 delay = static_cast<quint64>(frame_header.duration) * 1000ULL * info.animation.tps_denominator / info.animation.tps_numerator;
+          state.frame_delay = static_cast<int>(qMin(delay, static_cast<quint64>(60000)));
         }
         break;
       }
       case JXL_DEC_NEED_IMAGE_OUT_BUFFER:{
         // The orientation is applied by the decoder, so the size of the output can be swapped compared to the basic info.
-        size_t buffer_size = 0;
-        if (rgba_image.isNull()) {
-          const bool swapped = info.orientation >= JXL_ORIENT_TRANSPOSE;
-          const int width = static_cast<int>(swapped ? info.ysize : info.xsize);
-          const int height = static_cast<int>(swapped ? info.xsize : info.ysize);
-          rgba_image = QImage(width, height, QImage::Format_RGBA8888);
-          if (rgba_image.isNull()) return false;
-          pixel_format.align = static_cast<size_t>(rgba_image.bytesPerLine());
-        }
-        if (JxlDecoderImageOutBufferSize(decoder.get(), &pixel_format, &buffer_size) != JXL_DEC_SUCCESS) return false;
-        if (buffer_size > static_cast<size_t>(rgba_image.sizeInBytes())) {
-          qLog(Error) << "JPEG XL image buffer size" << buffer_size << "does not match the image";
+        // Each frame gets its own image, the images of earlier frames can still be in use.
+        const bool swapped = info.orientation >= JXL_ORIENT_TRANSPOSE;
+        const JxlLayerInfo &layer_info = state.frame_header.layer_info;
+        if (state.compose && !ImageLimits::SizeAllowed(layer_info.xsize, layer_info.ysize)) {
+          qLog(Error) << "JPEG XL frame size" << layer_info.xsize << "x" << layer_info.ysize << "is not supported";
+          state.failed = true;
           return false;
         }
-        if (JxlDecoderSetImageOutBuffer(decoder.get(), &pixel_format, rgba_image.bits(), buffer_size) != JXL_DEC_SUCCESS) return false;
+        const int width = static_cast<int>(state.compose ? layer_info.xsize : swapped ? info.ysize : info.xsize);
+        const int height = static_cast<int>(state.compose ? layer_info.ysize : swapped ? info.xsize : info.ysize);
+        rgba_image = QImage(width, height, QImage::Format_RGBA8888);
+        if (rgba_image.isNull()) {
+          state.failed = true;
+          return false;
+        }
+        pixel_format.align = static_cast<size_t>(rgba_image.bytesPerLine());
+        size_t buffer_size = 0;
+        if (JxlDecoderImageOutBufferSize(decoder, &pixel_format, &buffer_size) != JXL_DEC_SUCCESS || buffer_size > static_cast<size_t>(rgba_image.sizeInBytes())) {
+          qLog(Error) << "JPEG XL image buffer size" << buffer_size << "does not match the image";
+          state.failed = true;
+          return false;
+        }
+        if (JxlDecoderSetImageOutBuffer(decoder, &pixel_format, rgba_image.bits(), buffer_size) != JXL_DEC_SUCCESS) {
+          state.failed = true;
+          return false;
+        }
         break;
       }
       case JXL_DEC_FULL_IMAGE:
-        // Only the first frame of an animation is used.
-        if (rgba_image.isNull()) return false;
+        if (rgba_image.isNull()) {
+          state.failed = true;
+          return false;
+        }
+        if (state.compose) {
+          const JxlLayerInfo &layer_info = state.frame_header.layer_info;
+          QImage canvas = state.reference_frames[layer_info.blend_info.source % kMaxReferenceFrames];
+          // cjxl 0.7 saves the frames as reference 1, but writes that the next frame is drawn on reference 0, which is never saved.
+          if (canvas.isNull() && layer_info.blend_info.source == 0) canvas = state.reference_frames[1];
+          if (canvas.isNull()) {
+            canvas = QImage(static_cast<int>(info.xsize), static_cast<int>(info.ysize), QImage::Format_RGBA8888);
+            if (canvas.isNull()) {
+              state.failed = true;
+              return false;
+            }
+            canvas.fill(Qt::transparent);
+          }
+          BlendFrame(&canvas, rgba_image, layer_info, info.alpha_premultiplied == JXL_TRUE);
+          // A frame that is shown is only kept for later frames when it isn't saved as the first reference.
+          if (!state.last_frame && (state.frame_header.duration == 0 || layer_info.save_as_reference != 0)) {
+            state.reference_frames[layer_info.save_as_reference % kMaxReferenceFrames] = canvas;
+          }
+          // A frame without a duration is a layer of the next frame that is shown.
+          if (state.frame_header.duration == 0 && !state.last_frame) break;
+          rgba_image = canvas;
+        }
+        ++state.current_frame;
+        state.next_delay = qMax(kMinFrameDelayMs, state.frame_delay);
+        if (!info.have_animation || state.last_frame) state.finished = true;
         *image = info.alpha_bits > 0 ? rgba_image : rgba_image.convertToFormat(QImage::Format_RGB32);
         return true;
       case JXL_DEC_SUCCESS:
+        state.finished = true;
         return false;
       case JXL_DEC_NEED_MORE_INPUT:
         qLog(Error) << "JPEG XL data is truncated";
+        state.failed = true;
         return false;
       case JXL_DEC_ERROR:
       default:
         qLog(Error) << "Could not decode JPEG XL image";
+        state.failed = true;
         return false;
     }
   }
+
+}
+
+int JxlImageHandler::imageCount() const {
+
+  if (!StartReading()) return 0;
+
+  // The number of frames of an animation is only known after decoding all of them, 0 means unknown.
+  return read_state_->info.have_animation ? 0 : 1;
+
+}
+
+int JxlImageHandler::loopCount() const {
+
+  if (!StartReading() || !read_state_->info.have_animation) return 0;
+
+  // JPEG XL counts how often the animation is played, Qt how often it is repeated, 0 plays it forever.
+  const uint32_t num_loops = read_state_->info.animation.num_loops;
+  if (num_loops == 0) return -1;
+
+  return static_cast<int>(qMin(num_loops - 1, static_cast<uint32_t>(std::numeric_limits<int>::max())));
+
+}
+
+int JxlImageHandler::nextImageDelay() const {
+
+  return read_state_ ? read_state_->next_delay : 0;
+
+}
+
+int JxlImageHandler::currentImageNumber() const {
+
+  return read_state_ ? read_state_->current_frame : -1;
+
+}
+
+bool JxlImageHandler::jumpToImage(const int image_number) {
+
+  if (!StartReading()) return false;
+
+  // Going back to the start, to repeat the animation, decodes the data again from the start.
+  if (image_number == 0) return CreateDecoder();
+
+  return image_number == read_state_->current_frame + 1 && !read_state_->finished;
 
 }
 
@@ -254,12 +496,14 @@ bool JxlImageHandler::write(const QImage &image) {
 }
 
 bool JxlImageHandler::supportsOption(const ImageOption option) const {
-  return option == Quality;
+  return option == Quality || option == Animation;
 }
 
 QVariant JxlImageHandler::option(const ImageOption option) const {
 
   if (option == Quality) return quality_;
+  // Qt asks whether this image is animated, a still image is read once.
+  if (option == Animation) return StartReading() && read_state_->info.have_animation;
 
   return QVariant();
 

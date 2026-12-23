@@ -983,7 +983,11 @@ QUrl AlbumCoverChoiceController::SaveCoverToFileAutomatic(const Song::Source sou
                                                           const AlbumCoverImageResult &result,
                                                           const bool force_overwrite) {
 
-  QString filepath = CoverUtils::CoverFilePath(cover_options_, source, artist, album, album_id, album_dir, result.cover_url, cover_options_.cover_format);
+  // An animated cover is saved unchanged in its own format, converting it would keep only the first frame.
+  const QString animated_format = ImageUtils::AnimatedCoverImageFormat(result.image_data);
+  const QString save_format = animated_format.isEmpty() ? cover_options_.cover_format : animated_format;
+
+  QString filepath = CoverUtils::CoverFilePath(cover_options_, source, artist, album, album_id, album_dir, result.cover_url, save_format);
   if (filepath.isEmpty()) return QUrl();
 
   QFile file(filepath);
@@ -997,7 +1001,7 @@ QUrl AlbumCoverChoiceController::SaveCoverToFileAutomatic(const Song::Source sou
   }
 
   // The cover is saved in the format from the settings, data in another format is converted.
-  const QByteArray image_data = CoverDataInSaveFormat(result);
+  const QByteArray image_data = animated_format.isEmpty() ? CoverDataInSaveFormat(result) : result.image_data;
   if (!image_data.isEmpty()) {
     QSaveFile save_file(filepath);
     if (save_file.open(QIODevice::WriteOnly)) {
@@ -1014,8 +1018,8 @@ QUrl AlbumCoverChoiceController::SaveCoverToFileAutomatic(const Song::Source sou
     }
   }
   else {
-    qLog(Error) << "Could not encode the cover as" << ImageUtils::CoverImageFormatName(cover_options_.cover_format) << "for" << filepath;
-    Q_EMIT Error(tr("Could not save the cover as %1 to file %2.").arg(ImageUtils::CoverImageFormatName(cover_options_.cover_format), filepath));
+    qLog(Error) << "Could not encode the cover as" << ImageUtils::CoverImageFormatName(save_format) << "for" << filepath;
+    Q_EMIT Error(tr("Could not save the cover as %1 to file %2.").arg(ImageUtils::CoverImageFormatName(save_format), filepath));
   }
 
   return QUrl();

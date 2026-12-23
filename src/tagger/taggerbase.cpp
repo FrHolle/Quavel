@@ -101,6 +101,13 @@ TaggerResult TaggerBase::LoadAlbumCoverTagData(const QString &song_filename, con
       qLog(Warning) << "Cover image format" << target_format << "is not supported, using JPEG";
       target_format.clear();
     }
+    // An animated cover is kept in its format, converting it would keep only the first frame, the same as a file set as cover is shown unchanged.
+    const QString animated_format = ImageUtils::AnimatedCoverImageFormat(cover_data);
+    if (!animated_format.isEmpty()) {
+      qLog(Debug) << "Using animated cover from" << animated_format << "data for" << song_filename;
+      cover = AlbumCoverTagData(cover_data, ImageUtils::CoverImageFormatMimeType(animated_format));
+      return TaggerResult::ErrorCode::Success;
+    }
     // Data in the target format is used as it is, without a target format JPEG and PNG data is, but only when it can be decoded as that format, since the mimetype can be wrong and the data can be corrupt.
     const QString data_format = ImageUtils::CoverImageFormatFromMimeType(cover_mimetype);
     const bool keep_data = !data_format.isEmpty() && ((target_format.isEmpty() || target_format == "jpg"_L1) ? (data_format == "jpg"_L1 || data_format == "png"_L1) : data_format == target_format);

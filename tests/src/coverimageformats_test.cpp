@@ -27,6 +27,8 @@
 #include <QColor>
 #include <QImage>
 #include <QImageReader>
+#include <QBuffer>
+#include <QFile>
 #include <QRandomGenerator>
 
 #include "utilities/imageutils.h"
@@ -36,7 +38,9 @@
 #include "tagger/albumcovertagdata.h"
 #include "tagger/taggertaglib.h"
 #include "test_utils.h"
+#include "covermanager/animatedcover.h"
 
+Q_IMPORT_PLUGIN(StrawberryApngImagePlugin)
 #ifdef HAVE_AVIF
 Q_IMPORT_PLUGIN(StrawberryAvifImagePlugin)
 #endif
@@ -241,5 +245,242 @@ TEST_P(EmbeddedAvifCoverTest, CoverIsEmbeddedAndRead) {
 
 INSTANTIATE_TEST_SUITE_P(Files, EmbeddedAvifCoverTest, ::testing::Values(u"flac"_s, u"mp3"_s, u"ogg"_s, u"opus"_s, u"m4a"_s), [](const ::testing::TestParamInfo<QString> &param_info) { return param_info.param.toStdString(); });
 #endif
+
+QList<QString> AnimatedFormats() {
+
+  QList<QString> formats = { u"gif"_s, u"png"_s, u"webp"_s };
+#ifdef HAVE_AVIF
+  formats << u"avif"_s;
+#endif
+#ifdef HAVE_JXL
+  formats << u"jxl"_s;
+#endif
+
+  return formats;
+
+}
+
+// The test files have three frames of 16 x 16 pixels, red, green and blue, each shown for 100 ms, repeated forever.
+class AnimatedCoverFormatsTest : public ::testing::TestWithParam<QString> {
+ protected:
+  void SetUp() override {
+
+    if (!QImageReader::supportedImageFormats().contains(GetParam().toLatin1())) {
+      GTEST_SKIP() << "The image format plugin is not installed.";
+    }
+
+    QFile file(u":/covers/animated."_s + GetParam());
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    data_ = file.readAll();
+    ASSERT_FALSE(data_.isEmpty());
+
+  }
+
+  QByteArray data_;
+};
+
+bool ColorIsNear(const QColor &color, const QColor &expected) {
+  return qAbs(color.red() - expected.red()) <= 8 && qAbs(color.green() - expected.green()) <= 8 && qAbs(color.blue() - expected.blue()) <= 8;
+}
+
+TEST_P(AnimatedCoverFormatsTest, AllFramesAreRead) {
+
+  QBuffer buffer(&data_);
+  ASSERT_TRUE(buffer.open(QIODevice::ReadOnly));
+  QImageReader reader(&buffer);
+  ASSERT_TRUE(reader.canRead());
+  EXPECT_TRUE(reader.supportsAnimation());
+  EXPECT_NE(1, reader.imageCount());
+  EXPECT_EQ(-1, reader.loopCount());
+
+  const QList<QColor> colors = { QColor(255, 0, 0), QColor(0, 255, 0), QColor(0, 0, 255) };
+  for (const QColor &color : colors) {
+    ASSERT_TRUE(reader.canRead());
+    const QImage image = reader.read();
+    ASSERT_FALSE(image.isNull()) << reader.errorString().toStdString();
+    EXPECT_EQ(QSize(16, 16), image.size());
+    EXPECT_TRUE(ColorIsNear(image.pixelColor(8, 8), color)) << image.pixelColor(8, 8).name().toStdString();
+    EXPECT_EQ(100, reader.nextImageDelay());
+  }
+
+  EXPECT_FALSE(reader.canRead());
+  EXPECT_TRUE(reader.read().isNull());
+
+}
+
+TEST_P(AnimatedCoverFormatsTest, AnimationIsRepeatedFromTheStart) {
+
+  // Qt's GIF and WebP readers start again with a new reader, the own plugins can go back to the first frame.
+  if (GetParam() == u"gif"_s || GetParam() == u"webp"_s) GTEST_SKIP();
+
+  QBuffer buffer(&data_);
+  ASSERT_TRUE(buffer.open(QIODevice::ReadOnly));
+  QImageReader reader(&buffer);
+  for (int i = 0; i < 3; ++i) ASSERT_FALSE(reader.read().isNull());
+  EXPECT_FALSE(reader.canRead());
+
+  ASSERT_TRUE(reader.jumpToImage(0));
+  EXPECT_TRUE(reader.canRead());
+  const QImage image = reader.read();
+  ASSERT_FALSE(image.isNull());
+  EXPECT_TRUE(ColorIsNear(image.pixelColor(8, 8), QColor(255, 0, 0)));
+
+}
+
+TEST_P(AnimatedCoverFormatsTest, AnimationIsDetected) {
+
+  EXPECT_TRUE(AnimatedCover::IsAnimated(data_));
+
+}
+
+TEST_P(AnimatedCoverFormatsTest, StillImageIsNotAnimated) {
+
+  // Qt can't write GIF.
+  if (GetParam() == u"gif"_s) GTEST_SKIP();
+
+  QByteArray data;
+  QBuffer buffer(&data);
+  ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
+  ASSERT_TRUE(MakeImage(false).save(&buffer, GetParam().toLatin1().constData()));
+  buffer.close();
+
+  EXPECT_FALSE(AnimatedCover::IsAnimated(data));
+
+  // Qt's WebP reader is not checked further.
+  if (GetParam() == u"webp"_s) return;
+
+  // A still image is read once, like before.
+  QBuffer read_buffer(&data);
+  ASSERT_TRUE(read_buffer.open(QIODevice::ReadOnly));
+  QImageReader reader(&read_buffer);
+  EXPECT_FALSE(reader.read().isNull());
+  EXPECT_FALSE(reader.canRead());
+
+}
+
+TEST_P(AnimatedCoverFormatsTest, EmbeddedAnimatedCoverIsKeptUnchanged) {
+
+  EXPECT_EQ(GetParam(), ImageUtils::AnimatedCoverImageFormat(data_));
+
+  // The format from the settings is JPEG, the animation is still kept as it is.
+  SaveTagCoverData save_tag_cover_data(data_);
+  save_tag_cover_data.cover_format = u"jpg"_s;
+  AlbumCoverTagData cover;
+  ASSERT_TRUE(CoverTagReader::LoadAlbumCoverTagData(u"test.flac"_s, save_tag_cover_data, cover).success());
+  EXPECT_EQ(data_, cover.data);
+  EXPECT_EQ(ImageUtils::CoverImageFormatMimeType(GetParam()), cover.mimetype);
+
+}
+
+TEST_P(AnimatedCoverFormatsTest, AnimatedCoverIsEmbeddedInFileUnchanged) {
+
+  TemporaryResource r(u":/audio/strawberry.flac"_s);
+  SaveTagCoverData save_tag_cover_data(data_);
+  save_tag_cover_data.cover_format = u"jpg"_s;
+
+  const TaggerTagLib tagger;
+  ASSERT_TRUE(tagger.SaveEmbeddedCover(r.fileName(), save_tag_cover_data).success());
+
+  QByteArray data;
+  ASSERT_TRUE(tagger.LoadEmbeddedCover(r.fileName(), data).success());
+  EXPECT_EQ(data_, data);
+  EXPECT_TRUE(ImageUtils::IsAnimatedImage(data));
+
+}
+
+TEST_P(AnimatedCoverFormatsTest, AnimatedCoverInMP4) {
+
+  TemporaryResource r(u":/audio/strawberry.m4a"_s);
+  SaveTagCoverData save_tag_cover_data(data_);
+  save_tag_cover_data.cover_format = u"jpg"_s;
+
+  const TaggerTagLib tagger;
+  ASSERT_TRUE(tagger.SaveEmbeddedCover(r.fileName(), save_tag_cover_data).success());
+
+  QByteArray data;
+  ASSERT_TRUE(tagger.LoadEmbeddedCover(r.fileName(), data).success());
+  // MP4 files have no type for the other formats, they get a still JPEG cover.
+  if (GetParam() == u"gif"_s || GetParam() == u"png"_s) {
+    EXPECT_EQ(data_, data);
+  }
+  else {
+    EXPECT_EQ(u"image/jpeg"_s, Utilities::MimeTypeFromData(data));
+  }
+
+}
+
+TEST_P(AnimatedCoverFormatsTest, CorruptAnimationIsHandled) {
+
+  QRandomGenerator generator(42);
+  for (int i = 0; i < 300; ++i) {
+    QByteArray data = data_;
+    if (i % 3 == 0) data.truncate(generator.bounded(static_cast<int>(data.size())));
+    else for (int j = 0; j < 3; ++j) data[generator.bounded(static_cast<int>(data.size()))] = static_cast<char>(generator.bounded(256));
+    QBuffer buffer(&data);
+    ASSERT_TRUE(buffer.open(QIODevice::ReadOnly));
+    QImageReader reader(&buffer);
+    for (int frame = 0; frame < 10 && reader.canRead(); ++frame) {
+      if (reader.read().isNull()) break;
+    }
+  }
+
+}
+
+INSTANTIATE_TEST_SUITE_P(Formats, AnimatedCoverFormatsTest, ::testing::ValuesIn(AnimatedFormats()), [](const ::testing::TestParamInfo<QString> &param_info) { return param_info.param.toStdString(); });
+
+// In these files the later frames are only the changed part of the image, a square that moves to the right.
+class PartialFramesTest : public ::testing::TestWithParam<QString> {};
+
+TEST_P(PartialFramesTest, FramesArePutTogether) {
+
+  const bool transparent = GetParam().startsWith("transparent"_L1);
+  QFile file(u":/covers/"_s + GetParam());
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  // Covers are always read from data, for a file with the extension of PNG Qt would use its own reader without asking the plugins.
+  QByteArray data = file.readAll();
+  QBuffer buffer(&data);
+  ASSERT_TRUE(buffer.open(QIODevice::ReadOnly));
+  QImageReader reader(&buffer);
+
+  // The second time checks that nothing is left of the last frame when the animation is repeated.
+  for (int repeat = 0; repeat < 2; ++repeat) {
+    for (int i = 0; i < 4; ++i) {
+      ASSERT_TRUE(reader.canRead());
+      const QImage image = reader.read();
+      ASSERT_EQ(QSize(32, 32), image.size()) << i << reader.errorString().toStdString();
+      for (int y = 0; y < 32; ++y) {
+        for (int x = 0; x < 32; ++x) {
+          const bool square = x >= 8 * i && x < 8 * i + 8 && y >= 12 && y < 20;
+          const QColor color = image.pixelColor(x, y);
+          if (transparent) {
+            ASSERT_NEAR(square ? 128 : 0, color.alpha(), 1) << "frame " << i << " at " << x << "," << y;
+            if (square) {
+              ASSERT_TRUE(ColorIsNear(color, QColor(0, 0, 255))) << "frame " << i << " at " << x << "," << y;
+            }
+          }
+          else {
+            ASSERT_TRUE(ColorIsNear(color, square ? QColor(0, 0, 255) : QColor(255, 0, 0))) << "frame " << i << " at " << x << "," << y;
+          }
+        }
+      }
+    }
+    EXPECT_FALSE(reader.canRead());
+    ASSERT_TRUE(reader.jumpToImage(0));
+  }
+
+}
+
+QList<QString> PartialFrameFiles() {
+
+  QList<QString> files = { u"partial.png"_s, u"transparent.png"_s };
+#ifdef HAVE_JXL
+  files << u"partial.jxl"_s << u"transparent.jxl"_s;
+#endif
+
+  return files;
+
+}
+
+INSTANTIATE_TEST_SUITE_P(Files, PartialFramesTest, ::testing::ValuesIn(PartialFrameFiles()), [](const ::testing::TestParamInfo<QString> &param_info) { return QString(param_info.param).replace(u'.', u'_').toStdString(); });
 
 }  // namespace

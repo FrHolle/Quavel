@@ -81,6 +81,7 @@ class MiniPlayer : public QWidget {
  public Q_SLOTS:
   void SongChanged(const Song &song);
   void AlbumCoverLoaded(const Song &song, const QImage &image);
+  void AlbumCoverFrame(const QImage &image);
   void Stopped();
   void SetLyrics(const QString &lyrics, const Utilities::LRCLines &synced_lyrics_lines, const qint64 offset_msec);
 

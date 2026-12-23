@@ -794,6 +794,7 @@ set(SOURCES
   src/covermanager/coversearchstatistics.cpp
   src/covermanager/coversearchstatisticsdialog.cpp
   src/covermanager/coverexportrunnable.cpp
+  src/covermanager/animatedcover.cpp
   src/covermanager/currentalbumcoverloader.cpp
   src/covermanager/confirmedcoverfiles.cpp
   src/covermanager/coverfromurldialog.cpp
@@ -1144,6 +1145,7 @@ set(HEADERS
   src/covermanager/coverproviders.h
   src/covermanager/coversearchstatisticsdialog.h
   src/covermanager/coverexportrunnable.h
+  src/covermanager/animatedcover.h
   src/covermanager/currentalbumcoverloader.h
   src/covermanager/coverfromurldialog.h
   src/covermanager/jsoncoverprovider.h
@@ -1577,7 +1579,9 @@ if(HAVE_EBUR128)
   list(APPEND SOURCES src/engine/ebur128analysis.cpp)
 endif()
 
-# The image format plugins are built into Strawberry as static Qt plugins, since Qt has no AVIF and JPEG XL support of its own.
+# The image format plugins are built into Strawberry as static Qt plugins, since Qt has no support for AVIF, JPEG XL and animated PNG of its own.
+list(APPEND SOURCES src/imageformats/apngimagehandler.cpp src/imageformats/apngimageplugin.cpp)
+
 if(HAVE_AVIF)
   list(APPEND SOURCES src/imageformats/avifimagehandler.cpp src/imageformats/avifimageplugin.cpp)
 endif()
@@ -1586,18 +1590,16 @@ if(HAVE_JXL)
   list(APPEND SOURCES src/imageformats/jxlimagehandler.cpp src/imageformats/jxlimageplugin.cpp)
 endif()
 
-set(IMAGEFORMAT_PLUGIN_HEADERS)
+set(IMAGEFORMAT_PLUGIN_HEADERS src/imageformats/apngimageplugin.h)
 if(HAVE_AVIF)
   list(APPEND IMAGEFORMAT_PLUGIN_HEADERS src/imageformats/avifimageplugin.h)
 endif()
 if(HAVE_JXL)
   list(APPEND IMAGEFORMAT_PLUGIN_HEADERS src/imageformats/jxlimageplugin.h)
 endif()
-if(IMAGEFORMAT_PLUGIN_HEADERS)
-  qt_wrap_cpp(IMAGEFORMAT_PLUGIN_MOC ${IMAGEFORMAT_PLUGIN_HEADERS})
-  set_source_files_properties(${IMAGEFORMAT_PLUGIN_MOC} PROPERTIES COMPILE_DEFINITIONS QT_STATICPLUGIN)
-  list(APPEND SOURCES ${IMAGEFORMAT_PLUGIN_MOC})
-endif()
+qt_wrap_cpp(IMAGEFORMAT_PLUGIN_MOC ${IMAGEFORMAT_PLUGIN_HEADERS})
+set_source_files_properties(${IMAGEFORMAT_PLUGIN_MOC} PROPERTIES COMPILE_DEFINITIONS QT_STATICPLUGIN)
+list(APPEND SOURCES ${IMAGEFORMAT_PLUGIN_MOC})
 
 if(HAVE_DBUS)
   list(APPEND SOURCES src/core/sleepinhibitor.cpp src/osd/osddbus.cpp)

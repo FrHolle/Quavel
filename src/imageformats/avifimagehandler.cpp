@@ -55,9 +55,23 @@ int ThreadCount() {
   return qBound(1, QThread::idealThreadCount(), 8);
 }
 
+// Images shown shorter than this are shown this long, like browsers do, so a broken sequence can't keep the processor busy.
+constexpr int kMinFrameDelayMs = 20;
+
 }  // namespace
 
+struct AvifImageHandler::ReadState {
+  QByteArray data;
+  std::unique_ptr<avifDecoder, DecoderDeleter> decoder;
+  bool failed = false;
+  int next_index = 0;
+  int current_index = -1;
+  int next_delay = 0;
+};
+
 AvifImageHandler::AvifImageHandler() : quality_(kDefaultQuality) {}
+
+AvifImageHandler::~AvifImageHandler() = default;
 
 bool AvifImageHandler::CanRead(QIODevice *device) {
 
@@ -76,6 +90,9 @@ bool AvifImageHandler::CanRead(QIODevice *device) {
 
 bool AvifImageHandler::canRead() const {
 
+  // While reading a sequence the data is already read from the device, it can be read as long as images are left.
+  if (read_state_) return !read_state_->failed && read_state_->next_index < read_state_->decoder->imageCount;
+
   if (CanRead(device())) {
     setFormat("avif");
     return true;
@@ -85,17 +102,24 @@ bool AvifImageHandler::canRead() const {
 
 }
 
-bool AvifImageHandler::read(QImage *image) {
+bool AvifImageHandler::StartReading() const {
 
-  if (!image || !device()) return false;
+  if (read_state_) return !read_state_->failed;
+
+  if (!device()) return false;
+
+  read_state_ = std::make_unique<ReadState>();
+  ReadState &state = *read_state_;
+  state.failed = true;
 
   // The whole file is needed for decoding, an AVIF file is a container with the image data anywhere in it.
-  const QByteArray data = device()->readAll();
-  if (data.isEmpty()) return false;
+  state.data = device()->readAll();
+  if (state.data.isEmpty()) return false;
 
-  std::unique_ptr<avifDecoder, DecoderDeleter> decoder(avifDecoderCreate());
-  if (!decoder) return false;
+  state.decoder.reset(avifDecoderCreate());
+  if (!state.decoder) return false;
 
+  avifDecoder *decoder = state.decoder.get();
   decoder->maxThreads = ThreadCount();
   decoder->imageSizeLimit = static_cast<uint32_t>(ImageLimits::kMaxPixels);
   decoder->imageDimensionLimit = ImageLimits::kMaxDimension;
@@ -104,33 +128,54 @@ bool AvifImageHandler::read(QImage *image) {
   decoder->ignoreExif = AVIF_TRUE;
   decoder->ignoreXMP = AVIF_TRUE;
 
-  avifResult result = avifDecoderSetIOMemory(decoder.get(), reinterpret_cast<const uint8_t*>(data.constData()), static_cast<size_t>(data.size()));
+  avifResult result = avifDecoderSetIOMemory(decoder, reinterpret_cast<const uint8_t*>(state.data.constData()), static_cast<size_t>(state.data.size()));
   if (result != AVIF_RESULT_OK) {
     qLog(Error) << "Could not read AVIF data:" << avifResultToString(result);
     return false;
   }
 
-  result = avifDecoderParse(decoder.get());
+  result = avifDecoderParse(decoder);
   if (result != AVIF_RESULT_OK) {
     qLog(Error) << "Could not parse AVIF image:" << avifResultToString(result);
     return false;
   }
 
-  result = avifDecoderNextImage(decoder.get());
+  if (decoder->imageCount < 1) return false;
+
+  state.failed = false;
+  return true;
+
+}
+
+bool AvifImageHandler::read(QImage *image) {
+
+  if (!image || !StartReading()) return false;
+
+  ReadState &state = *read_state_;
+  avifDecoder *decoder = state.decoder.get();
+  if (state.next_index >= decoder->imageCount) return false;
+
+  // The next image of a sequence is decoded directly after the previous one, other images from the keyframe before them.
+  avifResult result = avifDecoderNthImage(decoder, static_cast<uint32_t>(state.next_index));
   if (result != AVIF_RESULT_OK) {
     qLog(Error) << "Could not decode AVIF image:" << avifResultToString(result);
+    state.failed = true;
     return false;
   }
 
   const avifImage *avif_image = decoder->image;
   if (!ImageLimits::SizeAllowed(avif_image->width, avif_image->height)) {
     qLog(Error) << "AVIF image size" << avif_image->width << "x" << avif_image->height << "is not supported";
+    state.failed = true;
     return false;
   }
 
   // The image is converted to 8 bit RGBA directly into the image data, so no second copy of the pixels is needed.
   QImage rgba_image(static_cast<int>(avif_image->width), static_cast<int>(avif_image->height), QImage::Format_RGBA8888);
-  if (rgba_image.isNull()) return false;
+  if (rgba_image.isNull()) {
+    state.failed = true;
+    return false;
+  }
 
   avifRGBImage rgb;
   avifRGBImageSetDefaults(&rgb, avif_image);
@@ -142,10 +187,58 @@ bool AvifImageHandler::read(QImage *image) {
   result = avifImageYUVToRGB(avif_image, &rgb);
   if (result != AVIF_RESULT_OK) {
     qLog(Error) << "Could not convert AVIF image:" << avifResultToString(result);
+    state.failed = true;
     return false;
   }
 
+  state.current_index = state.next_index;
+  ++state.next_index;
+  const double duration_ms = decoder->imageTiming.duration * 1000.0;
+  state.next_delay = qBound(kMinFrameDelayMs, static_cast<int>(duration_ms + 0.5), 60000);
+
   *image = avif_image->alphaPlane ? rgba_image : rgba_image.convertToFormat(QImage::Format_RGB32);
+
+  return true;
+
+}
+
+int AvifImageHandler::imageCount() const {
+
+  if (!StartReading()) return 0;
+
+  return read_state_->decoder->imageCount;
+
+}
+
+int AvifImageHandler::loopCount() const {
+
+  if (!StartReading() || read_state_->decoder->imageCount <= 1) return 0;
+
+  // Like Qt, libavif counts how often the sequence is repeated after it was shown once.
+  const int repetition_count = read_state_->decoder->repetitionCount;
+  if (repetition_count < 0) return -1;
+
+  return repetition_count;
+
+}
+
+int AvifImageHandler::nextImageDelay() const {
+
+  return read_state_ ? read_state_->next_delay : 0;
+
+}
+
+int AvifImageHandler::currentImageNumber() const {
+
+  return read_state_ ? read_state_->current_index : -1;
+
+}
+
+bool AvifImageHandler::jumpToImage(const int image_number) {
+
+  if (!StartReading() || image_number < 0 || image_number >= read_state_->decoder->imageCount) return false;
+
+  read_state_->next_index = image_number;
 
   return true;
 
@@ -205,12 +298,14 @@ bool AvifImageHandler::write(const QImage &image) {
 }
 
 bool AvifImageHandler::supportsOption(const ImageOption option) const {
-  return option == Quality;
+  return option == Quality || option == Animation;
 }
 
 QVariant AvifImageHandler::option(const ImageOption option) const {
 
   if (option == Quality) return quality_;
+  // Qt asks whether this image is a sequence, a still image is read once.
+  if (option == Animation) return StartReading() && read_state_->decoder->imageCount > 1;
 
   return QVariant();
 
