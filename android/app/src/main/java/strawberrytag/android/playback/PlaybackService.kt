@@ -1,5 +1,7 @@
 package strawberrytag.android.playback
 
+import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
@@ -10,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.annotation.OptIn
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import androidx.media3.session.SessionCommands
@@ -24,6 +27,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import strawberrytag.android.BuildConfig
+import strawberrytag.android.MainActivity
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.MediaStoreLibrary
 import strawberrytag.android.resume.AppResume
@@ -71,8 +75,13 @@ class PlaybackService : MediaSessionService() {
         session = MediaSession.Builder(this, player)
             .setCallback(ForeignControllers)
             .setBitmapLoader(ServerStreams.bitmapLoader(this, scope))
+            // Antippen des Players in den Benachrichtigungen öffnet die App.
+            .setSessionActivity(
+                PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
+            )
             .build()
         Companion.player = player
+        service = this
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (events.containsAny(
@@ -146,8 +155,8 @@ class PlaybackService : MediaSessionService() {
             withContext(Dispatchers.IO) { file.delete() }
             return
         }
-        val bytes = QueueFile.toJson(QueueFile.snapshot(player)).toString().toByteArray(Charsets.UTF_8)
-        withContext(Dispatchers.IO + NonCancellable) { file.write(bytes) }
+        val saved = QueueFile.snapshot(player)
+        withContext(Dispatchers.IO + NonCancellable) { file.write(saved) }
     }
 
     /** Synchron beim Beenden, der Scope wird danach abgebrochen. */
@@ -157,7 +166,7 @@ class PlaybackService : MediaSessionService() {
         saveJob?.cancel()
         positionJob?.cancel()
         if (player.mediaItemCount == 0) file.delete()
-        else file.write(QueueFile.toJson(QueueFile.snapshot(player)).toString().toByteArray(Charsets.UTF_8))
+        else file.write(QueueFile.snapshot(player))
     }
 
     /** Widget auf den Stand des Players bringen; das Cover wird nur beim Titelwechsel neu geladen. */
@@ -194,13 +203,34 @@ class PlaybackService : MediaSessionService() {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
-    override fun onTaskRemoved(rootIntent: Intent?) {
+    override fun onTaskRemoved(rootIntent: Intent?) = closeUnlessPlaying()
+
+    /** App weggewischt: weiterspielen, solange der Player in den Benachrichtigungen steht, sonst anhalten und beenden. */
+    @OptIn(UnstableApi::class)
+    private fun closeUnlessPlaying() {
         saveQueueNow()
         val player = session?.player
-        if (player == null || !player.playWhenReady || player.mediaItemCount == 0) stopSelf()
+        val playing = player != null && player.playWhenReady && player.mediaItemCount > 0 &&
+            (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
+        if (playing && isInNotifications()) return
+        pauseAllPlayersAndStopSelf()
+        // Android beendet den Prozess oft, bevor onDestroy läuft; der Player bliebe dann mit toten Knöpfen stehen.
+        removeNotification()
     }
 
+    @OptIn(UnstableApi::class)
+    private fun removeNotification() {
+        stopForeground(STOP_FOREGROUND_REMOVE)
+        getSystemService(NotificationManager::class.java).cancel(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID)
+    }
+
+    @OptIn(UnstableApi::class)
+    private fun isInNotifications(): Boolean =
+        getSystemService(NotificationManager::class.java).activeNotifications
+            .any { it.id == DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID }
+
     override fun onDestroy() {
+        service = null
         saveQueueNow()
         resumeTracker?.detach()
         resumeTracker = null
@@ -210,11 +240,13 @@ class PlaybackService : MediaSessionService() {
         scope.cancel()
         PlayerWidget.update(this, WidgetState())
         session?.run {
+            removeSession(this)
             player.release()
             release()
         }
         session = null
         super.onDestroy()
+        removeNotification()
     }
 
     /**
@@ -250,5 +282,12 @@ class PlaybackService : MediaSessionService() {
         @Volatile
         var player: Player? = null
             private set
+
+        private var service: PlaybackService? = null
+
+        /** Die Oberfläche wurde geschlossen, auf dem Hauptthread aufrufen. */
+        fun onAppClosed() {
+            service?.closeUnlessPlaying()
+        }
     }
 }

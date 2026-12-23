@@ -7,6 +7,11 @@ Quavel 5.0.1:
   Enhancements:
     * The last played track is shown paused at its position on start, instead of playing right away
 
+  Android 0.5.1:
+    * Swiping the app away keeps playing while the player is in the notifications, otherwise playback is paused and the app is closed
+    * Fixed the app and the buttons in the notification not responding for seconds with a long queue
+    * Tapping the player in the notifications opens the app
+
 Quavel 5.0.0 (2026.12.23):
 
   This version contains security and stability improvements.
