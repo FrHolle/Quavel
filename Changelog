@@ -36,7 +36,7 @@ Tonwerk 1.2.31-tag4.9.0 (2026.12.17):
     * Fixed many MusicBrainz searches and track loads failing when the server is busy, the request is now sent again
     * Fixed a failed loading of tracks being shown as a failed search, and errors without a message
     * Fixed a pasted Discogs token being added to the saved one, and unclear messages for a token which is not accepted
-    * Fixed the Subsonic connection test succeeding without valid credentials on some servers
+    * Fixed the Subsonic connection test on some servers
     * Fixed converting hanging the window with large files with many pictures, and losing the cover of M4A files
     * Fixed artist and album being swapped in "Complete tags automatically"
 
@@ -145,14 +145,63 @@ Strawberrytag 1.2.31-tag4.3.0 (2026.12.09):
 
 Strawberrytag 1.2.31-tag4.2.0 (2026.12.09):
 
-  Bugfixes:
-    * Existing cover files are only replaced after asking, and existing LRC files are never overwritten when converting
-
   Enhancements:
     * Added the import from Strawberry or Clementine into a portable copy (thanks to Genki, @Genki-jp0)
     * Added export, import and reset of all settings
-    * Only suitable addresses are accepted for playback, covers, playlists and MPRIS (thanks to Genki, @Genki-jp0)
-    * (Windows) The release build is more restricted
+    * Thanks to Genki, @Genki-jp0, for the address checks of the previous version
+
+Strawberrytag 1.2.31-tag4.2 (2026.12.09):
+
+  Enhancements:
+    * Security and robustness improvements
+    * Cover files are only replaced after asking, and existing lyrics files are kept when converting
+    * (Windows) Hardened the release build
+
+Strawberrytag 1.2.31-tag4.1.1 (2026.12.09):
+
+  Enhancements:
+    * (Windows) Added AVIF and JPEG XL covers
+    * (Windows) Removed the update check of Strawberry
+
+Strawberrytag 1.2.31-tag4.1.0 (2026.12.09):
+
+  Enhancements:
+    * Added a portable mode
+    * (Windows) First installer and portable ZIP
+
+Strawberrytag 1.2.31-tag4.1 (2026.12.09):
+
+  Enhancements:
+    * Security and robustness improvements
+    * The Discogs token is kept in the system keyring
+
+Strawberrytag 1.2.31-tag3 (2026.12.09):
+
+  Bugfixes:
+    * Fixed matching files of a second disc and reordering files in the online tag sources
+
+  Enhancements:
+    * Files can be assigned to any track of a release, with a choice of the disc
+    * Added searching the online tag sources by track title
+    * The tag table can be opened from the Tools menu
+    * The lyrics storage can be chosen for several songs, lyrics are saved to the tags by default
+    * Covers found automatically are only embedded after asking
+    * Security and robustness improvements
+
+Strawberrytag 1.2.31-tag2 (2026.12.06):
+
+  Enhancements:
+    * The cover can be edited in the tag table
+    * Lyrics are copied to converted files
+    * New covers are shown in the collection right away
+
+Strawberrytag 1.2.31-tag1 (2026.12.04):
+
+  Enhancements:
+    * First version, based on Strawberry 1.2.31
+    * Added a tag table, converters with preview, extended tags, actions and CSV and HTML export
+    * Added album search at MusicBrainz and Discogs
+    * Added AVIF, JPEG XL and WebP covers
 
 Version 1.2.31 (2026.10.03):
 
