@@ -2,7 +2,6 @@ package strawberrytag.android.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,6 +38,8 @@ import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -187,10 +188,10 @@ fun LibraryScreen(
             }
             "Hörwerke" -> SpokenWorksTab(works, q, contentPadding, actions)
             "Alben" -> AlbumGrid(snapshot.albums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, contentPadding, actions)
-            "Interpreten" -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Person, contentPadding) { actions.openGroup(GroupKind.Artist, it) }
-            "Genres" -> GroupList(snapshot.genres.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Style, contentPadding) { actions.openGroup(GroupKind.Genre, it) }
+            "Interpreten" -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Artist, Icons.Rounded.Person, contentPadding, actions)
+            "Genres" -> GroupList(snapshot.genres.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Genre, Icons.Rounded.Style, contentPadding, actions)
             "Server" -> server?.invoke(q, contentPadding)
-            "Ordner" -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Folder, contentPadding, isPath = true) { actions.openGroup(GroupKind.Folder, it) }
+            "Ordner" -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Folder, Icons.Rounded.Folder, contentPadding, actions)
         }
     }
 }
@@ -218,48 +219,77 @@ private fun SelectionBar(count: Int, onClear: () -> Unit, onPlay: () -> Unit, on
     )
 }
 
+/** Beschriftung des langen Drückens für Screenreader. */
+private const val MENU_LABEL = "Menü öffnen"
+
+/** Menü beim langen Drücken auf Alben und Gruppen. */
+@Composable
+private fun SongsMenu(expanded: Boolean, songs: List<Song>, actions: LibraryActions, onDismiss: () -> Unit) {
+    @Composable
+    fun entry(text: String, onClick: () -> Unit) = DropdownMenuItem(text = { Text(text) }, onClick = { onDismiss(); onClick() })
+
+    DropdownMenu(expanded, onDismiss) {
+        entry("Abspielen") { actions.play(songs) }
+        entry("Als Nächstes") { actions.playNext(songs) }
+        entry("Anhängen") { actions.enqueue(songs) }
+        entry("Tags bearbeiten") { actions.editTags(songs) }
+    }
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun AlbumGrid(albums: List<Album>, padding: PaddingValues, actions: LibraryActions) {
     LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         items(albums, key = { it.id }) { a ->
-            Column(
-                Modifier
-                    .padding(6.dp)
-                    .combinedClickable(onClick = { actions.openAlbum(a) }, onLongClick = { actions.editTags(a.songs) }),
-            ) {
-                ArtworkImage(a.coverSong.uri, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(18.dp), sizePx = 400)
-                Spacer(Modifier.height(6.dp))
-                Text(a.title.ifBlank { "Unbekanntes Album" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
-                Text(a.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                Column(
+                    Modifier
+                        .padding(6.dp)
+                        .combinedClickable(onClick = { actions.openAlbum(a) }, onLongClickLabel = MENU_LABEL, onLongClick = { menu = true }),
+                ) {
+                    ArtworkImage(a.coverSong.uri, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(18.dp), sizePx = 400)
+                    Spacer(Modifier.height(6.dp))
+                    Text(a.title.ifBlank { "Unbekanntes Album" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                    Text(a.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                SongsMenu(menu, a.songs, actions) { menu = false }
             }
         }
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GroupList(groups: List<Group>, icon: androidx.compose.ui.graphics.vector.ImageVector, padding: PaddingValues, isPath: Boolean = false, onOpen: (Group) -> Unit) {
+private fun GroupList(groups: List<Group>, kind: GroupKind, icon: androidx.compose.ui.graphics.vector.ImageVector, padding: PaddingValues, actions: LibraryActions) {
+    val isPath = kind == GroupKind.Folder
     LazyColumn(contentPadding = padding) {
         items(groups, key = { it.name }) { g ->
-            Row(
-                Modifier.fillMaxWidth().clickable { onOpen(g) }.padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(48.dp)) {
-                    Box(contentAlignment = Alignment.Center) { Icon(icon, null) }
+            var menu by remember { mutableStateOf(false) }
+            Box {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .combinedClickable(onClick = { actions.openGroup(kind, g) }, onLongClickLabel = MENU_LABEL, onLongClick = { menu = true })
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(48.dp)) {
+                        Box(contentAlignment = Alignment.Center) { Icon(icon, null) }
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        // Bei Ordnern steht der Ordnername vorn, der übergeordnete Pfad darunter.
+                        val title = if (isPath) g.name.substringAfterLast('/') else g.name
+                        val parent = if (isPath) g.name.substringBeforeLast('/', "") else ""
+                        Text(title.ifBlank { "Unbekannt" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                        Text(
+                            listOf(parent, "${g.songs.size} Titel").filter { it.isNotBlank() }.joinToString(" · "),
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    // Bei Ordnern steht der Ordnername vorn, der übergeordnete Pfad darunter.
-                    val title = if (isPath) g.name.substringAfterLast('/') else g.name
-                    val parent = if (isPath) g.name.substringBeforeLast('/', "") else ""
-                    Text(title.ifBlank { "Unbekannt" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
-                    Text(
-                        listOf(parent, "${g.songs.size} Titel").filter { it.isNotBlank() }.joinToString(" · "),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                SongsMenu(menu, g.songs, actions) { menu = false }
             }
         }
     }
