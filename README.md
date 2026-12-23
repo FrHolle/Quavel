@@ -24,6 +24,10 @@ Albums can be found on MusicBrainz and Discogs by text search, not only by audio
 Also handy: when you convert music to another format, the embedded lyrics come along, synced ones too.
 It can also run portably and take over your settings and library from Strawberry or Clementine.
 
+Music and audiobooks, radio plays and podcasts live in one library. An [Android app](android/) brings the converters
+(without functions like `$if`) and actions to the phone, and listening positions can be synced between desktop and phone
+through a folder of your own (Syncthing, Nextcloud, a NAS), optionally end-to-end encrypted, without an account.
+
 Changes are shown before saving and can be undone until you save.
 
 > **Note:** Quavel writes directly to your music files. Make a backup before saving.
@@ -42,7 +46,7 @@ Changes are shown before saving and can be undone until you save.
 | **Lyrics and covers** | Lyrics editor (synced too, LRC/SYLT), cover management, **AVIF** and **JPEG XL** covers | |
 | **Transcode music** | Carries embedded lyrics, synced ones too, over to the converted file | |
 | **Mini player** | Frameless window with its own analyzer, cover or lyrics, optional **round spinning cover** | Ctrl+Shift+M |
-| **Audiobooks and podcasts** | An own tab to continue listening, remembers the position and **playback speed** of each audiobook, radio play and podcast episode, so music in between doesn't lose it; imports **SRT/WebVTT transcripts** as synced lyrics; local only | |
+| **Audiobooks and podcasts** | An own tab to continue listening; remembers the position and **playback speed** of each audiobook, radio play and podcast episode, so music in between doesn't lose it; mostly spoken albums count as a whole, songs in them like chapters; imports **SRT/WebVTT transcripts** as synced lyrics; optional **position sync** between devices (off by default) | |
 | **Analyzer** | Moodbar colors for all analyzers | Right-click on the analyzer |
 | **Portable mode** | Settings, database and cache in a `portable` folder next to the program | |
 | **Import** | Settings, library and covers from Strawberry or Clementine into a portable copy | Tools → *Import from Strawberry / Clementine...* |
@@ -70,6 +74,7 @@ The Discogs token stays in the system keyring. Don't share the `portable` folder
 
 - No telemetry, no usage statistics, no crash reports.
 - MusicBrainz and Discogs are only queried when you search.
+- No account needed. Position sync is off by default and only writes to the folder you choose.
 - No API keys compiled in, so Last.fm, ListenBrainz, AcoustID, Tidal, Spotify and Genius don't work in the release.
 - Everyone enters their own Discogs token (<https://www.discogs.com> → Settings → Developers).
   It is stored in the keyring and sent only over HTTPS to `api.discogs.com`.
@@ -123,6 +128,10 @@ Alben findet man bei MusicBrainz und Discogs auch per Textsuche, nicht nur per F
 Praktisch auch: Wandelt man Musik in ein anderes Format um, kommen die eingebetteten Lyrics mit, auch synchronisierte.
 Außerdem läuft es auf Wunsch portabel und übernimmt Einstellungen und Bibliothek aus Strawberry oder Clementine.
 
+Musik und Hörbücher, Hörspiele und Podcasts liegen in einer Bibliothek. Eine [Android-App](android/) bringt die Konverter
+(ohne Funktionen wie `$if`) und Aktionen aufs Handy, und Hörpositionen lassen sich zwischen Rechner und Handy über einen
+eigenen Ordner abgleichen (Syncthing, Nextcloud, NAS), auf Wunsch Ende-zu-Ende verschlüsselt, ohne Konto.
+
 Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern rückgängig zu machen.
 
 > **Hinweis:** Quavel schreibt direkt in die Musikdateien. Vor dem Speichern eine Sicherung anlegen.
@@ -141,7 +150,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 | **Lyrics und Cover** | Lyrics-Editor (auch synchronisiert, LRC/SYLT), Cover-Verwaltung, Cover-Formate **AVIF** und **JPEG XL** | |
 | **Musik umwandeln** | Übernimmt eingebettete Lyrics, auch synchronisierte, in die umgewandelte Datei | |
 | **Miniplayer** | Rahmenloses Fenster mit eigenem Analyzer, Cover oder Songtext, optional **rundes, rotierendes Cover** | Strg+Umschalt+M |
-| **Hörbücher und Podcasts** | Eigener Bereich zum Weiterhören, merkt sich Stelle und **Geschwindigkeit** jedes Hörbuchs, Hörspiels und jeder Podcast-Folge, Musik zwischendurch nimmt sie nicht weg; liest **Transkripte (SRT/WebVTT)** als synchronisierte Lyrics; nur lokal | |
+| **Hörbücher und Podcasts** | Eigener Bereich zum Weiterhören; merkt sich Stelle und **Geschwindigkeit** jedes Hörbuchs, Hörspiels und jeder Podcast-Folge, Musik zwischendurch nimmt sie nicht weg; überwiegend gesprochene Alben zählen ganz dazu, Lieder darin wie Kapitel; liest **Transkripte (SRT/WebVTT)** als synchronisierte Lyrics; auf Wunsch **Abgleich der Positionen** zwischen Geräten (standardmäßig aus) | |
 | **Analyzer** | Farben aus der Moodbar für alle Analyzer | Rechtsklick auf den Analyzer |
 | **Portable-Modus** | Einstellungen, Datenbank und Cache im Ordner `portable` neben dem Programm | |
 | **Import** | Einstellungen, Bibliothek und Cover aus Strawberry oder Clementine in eine portable Kopie | Werkzeuge → *Aus Strawberry / Clementine importieren …* |
@@ -169,6 +178,7 @@ Der Discogs-Token liegt weiterhin im Schlüsselbund des Systems. Den Ordner `por
 
 - Keine Telemetrie, keine Nutzungsstatistik, keine Absturzberichte.
 - MusicBrainz und Discogs werden nur auf ausdrückliche Suche abgefragt.
+- Kein Konto nötig. Der Abgleich der Hörpositionen ist standardmäßig aus und schreibt nur in den gewählten Ordner.
 - Keine API-Schlüssel einkompiliert. Last.fm, ListenBrainz, AcoustID, Tidal, Spotify und Genius sind im Release daher nicht nutzbar.
 - Den Discogs-Token trägt jeder selbst ein (<https://www.discogs.com> → Settings → Developers).
   Er wird im Schlüsselbund gespeichert und nur per HTTPS an `api.discogs.com` gesendet.
