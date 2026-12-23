@@ -1,0 +1,455 @@
+package strawberrytag.android.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
+import strawberrytag.android.data.LibrarySnapshot
+import strawberrytag.android.data.Song
+import strawberrytag.android.data.formatDuration
+import strawberrytag.android.resume.AppResume
+import strawberrytag.android.resume.AppWorks
+import strawberrytag.android.resume.ResumePrompt
+import strawberrytag.android.resume.ResumeRecord
+import strawberrytag.android.resume.SpokenWork
+import strawberrytag.android.resume.WorkKey
+import strawberrytag.android.resume.WorkMarks
+import strawberrytag.android.resume.WorkStatus
+import strawberrytag.android.resume.toWorkInput
+
+/** Bezeichnungen der Arten für Menüs und Einstellungen. */
+val workKinds = listOf(
+    ResumeRecord.KIND_AUDIOBOOK to "Hörbuch",
+    ResumeRecord.KIND_DRAMA to "Hörspiel",
+    ResumeRecord.KIND_PODCAST to "Podcast",
+    WorkMarks.MUSIC to "Musik",
+)
+
+/** Werk mit Hörstand, wie es die Listen zeigen. */
+class ShownWork(val work: SpokenWork<Song>, val status: WorkStatus) {
+    fun details(nowMs: Long): String = buildList {
+        if (work.artist.isNotBlank() && !work.artist.equals(work.title, true)) add(work.artist)
+        if (work.songs.size > 1) add(if (status.current >= 0) "Kapitel ${status.current + 1} von ${work.songs.size}" else "${work.songs.size} Kapitel")
+        add(if (status.current >= 0) "noch ${formatDuration(work.lengthMs - status.positionMs)}" else formatDuration(work.lengthMs))
+        if (status.finished) add("gehört")
+        if (status.inProgress && status.record?.pinned == true) add("behalten")
+        if (status.expiresSoon(nowMs)) add("lange nicht gehört")
+    }.joinToString(" · ")
+}
+
+/** Alle Hörwerke der Bibliothek mit ihrem Stand; folgt der Bibliothek, den Einstellungen und der Wiedergabe. */
+@Composable
+fun rememberSpokenWorks(snapshot: LibrarySnapshot): List<ShownWork> {
+    val context = LocalContext.current
+    val store = remember { AppResume.store(context) }
+    val resolver by AppWorks.resolver.collectAsState()
+    val changes by store.changes.collectAsState()
+    val works by produceState(emptyList<SpokenWork<Song>>(), snapshot, resolver) {
+        value = withContext(Dispatchers.Default) { SpokenWork.fromSongs(snapshot.songs, resolver) { it.toWorkInput(it.isPodcast, it.isAudiobook) } }
+    }
+    return remember(works, changes) {
+        val records = store.records()
+        val now = System.currentTimeMillis()
+        works.map { ShownWork(it, it.status(records, now)) }
+    }
+}
+
+/** Angefangene Werke, zuletzt gehörte zuerst; Werke, deren Dateien fehlen, tauchen nicht auf. */
+fun List<ShownWork>.inProgress(): List<ShownWork> =
+    filter { it.status.current >= 0 }.sortedWith { a, b -> ResumeRecord.compareClock(b.status.record!!.t, a.status.record!!.t) }
+
+private fun continueWork(shown: ShownWork, actions: LibraryActions) {
+    val index = shown.status.current
+    if (index >= 0) actions.playWork(shown.work.songs, index, shown.status.resumeMs(System.currentTimeMillis()))
+    else actions.playWork(shown.work.songs, 0, 0)
+}
+
+/** Zeile „Weiterhören“ oben in der Bibliothek. */
+@Composable
+fun ContinueRow(works: List<ShownWork>, actions: LibraryActions) {
+    val open = remember(works) { works.inProgress() }
+    if (open.isEmpty()) return
+    Column(Modifier.padding(bottom = 8.dp)) {
+        Text("Weiterhören", Modifier.padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(horizontal = 8.dp)) {
+            items(open, key = { it.work.info.work }) { shown ->
+                Surface(
+                    onClick = { continueWork(shown, actions) },
+                    shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, modifier = Modifier.width(260.dp),
+                ) {
+                    Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        ArtworkImage(shown.work.songs.first().uri, Modifier.size(56.dp), RoundedCornerShape(12.dp), sizePx = 168)
+                        Spacer(Modifier.width(10.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(shown.work.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                "noch ${formatDuration(shown.work.lengthMs - shown.status.positionMs)}", maxLines = 1,
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            WorkProgress(shown)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkProgress(shown: ShownWork) {
+    if (shown.status.current < 0 || shown.work.lengthMs <= 0) return
+    Spacer(Modifier.height(4.dp))
+    LinearProgressIndicator(
+        progress = { (shown.status.positionMs.toFloat() / shown.work.lengthMs).coerceIn(0f, 1f) },
+        modifier = Modifier.fillMaxWidth().height(3.dp), gapSize = 0.dp, drawStopIndicator = {},
+    )
+}
+
+/** Reiter „Hörwerke“: oben „Weiterhören“, darunter alle Hörbücher, Hörspiele und Podcasts. */
+@Composable
+fun SpokenWorksTab(works: List<ShownWork>, query: String, padding: PaddingValues, actions: LibraryActions) {
+    val shown = works.filter { query.isEmpty() || it.work.title.contains(query, true) || it.work.artist.contains(query, true) }
+    val open = remember(shown) { shown.inProgress() }
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
+        if (shown.isEmpty()) item {
+            Text(
+                if (query.isNotEmpty()) "Nichts gefunden."
+                else "Keine Hörbücher, Hörspiele oder Podcasts gefunden. Sie werden am Genre erkannt. Ein Album lässt sich auf seiner Seite über „Behandeln als …“ von Hand zuordnen.",
+                Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        section("Weiterhören", "open", open, actions)
+        section("Hörbücher", "book", shown.filter { it.work.info.kind == ResumeRecord.KIND_AUDIOBOOK }, actions)
+        section("Hörspiele", "drama", shown.filter { it.work.info.kind == ResumeRecord.KIND_DRAMA }, actions)
+        section("Podcasts", "podcast", shown.filter { it.work.info.kind == ResumeRecord.KIND_PODCAST }, actions)
+    }
+}
+
+private fun LazyListScope.section(title: String, key: String, works: List<ShownWork>, actions: LibraryActions) {
+    if (works.isEmpty()) return
+    item(key) {
+        Text(title, Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+    }
+    items(works, key = { "$key-${it.work.info.work}" }) { WorkRow(it, actions) }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun WorkRow(shown: ShownWork, actions: LibraryActions) {
+    var menu by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().combinedClickable(onClick = { continueWork(shown, actions) }, onLongClick = { menu = true }).padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ArtworkImage(shown.work.songs.first().uri, Modifier.size(56.dp), RoundedCornerShape(12.dp), sizePx = 168)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(shown.work.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+            Text(
+                shown.details(System.currentTimeMillis()), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            WorkProgress(shown)
+        }
+        Box {
+            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Mehr") }
+            DropdownMenu(menu, { menu = false }) { WorkMenu(shown, actions) { menu = false } }
+        }
+    }
+}
+
+@Composable
+private fun WorkMenu(shown: ShownWork, actions: LibraryActions, close: () -> Unit) {
+    val context = LocalContext.current
+    val store = remember { AppResume.store(context) }
+    val work = shown.work
+    val status = shown.status
+    val record = status.record
+
+    @Composable
+    fun entry(text: String, onClick: () -> Unit) = DropdownMenuItem(text = { Text(text) }, onClick = { close(); onClick() })
+
+    fun setState(state: String) {
+        val base = record ?: ResumeRecord(work.info.work, work.info.kind, work.info.track, workAlt = work.info.workAlt, trackAlt = work.info.trackAlt)
+        store.setLocal(base.copy(state = state), commit = true)
+    }
+
+    entry(if (status.current >= 0) "Weiterhören" else "Abspielen") { continueWork(shown, actions) }
+    if (status.current >= 0 && record != null) {
+        entry("Von vorn") { actions.playWork(work.songs, 0, 0) }
+        val previous = store.previous(record.work)
+        val index = previous?.let(work::indexOf) ?: -1
+        if (previous != null && index >= 0) {
+            // Die verlassene Stelle wird dabei zur vorherigen, es geht also auch wieder hin.
+            entry("Zurück zu Kapitel ${index + 1} bei ${formatDuration(previous.posMs)}") { actions.playWork(work.songs, index, previous.posMs) }
+        }
+        entry(if (record.pinned) "Nicht mehr behalten" else "Behalten, läuft nie ab") { store.setLocal(record.copy(pinned = !record.pinned), commit = true) }
+    }
+    if (!status.finished) entry("Als gehört markieren") { setState(ResumeRecord.STATE_FINISHED) }
+    if (status.inProgress || status.finished) entry("Hörstand löschen") { setState(ResumeRecord.STATE_REMOVED) }
+    entry("Als Musik behandeln") { markAlbums(context, work.songs, WorkMarks.MUSIC) }
+}
+
+/** Ordnet die Alben der Titel von Hand zu; leer = wieder automatisch nach dem Genre. */
+fun markAlbums(context: android.content.Context, songs: List<Song>, mark: String) {
+    val keys = songs.map { WorkKey.albumKey(it.toWorkInput()) }.toSet()
+    AppWorks.setMarks(context, keys.fold(AppWorks.marks(context)) { marks, key -> marks.withAlbum(key, mark) })
+}
+
+/** Einträge „Behandeln als …“ für die Album- oder Ordnerseite. */
+@Composable
+fun TreatAsMenu(expanded: Boolean, selected: String, onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    DropdownMenu(expanded, onDismiss) {
+        (listOf("" to "Automatisch nach Genre") + workKinds).forEach { (mark, label) ->
+            DropdownMenuItem(
+                text = { Text(label, fontWeight = if (mark == selected) FontWeight.Bold else FontWeight.Normal) },
+                onClick = { onDismiss(); onPick(mark) },
+            )
+        }
+    }
+}
+
+/** Zeigt, wie das Album oder der Ordner behandelt wird, und lässt es ändern. */
+@Composable
+fun TreatAsButton(songs: List<Song>, folder: String?) {
+    val context = LocalContext.current
+    val resolver by AppWorks.resolver.collectAsState()
+    val selected = remember(resolver, songs, folder) {
+        val marks = AppWorks.marks(context)
+        if (folder != null) marks.folders[folder.trimEnd('/')].orEmpty() else marks.albums[WorkKey.albumKey(songs.first().toWorkInput())].orEmpty()
+    }
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { menu = true }) {
+            Text("Behandeln als: ${workKinds.firstOrNull { it.first == selected }?.second ?: "automatisch"}")
+        }
+        TreatAsMenu(menu, selected, { menu = false }) { mark ->
+            if (folder != null) AppWorks.setMarks(context, AppWorks.marks(context).withFolder(folder, mark)) else markAlbums(context, songs, mark)
+        }
+    }
+}
+
+/** „Weiter bei 1:23:45?“ mit Countdown; ohne Antwort geht es an der gemerkten Stelle weiter. */
+@Composable
+fun ResumePromptCard(prompt: ResumePrompt, modifier: Modifier = Modifier) {
+    var now by remember(prompt) { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(prompt) { while (isActive) { delay(200); now = System.currentTimeMillis() } }
+    val seconds = ((prompt.endsAtMs - now + 999) / 1000).coerceAtLeast(0)
+    Surface(
+        modifier.fillMaxWidth().padding(horizontal = 10.dp), shape = RoundedCornerShape(22.dp),
+        color = MaterialTheme.colorScheme.primaryContainer, tonalElevation = 6.dp, shadowElevation = 8.dp,
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Text("Weiter bei ${formatDuration(prompt.positionMs)}?", style = MaterialTheme.typography.titleMedium)
+            Text(
+                listOf(prompt.workTitle, prompt.trackTitle).filter { it.isNotBlank() }.distinct().joinToString(" · "),
+                maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall,
+            )
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = prompt.onContinue) { Text("Weiter ($seconds)") }
+                TextButton(onClick = prompt.onRestart) { Text("Von vorn") }
+            }
+        }
+    }
+}
+
+fun formatSpeed(speed: Float): String = String.format(Locale.GERMANY, "%.2f", speed).trimEnd('0').trimEnd(',') + "×"
+
+/** Geschwindigkeit des laufenden Hörwerks, wird pro Werk gemerkt. */
+@Composable
+fun SpeedDialog(speed: Float, onChange: (Float) -> Unit, onDismiss: () -> Unit) {
+    var value by remember { mutableFloatStateOf(speed) }
+    fun set(newValue: Float) { value = newValue; onChange(newValue) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Fertig") } },
+        title = { Text("Geschwindigkeit ${formatSpeed(value)}") },
+        text = {
+            Column {
+                Slider(value, { value = (it * 20).roundToInt() / 20f }, valueRange = 0.5f..3f, onValueChangeFinished = { onChange(value) })
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(0.8f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { FilterChip(selected = value == it, onClick = { set(it) }, label = { Text(formatSpeed(it)) }) }
+                }
+                Text(
+                    "Gilt für dieses Hörwerk und wird mit der Hörposition gemerkt.", Modifier.padding(top = 8.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+    )
+}
+
+/** Einstellungen > Hörwerke. */
+@Composable
+fun SpokenWorksSettings(snapshot: LibrarySnapshot, onClose: () -> Unit) {
+    val context = LocalContext.current
+    // Nach jeder Änderung der Erkennung gibt es einen neuen Resolver; daran hängen die angezeigten Markierungen.
+    val resolver by AppWorks.resolver.collectAsState()
+    val marks = remember(resolver) { AppWorks.marks(context) }
+    var genres by remember { mutableStateOf(AppWorks.genres(context).joinToString("\n")) }
+    var pickFolder by remember { mutableStateOf(false) }
+
+    fun saveGenres(text: String) {
+        genres = text
+        AppWorks.setGenres(context, text.split('\n').map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() })
+    }
+
+    Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+        Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
+            Text("Hörwerke", style = MaterialTheme.typography.headlineSmall)
+        }
+        SwitchRow("Hörpositionen merken", "Hörbücher, Hörspiele und Podcasts dort fortsetzen, wo du aufgehört hast.", AppResume.enabled(context)) {
+            AppResume.setEnabled(context, it)
+        }
+        SwitchRow("Vor dem Fortsetzen fragen", "Ohne Antwort geht es nach 5 Sekunden an der gemerkten Stelle weiter.", AppResume.askBeforeResume(context)) {
+            AppResume.setAskBeforeResume(context, it)
+        }
+        SwitchRow("Lieder in normaler Geschwindigkeit", "Die eingestellte Geschwindigkeit eines Hörbuchs gilt nicht für die Lieder darin.", AppResume.musicNormalSpeed(context)) {
+            AppResume.setMusicNormalSpeed(context, it)
+        }
+
+        Section("Genres")
+        Hint("Ein Album ist ein Hörwerk, wenn Titel mit einem dieser Genres mehr als die Hälfte seiner Spielzeit ausmachen. Die übrigen Titel gehören dann dazu. Ein Genre pro Zeile, Wortteile genügen.")
+        OutlinedTextField(genres, ::saveGenres, Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), minLines = 4, maxLines = 10)
+        TextButton(onClick = { saveGenres(WorkKey.DEFAULT_GENRES.joinToString("\n")) }, Modifier.padding(horizontal = 12.dp)) { Text("Vorgaben wiederherstellen") }
+
+        Section("Ordner")
+        Hint("Alles in diesen Ordnern und ihren Unterordnern wird so behandelt, egal welches Genre eingetragen ist.")
+        marks.folders.toSortedMap().forEach { (folder, mark) ->
+            MarkRow(folder, mark) { AppWorks.setMarks(context, marks.withFolder(folder, it)) }
+        }
+        TextButton(onClick = { pickFolder = true }, Modifier.padding(horizontal = 12.dp)) { Text("Ordner hinzufügen …") }
+
+        if (marks.albums.isNotEmpty()) {
+            Section("Alben")
+            Hint("Von Hand zugeordnete Alben. Sie haben Vorrang vor Ordnern und Genres.")
+            marks.albums.toSortedMap().forEach { (album, mark) ->
+                MarkRow(album.substringAfter(':').replace("|", " – "), mark) { AppWorks.setMarks(context, marks.withAlbum(album, it)) }
+            }
+        }
+
+        Section("Hörposition entfernen nach")
+        Hint("Tage ohne Weiterhören, 0 = nie. „Behalten“ in „Hörwerke“ nimmt ein einzelnes Werk aus.")
+        workKinds.filter { it.first != WorkMarks.MUSIC }.forEach { (kind, label) ->
+            var days by remember { mutableStateOf(ResumeRecord.expiryDays(kind).toString()) }
+            OutlinedTextField(
+                days,
+                { text ->
+                    days = text.filter { it.isDigit() }.take(4)
+                    days.toIntOrNull()?.let { AppResume.setExpiryDays(context, kind, it) }
+                },
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp), label = { Text("$label (Tage)") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+        }
+    }
+
+    if (pickFolder) {
+        // Auch übergeordnete Ordner anbieten, damit ein Eintrag alle Hörbücher darunter abdeckt.
+        val folders = remember(snapshot) {
+            snapshot.folders.flatMap { g -> generateSequence(g.name) { it.substringBeforeLast('/', "").ifEmpty { null } } }.filter { it.isNotBlank() }.toSortedSet().toList()
+        }
+        AlertDialog(
+            onDismissRequest = { pickFolder = false },
+            confirmButton = { TextButton(onClick = { pickFolder = false }) { Text("Abbrechen") } },
+            title = { Text("Ordner als Hörbuch behandeln") },
+            text = {
+                LazyColumn(Modifier.height(360.dp)) {
+                    items(folders) { folder ->
+                        Text(
+                            folder,
+                            Modifier.fillMaxWidth().clickable {
+                                pickFolder = false
+                                AppWorks.setMarks(context, marks.withFolder(folder, ResumeRecord.KIND_AUDIOBOOK))
+                            }.padding(vertical = 10.dp),
+                        )
+                    }
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun Hint(text: String) =
+    Text(text, Modifier.padding(horizontal = 20.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+@Composable
+private fun MarkRow(name: String, mark: String, onChange: (String) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(name) },
+        supportingContent = {
+            Text(workKinds.firstOrNull { it.first == mark }?.second.orEmpty(), color = MaterialTheme.colorScheme.primary)
+            DropdownMenu(menu, { menu = false }) {
+                workKinds.forEach { (kind, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; onChange(kind) }) }
+            }
+        },
+        trailingContent = { IconButton(onClick = { onChange("") }) { Icon(Icons.Rounded.Close, "Entfernen") } },
+        modifier = Modifier.clickable { menu = true },
+    )
+}

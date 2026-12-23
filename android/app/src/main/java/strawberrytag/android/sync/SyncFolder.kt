@@ -188,7 +188,7 @@ class SyncFolder(private val dir: SyncDir) {
             }
         }
 
-        private val KNOWN = setOf("work", "kind", "track", "pos_ms", "track_dur_ms", "speed", "state", "pinned", "t")
+        private val KNOWN = setOf("work", "kind", "track", "pos_ms", "track_dur_ms", "speed", "state", "pinned", "t", "work_alt", "track_alt")
 
         /** Gleiche Felder wie `hoerpositionen.json`, unbekannte Felder bleiben erhalten. */
         fun recordToMap(r: ResumeRecord): Map<String, Any?> = LinkedHashMap<String, Any?>().apply {
@@ -196,6 +196,8 @@ class SyncFolder(private val dir: SyncDir) {
             put("work", r.work); put("kind", r.kind); put("track", r.track)
             put("pos_ms", r.posMs); put("track_dur_ms", r.trackDurMs); put("speed", r.speed)
             put("state", r.state); put("pinned", r.pinned); put("t", r.t)
+            if (r.workAlt.isNotEmpty()) put("work_alt", r.workAlt)
+            if (r.trackAlt.isNotEmpty()) put("track_alt", r.trackAlt)
         }
 
         fun recordFromMap(m: Map<String, Any?>): ResumeRecord = ResumeRecord(
@@ -209,6 +211,8 @@ class SyncFolder(private val dir: SyncDir) {
             state = m["state"] as? String ?: ResumeRecord.STATE_IN_PROGRESS,
             pinned = m["pinned"] as? Boolean ?: false,
             t = m["t"] as? String ?: "",
+            workAlt = (m["work_alt"] as? String).orEmpty().take(MAX_WORK_LENGTH),
+            trackAlt = (m["track_alt"] as? String).orEmpty().take(MAX_WORK_LENGTH),
             extra = m.filterKeys { it !in KNOWN },
         )
     }

@@ -5,17 +5,20 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.LibrarySnapshot
 import strawberrytag.android.data.MediaStoreLibrary
 import strawberrytag.android.data.SecretStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.playback.PlayerConnection
+import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.server.ServerLibrary
 import strawberrytag.android.sync.AppSync
@@ -91,6 +94,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             // Der MediaStore liest geschriebene Dateien kurz danach neu ein.
             if (afterSave.isNotEmpty()) delay(1200)
             val snap = library.load()
+            withContext(Dispatchers.Default) { AppWorks.setLibrary(getApplication(), snap.songs) }
             _snapshot.value = snap
             _loading.value = false
             if (afterSave.isNotEmpty()) {

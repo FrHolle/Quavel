@@ -25,7 +25,9 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import strawberrytag.android.BuildConfig
 import strawberrytag.android.data.Artwork
+import strawberrytag.android.data.MediaStoreLibrary
 import strawberrytag.android.resume.AppResume
+import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.ResumeTracker
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.sync.AppSync
@@ -88,8 +90,16 @@ class PlaybackService : MediaSessionService() {
                 }
             }
         })
+        AppWorks.reload(this)
+        // Beim Start über das Widget kennt sonst niemand die Alben der Bibliothek.
+        if (!AppWorks.hasLibrary) scope.launch {
+            runCatching { MediaStoreLibrary(this@PlaybackService).load() }.onSuccess { AppWorks.setLibrary(this@PlaybackService, it.songs) }
+        }
         // Hörpositionen für Hörbücher und Podcasts; eigener Listener, greift auch beim Start über das Widget.
-        resumeTracker = ResumeTracker(player, AppResume.store(this), scope).also { it.attach() }
+        resumeTracker = ResumeTracker(player, AppResume.store(this), scope, resolver = { AppWorks.resolver.value },
+            ask = { AppResume.askBeforeResume(this) }, prompt = AppResume.prompt,
+            enabled = { AppResume.enabled(this) }, musicNormalSpeed = { AppResume.musicNormalSpeed(this) },
+            takeChosenPosition = AppResume::takeChosenPosition, currentWork = AppResume.currentWork).also { it.attach() }
         // Gehörte Titel vom eigenen Server melden, falls eingeschaltet.
         scrobbler = ServerScrobbler(player, scope).also { it.attach() }
         // Nach dem Tracker, damit er den wiederhergestellten Titel wie einen gewählten sieht und die Stelle nicht überschreibt.

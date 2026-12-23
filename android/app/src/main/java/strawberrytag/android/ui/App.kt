@@ -42,6 +42,7 @@ import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.Song
 import strawberrytag.android.server.ServerAlbum
+import strawberrytag.android.resume.AppResume
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.server.ServerPlaylist
 import android.widget.Toast
@@ -70,6 +71,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var syncSettings by rememberSaveable { mutableStateOf(false) }
     var serverSettings by rememberSaveable { mutableStateOf(false) }
+    var spokenSettings by rememberSaveable { mutableStateOf(false) }
+    val prompt by AppResume.prompt.collectAsState()
     var settings by rememberSaveable { mutableStateOf(false) }
     val serverState by app.server.state.collectAsState()
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
@@ -107,6 +110,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     val actions = remember(app) {
         object : LibraryActions {
             override fun play(songs: List<Song>, index: Int, shuffle: Boolean) = app.player.play(songs, index, shuffle)
+            override fun playWork(songs: List<Song>, index: Int, positionMs: Long) = app.player.playWork(songs, index, positionMs)
             override fun playNext(songs: List<Song>) = app.player.playNext(songs)
             override fun enqueue(songs: List<Song>) = app.player.enqueue(songs)
             override fun editTags(songs: List<Song>) {
@@ -133,7 +137,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                     SongListScreen(
                                         album.title, listOf(album.artist, album.year.takeIf { it > 0 }?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
                                         album.songs, album.coverSong.uri, numbered = true, playerState.current?.mediaId, actions,
-                                        onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
+                                        onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding, canTreatAs = true,
                                     )
                                 }
                                 is Page.ServerPlaylistPage -> ServerPlaylistScreen(
@@ -150,6 +154,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                     SongListScreen(
                                         page.title, page.group.name.substringBeforeLast('/', ""), songs, null, numbered = false,
                                         playerState.current?.mediaId, actions, onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
+                                        folder = page.group.name, canTreatAs = snapshot.folders.any { it.name == page.group.name && it.name.isNotBlank() },
                                     )
                                 }
                                 null -> when (t) {
@@ -207,8 +212,15 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                             onClose = { settings = false },
                             onOpenServer = { serverSettings = true },
                             onOpenSync = { syncSettings = true },
+                            onOpenSpokenWorks = { spokenSettings = true },
                             onSettingsChanged = { app.server.settingsChanged() },
                         )
+                    }
+                }
+
+                AnimatedVisibility(spokenSettings, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
+                        SpokenWorksSettings(snapshot, onClose = { spokenSettings = false })
                     }
                 }
 
@@ -226,6 +238,9 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
             }
         }
 
+        // Über allem, auch über dem großen Player: Ohne Antwort geht es bald weiter.
+        prompt?.let { Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 168.dp), contentAlignment = Alignment.BottomCenter) { ResumePromptCard(it) } }
+
         playlistDialogFor?.let { id ->
             AddToPlaylistDialog(
                 serverState.playlists,
@@ -237,8 +252,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
             )
         }
 
-        BackHandler(enabled = !editing && (serverSettings || syncSettings || settings || nowPlaying || stack.isNotEmpty())) {
-            if (serverSettings) serverSettings = false else if (syncSettings) syncSettings = false else if (settings) settings = false else if (nowPlaying) nowPlaying = false else stack.removeAt(stack.lastIndex)
+        BackHandler(enabled = !editing && (serverSettings || spokenSettings || syncSettings || settings || nowPlaying || stack.isNotEmpty())) {
+            if (serverSettings) serverSettings = false else if (spokenSettings) spokenSettings = false else if (syncSettings) syncSettings = false else if (settings) settings = false else if (nowPlaying) nowPlaying = false else stack.removeAt(stack.lastIndex)
         }
     }
 }

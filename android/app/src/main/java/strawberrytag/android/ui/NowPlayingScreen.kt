@@ -54,6 +54,7 @@ import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -67,6 +68,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -95,6 +97,7 @@ import strawberrytag.android.data.formatDuration
 import strawberrytag.android.lyrics.LyricsPanel
 import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.playback.PlayerState
+import strawberrytag.android.resume.AppResume
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -123,6 +126,8 @@ fun NowPlayingScreen(
     var showQueue by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var sleepMenu by remember { mutableStateOf(false) }
+    var speedDialog by remember { mutableStateOf(false) }
+    val spokenWork by AppResume.currentWork.collectAsState()
     val colors = MaterialTheme.colorScheme
 
     Box(
@@ -228,8 +233,9 @@ fun NowPlayingScreen(
 
             Spacer(Modifier.height(12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = player::toggleShuffle) {
-                    Icon(Icons.Rounded.Shuffle, "Zufall", tint = if (state.shuffle) colors.primary else colors.onSurfaceVariant)
+                // Hörwerke laufen immer in ihrer Reihenfolge.
+                IconButton(onClick = player::toggleShuffle, enabled = spokenWork == null) {
+                    Icon(Icons.Rounded.Shuffle, "Zufall", tint = if (spokenWork != null) colors.onSurfaceVariant.copy(alpha = 0.3f) else if (state.shuffle) colors.primary else colors.onSurfaceVariant)
                 }
                 IconButton(onClick = player::previous, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, "Zurück", Modifier.size(36.dp)) }
                 PlayButton(state.isPlaying, player::togglePlay)
@@ -246,10 +252,13 @@ fun NowPlayingScreen(
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 BottomAction(Icons.Rounded.Lyrics, "Songtext", panel == Panel.Lyrics) { panel = if (panel == Panel.Lyrics) Panel.Cover else Panel.Lyrics }
                 BottomAction(Icons.Rounded.QueueMusic, "Warteschlange", showQueue) { showQueue = true }
+                if (spokenWork != null) BottomAction(Icons.Rounded.Speed, formatSpeed(state.speed), state.speed != 1f) { speedDialog = true }
                 BottomAction(Icons.Rounded.Bedtime, "Timer", false) { sleepMenu = true }
             }
         }
     }
+
+    if (speedDialog) SpeedDialog(state.speed, player::setSpeed) { speedDialog = false }
 
     if (showQueue) {
         ModalBottomSheet(onDismissRequest = { showQueue = false }, containerColor = colors.surfaceContainer) {

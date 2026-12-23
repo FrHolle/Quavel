@@ -15,16 +15,24 @@ data class ResumeRecord(
     val pinned: Boolean = false,
     /** Hybrid Logical Clock `<ms>-<zähler>-<gerät>`, entscheidet „letzte Änderung gewinnt“. */
     val t: String = "",
+    /** Schlüssel aus den Tags, wenn [work] bzw. [track] aus MusicBrainz-IDs stammen, für Geräte, die diese nicht lesen. */
+    val workAlt: String = "",
+    val trackAlt: String = "",
     /** Felder neuerer Versionen, unverändert aufbewahrt und wieder geschrieben. */
     val extra: Map<String, Any?> = emptyMap(),
 ) {
     val isValid: Boolean get() = work.isNotEmpty() && t.isNotEmpty()
     val isInProgress: Boolean get() = state == STATE_IN_PROGRESS
 
+    /** Dasselbe Werk, auch wenn ein Gerät den Schlüssel aus den Tags und das andere aus der MusicBrainz-ID gebildet hat. */
+    fun isSameWork(otherWork: String, otherAlt: String) = sameKey(work, workAlt, otherWork, otherAlt)
+
+    fun isTrack(otherTrack: String, otherAlt: String) = sameKey(track, trackAlt, otherTrack, otherAlt)
+
     /** Nicht mehr in „Weiterhören“: fertig, zurückgesetzt, entfernt sofort; angeheftete laufen nie ab. */
     fun isExpired(nowMs: Long): Boolean {
         if (!isInProgress) return true
-        if (pinned) return false
+        if (pinned || expiryDays(kind) == 0) return false
         return nowMs - clockMs(t) > expiryDays(kind) * DAY_MS
     }
 
@@ -32,7 +40,7 @@ data class ResumeRecord(
     fun isDroppable(nowMs: Long, graceDays: Int): Boolean {
         val age = nowMs - clockMs(t)
         if (!isInProgress) return age > graceDays * DAY_MS
-        if (pinned) return false
+        if (pinned || expiryDays(kind) == 0) return false
         return age > (expiryDays(kind) + graceDays) * DAY_MS
     }
 
@@ -51,9 +59,18 @@ data class ResumeRecord(
         /** Obergrenze für Positionen und Längen, wie `kMaxPositionMs` am Desktop. */
         const val MAX_POSITION_MS = 1_000_000_000_000L
 
+        /** Zwei verschiedene Schlüssel aus IDs bleiben verschieden, auch bei gleichen Tags (zwei Ausgaben eines Albums). */
+        private fun sameKey(key: String, alt: String, otherKey: String, otherAlt: String) =
+            key.isNotEmpty() && otherKey.isNotEmpty() && (key == otherKey || key == otherAlt || alt == otherKey)
+
         fun safePosition(ms: Long): Long = ms.coerceIn(0, MAX_POSITION_MS)
 
-        fun expiryDays(kind: String): Int = when (kind) {
+        /** Fristen dieses Geräts je Art; 0 = nie, ohne Eintrag gilt [defaultExpiryDays]. */
+        @Volatile var expiryDaysByKind: Map<String, Int> = emptyMap()
+
+        fun expiryDays(kind: String): Int = expiryDaysByKind[kind]?.coerceAtLeast(0) ?: defaultExpiryDays(kind)
+
+        fun defaultExpiryDays(kind: String): Int = when (kind) {
             KIND_PODCAST -> 90
             KIND_DRAMA -> 180
             else -> 365

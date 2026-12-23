@@ -366,4 +366,13 @@ class SyncTest {
         SyncRun.run(storeB, clockB, folderB, null, "b")
         assertEquals(2600L, storeB.get("work:2")!!.posMs)
     }
+
+    @Test fun alternativeKeysAreSynced() {
+        val r = record("mbalbum:abc", 1000, SyncTimestamp(1_800_000_000_000L, 0, "0123456789abcdef0123456789abcdef")).copy(workAlt = "album:a|b", trackAlt = "meta:x")
+        val map = SyncFolder.recordToMap(r)
+        assertEquals("album:a|b", map["work_alt"])
+        assertEquals(r, SyncFolder.recordFromMap(map))
+        // Ohne zweiten Schlüssel sieht der Eintrag aus wie bisher.
+        assertFalse(SyncFolder.recordToMap(r.copy(workAlt = "", trackAlt = "")).containsKey("work_alt"))
+    }
 }

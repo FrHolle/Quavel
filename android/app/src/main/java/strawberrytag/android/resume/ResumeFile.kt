@@ -14,21 +14,28 @@ import org.json.JSONObject
 class ResumeFile(context: Context) {
     private val file = AtomicFile(File(context.filesDir, "hoerpositionen.json"))
 
-    fun read(): List<ResumeRecord> = try {
-        if (!file.baseFile.exists()) emptyList()
+    /** Einträge und die vorherigen Stellen. */
+    fun read(): Pair<List<ResumeRecord>, List<ResumeRecord>> = try {
+        if (!file.baseFile.exists()) emptyList<ResumeRecord>() to emptyList()
         else {
-            val array = JSONObject(String(file.readFully(), Charsets.UTF_8)).optJSONArray("records") ?: JSONArray()
-            (0 until array.length()).mapNotNull { i -> array.optJSONObject(i)?.let(::fromJson) }
+            val json = JSONObject(String(file.readFully(), Charsets.UTF_8))
+            fun list(name: String): List<ResumeRecord> {
+                val array = json.optJSONArray(name) ?: JSONArray()
+                return (0 until array.length()).mapNotNull { i -> array.optJSONObject(i)?.let(::fromJson) }
+            }
+            list("records") to list("previous")
         }
     } catch (e: Exception) {
         Log.w(TAG, "Lesezeichen nicht lesbar", e)
-        emptyList()
+        emptyList<ResumeRecord>() to emptyList()
     }
 
-    @Synchronized fun write(records: List<ResumeRecord>) {
+    @Synchronized fun write(records: List<ResumeRecord>, previous: List<ResumeRecord>) {
         val array = JSONArray()
         records.forEach { array.put(toJson(it)) }
-        val bytes = JSONObject().put("version", 1).put("records", array).toString().toByteArray(Charsets.UTF_8)
+        val json = JSONObject().put("version", 1).put("records", array)
+        if (previous.isNotEmpty()) json.put("previous", JSONArray().apply { previous.forEach { put(toJson(it)) } })
+        val bytes = json.toString().toByteArray(Charsets.UTF_8)
         val out = try { file.startWrite() } catch (e: Exception) { Log.w(TAG, "Lesezeichen nicht schreibbar", e); return }
         try {
             out.write(bytes)
@@ -46,6 +53,10 @@ class ResumeFile(context: Context) {
             .put("work", r.work).put("kind", r.kind).put("track", r.track)
             .put("pos_ms", r.posMs).put("track_dur_ms", r.trackDurMs).put("speed", r.speed)
             .put("state", r.state).put("pinned", r.pinned).put("t", r.t)
+            .apply {
+                if (r.workAlt.isNotEmpty()) put("work_alt", r.workAlt)
+                if (r.trackAlt.isNotEmpty()) put("track_alt", r.trackAlt)
+            }
 
         fun fromJson(o: JSONObject) = ResumeRecord(
             work = o.optString("work"),
@@ -57,9 +68,11 @@ class ResumeFile(context: Context) {
             state = o.optString("state", ResumeRecord.STATE_IN_PROGRESS),
             pinned = o.optBoolean("pinned", false),
             t = o.optString("t"),
+            workAlt = o.optString("work_alt"),
+            trackAlt = o.optString("track_alt"),
             extra = o.keys().asSequence().filter { it !in KNOWN }.associateWith { o.opt(it) },
         )
 
-        private val KNOWN = setOf("work", "kind", "track", "pos_ms", "track_dur_ms", "speed", "state", "pinned", "t")
+        private val KNOWN = setOf("work", "kind", "track", "pos_ms", "track_dur_ms", "speed", "state", "pinned", "t", "work_alt", "track_alt")
     }
 }

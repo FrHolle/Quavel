@@ -20,7 +20,10 @@ import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import strawberrytag.android.data.Song
+import strawberrytag.android.resume.AppResume
+import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.ResumeTracker
+import strawberrytag.android.resume.toWorkInput
 import strawberrytag.android.server.ServerAccess
 
 data class QueueEntry(val index: Int, val mediaId: String, val title: String, val artist: String, val uri: Uri?)
@@ -38,6 +41,7 @@ data class PlayerState(
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val queue: List<QueueEntry> = emptyList(),
     val currentIndex: Int = -1,
+    val speed: Float = 1f,
 ) {
     val hasMedia: Boolean get() = current != null
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -103,13 +107,32 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             repeatMode = p.repeatMode,
             queue = queue,
             currentIndex = index,
+            speed = p.playbackParameters.speed,
         )
     }
 
     fun play(songs: List<Song>, startIndex: Int = 0, shuffle: Boolean = false) {
         val p = controller ?: return
+        if (shuffle && AppResume.enabled(context)) {
+            // Gemischt wird nur Musik; ein Hörwerk allein läuft in seiner Reihenfolge.
+            val resolver = AppWorks.resolver.value
+            val music = songs.filter { resolver.resolve(it.toWorkInput(it.isPodcast, it.isAudiobook)) { emptyList() } == null }
+            if (music.isEmpty()) return play(songs)
+            if (music.size < songs.size) return start(p, music, 0, 0, shuffle = true)
+        }
+        start(p, songs, startIndex, 0, shuffle)
+    }
+
+    /** Spielt ein Hörwerk ab der gewählten Stelle, ohne Rückfrage. */
+    fun playWork(songs: List<Song>, index: Int, positionMs: Long) {
+        val p = controller ?: return
+        AppResume.choosePosition()
+        start(p, songs, index, positionMs, shuffle = false)
+    }
+
+    private fun start(p: Player, songs: List<Song>, startIndex: Int, positionMs: Long, shuffle: Boolean) {
         p.shuffleModeEnabled = shuffle
-        p.setMediaItems(songs.map { it.toMediaItem() }, startIndex.coerceIn(0, (songs.size - 1).coerceAtLeast(0)), 0)
+        p.setMediaItems(songs.map { it.toMediaItem() }, startIndex.coerceIn(0, (songs.size - 1).coerceAtLeast(0)), positionMs)
         p.prepare()
         p.play()
     }
@@ -146,6 +169,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             else -> Player.REPEAT_MODE_OFF
         }
     }
+    fun setSpeed(speed: Float) = controller?.setPlaybackSpeed(speed)
     fun removeAt(index: Int) = controller?.removeMediaItem(index)
     fun move(from: Int, to: Int) = controller?.moveMediaItem(from, to)
 

@@ -50,7 +50,7 @@ object WorkKey {
     fun normalizeKeyPart(text: String): String =
         Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase().replace(whitespace, " ").trim()
 
-    private fun isSingleFile(input: WorkInput) = input.fileName.endsWith(".m4b", ignoreCase = true)
+    fun isSingleFile(input: WorkInput) = input.fileName.endsWith(".m4b", ignoreCase = true)
 
     /** "audiobook", "drama", "podcast" oder "" für Musik. */
     fun detectKind(input: WorkInput, genres: List<String> = DEFAULT_GENRES): String {
@@ -66,12 +66,25 @@ object WorkKey {
         return ""
     }
 
+    /** Schlüssel des Albums aus den Tags, ohne Album-Tag der Ordner; für alle Titel eines Albums gleich. */
+    fun albumKey(input: WorkInput): String = when {
+        input.album.isNotEmpty() -> "album:${normalizeKeyPart(input.effectiveAlbumArtist)}|${normalizeKeyPart(input.album)}"
+        // Lokaler Ordner, bis der Sync Bibliotheks-Wurzel + relativen Ordner einsetzt.
+        input.folder.isNotEmpty() -> "dir:${input.folder}"
+        else -> ""
+    }
+
     /** Titel-Schlüssel: `mb:`, `mbr:`, sonst `meta:` (Länge auf 2 s gerundet). */
     fun songKey(input: WorkInput): String {
         if (input.musicbrainzTrackId.isNotEmpty()) return "mb:${input.musicbrainzTrackId}"
         if (input.musicbrainzRecordingId.isNotEmpty() && input.musicbrainzAlbumId.isNotEmpty()) {
             return "mbr:${input.musicbrainzRecordingId}|${input.musicbrainzAlbumId}"
         }
+        return metaKey(input)
+    }
+
+    /** Titel-Schlüssel aus den Tags, den jedes Gerät bilden kann, auch ohne die MusicBrainz-IDs zu lesen. */
+    fun metaKey(input: WorkInput): String {
         val lengthSec = if (input.durationMs > 0) input.durationMs / 1000 else 0
         val rounded = (lengthSec / 2.0).roundHalfAwayFromZero() * 2
         return "meta:${normalizeKeyPart(input.effectiveAlbumArtist)}|${normalizeKeyPart(input.album)}|${input.disc.coerceAtLeast(0)}|${input.track.coerceAtLeast(0)}|${normalizeKeyPart(input.title)}|$rounded"
@@ -81,10 +94,7 @@ object WorkKey {
     fun forSong(input: WorkInput, kind: String): String {
         if (kind == ResumeRecord.KIND_PODCAST || isSingleFile(input)) return songKey(input)
         if (input.musicbrainzAlbumId.isNotEmpty()) return "mbalbum:${input.musicbrainzAlbumId}"
-        if (input.album.isNotEmpty()) return "album:${normalizeKeyPart(input.effectiveAlbumArtist)}|${normalizeKeyPart(input.album)}"
-        // Lokaler Ordner, bis der Sync Bibliotheks-Wurzel + relativen Ordner einsetzt.
-        if (input.folder.isNotEmpty()) return "dir:${input.folder}"
-        return songKey(input)
+        return albumKey(input).ifEmpty { songKey(input) }
     }
 
     /** Wie qRound64 am Desktop: .5 rundet von null weg. */

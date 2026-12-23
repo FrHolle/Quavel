@@ -16,12 +16,14 @@ import strawberrytag.android.sync.SyncClock
  * Gespeichert wird über [persist] (siehe [ResumeFile]); die Klasse selbst kennt kein Android.
  */
 class ResumeStore(
-    private val persist: (List<ResumeRecord>) -> Unit = {},
+    private val persist: (List<ResumeRecord>, List<ResumeRecord>) -> Unit = { _, _ -> },
     private var now: () -> Long = { System.currentTimeMillis() },
     /** 32 zufällige Hex-Ziffern, einmal erzeugt, bleibt auf dem Gerät, wird nie synchronisiert. */
     var deviceId: String = newDeviceId(),
 ) {
     private val map = LinkedHashMap<String, ResumeRecord>()
+    /** Stelle vor einem Sprung im Werk oder vor „Von vorn“, bleibt auf dem Gerät und wird nie abgeglichen. */
+    private val previous = LinkedHashMap<String, ResumeRecord>()
     private var lastClockMs = 0L
     private var clockCounter = 0
     private var clock: () -> String = { localClock() }
@@ -29,6 +31,10 @@ class ResumeStore(
     private val _visible = MutableStateFlow<List<ResumeRecord>>(emptyList())
     /** Offene, nicht abgelaufene Lesezeichen, neueste zuerst – für „Weiterhören“. */
     val visible: StateFlow<List<ResumeRecord>> = _visible.asStateFlow()
+
+    private val _changes = MutableStateFlow(0)
+    /** Zählt bei jeder Änderung hoch, auch wenn [visible] gleich bleibt (z. B. „Als gehört markieren“). */
+    val changes: StateFlow<Int> = _changes.asStateFlow()
 
     private val _committed = MutableSharedFlow<ResumeRecord>(extraBufferCapacity = 16)
     /** Nur bei Pause, Stopp, Werkwechsel – das, was der Sync ins Journal schreibt. */
@@ -38,14 +44,20 @@ class ResumeStore(
 
     @Synchronized fun get(work: String): ResumeRecord? = map[work]
 
+    /** Neuester Eintrag des Werks, auch wenn ein anderes Gerät ihn unter dem anderen Schlüssel gespeichert hat. */
+    @Synchronized fun find(work: String, workAlt: String): ResumeRecord? =
+        map.values.filter { it.isSameWork(work, workAlt) }.minWithOrNull(newerFirst)
+
     /** Vom Sync: ersetzt die lokale Uhr durch die Hybrid Logical Clock. */
     fun setClock(clock: () -> String) { this.clock = clock }
 
     fun setNow(now: () -> Long) { this.now = now }
 
     /** Aus der Datei geladene Einträge übernehmen. */
-    @Synchronized fun load(records: List<ResumeRecord>) {
+    @Synchronized fun load(records: List<ResumeRecord>, previousRecords: List<ResumeRecord> = emptyList()) {
         map.clear()
+        previous.clear()
+        previousRecords.filter { it.isValid }.forEach { previous[it.work] = it }
         for (r in records) {
             if (!r.isValid) continue
             val existing = map[r.work]
@@ -60,14 +72,26 @@ class ResumeStore(
     @Synchronized fun setLocal(record: ResumeRecord, commit: Boolean): ResumeRecord {
         val stored = record.copy(state = record.state.ifEmpty { ResumeRecord.STATE_IN_PROGRESS }, t = clock())
         map[stored.work] = stored
+        if (!stored.isInProgress) previous.remove(stored.work)
         if (commit) prune()
         publish()
         if (commit) {
-            persist(map.values.toList())
+            save()
             _committed.tryEmit(stored)
         }
         return stored
     }
+
+    @Synchronized fun previous(work: String): ResumeRecord? = previous[work]
+
+    @Synchronized fun setPrevious(record: ResumeRecord) {
+        if (!record.isValid) return
+        previous[record.work] = record
+        publish()
+        save()
+    }
+
+    private fun save() = persist(map.values.toList(), previous.values.toList())
 
     /** Ob der Zeitstempel mehr als [SyncClock.MAX_DRIFT_MS] vor der Uhr liegt. */
     private fun isClockAhead(record: ResumeRecord) = ResumeRecord.clockMs(record.t) > now() + SyncClock.MAX_DRIFT_MS
@@ -79,12 +103,12 @@ class ResumeStore(
         if (existing != null && !isClockAhead(existing) && ResumeRecord.compareClock(record.t, existing.t) <= 0) return false
         map[record.work] = record
         publish()
-        persist(map.values.toList())
+        save()
         return true
     }
 
     /** Regelmäßiges Speichern während der Wiedergabe (ohne Commit) auf die Platte bringen. */
-    @Synchronized fun flush() = persist(map.values.toList())
+    @Synchronized fun flush() = save()
 
     @Synchronized fun prune() {
         val nowMs = now()
@@ -93,11 +117,21 @@ class ResumeStore(
         if (open.size > MAX_OPEN) {
             open.sortedWith(newerFirst).drop(MAX_OPEN).forEach { map.remove(it.work) }
         }
+        previous.keys.removeAll { map[it]?.isInProgress != true }
     }
 
     private fun publish() {
         val nowMs = now()
-        _visible.value = map.values.filter { !it.isExpired(nowMs) }.sortedWith(newerFirst)
+        val works = HashSet<String>()
+        val alts = HashSet<String>()
+        _visible.value = map.values.sortedWith(newerFirst).filter { r ->
+            // Ein neuerer Eintrag desselben Werks unter dem anderen Schlüssel ersetzt diesen, auch ein fertiger.
+            val replaced = r.work in alts || (r.workAlt.isNotEmpty() && r.workAlt in works)
+            works += r.work
+            if (r.workAlt.isNotEmpty()) alts += r.workAlt
+            !replaced && !r.isExpired(nowMs)
+        }
+        _changes.value++
     }
 
     private fun localClock(): String {

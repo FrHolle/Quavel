@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -43,6 +44,7 @@ fun SettingsScreen(
     onClose: () -> Unit,
     onOpenServer: () -> Unit,
     onOpenSync: () -> Unit,
+    onOpenSpokenWorks: () -> Unit,
     onSettingsChanged: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
@@ -89,7 +91,14 @@ fun SettingsScreen(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Section("Hörpositionen")
+        Section("Hörbücher, Hörspiele und Podcasts")
+        ListItem(
+            headlineContent = { Text("Hörwerke") },
+            supportingContent = { Text("Erkennung nach Genre und Ordner, Rückfrage, Fristen") },
+            leadingContent = { Icon(Icons.Rounded.Headphones, null) },
+            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
+            modifier = Modifier.clickable(onClick = onOpenSpokenWorks),
+        )
         ListItem(
             headlineContent = { Text("Mit anderen Geräten abgleichen") },
             supportingContent = { Text("Über einen Ordner, den Syncthing, Nextcloud oder OpenCloud abgleicht") },
@@ -125,7 +134,7 @@ private val PERMISSIONS = listOf(
 )
 
 @Composable
-private fun Section(title: String) {
+fun Section(title: String) {
     HorizontalDivider(Modifier.padding(top = 12.dp))
     Text(
         title, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),

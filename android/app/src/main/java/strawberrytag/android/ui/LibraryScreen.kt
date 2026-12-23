@@ -74,6 +74,8 @@ import strawberrytag.android.data.formatDuration
 /** Aktionen, die die Bibliothek auslösen kann. */
 interface LibraryActions {
     fun play(songs: List<Song>, index: Int = 0, shuffle: Boolean = false)
+    /** Hörwerk ab dieser Stelle, ohne Rückfrage. */
+    fun playWork(songs: List<Song>, index: Int, positionMs: Long)
     fun playNext(songs: List<Song>)
     fun enqueue(songs: List<Song>)
     fun editTags(songs: List<Song>)
@@ -81,7 +83,7 @@ interface LibraryActions {
     fun openGroup(title: String, group: Group)
 }
 
-private val localTabs = listOf("Titel", "Alben", "Interpreten", "Genres", "Ordner")
+private val localTabs = listOf("Titel", "Hörwerke", "Alben", "Interpreten", "Genres", "Ordner")
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,6 +103,7 @@ fun LibraryScreen(
     var searching by rememberSaveable { mutableStateOf(false) }
     var selection by remember { mutableStateOf(setOf<Long>()) }
     val q = query.trim()
+    val works = rememberSpokenWorks(snapshot)
 
     val songs = remember(snapshot, q) {
         if (q.isEmpty()) snapshot.songs else snapshot.songs.filter {
@@ -145,8 +148,9 @@ fun LibraryScreen(
             tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) }) }
         }
         val contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = bottomPadding + 16.dp)
-        when (tab) {
-            0 -> LazyColumn(contentPadding = contentPadding) {
+        when (tabs.getOrNull(tab)) {
+            "Titel" -> LazyColumn(contentPadding = contentPadding) {
+                if (q.isEmpty()) item { ContinueRow(works, actions) }
                 item {
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { actions.play(songs, 0, shuffle = true) }, enabled = songs.isNotEmpty()) {
@@ -170,11 +174,12 @@ fun LibraryScreen(
                     )
                 }
             }
-            1 -> AlbumGrid(snapshot.albums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, contentPadding, actions)
-            2 -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Person, contentPadding) { actions.openGroup(it.name, it) }
-            3 -> GroupList(snapshot.genres.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Style, contentPadding) { actions.openGroup(it.name, it) }
-            5 -> server?.invoke(q, contentPadding)
-            4 -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Folder, contentPadding, isPath = true) { actions.openGroup(it.name.substringAfterLast('/'), it) }
+            "Hörwerke" -> SpokenWorksTab(works, q, contentPadding, actions)
+            "Alben" -> AlbumGrid(snapshot.albums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, contentPadding, actions)
+            "Interpreten" -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Person, contentPadding) { actions.openGroup(it.name, it) }
+            "Genres" -> GroupList(snapshot.genres.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Style, contentPadding) { actions.openGroup(it.name, it) }
+            "Server" -> server?.invoke(q, contentPadding)
+            "Ordner" -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, Icons.Rounded.Folder, contentPadding, isPath = true) { actions.openGroup(it.name.substringAfterLast('/'), it) }
         }
     }
 }
@@ -261,6 +266,9 @@ fun SongListScreen(
     bottomPadding: androidx.compose.ui.unit.Dp,
     /** Aus bei Titeln vom Server: Deren Tags lassen sich hier nicht bearbeiten. */
     canEditTags: Boolean = true,
+    /** Ordner dieser Seite; dann gilt „Behandeln als …“ für den Ordner statt für das Album. */
+    folder: String? = null,
+    canTreatAs: Boolean = false,
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding + 16.dp)) {
         item {
@@ -281,6 +289,7 @@ fun SongListScreen(
                         Icon(Icons.Rounded.Sell, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Tags")
                     }
                 }
+                if (canTreatAs && songs.isNotEmpty()) TreatAsButton(songs, folder)
             }
         }
         items(songs, key = { it.id }) { s ->
