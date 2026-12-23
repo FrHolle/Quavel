@@ -18,9 +18,14 @@
  *
  */
 
+#include <algorithm>
+#include <cctype>
 #include <utility>
 
 #include <QByteArray>
+#include <QCoreApplication>
+#include <QList>
+#include <QMetaType>
 #include <QCryptographicHash>
 #include <QDataStream>
 #include <QDateTime>
@@ -448,6 +453,76 @@ SettingsTransfer::Result SettingsTransfer::Export(const QString &filename) {
 
 }
 
+bool SettingsTransfer::HasValuesNeedingGuiApplication(const QByteArray &data) {
+
+  // QSettings reads "@Variant(" values with QDataStream version 4.0 from the unescaped value, the value starts with the type ID in the numbering of Qt 4, a value of a type which is only known by name has the ID 127 followed by the name.
+  // The values are unescaped like QSettings does it, the bytes of characters which aren't Latin-1 make the type unknown, so the value counts as needing a QGuiApplication.
+  static const QByteArray kVariantPrefix = QByteArrayLiteral("@Variant(");
+  const QList<QByteArray> lines = data.split('\n');
+  for (const QByteArray &line : lines) {
+    if (!line.contains(kVariantPrefix)) continue;
+    QByteArray value;
+    value.reserve(line.size());
+    for (qsizetype i = 0; i < line.size(); ++i) {
+      const char c = line.at(i);
+      if (c == '"') continue;
+      if (c != '\\' || i + 1 >= line.size()) {
+        value.append(c);
+        continue;
+      }
+      const char escaped = line.at(++i);
+      quint32 code = 0;
+      switch (escaped) {
+        case 'a': value.append('\a'); break;
+        case 'b': value.append('\b'); break;
+        case 'f': value.append('\f'); break;
+        case 'n': value.append('\n'); break;
+        case 'r': value.append('\r'); break;
+        case 't': value.append('\t'); break;
+        case 'v': value.append('\v'); break;
+        case 'x':
+          while (i + 1 < line.size() && std::isxdigit(static_cast<unsigned char>(line.at(i + 1)))) {
+            const unsigned char digit = static_cast<unsigned char>(line.at(++i));
+            code = std::min(code * 16 + static_cast<quint32>(std::isdigit(digit) ? digit - '0' : std::tolower(digit) - 'a' + 10), static_cast<quint32>(0x10FFFF));
+          }
+          value.append(code > 0xFF ? '\xFF' : static_cast<char>(code));
+          break;
+        default:
+          if (escaped >= '0' && escaped <= '7') {
+            code = static_cast<quint32>(escaped - '0');
+            while (i + 1 < line.size() && line.at(i + 1) >= '0' && line.at(i + 1) <= '7') {
+              code = std::min(code * 8 + static_cast<quint32>(line.at(++i) - '0'), static_cast<quint32>(0x10FFFF));
+            }
+            value.append(code > 0xFF ? '\xFF' : static_cast<char>(code));
+          }
+          else {
+            value.append(escaped);
+          }
+          break;
+      }
+    }
+
+    for (qsizetype pos = value.indexOf(kVariantPrefix); pos >= 0; pos = value.indexOf(kVariantPrefix, pos + 1)) {
+      QDataStream s(value.mid(pos + kVariantPrefix.size()));
+      s.setVersion(QDataStream::Qt_4_0);
+      quint32 type_id = 0;
+      s >> type_id;
+      if (s.status() != QDataStream::Ok) return true;
+      // Qt 4 numbering: the core types are below 64, the GUI types from 64, of them QColor and QKeySequence are only data. The numbers from 128 are the primitive types.
+      if (type_id < 64 || type_id == 67 || type_id == 75 || (type_id >= 129 && type_id <= 135)) continue;
+      if (type_id != 127) return true;
+      QByteArray type_name;
+      s >> type_name;
+      if (s.status() != QDataStream::Ok) return true;
+      const int id = QMetaType::fromName(type_name.left(type_name.indexOf('\0'))).id();
+      if (id >= QMetaType::FirstGuiType && id <= QMetaType::LastGuiType && id != QMetaType::QColor && id != QMetaType::QKeySequence) return true;
+    }
+  }
+
+  return false;
+
+}
+
 bool SettingsTransfer::CheckExportFile(const QString &filename, QString *version, QString *error) {
 
   if (!QFileInfo(filename).isFile()) {
@@ -457,6 +532,15 @@ bool SettingsTransfer::CheckExportFile(const QString &filename, QString *version
   if (QFileInfo(filename).size() > kMaxImportFileSize) {
     *error = tr("%1 is too large for a settings export.").arg(QDir::toNativeSeparators(filename));
     return false;
+  }
+
+  // Settings are imported from the command line without a QGuiApplication.
+  if (!QCoreApplication::instance() || !QCoreApplication::instance()->inherits("QGuiApplication")) {
+    QFile file(filename);
+    if (!file.open(QIODevice::ReadOnly) || HasValuesNeedingGuiApplication(file.read(kMaxImportFileSize + 1))) {
+      *error = tr("%1 could not be read.").arg(QDir::toNativeSeparators(filename));
+      return false;
+    }
   }
 
   QSettings in(filename, QSettings::IniFormat);

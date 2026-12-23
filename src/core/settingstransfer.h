@@ -90,6 +90,9 @@ class SettingsTransfer {
   static Result Export(const QString &filename);
   // Whether filename is a Strawberrytag settings export, version is the Strawberrytag version it was exported from.
   static bool CheckExportFile(const QString &filename, QString *version, QString *error);
+  // Whether the INI data has a value, written as "@Variant(...)", of a type which can only be created with a QGuiApplication, like QPixmap.
+  // QSettings creates the values when it reads them, without a QGuiApplication creating them aborts. Values which can't be read are counted as well.
+  static bool HasValuesNeedingGuiApplication(const QByteArray &data);
   // Imports filename. accepted_connection_changes are the ConnectionChange::id values of the connection changes the user accepted,
   // the other connection settings in the file are held back.
   static Result Import(const QString &filename, const QStringList &accepted_connection_changes = QStringList());
