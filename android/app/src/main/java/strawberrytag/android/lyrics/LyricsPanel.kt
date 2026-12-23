@@ -10,6 +10,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -30,8 +32,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,24 +45,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import strawberrytag.android.data.Song
 import strawberrytag.android.tagging.TagIO
 
-private sealed interface Search {
+internal sealed interface Search {
     data object Idle : Search
     data object Running : Search
     data class Done(val matches: List<LyricsMatch>) : Search
     data class Failed(val message: String) : Search
+    /** Songtext aus einer ausgewählten Datei, noch nicht gespeichert. */
+    data class Imported(val name: String, val text: String) : Search
 }
 
 /**
  * Songtext zum laufenden Titel: zuerst die eingebetteten Lyrics aus den Tags, sonst ein Treffer von LRCLIB.
  * Online gesucht wird nur auf Knopfdruck. Nach der ersten Suche fragt das Panel, ob es für die folgenden
  * Titel ohne Songtext selbst suchen soll; die Antwort gilt nur, solange das Panel offen bleibt.
+ * Transkripte (SRT, WebVTT) und LRC-Dateien lassen sich über die Dateiauswahl des Systems öffnen und speichern;
+ * bei synchronisiertem Text springt das Antippen einer Zeile dorthin.
  * In die Datei geschrieben wird nur über „In Tags speichern“, mit Schreibfreigabe von Android;
  * vorhandener Text wird nur nach Rückfrage ersetzt.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LyricsPanel(
     song: Song?,
@@ -68,6 +79,8 @@ fun LyricsPanel(
     durationMs: Long,
     positionMs: Long,
     onTap: () -> Unit,
+    onSeek: (Long) -> Unit = {},
+    spokenWork: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -98,20 +111,25 @@ fun LyricsPanel(
     }
 
     LaunchedEffect(key) {
-        embedded = song?.let { runCatching { TagIO.read(context, it).values["lyrics"] }.getOrNull() }.orEmpty()
-        if (follow == true && embedded.isNullOrBlank() && (song != null || title.isNotBlank())) runSearch()
+        val tags = song?.let { runCatching { TagIO.read(context, it) }.getOrNull() }
+        val lyrics = tags?.values?.get("lyrics").orEmpty()
+        embedded = if (Lrc.isSynced(lyrics)) lyrics else tags?.syncedLyrics?.ifBlank { null } ?: lyrics
+        // Für Hörwerke wird nie von selbst im Netz gesucht.
+        if (follow == true && !spokenWork && embedded.isNullOrBlank() && (song != null || title.isNotBlank())) runSearch()
     }
 
     val matches = (search as? Search.Done)?.matches.orEmpty()
     val match = matches.getOrNull(choice)
+    val imported = search as? Search.Imported
+    // Der gefundene oder ausgewählte Text, der sich in die Tags schreiben lässt.
+    val found = imported?.text ?: match?.text
     val showFound = embedded.isNullOrBlank() || search !is Search.Idle
-    val text = if (showFound && match != null) match.text else embedded.orEmpty()
+    val text = if (showFound && found != null) found else embedded.orEmpty()
 
     val writeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
-        val m = match
-        if (result.resultCode != Activity.RESULT_OK || song == null || m == null) { saving = false; return@rememberLauncherForActivityResult }
+        if (result.resultCode != Activity.RESULT_OK || song == null || found == null) { saving = false; return@rememberLauncherForActivityResult }
         scope.launch {
-            val clean = LyricsText.forTag(m.text)
+            val clean = LyricsText.forTag(found)
             runCatching { TagIO.write(context, song, mapOf("lyrics" to clean)) }
                 .onSuccess { embedded = clean; search = Search.Idle; note = "Songtext in die Datei geschrieben" }
                 .onFailure { note = "Speichern fehlgeschlagen: ${it.message}" }
@@ -136,10 +154,41 @@ fun LyricsPanel(
         }
     }
 
-    val lines = remember(text) { Lrc.parse(text) }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching { LyricsFiles.read(context, uri) }
+                .onSuccess { search = it; note = null }
+                .onFailure { note = "Import fehlgeschlagen: ${it.message}" }
+        }
+    }
+    var exportFormat by rememberSaveable { mutableStateOf(LyricsFiles.Format.Srt) }
+    // Der Text zum Zeitpunkt des Tippens: Bis zur Auswahl des Ordners kann schon der nächste Titel laufen.
+    var exportText by rememberSaveable { mutableStateOf("") }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val content = exportText
+        exportText = ""
+        if (uri == null || content.isEmpty()) return@rememberLauncherForActivityResult
+        scope.launch {
+            runCatching { LyricsFiles.write(context, uri, content) }
+                .onSuccess { note = "Als ${exportFormat.label} gespeichert" }
+                .onFailure { note = "Export fehlgeschlagen: ${it.message}" }
+        }
+    }
+    fun export(format: LyricsFiles.Format) {
+        val length = song?.durationMs?.takeIf { it > 0 } ?: durationMs
+        scope.launch {
+            exportFormat = format
+            exportText = withContext(Dispatchers.Default) { format.convert(text, length) }
+            exportLauncher.launch((song?.fileBaseName ?: title).ifBlank { "Songtext" } + "." + format.extension)
+        }
+    }
+
+    // Transkripte können tausende Zeilen haben, daher nicht im Aufbau der Oberfläche lesen.
+    val lines by produceState(emptyList<Lrc.Line>(), text) { value = withContext(Dispatchers.Default) { Lrc.parse(text) } }
     val listState = rememberLazyListState()
     val current = Lrc.currentLine(lines, positionMs)
-    LaunchedEffect(current, text) { if (current >= 0) listState.animateScrollToItem((current - 3).coerceAtLeast(0)) }
+    LaunchedEffect(current, lines) { if (current >= 0) listState.animateScrollToItem((current - 3).coerceAtLeast(0)) }
 
     val colors = MaterialTheme.colorScheme
     Column(
@@ -147,7 +196,7 @@ fun LyricsPanel(
     ) {
         Box(Modifier.weight(1f).fillMaxWidth().clickable(onClick = onTap)) {
             when {
-                embedded == null -> Unit
+                embedded == null || (text.isNotBlank() && lines.isEmpty()) -> Unit
                 lines.isEmpty() -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     when (val s = search) {
                         Search.Running -> CircularProgressIndicator(Modifier.size(32.dp))
@@ -156,7 +205,7 @@ fun LyricsPanel(
                             "Kein Songtext in den Tags und keiner bei LRCLIB.\nÜber „Tags“ lässt er sich eintragen.",
                             textAlign = TextAlign.Center, color = colors.onSurfaceVariant,
                         )
-                        Search.Idle -> Text(
+                        is Search.Imported, Search.Idle -> Text(
                             "Kein Songtext in den Tags.",
                             textAlign = TextAlign.Center, color = colors.onSurfaceVariant,
                         )
@@ -170,7 +219,7 @@ fun LyricsPanel(
                             style = if (active) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                             color = if (active || current < 0) colors.onSurface else colors.onSurfaceVariant.copy(alpha = 0.6f),
-                            modifier = Modifier.padding(vertical = 6.dp),
+                            modifier = (if (line.timeMs >= 0) Modifier.fillMaxWidth().clickable { onSeek(line.timeMs) } else Modifier).padding(vertical = 6.dp),
                         )
                     }
                 }
@@ -181,6 +230,7 @@ fun LyricsPanel(
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             val source = when {
                 embedded == null -> ""
+                imported != null -> "Aus der Datei ${imported.name}, noch nicht gespeichert"
                 showFound && match != null -> buildString {
                     append("LRCLIB · ").append(match.artist).append(" – ").append(match.title)
                     append(if (match.synced.isNotBlank()) " · synchronisiert" else " · ohne Zeitmarken")
@@ -194,7 +244,7 @@ fun LyricsPanel(
             }
             if (source.isNotEmpty()) Text(source, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             note?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = colors.primary) }
-            if (askFollow && follow == null) {
+            if (askFollow && follow == null && !spokenWork) {
                 Text(
                     "Auch für die nächsten Titel ohne Songtext bei LRCLIB suchen, solange der Songtext offen ist?",
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurface,
@@ -204,7 +254,8 @@ fun LyricsPanel(
                     TextButton(onClick = { follow = true; askFollow = false }) { Text("Ja, weitersuchen") }
                 }
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), itemVerticalAlignment = Alignment.CenterVertically) {
+                if (embedded != null) LyricsFileMenu(text, onImport = { importLauncher.launch(arrayOf("*/*")) }, onExport = ::export)
                 if (embedded != null && search is Search.Idle) {
                     if (embedded.isNullOrBlank()) {
                         FilledTonalButton(onClick = { if (follow == null) askFollow = true; runSearch() }) { Text("Bei LRCLIB suchen") }
@@ -221,7 +272,7 @@ fun LyricsPanel(
                 if (showFound && matches.size > 1) {
                     TextButton(onClick = { choice = (choice + 1) % matches.size }) { Text("Anderer Treffer") }
                 }
-                if (showFound && match != null && song != null) {
+                if (showFound && found != null && song != null) {
                     FilledTonalButton(onClick = ::save, enabled = !saving) { Text("In Tags speichern") }
                 }
             }
@@ -232,7 +283,7 @@ fun LyricsPanel(
         AlertDialog(
             onDismissRequest = { confirmReplace = false },
             title = { Text("Songtext ersetzen?") },
-            text = { Text("Die Datei hat schon einen Songtext. Soll er durch den Treffer von LRCLIB ersetzt werden?") },
+            text = { Text("Die Datei hat schon einen Songtext. Soll er durch ${if (imported != null) "den Text aus ${imported.name}" else "den Treffer von LRCLIB"} ersetzt werden?") },
             confirmButton = { TextButton(onClick = { confirmReplace = false; requestWrite() }) { Text("Ersetzen") } },
             dismissButton = { TextButton(onClick = { confirmReplace = false }) { Text("Abbrechen") } },
         )

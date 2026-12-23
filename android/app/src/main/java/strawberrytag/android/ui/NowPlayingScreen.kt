@@ -191,7 +191,7 @@ fun NowPlayingScreen(
                         Panel.Lyrics -> LyricsPanel(
                             song = currentSong, title = state.current?.title.orEmpty(), artist = state.current?.artist.orEmpty(),
                             album = state.album, durationMs = state.durationMs, positionMs = state.positionMs,
-                            onTap = { panel = Panel.Cover },
+                            onTap = { panel = Panel.Cover }, onSeek = player::seekTo, spokenWork = spokenWork != null,
                         )
                     }
                 }

@@ -9,9 +9,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.Tag
 import org.jaudiotagger.tag.TagOptionSingleton
+import org.jaudiotagger.tag.id3.AbstractID3v2Frame
+import org.jaudiotagger.tag.id3.AbstractID3v2Tag
+import org.jaudiotagger.tag.id3.framebody.FrameBodySYLT
 import org.jaudiotagger.tag.images.ArtworkFactory
 import strawberrytag.android.data.Song
+import strawberrytag.android.lyrics.Lrc
+import strawberrytag.android.lyrics.SyncedFrame
 import java.io.File
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -21,6 +27,8 @@ data class FileTags(
     val values: Map<String, String>,
     val cover: ByteArray?,
     val coverMime: String?,
+    /** Synchronisierter Songtext als LRC, wenn er in einem eigenen Feld steht. */
+    val syncedLyrics: String = "",
 )
 
 /**
@@ -77,10 +85,19 @@ object TagIO {
             for ((name, key) in keys) values[name] = tag?.let { runCatching { it.getFirst(key) }.getOrNull() }.orEmpty()
             values[TagFields.FILENAME] = song.fileBaseName
             val art = tag?.firstArtwork
-            FileTags(values, art?.binaryData, art?.mimeType)
+            FileTags(values, art?.binaryData, art?.mimeType, tag?.let { runCatching { syncedLyrics(it) }.getOrNull() }.orEmpty())
         } finally {
             file.delete()
         }
+    }
+
+    /** Bei ID3 das Feld SYLT, nur mit Zeiten in Millisekunden. */
+    private fun syncedLyrics(tag: Tag): String {
+        val frames = (tag as? AbstractID3v2Tag)?.getFrame("SYLT").orEmpty()
+        return frames.firstNotNullOfOrNull { field ->
+            val body = (field as? AbstractID3v2Frame)?.body as? FrameBodySYLT
+            body?.takeIf { it.timeStampFormat == 2 }?.let { SyncedFrame.toLrc(it.lyrics, it.textEncoding.toInt()) }?.takeIf(Lrc::isSynced)
+        }.orEmpty()
     }
 
     /**

@@ -106,6 +106,21 @@ class LyricsTest {
     }
 }
 
+class LrcOffsetTest {
+    @Test fun offsetMovesLinesEarlierButNotBeforeTheStart() {
+        val lines = Lrc.parse("[offset:+500]\n[00:00.20]a\n[00:02.00]b")
+        assertEquals(listOf(0L, 1500L), lines.map { it.timeMs })
+        assertEquals(3000L, Lrc.parse("[offset:-1000]\n[00:02.00]b").single().timeMs)
+    }
+
+    @Test fun onlyTimesAtTheStartOfTheLineCount() {
+        val line = Lrc.parse("[1200:05.00] Treffen um [12:30] Uhr").single()
+        assertEquals(1200 * 60_000L + 5_000, line.timeMs)
+        assertEquals("Treffen um [12:30] Uhr", line.text)
+        assertFalse(Lrc.isSynced("Treffen um [12:30] Uhr"))
+    }
+}
+
 class LyricsTextTest {
     @Test fun removesControlCharactersButKeepsNewlinesAndTabs() {
         assertEquals("a\tb\nc\nd", LyricsText.forTag("\u0000a\tb\r\nc\rd\u0007\u001B "))
