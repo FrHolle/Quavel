@@ -25,10 +25,12 @@
 #include "gtest_include.h"
 
 #include <QObject>
+#include <QByteArray>
+#include <QUrl>
+#include <QDateTime>
 #include <QString>
 #include <QStringList>
 #include <QList>
-#include <QTimer>
 #include <QEvent>
 #include <QCoreApplication>
 #include <QJsonDocument>
@@ -42,6 +44,7 @@
 #include "includes/shared_ptr.h"
 #include "core/logging.h"
 #include "core/settings.h"
+#include "core/song.h"
 #include "core/taskmanager.h"
 #include "lyrics/lyricsprovider.h"
 #include "lyrics/lyricssearchrequest.h"
@@ -58,9 +61,13 @@
 #include "covermanager/discogscoverprovider.h"
 #include "covermanager/lastfmcoverprovider.h"
 #include "covermanager/musicbrainzcoverprovider.h"
-#include "constants/discogssettings.h"
 #include "constants/lastfmsettings.h"
+#include "constants/listenbrainzsettings.h"
+#include "constants/scrobblersettings.h"
 #include "scrobbler/lastfmscrobbler.h"
+#include "scrobbler/listenbrainzscrobbler.h"
+#include "scrobbler/scrobblersettingsservice.h"
+#include "constants/discogssettings.h"
 #ifdef HAVE_TAGFETCHER
 #  include "tagfetcher/musicbrainzclient.h"
 #endif
@@ -90,16 +97,6 @@ void SetApiCredentials(const QString &settings_group, const char *use_custom_api
   s.setValue(client_id, u"client_id"_s);
   s.setValue(client_secret, u"client_secret"_s);
   s.endGroup();
-
-}
-
-// Throttled clients send the requests from a timer, it's not waited for in the tests.
-void DontThrottle(QObject *object) {
-
-  const QList<QTimer*> timers = object->findChildren<QTimer*>();
-  for (QTimer *timer : timers) {
-    timer->setInterval(0);
-  }
 
 }
 
@@ -381,5 +378,97 @@ TEST_F(ForgedRepliesTest, RadioParadiseService) {
                                           network->AddJsonReply(u"radioparadise"_s, R"({"channels": [{"chan_name": "Main Mix", "streams": [{"label": "FLAC", "url": "https://127.0.0.1/flac"}, {"label": "MP3", "url": "https://127.0.0.1/mp3"}]}]})");
                                         },
                                         QStringList() << u"chan_name"_s << u"channels"_s << u"label"_s << u"streams"_s << u"url"_s);
+
+}
+
+namespace {
+
+// Settings of a scrobbler which is logged in and sends the scrobbles without a delay.
+void SetForgedScrobblerSession() {
+
+  Settings s;
+  s.remove(QLatin1String(ScrobblerSettings::kSettingsGroup));
+  s.beginGroup(ScrobblerSettings::kSettingsGroup);
+  s.setValue(ScrobblerSettings::kEnabled, true);
+  s.setValue(ScrobblerSettings::kOffline, false);
+  s.setValue(ScrobblerSettings::kSubmit, 0);
+  s.endGroup();
+
+  s.remove(QLatin1String(LastFMScrobbler::kSettingsGroup));
+  s.beginGroup(LastFMScrobbler::kSettingsGroup);
+  s.setValue(ScrobblerSettings::kEnabled, true);
+  s.setValue(LastFMSettings::kUseCustomApiCredentials, true);
+  s.setValue(LastFMSettings::kClientId, u"api_key"_s);
+  s.setValue(LastFMSettings::kClientSecret, u"api_secret"_s);
+  s.setValue("username", u"user"_s);
+  s.setValue("session_key", u"session_key"_s);
+  s.endGroup();
+
+  s.remove(QLatin1String(ListenBrainzScrobbler::kSettingsGroup));
+  s.beginGroup(ListenBrainzScrobbler::kSettingsGroup);
+  s.setValue(ScrobblerSettings::kEnabled, true);
+  s.setValue(ScrobblerSettings::kUserToken, u"user_token"_s);
+  s.setValue(ListenBrainzSettings::kUseCustomApiCredentials, true);
+  s.setValue(ListenBrainzSettings::kClientId, u"client_id"_s);
+  s.setValue(ListenBrainzSettings::kClientSecret, u"client_secret"_s);
+  s.setValue("token_type", u"Bearer"_s);
+  s.setValue("access_token", u"access_token"_s);
+  s.setValue("expires_in", 3600);
+  s.setValue("login_time", QDateTime::currentSecsSinceEpoch());
+  s.endGroup();
+
+}
+
+Song MakeScrobbleSong() {
+
+  Song song(Song::Source::LocalFile);
+  song.Init(u"Title"_s, u"Artist"_s, u"Album"_s, 180000000000LL);
+  song.set_url(QUrl(u"file:///music/title.mp3"_s));
+  return song;
+
+}
+
+}  // namespace
+
+TEST_F(ForgedRepliesTest, LastFMScrobbler) {
+
+  const QByteArray scrobble = R"({"artist": {"#text": "Artist"}, "album": {"#text": "Album"}, "albumArtist": {"#text": ""}, "track": {"#text": "Title"}, "timestamp": "1", "ignoredMessage": {"code": "0", "#text": ""}})";
+  const QStringList keys = QStringList() << u"scrobbles"_s << u"scrobble"_s << u"@attr"_s << u"accepted"_s << u"ignored"_s << u"artist"_s << u"album"_s << u"albumArtist"_s << u"track"_s << u"timestamp"_s << u"ignoredMessage"_s << u"#text"_s << u"code"_s << u"nowplaying"_s << u"error"_s << u"message"_s << u"lfm"_s << u"status"_s;
+
+  const int iterations = ForgedReplyIterations();
+  for (int seed = 0; seed < iterations; ++seed) {
+    SCOPED_TRACE(QStringLiteral("seed %1").arg(seed).toStdString());
+    // A forged error can clear the session.
+    SetForgedScrobblerSession();
+    SharedPtr<ForgingNetworkAccessManager> network = make_shared<ForgingNetworkAccessManager>(static_cast<quint32>(seed), keys);
+    // All requests have the same URL, the scrobble is one object or an array.
+    network->AddJsonReply(u"audioscrobbler"_s, R"({"nowplaying": {}, "lfm": {"status": "ok"}, "scrobbles": {"@attr": {"accepted": 1, "ignored": 0}, "scrobble": )" + (seed % 2 == 0 ? scrobble : QByteArray("[" + scrobble + "," + scrobble + "]")) + "}}");
+    LastFMScrobbler scrobbler(make_shared<ScrobblerSettingsService>(), network);
+    ASSERT_TRUE(scrobbler.authenticated());
+    const Song song = MakeScrobbleSong();
+    scrobbler.UpdateNowPlaying(song);
+    scrobbler.Scrobble(song);
+    scrobbler.Love();
+    EXPECT_TRUE(ProcessEventsUntil([network, &scrobbler]() { return network->requests() >= 3 && !scrobbler.submitted() && network->findChildren<QNetworkReply*>().isEmpty(); }));
+    EXPECT_LE(network->requests(), ForgingNetworkAccessManager::kMaxRequests);
+  }
+
+}
+
+TEST_F(ForgedRepliesTest, ListenBrainzScrobbler) {
+
+  const int iterations = ForgedReplyIterations();
+  for (int seed = 0; seed < iterations; ++seed) {
+    SCOPED_TRACE(QStringLiteral("seed %1").arg(seed).toStdString());
+    // A forged error can clear the session.
+    SetForgedScrobblerSession();
+    SharedPtr<ForgingNetworkAccessManager> network = make_shared<ForgingNetworkAccessManager>(static_cast<quint32>(seed), QStringList() << u"status"_s << u"code"_s << u"error"_s << u"error_description"_s);
+    network->AddJsonReply(u"submit-listens"_s, R"({"status": "ok"})");
+    ListenBrainzScrobbler scrobbler(make_shared<ScrobblerSettingsService>(), network);
+    ASSERT_TRUE(scrobbler.authenticated());
+    // The scrobbles and loves are rate limited, their replies are parsed by the same function.
+    scrobbler.UpdateNowPlaying(MakeScrobbleSong());
+    EXPECT_TRUE(ProcessEventsUntil([network]() { return network->requests() >= 1 && network->findChildren<QNetworkReply*>().isEmpty(); }));
+  }
 
 }

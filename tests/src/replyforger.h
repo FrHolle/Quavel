@@ -360,6 +360,16 @@ inline bool ProcessEventsUntil(const std::function<bool()> &condition, const int
 
 }
 
+// Throttled clients send the requests from a timer, it's not waited for in the tests.
+inline void DontThrottle(QObject *object) {
+
+  const QList<QTimer*> timers = object->findChildren<QTimer*>();
+  for (QTimer *timer : timers) {
+    timer->setInterval(0);
+  }
+
+}
+
 // The number of forged replies for each parser, the environment variable can set more for a longer run.
 inline int ForgedReplyIterations() {
 
