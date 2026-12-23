@@ -155,7 +155,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             return null
         }
         val enqueued = Enqueued(UUID.randomUUID().toString(), songs.size, next)
-        p.addMediaItems(if (next) p.currentMediaItemIndex + 1 else p.mediaItemCount, songs.map { it.toMediaItem(enqueued.id) })
+        p.addMediaItems(if (next) p.currentMediaItemIndex + 1 else p.mediaItemCount, songs.map { it.toMediaItem(enqueued.id, next) })
         return enqueued
     }
 
@@ -217,9 +217,14 @@ internal const val EXTRA_SONG_ID = "song_id"
 /** Kennung aus [Enqueued.id], nur für „Rückgängig“; wird nicht mit der Warteschlange gespeichert. */
 internal const val EXTRA_ENQUEUED_ID = "enqueued_id"
 
+/** Kennzeichnet „Als Nächstes“ für [PlayNextPlayer]; wird nicht gespeichert. */
+internal const val EXTRA_PLAY_NEXT = "play_next"
+
+internal val MediaItem.playNext: Boolean get() = mediaMetadata.extras?.getBoolean(EXTRA_PLAY_NEXT) == true
+
 private val MediaItem.enqueuedId: String? get() = mediaMetadata.extras?.getString(EXTRA_ENQUEUED_ID)
 
-fun Song.toMediaItem(enqueuedId: String? = null): MediaItem = MediaItem.Builder()
+fun Song.toMediaItem(enqueuedId: String? = null, playNext: Boolean = false): MediaItem = MediaItem.Builder()
     .setMediaId(id.toString())
     .setUri(uri)
     .setMediaMetadata(
@@ -240,6 +245,7 @@ fun Song.toMediaItem(enqueuedId: String? = null): MediaItem = MediaItem.Builder(
                 Bundle().apply {
                     putLong(EXTRA_SONG_ID, id)
                     if (enqueuedId != null) putString(EXTRA_ENQUEUED_ID, enqueuedId)
+                    if (playNext) putBoolean(EXTRA_PLAY_NEXT, true)
                     // Für die Hörpositionen: Erkennung (.m4b, Ordner, MediaStore) und Titel-Schlüssel (mit Länge).
                     putString(ResumeTracker.EXTRA_DISPLAY_NAME, displayName)
                     putString(ResumeTracker.EXTRA_RELATIVE_PATH, relativePath)
