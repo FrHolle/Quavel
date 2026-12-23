@@ -328,6 +328,8 @@ zwischendurch Musik hört, verliert die Stelle nicht.
   Bibliothek, auch noch nicht angefangene. Das Rechtsklickmenü bietet
   „Weiter“, „Von vorn“, „Zurück zu Kapitel …“, „Als gehört markieren“ und
   „Anheften“. Die Alben bleiben auch in der normalen Bibliothek.
+  Angefangene Werke von anderen Geräten, deren Dateien hier fehlen, stehen
+  ausgegraut dabei.
 - **Erkannt** wird ein Hörwerk am Genre (enthält z. B. „Hörbuch“, „Hörspiel“,
   „Podcast“, „Audiobook“, „Spoken Word“, „Lesung“) oder an der Dateiendung
   `.m4b`. Alles andere gilt als Musik und wird wie bisher gespielt.

@@ -403,8 +403,14 @@ Beschreibung in 3.1, 3.2 und 3.6.
 ### Quavel 5.0.1
 
 Release-Notes: `releases/release-notes-5.0.1.md`. Reiter „Hörwerke“ auf Deutsch richtig benannt (Englisch „Spoken word“)
-und direkt unter der Bibliothek, neue Reiter ändern die Reihenfolge der übrigen nicht mehr. Verbesserungen bei
-Sicherheit und Stabilität.
+und direkt unter der Bibliothek, neue Reiter ändern die Reihenfolge der übrigen nicht mehr. Der zuletzt gespielte Titel
+startet pausiert. Angefangene Hörwerke, deren Dateien fehlen, stehen ausgegraut unter „Weiterhören“
+(`MissingWork` in `src/resume/spokenworks.cpp`). Verbesserungen bei Sicherheit und Stabilität.
+
+### Android 0.5.1
+
+Tag `android-v0.5.1`. Hörwerke ohne Dateien wie am Desktop, Wegwischen beendet die App, wenn nichts läuft, lange
+Warteschlangen blockieren die App beim Pausieren nicht mehr.
 
 ### Quavel 5.0.0
 

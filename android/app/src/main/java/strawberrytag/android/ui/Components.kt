@@ -48,6 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -70,6 +72,8 @@ import strawberrytag.android.data.formatDuration
 import kotlin.math.PI
 import kotlin.math.sin
 
+private val grayscale = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) })
+
 /** Lädt das Cover einer Datei (oder eingebettete Bilddaten) als Bitmap. */
 @Composable
 fun rememberArtwork(uri: Uri?, sizePx: Int = 512, data: ByteArray? = null): Bitmap? {
@@ -88,6 +92,8 @@ fun ArtworkImage(
     shape: Shape = RoundedCornerShape(12.dp),
     sizePx: Int = 256,
     data: ByteArray? = null,
+    /** Ausgegraut, für Titel, die sich hier nicht abspielen lassen. */
+    gray: Boolean = false,
 ) {
     val bitmap = rememberArtwork(uri, sizePx, data)
     Box(
@@ -95,9 +101,12 @@ fun ArtworkImage(
         contentAlignment = Alignment.Center,
     ) {
         if (bitmap != null) {
-            Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            Image(
+                bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+                alpha = if (gray) 0.5f else 1f, colorFilter = if (gray) grayscale else null,
+            )
         } else {
-            Icon(Icons.Rounded.MusicNote, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+            Icon(Icons.Rounded.MusicNote, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (gray) 0.3f else 0.6f))
         }
     }
 }

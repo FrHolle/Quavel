@@ -13,6 +13,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
+import strawberrytag.android.resume.WorkKey
 
 /**
  * Zugangsdaten für einen Subsonic-kompatiblen Server (Funkwhale, Navidrome, Gonic, …).
@@ -279,6 +280,12 @@ class SubsonicClient(private val credentials: ServerCredentials) {
                 coverArt = o.str("coverArt"),
                 songCount = o.optInt("songCount", 0),
             )
+        }
+
+        /** Das Album zu Namen aus einem Werk-Schlüssel; ohne passenden Interpreten nur, wenn der Titel eindeutig ist. */
+        internal fun matchAlbum(albums: List<ServerAlbum>, title: String, artist: String): ServerAlbum? {
+            val sameTitle = albums.filter { WorkKey.normalizeKeyPart(it.name) == WorkKey.normalizeKeyPart(title) }
+            return sameTitle.firstOrNull { WorkKey.normalizeKeyPart(it.artist) == WorkKey.normalizeKeyPart(artist) } ?: sameTitle.singleOrNull()
         }
 
         internal fun parsePlaylists(array: JSONArray?): List<ServerPlaylist> = array.objects().mapNotNull { o ->

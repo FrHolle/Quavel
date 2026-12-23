@@ -1,5 +1,6 @@
 package strawberrytag.android.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -72,6 +73,7 @@ import strawberrytag.android.data.Song
 import strawberrytag.android.data.formatDuration
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
+import strawberrytag.android.resume.MissingWork
 import strawberrytag.android.resume.ResumePrompt
 import strawberrytag.android.resume.ResumeRecord
 import strawberrytag.android.resume.SpokenWork
@@ -79,6 +81,8 @@ import strawberrytag.android.resume.WorkKey
 import strawberrytag.android.resume.WorkMarks
 import strawberrytag.android.resume.WorkStatus
 import strawberrytag.android.resume.toWorkInput
+import strawberrytag.android.server.ServerAccess
+import strawberrytag.android.server.ServerAlbum
 
 /** Bezeichnungen der Arten für Menüs und Einstellungen. */
 val workKinds = listOf(
@@ -87,6 +91,12 @@ val workKinds = listOf(
     ResumeRecord.KIND_PODCAST to "Podcast",
     WorkMarks.MUSIC to "Musik",
 )
+
+/** Hörwerke für die Listen: die der Bibliothek und angefangene, deren Dateien auf diesem Gerät fehlen. */
+class ShownWorks(val works: List<ShownWork> = emptyList(), val missing: List<MissingWork> = emptyList())
+
+/** Hörwerke der Bibliothek und die Schlüssel aller ihrer Titel, auch der Musik. */
+private class LibraryWorks(val works: List<SpokenWork<Song>> = emptyList(), val keys: Set<String> = emptySet())
 
 /** Werk mit Hörstand, wie es die Listen zeigen. */
 class ShownWork(val work: SpokenWork<Song>, val status: WorkStatus) {
@@ -102,22 +112,31 @@ class ShownWork(val work: SpokenWork<Song>, val status: WorkStatus) {
 
 /** Alle Hörwerke der Bibliothek mit ihrem Stand; folgt der Bibliothek, den Einstellungen und der Wiedergabe. */
 @Composable
-fun rememberSpokenWorks(snapshot: LibrarySnapshot): List<ShownWork> {
+fun rememberSpokenWorks(snapshot: LibrarySnapshot): ShownWorks {
     val context = LocalContext.current
     val store = remember { AppResume.store(context) }
     val resolver by AppWorks.resolver.collectAsState()
     val changes by store.changes.collectAsState()
-    val works by produceState(emptyList<SpokenWork<Song>>(), snapshot, resolver) {
-        value = withContext(Dispatchers.Default) { SpokenWork.fromSongs(snapshot.songs, resolver) { it.toWorkInput(it.isPodcast, it.isAudiobook) } }
+    val library by produceState(LibraryWorks(), snapshot, resolver) {
+        value = withContext(Dispatchers.Default) {
+            LibraryWorks(
+                SpokenWork.fromSongs(snapshot.songs, resolver) { it.toWorkInput(it.isPodcast, it.isAudiobook) },
+                MissingWork.keysOf(snapshot.songs.map { it.toWorkInput(it.isPodcast, it.isAudiobook) }),
+            )
+        }
     }
-    return remember(works, changes) {
+    return remember(library, changes) {
         val records = store.records()
         val now = System.currentTimeMillis()
-        works.map { ShownWork(it, it.status(records, now)) }
+        ShownWorks(
+            works = library.works.map { ShownWork(it, it.status(records, now)) },
+            // Solange die Bibliothek nicht geladen ist, würde sonst jedes Werk als fehlend gelten.
+            missing = if (library.keys.isEmpty()) emptyList() else MissingWork.fromRecords(records, library.works.map { it.info }, library.keys, now),
+        )
     }
 }
 
-/** Angefangene Werke, zuletzt gehörte zuerst; Werke, deren Dateien fehlen, tauchen nicht auf. */
+/** Angefangene Werke, zuletzt gehörte zuerst; Werke, deren Dateien fehlen, stehen in [ShownWorks.missing]. */
 fun List<ShownWork>.inProgress(): List<ShownWork> =
     filter { it.status.current >= 0 }.sortedWith { a, b -> ResumeRecord.compareClock(b.status.record!!.t, a.status.record!!.t) }
 
@@ -168,31 +187,45 @@ private fun WorkProgress(shown: ShownWork) {
     )
 }
 
-/** Reiter „Hörwerke“: oben „Weiterhören“, darunter alle Hörbücher, Hörspiele und Podcasts. */
+/** Reiter „Hörwerke“: oben „Weiterhören“, auch mit Werken ohne Dateien, darunter alle Hörbücher, Hörspiele und Podcasts. */
 @Composable
-fun SpokenWorksTab(works: List<ShownWork>, query: String, padding: PaddingValues, actions: LibraryActions) {
-    val shown = works.filter { query.isEmpty() || it.work.title.contains(query, true) || it.work.artist.contains(query, true) }
+fun SpokenWorksTab(all: ShownWorks, query: String, padding: PaddingValues, actions: LibraryActions) {
+    val shown = all.works.filter { query.isEmpty() || it.work.title.contains(query, true) || it.work.artist.contains(query, true) }
+    val missing = all.missing.filter { query.isEmpty() || it.title.contains(query, true) || it.artist.contains(query, true) }
     val open = remember(shown) { shown.inProgress() }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = padding) {
-        if (shown.isEmpty()) item {
+        if (shown.isEmpty() && missing.isEmpty()) item {
             Text(
                 if (query.isNotEmpty()) "Nichts gefunden."
                 else "Keine Hörbücher, Hörspiele oder Podcasts gefunden. Sie werden am Genre erkannt. Ein Album lässt sich auf seiner Seite über „Behandeln als …“ von Hand zuordnen.",
                 Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        section("Weiterhören", "open", open, actions)
+        continueSection(open, missing, actions)
         section("Hörbücher", "book", shown.filter { it.work.info.kind == ResumeRecord.KIND_AUDIOBOOK }, actions)
         section("Hörspiele", "drama", shown.filter { it.work.info.kind == ResumeRecord.KIND_DRAMA }, actions)
         section("Podcasts", "podcast", shown.filter { it.work.info.kind == ResumeRecord.KIND_PODCAST }, actions)
     }
 }
 
+private fun LazyListScope.sectionTitle(title: String, key: String) = item(key) {
+    Text(title, Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+}
+
+/** Vorhandene und fehlende Werke gemeinsam, zuletzt gehörte zuerst wie am Desktop. */
+private fun LazyListScope.continueSection(open: List<ShownWork>, missing: List<MissingWork>, actions: LibraryActions) {
+    if (open.isEmpty() && missing.isEmpty()) return
+    sectionTitle("Weiterhören", "open")
+    val rows: List<Pair<ResumeRecord, ShownWork?>> = open.map { it.status.record!! to it } + missing.map { it.record to null }
+    val missingByWork = missing.associateBy { it.record.work }
+    items(rows.sortedWith { a, b -> ResumeRecord.compareClock(b.first.t, a.first.t) }, key = { (record, shown) -> if (shown != null) "open-${shown.work.info.work}" else "missing-${record.work}" }) { (record, shown) ->
+        if (shown != null) WorkRow(shown, actions) else MissingWorkRow(missingByWork.getValue(record.work))
+    }
+}
+
 private fun LazyListScope.section(title: String, key: String, works: List<ShownWork>, actions: LibraryActions) {
     if (works.isEmpty()) return
-    item(key) {
-        Text(title, Modifier.padding(start = 12.dp, top = 12.dp, bottom = 4.dp), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-    }
+    sectionTitle(title, key)
     items(works, key = { "$key-${it.work.info.work}" }) { WorkRow(it, actions) }
 }
 
@@ -220,6 +253,53 @@ private fun WorkRow(shown: ShownWork, actions: LibraryActions) {
         }
     }
 }
+
+/** Angefangenes Werk, dessen Dateien fehlen: ausgegraut, mit Cover vom eigenen Server, wenn es das Album dort gibt. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun MissingWorkRow(missing: MissingWork) {
+    val context = LocalContext.current
+    val store = remember { AppResume.store(context) }
+    val album by produceState<ServerAlbum?>(null, missing.album, missing.artist) { value = ServerAccess.findAlbum(missing.album, missing.artist) }
+    val title = album?.name?.takeIf { missing.title == missing.album } ?: missing.title.replaceFirstChar { it.titlecase() }
+    val artist = album?.artist?.takeIf { it.isNotBlank() } ?: capitalizeWords(missing.artist)
+    val color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+    var menu by remember { mutableStateOf(false) }
+
+    fun setState(state: String) {
+        menu = false
+        store.setLocal(missing.record.copy(state = state), commit = true)
+    }
+
+    Row(
+        Modifier.fillMaxWidth().combinedClickable(
+            onClick = { Toast.makeText(context, "Die Dateien dieses Hörwerks fehlen auf diesem Gerät.", Toast.LENGTH_SHORT).show() },
+            onLongClick = { menu = true },
+        ).padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ArtworkImage(album?.coverArt?.let(ServerAccess::coverUri), Modifier.size(56.dp), RoundedCornerShape(12.dp), sizePx = 168, gray = true)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, color = color)
+            val position = formatDuration(missing.record.posMs)
+            Text(
+                listOf(artist, if (missing.chapter > 0) "Kapitel ${missing.chapter} bei $position" else "bei $position", "nicht auf diesem Gerät")
+                    .filter { it.isNotBlank() }.joinToString(" · "),
+                maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = color,
+            )
+        }
+        Box {
+            IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Mehr") }
+            DropdownMenu(menu, { menu = false }) {
+                DropdownMenuItem(text = { Text("Als gehört markieren") }, onClick = { setState(ResumeRecord.STATE_FINISHED) })
+                DropdownMenuItem(text = { Text("Hörstand löschen") }, onClick = { setState(ResumeRecord.STATE_REMOVED) })
+            }
+        }
+    }
+}
+
+private fun capitalizeWords(text: String) = text.split(' ').joinToString(" ") { word -> word.replaceFirstChar { it.titlecase() } }
 
 @Composable
 private fun WorkMenu(shown: ShownWork, actions: LibraryActions, close: () -> Unit) {

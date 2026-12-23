@@ -150,7 +150,7 @@ fun LibraryScreen(
         val contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = bottomPadding + 16.dp)
         when (tabs.getOrNull(tab)) {
             "Titel" -> LazyColumn(contentPadding = contentPadding) {
-                if (q.isEmpty()) item { ContinueRow(works, actions) }
+                if (q.isEmpty()) item { ContinueRow(works.works, actions) }
                 item {
                     Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { actions.play(songs, 0, shuffle = true) }, enabled = songs.isNotEmpty()) {

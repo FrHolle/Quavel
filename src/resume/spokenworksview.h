@@ -24,6 +24,7 @@
 #include <QHash>
 #include <QIcon>
 #include <QList>
+#include <QSet>
 #include <QString>
 
 #include "includes/shared_ptr.h"
@@ -50,6 +51,7 @@ class SpokenWorksView : public QWidget {
 
   // The second line of a work, like "Author · 12 chapters · 3:12:05 of 6:46:43 (47%)".
   static QString Details(const SpokenWork &work);
+  static QString MissingDetails(const MissingWork &work);
 
  Q_SIGNALS:
   void OpenSettings();
@@ -71,8 +73,14 @@ class SpokenWorksView : public QWidget {
   const SpokenWork *WorkOfItem(const QTreeWidgetItem *item) const;
   QTreeWidgetItem *AddSection(const QString &title);
   void AddWork(QTreeWidgetItem *section, const int index);
+  void AddMissingWork(QTreeWidgetItem *section, const int index);
+  QIcon CoverIcon(const QString &key, const Song &song);
+  const MissingWork *MissingWorkOfItem(const QTreeWidgetItem *item) const;
+  // Key of the work of the item, to select it again after an update.
+  QString KeyOfItem(const QTreeWidgetItem *item) const;
   void Continue(const SpokenWork &work);
   void SetState(const SpokenWork &work, const QString &state);
+  void SetRecordState(ResumeRecord record, const QString &state);
 
  private:
   SharedPtr<CollectionBackend> collection_backend_;
@@ -84,6 +92,10 @@ class SpokenWorksView : public QWidget {
   QTimer *reload_timer_;
   QTimer *update_timer_;
   QList<SpokenWork> works_;
+  // Works of the songs whose files are gone, and the keys of all others, to find the missing works.
+  QList<SpokenWork> unavailable_works_;
+  QSet<QString> keys_;
+  QList<MissingWork> missing_works_;
   QIcon icon_nocover_;
   QHash<QString, QIcon> covers_;
   QHash<quint64, QString> cover_tasks_;
