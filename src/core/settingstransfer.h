@@ -35,7 +35,7 @@ class QWidget;
 // Export, import and reset of Strawberrytag's settings.
 //
 // An export is an INI file (the same on every system, also where the settings are in the Windows registry) with a header group
-// [TonwerkSettingsExport], [StrawberrytagSettingsExport] in older exports, and all settings except passwords, login tokens and other secrets (PlayerImporter::IsSecretSettingKey).
+// [QuavelSettingsExport], [TonwerkSettingsExport] or [StrawberrytagSettingsExport] in older exports, and all settings except passwords, login tokens and other secrets (PlayerImporter::IsSecretSettingKey).
 // Import and reset change only the settings: the collection database, playlists, album covers and saved passwords (keyring and the
 // secret setting keys) are kept; a reset also keeps the smart playlists (an import replaces them with the exported ones).
 // Both back up the current settings first. Strawberrytag must not be running for them, so the running application only marks them as

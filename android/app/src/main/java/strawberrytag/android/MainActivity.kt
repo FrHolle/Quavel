@@ -114,7 +114,7 @@ private fun Welcome(onGrant: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("🍓", style = MaterialTheme.typography.displayLarge)
-                Text("Strawberrytag", style = MaterialTheme.typography.headlineMedium)
+                Text("Quavel", style = MaterialTheme.typography.headlineMedium)
                 Text(
                     "Player und Tag-Werkzeuge für deine eigene Musik. Alles bleibt auf dem Gerät: " +
                         "kein Konto, keine Telemetrie. Ins Netz gehen nur Suchen bei MusicBrainz und LRCLIB sowie Fingerabdrücke an AcoustID, alles nur, wenn du es selbst startest, " +

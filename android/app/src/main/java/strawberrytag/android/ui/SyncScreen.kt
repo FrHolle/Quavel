@@ -93,7 +93,7 @@ fun SyncScreen(onClose: () -> Unit) {
             Text(
                 "Gleicht die Stellen in Hörbüchern, Hörspielen und Podcasts mit anderen Geräten ab, über einen Ordner, " +
                     "den Syncthing, der Nextcloud- oder OpenCloud-Client oder eine NAS-Freigabe auf allen Geräten gleich hält. " +
-                    "Strawberrytag liest und schreibt nur Dateien in diesem Ordner und spricht mit keinem Server.",
+                    "Quavel liest und schreibt nur Dateien in diesem Ordner und spricht mit keinem Server.",
                 style = MaterialTheme.typography.bodyMedium,
             )
 

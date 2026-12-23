@@ -630,11 +630,11 @@
       <translation>Επαναφορά στις προεπιλογές</translation>
     </message>
     <message>
-      <source>You might need to restart Tonwerk for this setting to fully apply</source>
+      <source>You might need to restart Quavel for this setting to fully apply</source>
       <translation>Ίσως να πρέπει να επανεκκινήσετε το Srawberry για να ενεργοποιηθεί αυτή η ρύθμιση</translation>
     </message>
     <message>
-      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <source>You need to restart Quavel for this setting to take affect</source>
       <translation>Θα πρέπει να επανεκκινήσετε το Srawberry για να ενεργοποιηθεί αυτή η ρύθμιση</translation>
     </message>
     <message>
@@ -825,7 +825,7 @@
       <translation>Ξεθώριασμα σε παύση / ξεθώριασμα σε συνέχιση</translation>
     </message>
     <message>
-      <source>You need to restart Tonwerk for this setting to take affect</source>
+      <source>You need to restart Quavel for this setting to take affect</source>
       <translation>Θα πρέπει να επανεκκινήσετε το Srawberry για να ενεργοποιηθεί αυτή η ρύθμιση</translation>
     </message>
     <message>
@@ -908,8 +908,8 @@
       <translation>Χρησιμοποιήστε την προεπιλογή του συστήματος</translation>
     </message>
     <message>
-      <source>You will need to restart Tonwerk if you change the language.</source>
-      <translation>Θα χρειαστεί να επανεκκινήσετε το Tonwerk αν αλλάξετε τη γλώσσα.</translation>
+      <source>You will need to restart Quavel if you change the language.</source>
+      <translation>Θα χρειαστεί να επανεκκινήσετε το Quavel αν αλλάξετε τη γλώσσα.</translation>
     </message>
     <message>
       <source>Using the menu to add a song will...</source>
@@ -1226,8 +1226,8 @@
       <translation>Αυτόματη ενημέρωση</translation>
     </message>
     <message>
-      <source>Update the collection when Tonwerk starts</source>
-      <translation>Ενημερώστε τη συλλογή όταν ξεκινά το Tonwerk</translation>
+      <source>Update the collection when Quavel starts</source>
+      <translation>Ενημερώστε τη συλλογή όταν ξεκινά το Quavel</translation>
     </message>
     <message>
       <source>Monitor the collection for changes</source>
@@ -1258,9 +1258,9 @@
       <translation>Προτιμώμενα ονόματα αρχείων εξωφύλλου (χωρισμένα με κόμμα)</translation>
     </message>
     <message>
-      <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
+      <source>When looking for album art Quavel will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
-      <translation>Όταν ψάχνει για εξώφυλλο άλμπουμ ο Tonwerk θα ψάξει πρώτα για αρχεία εικόνων που περιέχουν μία από αυτές τις λέξεις.
+      <translation>Όταν ψάχνει για εξώφυλλο άλμπουμ ο Quavel θα ψάξει πρώτα για αρχεία εικόνων που περιέχουν μία από αυτές τις λέξεις.
 Εάν δεν υπάρχουν αντιστοιχίες, τότε θα χρησιμοποιήσει τη μεγαλύτερη εικόνα στον κατάλογο.</translation>
     </message>
     <message>
@@ -2051,24 +2051,24 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Σύνδεση συσκευής</translation>
     </message>
     <message>
-      <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
-      <translation>Αυτή είναι η πρώτη φορά που συνδέετε αυτήν τη συσκευή. Το Tonwerk θα σαρώσει τώρα τη συσκευή για να βρει αρχεία μουσικής - αυτό μπορεί να πάρει κάποιο χρόνο.</translation>
+      <source>This is the first time you have connected this device.  Quavel will now scan the device to find music files - this may take some time.</source>
+      <translation>Αυτή είναι η πρώτη φορά που συνδέετε αυτήν τη συσκευή. Το Quavel θα σαρώσει τώρα τη συσκευή για να βρει αρχεία μουσικής - αυτό μπορεί να πάρει κάποιο χρόνο.</translation>
     </message>
     <message>
       <source>This device will not work properly</source>
       <translation>Αυτή η συσκευή δεν θα λειτουργήσει σωστά</translation>
     </message>
     <message>
-      <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
-      <translation>Αυτή είναι μια συσκευή MTP, αλλά συντάξατε το Tonwerk χωρίς υποστήριξη libmtp.</translation>
+      <source>This is an MTP device, but you compiled Quavel without libmtp support.</source>
+      <translation>Αυτή είναι μια συσκευή MTP, αλλά συντάξατε το Quavel χωρίς υποστήριξη libmtp.</translation>
     </message>
     <message>
       <source>If you continue, this device will work slowly and songs copied to it may not work.</source>
       <translation>Αν συνεχίσετε, αυτή η συσκευή θα λειτουργεί αργά και τα τραγούδια που αντιγράφονται σε αυτήν ενδέχεται να μην λειτουργούν.</translation>
     </message>
     <message>
-      <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
-      <translation>Αυτό είναι ένα iPod, αλλά έχετε συντάξει (compile) το Tonwerk χωρίς υποστήριξη libgpod.</translation>
+      <source>This is an iPod, but you compiled Quavel without libgpod support.</source>
+      <translation>Αυτό είναι ένα iPod, αλλά έχετε συντάξει (compile) το Quavel χωρίς υποστήριξη libgpod.</translation>
     </message>
     <message>
       <source>This type of device is not supported: %1</source>
@@ -2114,8 +2114,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Αυτή η συσκευή υποστηρίζει τις ακόλουθες μορφές αρχείων:</translation>
     </message>
     <message>
-      <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
-      <translation>Ο Tonwerk μπορεί να μετατρέψει αυτόματα τη μουσική που αντιγράφετε σε αυτή τη συσκευή σε μια μορφή που μπορεί να παίξει.</translation>
+      <source>Quavel can automatically convert the music you copy to this device into a format that it can play.</source>
+      <translation>Ο Quavel μπορεί να μετατρέψει αυτόματα τη μουσική που αντιγράφετε σε αυτή τη συσκευή σε μια μορφή που μπορεί να παίξει.</translation>
     </message>
     <message>
       <source>Do not convert any music</source>
@@ -2134,8 +2134,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Προτιμώμενη μορφή</translation>
     </message>
     <message>
-      <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
-      <translation>Αυτή η συσκευή πρέπει να συνδεθεί και να ανοίξει πριν το Tonwerk μπορεί να δει ποιες μορφές αρχείων υποστηρίζει.</translation>
+      <source>This device must be connected and opened before Quavel can see what file formats it supports.</source>
+      <translation>Αυτή η συσκευή πρέπει να συνδεθεί και να ανοίξει πριν το Quavel μπορεί να δει ποιες μορφές αρχείων υποστηρίζει.</translation>
     </message>
     <message>
       <source>Open device</source>
@@ -2189,8 +2189,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Διαγραφή από τη συσκευή...</translation>
     </message>
     <message>
-      <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
-      <translation>Ξεχνώντας μια συσκευή θα την αφαιρέσετε από αυτή τη λίστα και το Tonwerk θα πρέπει να επανακτήσει όλα τα τραγούδια την επόμενη φορά που θα τη συνδέσετε.</translation>
+      <source>Forgetting a device will remove it from this list and Quavel will have to rescan all the songs again next time you connect it.</source>
+      <translation>Ξεχνώντας μια συσκευή θα την αφαιρέσετε από αυτή τη λίστα και το Quavel θα πρέπει να επανακτήσει όλα τα τραγούδια την επόμενη φορά που θα τη συνδέσετε.</translation>
     </message>
     <message>
       <source>Delete files</source>
@@ -2768,7 +2768,7 @@ If there are no matches then it will use the largest image in the directory.</so
   <context>
     <name>ErrorDialog</name>
     <message>
-      <source>Tonwerk Error</source>
+      <source>Quavel Error</source>
       <translation>Εξώφυλλο από ενσωματωμένη εικόνα</translation>
     </message>
   </context>
@@ -3087,8 +3087,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Χρήση συντομεύσεων X11 όταν είναι διαθέσιμες</translation>
     </message>
     <message>
-      <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
-      <translation>Θα πρέπει να εκκινήσετε τις Προτιμήσεις συστήματος και να επιτρέψετε στο Straberry να &quot;&lt;span style=&quot;font-style:italic&quot;&gt;να ελέγχει τον υπολογιστή σας&lt;/span&gt;&quot; να χρησιμοποιεί καθολικές συντομεύσεις στo Tonwerk.</translation>
+      <source>You need to launch System Preferences and allow Quavel to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Quavel.</source>
+      <translation>Θα πρέπει να εκκινήσετε τις Προτιμήσεις συστήματος και να επιτρέψετε στο Straberry να &quot;&lt;span style=&quot;font-style:italic&quot;&gt;να ελέγχει τον υπολογιστή σας&lt;/span&gt;&quot; να χρησιμοποιεί καθολικές συντομεύσεις στo Quavel.</translation>
     </message>
     <message>
       <source>Action</source>
@@ -3418,8 +3418,8 @@ If there are no matches then it will use the largest image in the directory.</so
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Tonwerk</source>
-      <translation>Tonwerk</translation>
+      <source>Quavel</source>
+      <translation>Quavel</translation>
     </message>
     <message>
       <source>MenuPopupToolButton</source>
@@ -3918,8 +3918,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Κανένα από τα επιλεγμένα τραγούδια δεν ήταν κατάλληλο για αντιγραφή σε μια συσκευή</translation>
     </message>
     <message>
-      <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
-      <translation>Η έκδοση του Tonwerk που μόλις ενημερώθηκε απαιτεί πλήρη επανασάρωση συλλογής λόγω των νέων χαρακτηριστικών που αναφέρονται παρακάτω:</translation>
+      <source>The version of Quavel you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+      <translation>Η έκδοση του Quavel που μόλις ενημερώθηκε απαιτεί πλήρη επανασάρωση συλλογής λόγω των νέων χαρακτηριστικών που αναφέρονται παρακάτω:</translation>
     </message>
     <message>
       <source>Would you like to run a full rescan right now?</source>
@@ -4082,8 +4082,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>Ειδοποιήσεις</translation>
     </message>
     <message>
-      <source>Tonwerk can show a message when the track changes.</source>
-      <translation>Το Tonwerk μπορεί να εμφανίσει ένα μήνυμα όταν αλλάζει το τραγούδι.</translation>
+      <source>Quavel can show a message when the track changes.</source>
+      <translation>Το Quavel μπορεί να εμφανίσει ένα μήνυμα όταν αλλάζει το τραγούδι.</translation>
     </message>
     <message>
       <source>Notification type</source>
@@ -7620,12 +7620,12 @@ Are you sure you want to continue?</source>
       <translation>Ακυρώθηκε.</translation>
     </message>
     <message>
-      <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
     <message>
-      <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
   </context>
   <context>
@@ -7635,8 +7635,8 @@ Are you sure you want to continue?</source>
       <translation>Λήψη ετικετών</translation>
     </message>
     <message>
-      <source>Tonwerk was unable to find results for this file</source>
-      <translation>Το Tonwerk δεν μπόρεσε να βρει αποτελέσματα για αυτό το αρχείο</translation>
+      <source>Quavel was unable to find results for this file</source>
+      <translation>Το Quavel δεν μπόρεσε να βρει αποτελέσματα για αυτό το αρχείο</translation>
     </message>
     <message>
       <source>Select best possible match</source>

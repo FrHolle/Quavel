@@ -1,4 +1,4 @@
-# Tonwerk
+# Quavel
 
 **[English](#english)** | **[Deutsch](#deutsch)**
 
@@ -14,9 +14,9 @@
 
 ## English
 
-Tonwerk (formerly Strawberrytag) is an **unofficial fork** of the music player
+Quavel (formerly Tonwerk and Strawberrytag) is an **unofficial fork** of the music player
 [Strawberry](https://github.com/strawberrymusicplayer/strawberry).
-With Strawberry you play and organize your music; with Tonwerk you can also clean up its tags in bulk,
+With Strawberry you play and organize your music; with Quavel you can also clean up its tags in bulk,
 without switching to a separate tag editor, on Linux too.
 Instead of working through dialogs, you edit many files side by side in one table, build tags from file names
 (or file names from tags) and fix spelling across whole albums with a few actions.
@@ -26,7 +26,7 @@ It can also run portably and take over your settings and library from Strawberry
 
 Changes are shown before saving and can be undone until you save.
 
-> **Note:** Tonwerk writes directly to your music files. Make a backup before saving.
+> **Note:** Quavel writes directly to your music files. Make a backup before saving.
 
 ### Features
 
@@ -52,7 +52,7 @@ feature scope with limits and history: [FEATURE-PAPIER.md](FEATURE-PAPIER.md).
 
 ### Download
 
-Releases: <https://github.com/FrHolle/Tonwerk/releases>
+Releases: <https://github.com/FrHolle/Quavel/releases>
 
 - **Linux:** AppImage for x86_64. GStreamer plugins come from the system.
 - **Windows:** installer (German/English, its own install folder, an installed Strawberry stays untouched)
@@ -104,7 +104,7 @@ Test release (own profile, no installation): `dist/scripts/strawberrytag_build_r
 ### License and notes
 
 GNU General Public License version 3 (see [COPYING](COPYING)), like Strawberry, without any warranty.
-Tonwerk is not affiliated with Strawberry or Mp3tag; "Mp3tag" is a trademark of its owner
+Quavel is not affiliated with Strawberry or Mp3tag; "Mp3tag" is a trademark of its owner
 and is mentioned only to describe features. MusicBrainz metadata is mostly CC0,
 Discogs data is subject to the Discogs API terms of use. Covers belong to their rights holders and are meant
 for your own collection only.
@@ -113,9 +113,9 @@ for your own collection only.
 
 ## Deutsch
 
-Tonwerk (bisher Strawberrytag) ist ein **inoffizieller Fork** des Musikplayers
+Quavel (früher Tonwerk und Strawberrytag) ist ein **inoffizieller Fork** des Musikplayers
 [Strawberry](https://github.com/strawberrymusicplayer/strawberry).
-Mit Strawberry hört und verwaltet man seine Musik, mit Tonwerk bringt man zusätzlich die Tags in großen Mengen
+Mit Strawberry hört und verwaltet man seine Musik, mit Quavel bringt man zusätzlich die Tags in großen Mengen
 in Ordnung, ohne in ein separates Tag-Programm zu wechseln, auch unter Linux.
 Statt sich durch Dialoge zu arbeiten, bearbeitet man viele Dateien nebeneinander in einer Tabelle, erzeugt Tags aus
 Dateinamen (oder Dateinamen aus Tags) und korrigiert die Schreibweise ganzer Alben mit wenigen Aktionen.
@@ -125,7 +125,7 @@ Außerdem läuft es auf Wunsch portabel und übernimmt Einstellungen und Bibliot
 
 Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern rückgängig zu machen.
 
-> **Hinweis:** Tonwerk schreibt direkt in die Musikdateien. Vor dem Speichern eine Sicherung anlegen.
+> **Hinweis:** Quavel schreibt direkt in die Musikdateien. Vor dem Speichern eine Sicherung anlegen.
 
 ### Funktionen
 
@@ -151,7 +151,7 @@ der Funktionsumfang mit Grenzen und Historie im [FEATURE-PAPIER.md](FEATURE-PAPI
 
 ### Download
 
-Releases: <https://github.com/FrHolle/Tonwerk/releases>
+Releases: <https://github.com/FrHolle/Quavel/releases>
 
 - **Linux:** AppImage für x86_64. Die GStreamer-Plugins kommen vom System.
 - **Windows:** Installer (Deutsch/Englisch, eigener Installationsordner, ein installiertes Strawberry bleibt unberührt)
@@ -193,7 +193,7 @@ Release zum Testen (eigenes Profil, ohne Installation): `dist/scripts/strawberry
 ### Lizenz und Hinweise
 
 GNU General Public License Version 3 (siehe [COPYING](COPYING)), wie Strawberry, ohne jede Gewährleistung.
-Tonwerk steht in keiner Verbindung zu Strawberry oder zu Mp3tag; „Mp3tag“ ist eine Marke ihres Inhabers
+Quavel steht in keiner Verbindung zu Strawberry oder zu Mp3tag; „Mp3tag“ ist eine Marke ihres Inhabers
 und wird nur zur Beschreibung von Funktionen genannt. Metadaten von MusicBrainz stehen überwiegend unter CC0,
 Discogs-Daten unterliegen den Discogs-API-Nutzungsbedingungen. Cover gehören den Rechteinhabern und sind nur
 für die eigene Sammlung gedacht.

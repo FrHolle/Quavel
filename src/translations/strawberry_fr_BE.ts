@@ -630,12 +630,12 @@
       <translation type="unfinished">Reset to default</translation>
     </message>
     <message>
-      <source>You might need to restart Tonwerk for this setting to fully apply</source>
-      <translation type="unfinished">You might need to restart Tonwerk for this setting to fully apply</translation>
+      <source>You might need to restart Quavel for this setting to fully apply</source>
+      <translation type="unfinished">You might need to restart Quavel for this setting to fully apply</translation>
     </message>
     <message>
-      <source>You need to restart Tonwerk for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
+      <source>You need to restart Quavel for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Quavel for this setting to take affect</translation>
     </message>
     <message>
       <source>System icons</source>
@@ -825,8 +825,8 @@
       <translation>Fondu lors de la mise en pause et de la reprise</translation>
     </message>
     <message>
-      <source>You need to restart Tonwerk for this setting to take affect</source>
-      <translation>Tonwerk doit être redémarré pour que la modification de cette option soit prise en compte.</translation>
+      <source>You need to restart Quavel for this setting to take affect</source>
+      <translation>Quavel doit être redémarré pour que la modification de cette option soit prise en compte.</translation>
     </message>
     <message>
       <source>Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</source>
@@ -908,8 +908,8 @@
       <translation>Utiliser la langue par défaut du système</translation>
     </message>
     <message>
-      <source>You will need to restart Tonwerk if you change the language.</source>
-      <translation>Vous devez redémarrer Tonwerk si vous changez de langue.</translation>
+      <source>You will need to restart Quavel if you change the language.</source>
+      <translation>Vous devez redémarrer Quavel si vous changez de langue.</translation>
     </message>
     <message>
       <source>Using the menu to add a song will...</source>
@@ -1226,8 +1226,8 @@
       <translation>Mise à jour automatique</translation>
     </message>
     <message>
-      <source>Update the collection when Tonwerk starts</source>
-      <translation>Mettre à jour la bibliothèque au lancement de Tonwerk</translation>
+      <source>Update the collection when Quavel starts</source>
+      <translation>Mettre à jour la bibliothèque au lancement de Quavel</translation>
     </message>
     <message>
       <source>Monitor the collection for changes</source>
@@ -1258,10 +1258,10 @@
       <translation>Noms de pochette préférés (liste séparée par des virgules)</translation>
     </message>
     <message>
-      <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
+      <source>When looking for album art Quavel will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
-      <translation>Pendant la recherche de pochettes Tonwerk utilisera d&apos;abord les fichiers qui contiennent un de ces mots.
-S&apos;il n&apos;en existe pas alors Tonwerk utilisera la plus grande image du dossier.</translation>
+      <translation>Pendant la recherche de pochettes Quavel utilisera d&apos;abord les fichiers qui contiennent un de ces mots.
+S&apos;il n&apos;en existe pas alors Quavel utilisera la plus grande image du dossier.</translation>
     </message>
     <message>
       <source>Display options</source>
@@ -2051,24 +2051,24 @@ S&apos;il n&apos;en existe pas alors Tonwerk utilisera la plus grande image du d
       <translation>Connexion du périphérique</translation>
     </message>
     <message>
-      <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
-      <translation>C&apos;est la première fois que vous connectez ce périphérique. Tonwerk va analyser le périphérique pour trouver des fichiers musicaux - Ceci peu prendre un certain temps.</translation>
+      <source>This is the first time you have connected this device.  Quavel will now scan the device to find music files - this may take some time.</source>
+      <translation>C&apos;est la première fois que vous connectez ce périphérique. Quavel va analyser le périphérique pour trouver des fichiers musicaux - Ceci peu prendre un certain temps.</translation>
     </message>
     <message>
       <source>This device will not work properly</source>
       <translation>Ce périphérique ne fonctionne pas correctement</translation>
     </message>
     <message>
-      <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
-      <translation>Ceci est un périphérique MTP, mais vous avez compilé Tonwerk sans le support libmtp.</translation>
+      <source>This is an MTP device, but you compiled Quavel without libmtp support.</source>
+      <translation>Ceci est un périphérique MTP, mais vous avez compilé Quavel sans le support libmtp.</translation>
     </message>
     <message>
       <source>If you continue, this device will work slowly and songs copied to it may not work.</source>
       <translation>Si vous continuez, ce périphérique fonctionnera lentement et les morceaux que vous y copiez pourraient ne pas fonctionner.</translation>
     </message>
     <message>
-      <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
-      <translation>Ceci est un iPod, mais vous avez compilé Tonwerk sans le support libgpod.</translation>
+      <source>This is an iPod, but you compiled Quavel without libgpod support.</source>
+      <translation>Ceci est un iPod, mais vous avez compilé Quavel sans le support libgpod.</translation>
     </message>
     <message>
       <source>This type of device is not supported: %1</source>
@@ -2114,8 +2114,8 @@ S&apos;il n&apos;en existe pas alors Tonwerk utilisera la plus grande image du d
       <translation>Ce périphérique supporte les formats suivant :</translation>
     </message>
     <message>
-      <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
-      <translation>Tonwerk peut automatiquement convertir la musique que vous copiez sur ce périphérique dans un format qu&apos;il peut lire.</translation>
+      <source>Quavel can automatically convert the music you copy to this device into a format that it can play.</source>
+      <translation>Quavel peut automatiquement convertir la musique que vous copiez sur ce périphérique dans un format qu&apos;il peut lire.</translation>
     </message>
     <message>
       <source>Do not convert any music</source>
@@ -2134,8 +2134,8 @@ S&apos;il n&apos;en existe pas alors Tonwerk utilisera la plus grande image du d
       <translation>Format préféré</translation>
     </message>
     <message>
-      <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
-      <translation>Ce périphérique doit être connecté et ouvert pour que Tonwerk puisse voir les formats de fichier qu&apos;il gère.</translation>
+      <source>This device must be connected and opened before Quavel can see what file formats it supports.</source>
+      <translation>Ce périphérique doit être connecté et ouvert pour que Quavel puisse voir les formats de fichier qu&apos;il gère.</translation>
     </message>
     <message>
       <source>Open device</source>
@@ -2189,8 +2189,8 @@ S&apos;il n&apos;en existe pas alors Tonwerk utilisera la plus grande image du d
       <translation>Supprimer du périphérique...</translation>
     </message>
     <message>
-      <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
-      <translation>«&#x202f;Oublier un périphérique&#x202f;» va supprimer le périphérique de cette liste et obligera Tonwerk à rechercher à nouveau tous les morceaux qu&apos;il contient la prochaine fois que vous le connecterez.</translation>
+      <source>Forgetting a device will remove it from this list and Quavel will have to rescan all the songs again next time you connect it.</source>
+      <translation>«&#x202f;Oublier un périphérique&#x202f;» va supprimer le périphérique de cette liste et obligera Quavel à rechercher à nouveau tous les morceaux qu&apos;il contient la prochaine fois que vous le connecterez.</translation>
     </message>
     <message>
       <source>Delete files</source>
@@ -2768,8 +2768,8 @@ S&apos;il n&apos;en existe pas alors Tonwerk utilisera la plus grande image du d
   <context>
     <name>ErrorDialog</name>
     <message>
-      <source>Tonwerk Error</source>
-      <translation>Erreur de Tonwerk</translation>
+      <source>Quavel Error</source>
+      <translation>Erreur de Quavel</translation>
     </message>
   </context>
   <context>
@@ -3087,8 +3087,8 @@ S&apos;il n&apos;en existe pas alors Tonwerk utilisera la plus grande image du d
       <translation>Utilisez les raccourcis de X11 lorsque c&apos;est possible</translation>
     </message>
     <message>
-      <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
-      <translation>Vous devez lancer les Préférences Système et permettre à Tonwerk de « &lt;span style=&quot;font-style:italic&quot;&gt;contrôler votre ordinateur&lt;/span&gt; » pour utiliser les raccourcis globaux de Tonwerk.</translation>
+      <source>You need to launch System Preferences and allow Quavel to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Quavel.</source>
+      <translation>Vous devez lancer les Préférences Système et permettre à Quavel de « &lt;span style=&quot;font-style:italic&quot;&gt;contrôler votre ordinateur&lt;/span&gt; » pour utiliser les raccourcis globaux de Quavel.</translation>
     </message>
     <message>
       <source>Action</source>
@@ -3418,8 +3418,8 @@ S&apos;il n&apos;en existe pas alors Tonwerk utilisera la plus grande image du d
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Tonwerk</source>
-      <translation>Tonwerk</translation>
+      <source>Quavel</source>
+      <translation>Quavel</translation>
     </message>
     <message>
       <source>MenuPopupToolButton</source>
@@ -3918,8 +3918,8 @@ S&apos;il n&apos;en existe pas alors Tonwerk utilisera la plus grande image du d
       <translation>Aucun des morceaux sélectionnés n&apos;était valide pour la copie vers un périphérique</translation>
     </message>
     <message>
-      <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
-      <translation>La nouvelle version de Tonwerk nécessite une mise à jour de votre bibliothèque pour supporter les nouvelles fonctionnalités suivantes :</translation>
+      <source>The version of Quavel you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+      <translation>La nouvelle version de Quavel nécessite une mise à jour de votre bibliothèque pour supporter les nouvelles fonctionnalités suivantes :</translation>
     </message>
     <message>
       <source>Would you like to run a full rescan right now?</source>
@@ -4082,8 +4082,8 @@ S&apos;il n&apos;en existe pas alors Tonwerk utilisera la plus grande image du d
       <translation type="unfinished">Notifications</translation>
     </message>
     <message>
-      <source>Tonwerk can show a message when the track changes.</source>
-      <translation>Tonwerk peut afficher un message lors des changements de pistes.</translation>
+      <source>Quavel can show a message when the track changes.</source>
+      <translation>Quavel peut afficher un message lors des changements de pistes.</translation>
     </message>
     <message>
       <source>Notification type</source>
@@ -7620,12 +7620,12 @@ Are you sure you want to continue?</source>
       <translation>Annulé.</translation>
     </message>
     <message>
-      <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
     <message>
-      <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
   </context>
   <context>
@@ -7635,8 +7635,8 @@ Are you sure you want to continue?</source>
       <translation>Compléteur de balises</translation>
     </message>
     <message>
-      <source>Tonwerk was unable to find results for this file</source>
-      <translation>Tonwerk n&apos;a pu trouver aucun résultat pour ce fichier</translation>
+      <source>Quavel was unable to find results for this file</source>
+      <translation>Quavel n&apos;a pu trouver aucun résultat pour ce fichier</translation>
     </message>
     <message>
       <source>Select best possible match</source>

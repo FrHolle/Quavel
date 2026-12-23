@@ -635,7 +635,7 @@ bool PlayerImporter::ImportAllowed(QString *error) {
   if (StandardPaths::IsPortable()) return true;
 
   if (error) {
-    *error = tr("Importing from Strawberry or Clementine only works in a portable copy of Tonwerk, with a folder named \"%1\" next to the program. An installed Tonwerk uses the same settings and collection as Strawberry.").arg(QLatin1String(StandardPaths::kPortableDirectoryName));
+    *error = tr("Importing from Strawberry or Clementine only works in a portable copy of Quavel, with a folder named \"%1\" next to the program. An installed Quavel uses the same settings and collection as Strawberry.").arg(QLatin1String(StandardPaths::kPortableDirectoryName));
   }
   return false;
 
@@ -677,7 +677,7 @@ bool PlayerImporter::SourceOverlapsTarget(const Installation &installation, QStr
     const QSettings source(QSettings::NativeFormat, QSettings::UserScope, installation.settings_org, installation.settings_app);
     const Settings target;
     if (target.format() == QSettings::NativeFormat && source.fileName().compare(target.fileName(), Qt::CaseInsensitive) == 0) {
-      if (error) *error = tr("The settings of %1 are the settings of this Tonwerk (%2), nothing was imported.").arg(installation.name, QDir::toNativeSeparators(source.fileName()));
+      if (error) *error = tr("The settings of %1 are the settings of this Quavel (%2), nothing was imported.").arg(installation.name, QDir::toNativeSeparators(source.fileName()));
       return true;
     }
   }
@@ -691,7 +691,7 @@ bool PlayerImporter::SourceOverlapsTarget(const Installation &installation, QStr
   for (const QString &source_path : std::as_const(source_paths)) {
     for (const QString &target_path : target_paths) {
       if (SameOrNestedPath(source_path, target_path)) {
-        if (error) *error = tr("%1 reads from %2, which is or contains this Tonwerk's %3, nothing was imported.").arg(installation.name, QDir::toNativeSeparators(source_path), QDir::toNativeSeparators(target_path));
+        if (error) *error = tr("%1 reads from %2, which is or contains this Quavel's %3, nothing was imported.").arg(installation.name, QDir::toNativeSeparators(source_path), QDir::toNativeSeparators(target_path));
         return true;
       }
     }
@@ -998,7 +998,7 @@ PlayerImporter::Result PlayerImporter::Import(const Installation &installation, 
     return result;
   }
   if (QDir(result.backup_dir).exists()) {
-    result.messages << tr("The previous Tonwerk settings and collection were backed up to %1.").arg(QDir::toNativeSeparators(result.backup_dir));
+    result.messages << tr("The previous Quavel settings and collection were backed up to %1.").arg(QDir::toNativeSeparators(result.backup_dir));
   }
   else {
     result.backup_dir.clear();
@@ -1144,13 +1144,13 @@ bool PlayerImporter::ImportStrawberrySettings(const Installation &installation, 
   s.sync();
 
   if (s.status() != QSettings::NoError) {
-    result->errors << tr("Could not write the Tonwerk settings to %1.").arg(QDir::toNativeSeparators(s.fileName()));
+    result->errors << tr("Could not write the Quavel settings to %1.").arg(QDir::toNativeSeparators(s.fileName()));
     return false;
   }
 
   result->messages << tr("Imported %1 settings from %2, including the smart playlists and the settings of the streaming services.").arg(imported).arg(installation.settings_location);
   if (rewritten > 0) {
-    result->messages << tr("Changed %1 paths in the settings from Strawberry's directories to Tonwerk's.").arg(rewritten);
+    result->messages << tr("Changed %1 paths in the settings from Strawberry's directories to Quavel's.").arg(rewritten);
   }
   if (secrets_left_out > 0) {
     secret_groups.sort();
@@ -1246,12 +1246,12 @@ bool PlayerImporter::ImportClementineSettings(const Installation &installation, 
   s.sync();
 
   if (s.status() != QSettings::NoError) {
-    result->errors << tr("Could not write the Tonwerk settings to %1.").arg(QDir::toNativeSeparators(s.fileName()));
+    result->errors << tr("Could not write the Quavel settings to %1.").arg(QDir::toNativeSeparators(s.fileName()));
     return false;
   }
 
   result->messages << tr("Imported %1 settings from %2.").arg(imported).arg(installation.settings_location);
-  result->skipped << tr("Clementine settings without an equivalent in Tonwerk: appearance, equalizer, transcoder, global search and the other settings listed in the documentation.");
+  result->skipped << tr("Clementine settings without an equivalent in Quavel: appearance, equalizer, transcoder, global search and the other settings listed in the documentation.");
 
   ImportClementineServices(installation, &*source, result);
 
@@ -1372,7 +1372,7 @@ void PlayerImporter::ListClementineOnlyServices(const Installation &installation
   }
 
   if (!found.isEmpty()) {
-    result->skipped << tr("Clementine services Tonwerk doesn't have: %1. Their accounts, settings and libraries are not imported.").arg(found.join(u", "_s));
+    result->skipped << tr("Clementine services Quavel doesn't have: %1. Their accounts, settings and libraries are not imported.").arg(found.join(u", "_s));
   }
 
 }
@@ -1567,7 +1567,7 @@ bool PlayerImporter::ImportStrawberryDatabase(const Installation &installation, 
         success = false;
       }
       else if (schema_version > Database::kSchemaVersion) {
-        result->errors << tr("The Strawberry collection database has schema version %1, which is newer than the version %2 this Tonwerk supports. Update Tonwerk and import again.").arg(schema_version).arg(Database::kSchemaVersion);
+        result->errors << tr("The Strawberry collection database has schema version %1, which is newer than the version %2 this Quavel supports. Update Quavel and import again.").arg(schema_version).arg(Database::kSchemaVersion);
         success = false;
       }
       // VACUUM INTO makes a consistent copy, also when Strawberry is running and has changes in its write ahead log.
@@ -1633,7 +1633,7 @@ bool PlayerImporter::ImportStrawberryDatabase(const Installation &installation, 
 
   result->messages << tr("Imported the Strawberry collection with %1 songs and %2 playlists, including play counts, ratings and the collection folders.").arg(songs).arg(playlists);
   if (covers_rewritten > 0) {
-    result->messages << tr("Pointed %1 album covers in the collection to Tonwerk's cover cache.").arg(covers_rewritten);
+    result->messages << tr("Pointed %1 album covers in the collection to Quavel's cover cache.").arg(covers_rewritten);
   }
 
   return true;
@@ -1730,7 +1730,7 @@ void PlayerImporter::ConvertClementineSubsonicItems(QSqlDatabase &db, Result *re
   }
 
   if (converted > 0) {
-    result->messages << tr("Converted %1 Subsonic playlist entries to Tonwerk's Subsonic addresses.").arg(converted);
+    result->messages << tr("Converted %1 Subsonic playlist entries to Quavel's Subsonic addresses.").arg(converted);
   }
 
 }
@@ -1849,7 +1849,7 @@ bool PlayerImporter::ImportClementineDatabase(const Installation &installation, 
           if (errors.isEmpty()) {
             const QStringList services = count_services(QStringLiteral("NOT (%1) AND NOT (%2)").arg(subsonic_item, stream_item));
             if (!services.isEmpty()) {
-              result->skipped << tr("Playlist entries from internet services Tonwerk can't play or with different addresses (re-add them from Tonwerk's own Plex, SomaFM or Radio-Browser views where they exist): %1.").arg(services.join(u", "_s));
+              result->skipped << tr("Playlist entries from internet services Quavel can't play or with different addresses (re-add them from Quavel's own Plex, SomaFM or Radio-Browser views where they exist): %1.").arg(services.join(u", "_s));
             }
           }
 

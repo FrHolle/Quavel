@@ -630,12 +630,12 @@
       <translation>Lähtesta vaikimisi väärtusteks</translation>
     </message>
     <message>
-      <source>You might need to restart Tonwerk for this setting to fully apply</source>
-      <translation>Selle seadistuse täismahus jõustumiseks pead ilmselt Tonwerk uuesti käivitama</translation>
+      <source>You might need to restart Quavel for this setting to fully apply</source>
+      <translation>Selle seadistuse täismahus jõustumiseks pead ilmselt Quavel uuesti käivitama</translation>
     </message>
     <message>
-      <source>You need to restart Tonwerk for this setting to take affect</source>
-      <translation>Selle seadistuse jõustumiseks pead Tonwerk uuesti käivitama</translation>
+      <source>You need to restart Quavel for this setting to take affect</source>
+      <translation>Selle seadistuse jõustumiseks pead Quavel uuesti käivitama</translation>
     </message>
     <message>
       <source>System icons</source>
@@ -825,8 +825,8 @@
       <translation>Kasuta peatamisel ja jätkamisel hajumist</translation>
     </message>
     <message>
-      <source>You need to restart Tonwerk for this setting to take affect</source>
-      <translation>Selle sätte jõustumiseks peab Tonwerk taaskäivitama</translation>
+      <source>You need to restart Quavel for this setting to take affect</source>
+      <translation>Selle sätte jõustumiseks peab Quavel taaskäivitama</translation>
     </message>
     <message>
       <source>Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</source>
@@ -908,8 +908,8 @@
       <translation>Kasuta süsteemi vaikeväärtust</translation>
     </message>
     <message>
-      <source>You will need to restart Tonwerk if you change the language.</source>
-      <translation>Keele muutmisel tuleb Tonwerk taaskäivitada.</translation>
+      <source>You will need to restart Quavel if you change the language.</source>
+      <translation>Keele muutmisel tuleb Quavel taaskäivitada.</translation>
     </message>
     <message>
       <source>Using the menu to add a song will...</source>
@@ -1226,8 +1226,8 @@
       <translation>Automaatne uuendamine</translation>
     </message>
     <message>
-      <source>Update the collection when Tonwerk starts</source>
-      <translation>Värskenda muusikakogu Tonwerk käivitumisel</translation>
+      <source>Update the collection when Quavel starts</source>
+      <translation>Värskenda muusikakogu Quavel käivitumisel</translation>
     </message>
     <message>
       <source>Monitor the collection for changes</source>
@@ -1258,9 +1258,9 @@
       <translation>Eelistatud kaanepildi failinimed (komadega eraldatud)</translation>
     </message>
     <message>
-      <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
+      <source>When looking for album art Quavel will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
-      <translation>Kaanepilte otsides vaatab Tonwerk esmalt pildifaile, mis sisaldavad ühte neist sõnadest.
+      <translation>Kaanepilte otsides vaatab Quavel esmalt pildifaile, mis sisaldavad ühte neist sõnadest.
 Kui vasteid pole, kasutab ta kaustas asuvat suurimat pilti.</translation>
     </message>
     <message>
@@ -2051,24 +2051,24 @@ Kui vasteid pole, kasutab ta kaustas asuvat suurimat pilti.</translation>
       <translation>Ühenda seade</translation>
     </message>
     <message>
-      <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
-      <translation>Ühendasid selle seadme esimest korda.  Tonwerk skaneerib nüüd seadet muusikafailide leidmiseks – selleks võib kuluda veidi aega.</translation>
+      <source>This is the first time you have connected this device.  Quavel will now scan the device to find music files - this may take some time.</source>
+      <translation>Ühendasid selle seadme esimest korda.  Quavel skaneerib nüüd seadet muusikafailide leidmiseks – selleks võib kuluda veidi aega.</translation>
     </message>
     <message>
       <source>This device will not work properly</source>
       <translation>See seade ei tööta korralikult</translation>
     </message>
     <message>
-      <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
-      <translation>See on MTP seade, kuid kompileerisid Tonwerk libmtp toeta.</translation>
+      <source>This is an MTP device, but you compiled Quavel without libmtp support.</source>
+      <translation>See on MTP seade, kuid kompileerisid Quavel libmtp toeta.</translation>
     </message>
     <message>
       <source>If you continue, this device will work slowly and songs copied to it may not work.</source>
       <translation>Kui jätkad, töötab see seade aeglaselt ja sinna kopeeritud lood ei pruugi töötada.</translation>
     </message>
     <message>
-      <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
-      <translation>See on iPod, kuid kompileerisid Tonwerk libgpod toeta.</translation>
+      <source>This is an iPod, but you compiled Quavel without libgpod support.</source>
+      <translation>See on iPod, kuid kompileerisid Quavel libgpod toeta.</translation>
     </message>
     <message>
       <source>This type of device is not supported: %1</source>
@@ -2114,8 +2114,8 @@ Kui vasteid pole, kasutab ta kaustas asuvat suurimat pilti.</translation>
       <translation>See seade toetab järgmisi failivorminguid:</translation>
     </message>
     <message>
-      <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
-      <translation>Tonwerk saab sellesse seadmesse kopeeritud muusika automaatselt teisendada vormingusse, mida ta suudab esitada.</translation>
+      <source>Quavel can automatically convert the music you copy to this device into a format that it can play.</source>
+      <translation>Quavel saab sellesse seadmesse kopeeritud muusika automaatselt teisendada vormingusse, mida ta suudab esitada.</translation>
     </message>
     <message>
       <source>Do not convert any music</source>
@@ -2134,8 +2134,8 @@ Kui vasteid pole, kasutab ta kaustas asuvat suurimat pilti.</translation>
       <translation>Eelistatud vorming</translation>
     </message>
     <message>
-      <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
-      <translation>See seade peab olema ühendatud ja avatud, enne kui Tonwerk näeb, milliseid failivorminguid see toetab.</translation>
+      <source>This device must be connected and opened before Quavel can see what file formats it supports.</source>
+      <translation>See seade peab olema ühendatud ja avatud, enne kui Quavel näeb, milliseid failivorminguid see toetab.</translation>
     </message>
     <message>
       <source>Open device</source>
@@ -2189,8 +2189,8 @@ Kui vasteid pole, kasutab ta kaustas asuvat suurimat pilti.</translation>
       <translation>Kustuta seadmest...</translation>
     </message>
     <message>
-      <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
-      <translation>Seadme unustamine eemaldab selle siit loendist, mistõttu peab Tonwerk järgmisel ühendamisel kõik lood uuesti skaneerima.</translation>
+      <source>Forgetting a device will remove it from this list and Quavel will have to rescan all the songs again next time you connect it.</source>
+      <translation>Seadme unustamine eemaldab selle siit loendist, mistõttu peab Quavel järgmisel ühendamisel kõik lood uuesti skaneerima.</translation>
     </message>
     <message>
       <source>Delete files</source>
@@ -2768,8 +2768,8 @@ Kui vasteid pole, kasutab ta kaustas asuvat suurimat pilti.</translation>
   <context>
     <name>ErrorDialog</name>
     <message>
-      <source>Tonwerk Error</source>
-      <translation>Tonwerk viga</translation>
+      <source>Quavel Error</source>
+      <translation>Quavel viga</translation>
     </message>
   </context>
   <context>
@@ -3087,8 +3087,8 @@ Kui vasteid pole, kasutab ta kaustas asuvat suurimat pilti.</translation>
       <translation>Kasuta võimalusel X11 kiirklahve</translation>
     </message>
     <message>
-      <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
-      <translation>Et Tonwerk saaks üldiseid kiirklahve kasutada, ava süsteemi seadistused ja märgi eelistus „&lt;span style=&quot;font-style:italic&quot;&gt;juhi oma arvutit&lt;/span&gt;“.</translation>
+      <source>You need to launch System Preferences and allow Quavel to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Quavel.</source>
+      <translation>Et Quavel saaks üldiseid kiirklahve kasutada, ava süsteemi seadistused ja märgi eelistus „&lt;span style=&quot;font-style:italic&quot;&gt;juhi oma arvutit&lt;/span&gt;“.</translation>
     </message>
     <message>
       <source>Action</source>
@@ -3418,8 +3418,8 @@ Kui vasteid pole, kasutab ta kaustas asuvat suurimat pilti.</translation>
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Tonwerk</source>
-      <translation>Tonwerk</translation>
+      <source>Quavel</source>
+      <translation>Quavel</translation>
     </message>
     <message>
       <source>MenuPopupToolButton</source>
@@ -3918,8 +3918,8 @@ Kui vasteid pole, kasutab ta kaustas asuvat suurimat pilti.</translation>
       <translation>Valitud lood ei olnud sobilikud seadmesse kopeerimiseks</translation>
     </message>
     <message>
-      <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
-      <translation>Tonwerk versioon, millele äsja uuendasid, nõuab muusikakogu täielikku uuesti skaneerimist allpool loetletud uute funktsioonide tõttu:</translation>
+      <source>The version of Quavel you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+      <translation>Quavel versioon, millele äsja uuendasid, nõuab muusikakogu täielikku uuesti skaneerimist allpool loetletud uute funktsioonide tõttu:</translation>
     </message>
     <message>
       <source>Would you like to run a full rescan right now?</source>
@@ -4082,8 +4082,8 @@ Kui vasteid pole, kasutab ta kaustas asuvat suurimat pilti.</translation>
       <translation>Teavitused</translation>
     </message>
     <message>
-      <source>Tonwerk can show a message when the track changes.</source>
-      <translation>Tonwerk võib loo vahetumisel kuvada märguande.</translation>
+      <source>Quavel can show a message when the track changes.</source>
+      <translation>Quavel võib loo vahetumisel kuvada märguande.</translation>
     </message>
     <message>
       <source>Notification type</source>
@@ -7620,12 +7620,12 @@ Kas soovid jätkata?</translation>
       <translation>Tühistatud.</translation>
     </message>
     <message>
-      <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation>Tidal edastas krüptitud voogedastuse (%1), mida Tonwerk ei toeta. Seda, kas Tidal voogedastuse krüptib või mitte sõltub klienditunnusest. Proovi seda Tidali seadistustest muuta</translation>
+      <source>Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation>Tidal edastas krüptitud voogedastuse (%1), mida Quavel ei toeta. Seda, kas Tidal voogedastuse krüptib või mitte sõltub klienditunnusest. Proovi seda Tidali seadistustest muuta</translation>
     </message>
     <message>
-      <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation>Tidal edastas krüptitud voogedastuse, mida Tonwerk ei toeta. Seda, kas Tidal voogedastuse krüptib või mitte sõltub klienditunnusest. Proovi seda Tidali seadistustest muuta</translation>
+      <source>Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation>Tidal edastas krüptitud voogedastuse, mida Quavel ei toeta. Seda, kas Tidal voogedastuse krüptib või mitte sõltub klienditunnusest. Proovi seda Tidali seadistustest muuta</translation>
     </message>
   </context>
   <context>
@@ -7635,8 +7635,8 @@ Kas soovid jätkata?</translation>
       <translation>Siltide laadija</translation>
     </message>
     <message>
-      <source>Tonwerk was unable to find results for this file</source>
-      <translation>Tonwerk ei leidnud selle faili jaoks tulemusi</translation>
+      <source>Quavel was unable to find results for this file</source>
+      <translation>Quavel ei leidnud selle faili jaoks tulemusi</translation>
     </message>
     <message>
       <source>Select best possible match</source>

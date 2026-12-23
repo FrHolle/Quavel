@@ -1,7 +1,7 @@
-# Strawberrytag für Android
+# Quavel für Android
 
 Moderner Musikplayer für die eigene Musiksammlung, mit den Tag-Werkzeugen des
-Desktop-Strawberrytag. Kotlin, Jetpack Compose (Material 3), Media3/ExoPlayer,
+Desktop-Quavel. Kotlin, Jetpack Compose (Material 3), Media3/ExoPlayer,
 jaudiotagger. Mindestens Android 11.
 
 ## Leitidee
@@ -177,5 +177,5 @@ Offene Punkte und Ideen: [FEATURE-PAPIER.md, Abschnitt 8 „Android“](../FEATU
 
 ## Lizenz
 
-GPLv3 wie Strawberrytag und Strawberry (`../COPYING`). Teile der Tag-Logik
+GPLv3 wie Quavel und Strawberry (`../COPYING`). Teile der Tag-Logik
 sind aus dem Desktop-Code portiert.

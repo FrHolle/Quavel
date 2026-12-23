@@ -95,8 +95,8 @@ TEST_F(SettingsTransferTest, ExportLeavesOutSecrets) {
   EXPECT_EQ(3, result.secrets);
 
   QSettings in(filename, QSettings::IniFormat);
-  EXPECT_EQ(u"Tonwerk"_s, in.value(u"TonwerkSettingsExport/application"_s).toString());
-  EXPECT_FALSE(in.value(u"TonwerkSettingsExport/version"_s).toString().isEmpty());
+  EXPECT_EQ(u"Quavel"_s, in.value(u"QuavelSettingsExport/application"_s).toString());
+  EXPECT_FALSE(in.value(u"QuavelSettingsExport/version"_s).toString().isEmpty());
   EXPECT_EQ(1, in.value(u"Appearance/player_layout"_s).toInt());
   EXPECT_EQ(u"genki"_s, in.value(u"Subsonic/username"_s).toString());
   EXPECT_FALSE(in.contains(u"Subsonic/password"_s));
@@ -122,7 +122,7 @@ TEST_F(SettingsTransferTest, RejectsOtherFiles) {
   EXPECT_FALSE(error.isEmpty());
   EXPECT_FALSE(SettingsTransfer::CheckExportFile(dir_.filePath(u"missing.ini"_s), &version, &error));
 
-  // Exports of the versions before the rename to Tonwerk are still accepted, but only with their own application name.
+  // Exports of the versions before the rename to Quavel are still accepted, but only with their own application name.
   const QString legacy = dir_.filePath(u"legacy.ini"_s);
   {
     QSettings file(legacy, QSettings::IniFormat);
@@ -132,6 +132,15 @@ TEST_F(SettingsTransferTest, RejectsOtherFiles) {
   }
   EXPECT_TRUE(SettingsTransfer::CheckExportFile(legacy, &version, &error)) << error.toStdString();
   EXPECT_EQ(version, u"v1.2.31-tag4.9.0"_s);
+  const QString legacy_tonwerk = dir_.filePath(u"legacy-tonwerk.ini"_s);
+  {
+    QSettings file(legacy_tonwerk, QSettings::IniFormat);
+    file.setValue(u"TonwerkSettingsExport/application"_s, u"Tonwerk"_s);
+    file.setValue(u"TonwerkSettingsExport/format"_s, 1);
+    file.setValue(u"TonwerkSettingsExport/version"_s, u"4.11.0"_s);
+  }
+  EXPECT_TRUE(SettingsTransfer::CheckExportFile(legacy_tonwerk, &version, &error)) << error.toStdString();
+  EXPECT_EQ(version, u"4.11.0"_s);
   const QString mixed = dir_.filePath(u"mixed.ini"_s);
   {
     QSettings file(mixed, QSettings::IniFormat);
@@ -228,7 +237,7 @@ TEST_F(SettingsTransferTest, ExportResetImportRoundTrip) {
   // Kept, the export has no secrets.
   EXPECT_EQ(u"dummy-password"_s, s.value(u"Subsonic/password"_s).toString());
   EXPECT_EQ(u"dummy-token"_s, s.value(u"Tidal/access_token"_s).toString());
-  EXPECT_FALSE(s.contains(u"TonwerkSettingsExport/application"_s));
+  EXPECT_FALSE(s.contains(u"QuavelSettingsExport/application"_s));
   EXPECT_FALSE(s.contains(u"StrawberrytagSettingsExport/application"_s));
 
 }
@@ -377,7 +386,7 @@ TEST_F(SettingsTransferTest, RejectsValuesNeedingGuiApplication) {
   {
     QFile file(filename);
     ASSERT_TRUE(file.open(QIODevice::WriteOnly));
-    file.write("[Export]\napplication=Tonwerk\nformat=1\n\n[General]\na=@Variant(\\0\\0\\0I)\n");
+    file.write("[Export]\napplication=Quavel\nformat=1\n\n[General]\na=@Variant(\\0\\0\\0I)\n");
   }
   QString version;
   QString error;

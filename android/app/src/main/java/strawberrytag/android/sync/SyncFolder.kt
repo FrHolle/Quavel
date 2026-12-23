@@ -41,9 +41,9 @@ class SyncFolder(private val dir: SyncDir) {
     fun open() {
         val data = read(MANIFEST) ?: throw SyncException("Der Ordner ist nicht für den Sync eingerichtet.")
         val manifest = SyncJson.parseObject(String(data, Charsets.UTF_8))
-        if (manifest == null || manifest["format"] != MANIFEST_FORMAT) throw SyncException("Der Sync-Ordner ist beschädigt: $MANIFEST ist kein Strawberrytag-Manifest.")
+        if (manifest == null || manifest["format"] != MANIFEST_FORMAT) throw SyncException("Der Sync-Ordner ist beschädigt: $MANIFEST ist kein Quavel-Manifest.")
         if (((manifest["min_reader_version"] as? Number)?.toLong() ?: 1L) > FORMAT_VERSION) {
-            throw SyncException("Der Sync-Ordner wurde mit einer neueren Strawberrytag-Version eingerichtet. Bitte Strawberrytag aktualisieren.")
+            throw SyncException("Der Sync-Ordner wurde mit einer neueren Quavel-Version eingerichtet. Bitte Quavel aktualisieren.")
         }
         when (manifest["encryption"]) {
             ENCRYPTION_NONE -> { encrypted = false; recipient = null }
@@ -74,7 +74,7 @@ class SyncFolder(private val dir: SyncDir) {
             val newIdentity = Age.newIdentity()
             val newRecipient = Age.recipientOf(newIdentity)
             // Die Schlüsseldatei ist eine age-Identitätsdatei, so kann auch das Werkzeug age die Gerätedateien entschlüsseln.
-            val keyText = "# Strawberrytag sync key\n${Age.encodeIdentity(newIdentity)}\n"
+            val keyText = "# Quavel sync key\n${Age.encodeIdentity(newIdentity)}\n"
             write(KEY_FILE, Age.encryptWithPassphrase(keyText.toByteArray(Charsets.ISO_8859_1), passphrase, scryptLogN))
             manifest["encryption"] = ENCRYPTION_AGE
             manifest["recipient"] = Age.encodeRecipient(newRecipient)

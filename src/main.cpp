@@ -227,7 +227,7 @@ int main(int argc, char *argv[]) {
   QCoreApplication::setOrganizationDomain(u"strawberrymusicplayer.org"_s);
 
   // This makes us show up nicely in gnome-volume-control
-  g_set_application_name("Tonwerk");
+  g_set_application_name("Quavel");
   g_setenv("PULSE_PROP_application.icon_name", "strawberry", TRUE);
   g_setenv("PULSE_PROP_media.role", "music", TRUE);
 
@@ -299,11 +299,11 @@ int main(int argc, char *argv[]) {
     }
     if (!single_app->isPrimaryInstance()) {
       if (!options.import_from().isEmpty()) {
-        qLog(Error) << "Tonwerk is already running, close it to import from" << options.import_from();
+        qLog(Error) << "Quavel is already running, close it to import from" << options.import_from();
         return 1;
       }
       if (!options.import_settings().isEmpty() || options.reset_settings()) {
-        std::cerr << "Tonwerk is already running, close it to import or reset the settings." << std::endl;
+        std::cerr << "Quavel is already running, close it to import or reset the settings." << std::endl;
         return 1;
       }
       if (options.is_empty()) {
@@ -328,10 +328,10 @@ int main(int argc, char *argv[]) {
         // No one is asked here, so the connection settings in the file (server addresses, user names, proxy, certificate checks) are not
         // imported: the saved passwords and logins would be sent to them. Importing in Strawberrytag shows them and asks.
         if (!result.held_back.isEmpty()) {
-          std::cout << QObject::tr("These connection settings were not imported, the current ones were kept: %1. Import the file in Tonwerk to review and accept them.").arg(result.held_back.join(u", "_s)).toLocal8Bit().constData() << std::endl;
+          std::cout << QObject::tr("These connection settings were not imported, the current ones were kept: %1. Import the file in Quavel to review and accept them.").arg(result.held_back.join(u", "_s)).toLocal8Bit().constData() << std::endl;
         }
         if (!result.refused.isEmpty()) {
-          std::cout << QObject::tr("These parts of the file are unknown to this version of Tonwerk and were not imported: %1").arg(result.refused.join(u", "_s)).toLocal8Bit().constData() << std::endl;
+          std::cout << QObject::tr("These parts of the file are unknown to this version of Quavel and were not imported: %1").arg(result.refused.join(u", "_s)).toLocal8Bit().constData() << std::endl;
         }
         std::cout << QObject::tr("The previous settings were backed up to %1.").arg(QDir::toNativeSeparators(result.backup_dir)).toLocal8Bit().constData() << std::endl;
         return 0;
@@ -365,7 +365,7 @@ int main(int argc, char *argv[]) {
 #endif
 
   // The shown name of the fork, the application name stays "Strawberry", the settings, data and keyring entries depend on it.
-  QGuiApplication::setApplicationDisplayName(u"Tonwerk"_s);
+  QGuiApplication::setApplicationDisplayName(u"Quavel"_s);
   QGuiApplication::setDesktopFileName(u"org.strawberrymusicplayer.strawberry"_s);
   QGuiApplication::setQuitOnLastWindowClosed(false);
 
@@ -554,7 +554,7 @@ int main(int argc, char *argv[]) {
 
   const QString database_error = app.database()->startup_error();
   if (!database_error.isEmpty()) {
-    QMessageBox::critical(nullptr, u"Tonwerk"_s, database_error);
+    QMessageBox::critical(nullptr, u"Quavel"_s, database_error);
     app.database()->Close();
     return 1;
   }

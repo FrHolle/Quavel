@@ -396,7 +396,7 @@ QVariant DeviceManager::data(const QModelIndex &idx, int role) const {
           if (device_info->BestBackend()->lister_->AskForScan(device_info->BestBackend()->unique_id_)) {
             // The device can be removed from the model, which deletes it, while the dialog is open.
             const QPersistentModelIndex persistent_idx(idx);
-            ScopedPtr<QMessageBox> dialog(new QMessageBox(QMessageBox::Information, tr("Connect device"), tr("This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time."), QMessageBox::Cancel));
+            ScopedPtr<QMessageBox> dialog(new QMessageBox(QMessageBox::Information, tr("Connect device"), tr("This is the first time you have connected this device.  Quavel will now scan the device to find music files - this may take some time."), QMessageBox::Cancel));
             QPushButton *pushbutton = dialog->addButton(tr("Connect device"), QMessageBox::AcceptRole);
             dialog->exec();
             if (dialog->clickedButton() != pushbutton) return QVariant();
@@ -696,7 +696,7 @@ SharedPtr<ConnectedDevice> DeviceManager::Connect(DeviceInfo *device_info) {
     if (url.scheme() == "mtp"_L1 || url.scheme() == "gphoto2"_L1) {
       warning_shown = true;
       if (QMessageBox::critical(nullptr, tr("This device will not work properly"),
-          tr("This is an MTP device, but you compiled Tonwerk without libmtp support.") + u"  "_s +
+          tr("This is an MTP device, but you compiled Quavel without libmtp support.") + u"  "_s +
           tr("If you continue, this device will work slowly and songs copied to it may not work."),
               QMessageBox::Abort, QMessageBox::Ignore) == QMessageBox::Abort)
         return SharedPtr<ConnectedDevice>();
@@ -705,7 +705,7 @@ SharedPtr<ConnectedDevice> DeviceManager::Connect(DeviceInfo *device_info) {
     if (url.scheme() == "ipod"_L1) {
       warning_shown = true;
       if (QMessageBox::critical(nullptr, tr("This device will not work properly"),
-          tr("This is an iPod, but you compiled Tonwerk without libgpod support.") + "  "_L1 +
+          tr("This is an iPod, but you compiled Quavel without libgpod support.") + "  "_L1 +
           tr("If you continue, this device will work slowly and songs copied to it may not work."),
               QMessageBox::Abort, QMessageBox::Ignore) == QMessageBox::Abort)
         return SharedPtr<ConnectedDevice>();

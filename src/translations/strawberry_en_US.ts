@@ -638,11 +638,11 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>You might need to restart Tonwerk for this setting to fully apply</source>
+        <source>You might need to restart Quavel for this setting to fully apply</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>You need to restart Tonwerk for this setting to take affect</source>
+        <source>You need to restart Quavel for this setting to take affect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -833,7 +833,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>You need to restart Tonwerk for this setting to take affect</source>
+        <source>You need to restart Quavel for this setting to take affect</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -916,7 +916,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>You will need to restart Tonwerk if you change the language.</source>
+        <source>You will need to restart Quavel if you change the language.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1246,7 +1246,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Update the collection when Tonwerk starts</source>
+        <source>Update the collection when Quavel starts</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -1278,7 +1278,7 @@
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
+        <source>When looking for album art Quavel will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
         <translation type="unfinished"></translation>
     </message>
@@ -2086,7 +2086,7 @@ If there are no matches then it will use the largest image in the directory.</so
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Tonwerk can&apos;t use the database %1.</source>
+        <source>Quavel can&apos;t use the database %1.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2173,7 +2173,7 @@ If there are no matches then it will use the largest image in the directory.</so
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
+        <source>This is the first time you have connected this device.  Quavel will now scan the device to find music files - this may take some time.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2181,7 +2181,7 @@ If there are no matches then it will use the largest image in the directory.</so
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
+        <source>This is an MTP device, but you compiled Quavel without libmtp support.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2189,7 +2189,7 @@ If there are no matches then it will use the largest image in the directory.</so
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
+        <source>This is an iPod, but you compiled Quavel without libgpod support.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2236,7 +2236,7 @@ If there are no matches then it will use the largest image in the directory.</so
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
+        <source>Quavel can automatically convert the music you copy to this device into a format that it can play.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2256,7 +2256,7 @@ If there are no matches then it will use the largest image in the directory.</so
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
+        <source>This device must be connected and opened before Quavel can see what file formats it supports.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2311,7 +2311,7 @@ If there are no matches then it will use the largest image in the directory.</so
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
+        <source>Forgetting a device will remove it from this list and Quavel will have to rescan all the songs again next time you connect it.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -2512,7 +2512,7 @@ If there are no matches then it will use the largest image in the directory.</so
 <context>
     <name>ErrorDialog</name>
     <message>
-        <source>Tonwerk Error</source>
+        <source>Quavel Error</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -2835,7 +2835,7 @@ If there are no matches then it will use the largest image in the directory.</so
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
+        <source>You need to launch System Preferences and allow Quavel to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Quavel.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -3563,7 +3563,7 @@ Do you want to continue?</source>
 <context>
     <name>MainWindow</name>
     <message>
-        <source>Tonwerk</source>
+        <source>Quavel</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4075,7 +4075,7 @@ Do you want to continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+        <source>The version of Quavel you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -4250,7 +4250,7 @@ Do you want to continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Tonwerk can show a message when the track changes.</source>
+        <source>Quavel can show a message when the track changes.</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
@@ -8421,11 +8421,11 @@ Are you sure you want to continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+        <source>Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+        <source>Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
         <translation type="unfinished"></translation>
     </message>
 </context>
@@ -8436,7 +8436,7 @@ Are you sure you want to continue?</source>
         <translation type="unfinished"></translation>
     </message>
     <message>
-        <source>Tonwerk was unable to find results for this file</source>
+        <source>Quavel was unable to find results for this file</source>
         <translation type="unfinished"></translation>
     </message>
     <message>

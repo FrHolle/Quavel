@@ -194,6 +194,16 @@ Function CheckPreviousInstall
   ${EndIf}
 !endif
 
+!ifdef PRODUCT_LEGACY_UNINST_KEY_2
+  ; The name before the previous name.
+  ${If} $R0 == ""
+    ReadRegStr $R0 ${PRODUCT_UNINST_ROOT_KEY} "${PRODUCT_LEGACY_UNINST_KEY_2}" "UninstallString"
+    ${If} $R0 != ""
+      StrCpy $R3 "legacy"
+    ${EndIf}
+  ${EndIf}
+!endif
+
   ${If} $R0 == ""
   ${OrIfNot} ${FileExists} "$R0"
     Return

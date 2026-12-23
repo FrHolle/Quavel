@@ -60,11 +60,17 @@ using namespace Qt::Literals::StringLiterals;
 namespace {
 
 // Header of an export file.
-constexpr char kExportGroup[] = "TonwerkSettingsExport";
-constexpr char kExportApplicationName[] = "Tonwerk";
-// Exports of the versions before the rename to Tonwerk, they are still imported.
-constexpr char kLegacyExportGroup[] = "StrawberrytagSettingsExport";
-constexpr char kLegacyExportApplicationName[] = "Strawberrytag";
+constexpr char kExportGroup[] = "QuavelSettingsExport";
+constexpr char kExportApplicationName[] = "Quavel";
+// Exports of the versions with the previous names of the program, they are still imported.
+struct LegacyExport {
+  const char *group;
+  const char *application_name;
+};
+constexpr LegacyExport kLegacyExports[] = {
+  {"TonwerkSettingsExport", "Tonwerk"},
+  {"StrawberrytagSettingsExport", "Strawberrytag"},
+};
 constexpr char kExportApplication[] = "application";
 constexpr char kExportVersion[] = "version";
 constexpr char kExportBasedOn[] = "based_on";
@@ -86,6 +92,14 @@ constexpr char kImportSettingsGroup[] = "Import/";
 
 // The user's smart playlists are kept by a reset, like the playlists in the collection database.
 constexpr char kSmartPlaylistsSettingsGroup[] = "SerializedSmartPlaylists/";
+
+bool IsLegacyExportKey(const QString &key) {
+
+  return std::any_of(std::begin(kLegacyExports), std::end(kLegacyExports), [&key](const LegacyExport &legacy_export) {
+    return key.startsWith(QLatin1String(legacy_export.group) + u'/');
+  });
+
+}
 
 QString CredentialsManagerKey(const char *name) {
   return QLatin1String(CredentialsManager::kSettingsGroup) + u'/' + QLatin1String(name);
@@ -269,7 +283,7 @@ bool SettingsTransfer::ChangeAllowed(QString *error) {
   if (StandardPaths::IsPortable()) return true;
 
   if (error) {
-    *error = tr("Importing and resetting all settings only works in a portable copy of Tonwerk, with a folder named \"%1\" next to the program. An installed Tonwerk uses the same settings as Strawberry. Exporting the settings works everywhere.").arg(QLatin1String(StandardPaths::kPortableDirectoryName));
+    *error = tr("Importing and resetting all settings only works in a portable copy of Quavel, with a folder named \"%1\" next to the program. An installed Quavel uses the same settings as Strawberry. Exporting the settings works everywhere.").arg(QLatin1String(StandardPaths::kPortableDirectoryName));
   }
   return false;
 
@@ -364,7 +378,7 @@ SettingsTransfer::ImportPlan SettingsTransfer::PlanImport(const QVariantMap &cur
   QSet<QString> refused_groups;
   for (auto it = imported.constBegin(); it != imported.constEnd(); ++it) {
     const QString &key = it.key();
-    if (key.startsWith(QLatin1String(kExportGroup) + u'/') || key.startsWith(QLatin1String(kLegacyExportGroup) + u'/') || KeepOnReset(key)) continue;
+    if (key.startsWith(QLatin1String(kExportGroup) + u'/') || IsLegacyExportKey(key) || KeepOnReset(key)) continue;
     if (!IsKnownSettingsGroup(key)) {
       plan.refused_keys << key;
       refused_groups << (key.contains(u'/') ? key.left(key.indexOf(u'/')) : key);
@@ -560,19 +574,30 @@ bool SettingsTransfer::CheckExportFile(const QString &filename, QString *version
     *error = tr("%1 could not be read.").arg(QDir::toNativeSeparators(filename));
     return false;
   }
-  const bool legacy = !in.childGroups().contains(QLatin1String(kExportGroup)) && in.childGroups().contains(QLatin1String(kLegacyExportGroup));
-  in.beginGroup(QLatin1String(legacy ? kLegacyExportGroup : kExportGroup));
+  QLatin1String export_group(kExportGroup);
+  QLatin1String export_application_name(kExportApplicationName);
+  const QStringList groups = in.childGroups();
+  if (!groups.contains(export_group)) {
+    for (const LegacyExport &legacy_export : kLegacyExports) {
+      if (groups.contains(QLatin1String(legacy_export.group))) {
+        export_group = QLatin1String(legacy_export.group);
+        export_application_name = QLatin1String(legacy_export.application_name);
+        break;
+      }
+    }
+  }
+  in.beginGroup(export_group);
   const QString application = in.value(QLatin1String(kExportApplication)).toString();
   const int format = in.value(QLatin1String(kExportFormat), 0).toInt();
   if (version) *version = in.value(QLatin1String(kExportVersion)).toString();
   in.endGroup();
 
-  if (application != QLatin1String(legacy ? kLegacyExportApplicationName : kExportApplicationName)) {
-    *error = tr("%1 is not a Tonwerk settings export.").arg(QDir::toNativeSeparators(filename));
+  if (application != export_application_name) {
+    *error = tr("%1 is not a Quavel settings export.").arg(QDir::toNativeSeparators(filename));
     return false;
   }
   if (format < 1 || format > kExportFormatVersion) {
-    *error = tr("%1 was exported by a newer Tonwerk, it can't be imported.").arg(QDir::toNativeSeparators(filename));
+    *error = tr("%1 was exported by a newer Quavel, it can't be imported.").arg(QDir::toNativeSeparators(filename));
     return false;
   }
 
@@ -713,7 +738,7 @@ bool SettingsTransfer::RunPendingAction() {
       text += u"\n\n"_s + tr("These connection settings were not imported, the current ones were kept: %1").arg(result.held_back.join(u", "_s));
     }
     if (!result.refused.isEmpty()) {
-      text += u"\n\n"_s + tr("These parts of the file are unknown to this version of Tonwerk and were not imported: %1").arg(result.refused.join(u", "_s));
+      text += u"\n\n"_s + tr("These parts of the file are unknown to this version of Quavel and were not imported: %1").arg(result.refused.join(u", "_s));
     }
     QMessageBox::information(nullptr, title, text + u"\n\n"_s + tr("The previous settings were backed up to %1.").arg(QDir::toNativeSeparators(result.backup_dir)));
   }
@@ -727,21 +752,21 @@ bool SettingsTransfer::RunPendingAction() {
 
 bool SettingsTransfer::AskRestart(QWidget *parent, const QString &title, const QString &text) {
 
-  QMessageBox box(QMessageBox::Question, title, text + u"\n\n"_s + tr("Tonwerk has to restart for this. Restart Tonwerk now?"), QMessageBox::NoButton, parent);
+  QMessageBox box(QMessageBox::Question, title, text + u"\n\n"_s + tr("Quavel has to restart for this. Restart Quavel now?"), QMessageBox::NoButton, parent);
   QPushButton *button_restart = box.addButton(tr("&Restart now"), QMessageBox::AcceptRole);
   box.addButton(tr("&Later"), QMessageBox::RejectRole);
   box.setDefaultButton(button_restart);
   box.exec();
   if (box.clickedButton() == button_restart) return true;
 
-  QMessageBox::information(parent, title, tr("This is done the next time Tonwerk starts."));
+  QMessageBox::information(parent, title, tr("This is done the next time Quavel starts."));
   return false;
 
 }
 
 void SettingsTransfer::ExportWithDialog(QWidget *parent) {
 
-  const QString filename = QFileDialog::getSaveFileName(parent, tr("Export settings"), DefaultExportFileName(), tr("Tonwerk settings (*.ini)"));
+  const QString filename = QFileDialog::getSaveFileName(parent, tr("Export settings"), DefaultExportFileName(), tr("Quavel settings (*.ini)"));
   if (filename.isEmpty()) return;
 
   const Result result = Export(filename);
@@ -762,7 +787,7 @@ bool SettingsTransfer::ImportWithDialog(QWidget *parent) {
     QMessageBox::information(parent, title, allowed_error);
     return false;
   }
-  const QString filename = QFileDialog::getOpenFileName(parent, title, QFileInfo(DefaultExportFileName()).absolutePath(), tr("Tonwerk settings (*.ini)"));
+  const QString filename = QFileDialog::getOpenFileName(parent, title, QFileInfo(DefaultExportFileName()).absolutePath(), tr("Quavel settings (*.ini)"));
   if (filename.isEmpty()) return false;
 
   QString version;
@@ -780,17 +805,17 @@ bool SettingsTransfer::ImportWithDialog(QWidget *parent) {
     plan = PlanImport(SettingsValues(s), SettingsValues(in));
   }
 
-  QString text = tr("Replace the current settings with the settings in %1 (exported from Tonwerk %2)?").arg(QDir::toNativeSeparators(filename), version) + u"\n\n"_s +
+  QString text = tr("Replace the current settings with the settings in %1 (exported from Quavel %2)?").arg(QDir::toNativeSeparators(filename), version) + u"\n\n"_s +
                  tr("The current settings are backed up first. The collection, playlists, album covers and saved passwords are not changed.");
   if (!plan.refused_groups.isEmpty()) {
-    text += u"\n\n"_s + tr("These parts of the file are unknown to this version of Tonwerk and are not imported: %1").arg(plan.refused_groups.join(u", "_s));
+    text += u"\n\n"_s + tr("These parts of the file are unknown to this version of Quavel and are not imported: %1").arg(plan.refused_groups.join(u", "_s));
   }
   if (QMessageBox::question(parent, title, text, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return false;
 
   // Connection settings: the saved passwords and logins would be sent to what the file says, the user has to see and accept the changes.
   QStringList accepted_connection_changes;
   if (!plan.connection_changes.isEmpty()) {
-    QMessageBox box(QMessageBox::Warning, title, tr("The file changes how Tonwerk connects to servers and logs in."), QMessageBox::NoButton, parent);
+    QMessageBox box(QMessageBox::Warning, title, tr("The file changes how Quavel connects to servers and logs in."), QMessageBox::NoButton, parent);
     box.setInformativeText(tr("Your saved passwords and logins would be sent to the servers in the file. Only import these changes if you trust the file and know the servers:") + u"\n\n"_s +
                            ConnectionChangesText(plan.connection_changes) + u"\n\n"_s +
                            tr("If you keep your connection settings, everything else in the file is imported."));
@@ -811,7 +836,7 @@ bool SettingsTransfer::ImportWithDialog(QWidget *parent) {
   }
 
   SetPendingAction(Action::Import, filename, accepted_connection_changes);
-  return AskRestart(parent, title, tr("The settings are imported when Tonwerk starts again."));
+  return AskRestart(parent, title, tr("The settings are imported when Quavel starts again."));
 
 }
 
@@ -824,7 +849,7 @@ bool SettingsTransfer::ResetWithDialog(QWidget *parent) {
     return false;
   }
   QMessageBox box(QMessageBox::Warning, title, tr("Reset all settings to the defaults?"), QMessageBox::Yes | QMessageBox::No, parent);
-  box.setInformativeText(tr("All settings, including the layout, are set back to Tonwerk's defaults. The current settings are backed up first.") + u"\n\n"_s +
+  box.setInformativeText(tr("All settings, including the layout, are set back to Quavel's defaults. The current settings are backed up first.") + u"\n\n"_s +
                          tr("The collection, playlists, smart playlists, album covers and saved passwords and logins are not changed."));
   box.setDefaultButton(QMessageBox::No);
   QCheckBox *checkbox_export = new QCheckBox(tr("Export my current settings first"), &box);
@@ -834,7 +859,7 @@ bool SettingsTransfer::ResetWithDialog(QWidget *parent) {
 
   if (checkbox_export->isChecked()) {
     // Cancelling the export cancels the reset.
-    const QString filename = QFileDialog::getSaveFileName(parent, tr("Export settings"), DefaultExportFileName(), tr("Tonwerk settings (*.ini)"));
+    const QString filename = QFileDialog::getSaveFileName(parent, tr("Export settings"), DefaultExportFileName(), tr("Quavel settings (*.ini)"));
     if (filename.isEmpty()) return false;
     const Result result = Export(filename);
     if (!result.success) {
@@ -845,6 +870,6 @@ bool SettingsTransfer::ResetWithDialog(QWidget *parent) {
   }
 
   SetPendingAction(Action::Reset);
-  return AskRestart(parent, title, tr("The settings are reset when Tonwerk starts again."));
+  return AskRestart(parent, title, tr("The settings are reset when Quavel starts again."));
 
 }

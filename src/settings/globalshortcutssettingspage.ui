@@ -203,7 +203,7 @@
          </sizepolicy>
         </property>
         <property name="text">
-         <string>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</string>
+         <string>You need to launch System Preferences and allow Quavel to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Quavel.</string>
         </property>
         <property name="textFormat">
          <enum>Qt::RichText</enum>

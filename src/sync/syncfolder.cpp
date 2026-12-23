@@ -116,11 +116,11 @@ bool SyncFolder::Open(QString *error) {
   const QJsonDocument document = QJsonDocument::fromJson(data, &parse_error);
   const QJsonObject manifest = document.object();
   if (parse_error.error != QJsonParseError::NoError || !document.isObject() || manifest["format"_L1].toString() != QLatin1String(kManifestFormat)) {
-    if (error) *error = Tr("The sync folder is damaged: %1 is not a Tonwerk sync manifest.").arg(ManifestFile());
+    if (error) *error = Tr("The sync folder is damaged: %1 is not a Quavel sync manifest.").arg(ManifestFile());
     return false;
   }
   if (manifest["min_reader_version"_L1].toInt(1) > kFormatVersion) {
-    if (error) *error = Tr("The sync folder was set up by a newer version of Tonwerk. Update Tonwerk to sync with it.");
+    if (error) *error = Tr("The sync folder was set up by a newer version of Quavel. Update Quavel to sync with it.");
     return false;
   }
 
@@ -168,7 +168,7 @@ bool SyncFolder::Create(const QString &passphrase, QByteArray *identity, QString
     const QByteArray new_identity = SyncAge::NewIdentity();
     const QByteArray new_recipient = SyncAge::RecipientOf(new_identity);
     // The key file is an age identity file, so the age tool can decrypt the device files with it.
-    const QByteArray key_text = "# Tonwerk sync key\n" + SyncAge::EncodeIdentity(new_identity).toLatin1() + '\n';
+    const QByteArray key_text = "# Quavel sync key\n" + SyncAge::EncodeIdentity(new_identity).toLatin1() + '\n';
     const QByteArray key_file = SyncAge::EncryptWithPassphrase(key_text, passphrase);
     if (new_identity.isEmpty() || new_recipient.isEmpty() || key_file.isEmpty()) {
       if (error) *error = Tr("Could not create the key.");

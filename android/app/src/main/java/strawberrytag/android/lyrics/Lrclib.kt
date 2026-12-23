@@ -40,7 +40,7 @@ object Lrclib {
     /** Erlaubte Abweichung der Länge in Sekunden, wie bei LRCLIB selbst (±2 s) mit etwas Spiel. */
     const val DURATION_TOLERANCE_SEC = 5.0
 
-    private val USER_AGENT = "Strawberrytag-Android/${BuildConfig.VERSION_NAME} ( https://github.com/FrHolle/Tonwerk )"
+    private val USER_AGENT = "Quavel-Android/${BuildConfig.VERSION_NAME} ( https://github.com/FrHolle/Quavel )"
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 

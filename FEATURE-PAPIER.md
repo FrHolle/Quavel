@@ -1,10 +1,10 @@
-# Strawberrytag – Feature-Papier
+# Quavel – Feature-Papier
 
 Stand: 2026-12-17 · Basis: Strawberry 1.2.31 · Letztes Release: 1.2.31-tag4.8.0 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
-Strawberrytag ist ein inoffizieller Fork des Musikplayers Strawberry. Er ergänzt Mp3tag-artige
+Quavel (früher Tonwerk und Strawberrytag) ist ein inoffizieller Fork des Musikplayers Strawberry. Er ergänzt Mp3tag-artige
 Tag-Werkzeuge direkt in der Musikverwaltung: Tabellen-Massenbearbeitung, Konverter, Aktionen,
 Online-Tag-Quellen, Export und einen Portable-Modus. Die Bearbeitung läuft über den vorhandenen
 Tag-Leser (TagLib), die Änderungen werden vor dem Speichern angezeigt und sind rückgängig machbar.

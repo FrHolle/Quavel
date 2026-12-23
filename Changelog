@@ -2,6 +2,15 @@ Strawberry Music Player
 =======================
 Changelog
 
+Unreleased:
+
+  Enhancements:
+    * The program is called Quavel now, settings exported by Tonwerk and Strawberrytag can still be imported
+    * (Windows) The installer removes an installed Tonwerk or Strawberrytag
+
+  Android:
+    * The app is called Quavel, it's still updated in place
+
 Tonwerk 4.11.1 (2026.12.23):
 
   Bugfixes:

@@ -185,11 +185,11 @@ class SubsonicClient(private val credentials: ServerCredentials) {
     companion object {
         const val PAGE_SIZE = 500
         private const val MAX_JSON = 16 * 1024 * 1024
-        const val CLIENT_NAME = "Strawberrytag-Android"
+        const val CLIENT_NAME = "Quavel-Android"
 
         /** Token-Anmeldung gibt es ab API 1.13.0. */
         const val API_VERSION = "1.13.0"
-        private val USER_AGENT = "Strawberrytag-Android/${BuildConfig.VERSION_NAME}"
+        private val USER_AGENT = "Quavel-Android/${BuildConfig.VERSION_NAME}"
         private val random = SecureRandom()
 
         private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")

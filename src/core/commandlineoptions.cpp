@@ -114,14 +114,14 @@ constexpr char kHelpText[] =
     "      --create-fingerprint <filename>  Create fingerprint\n"
     "\n"
     "Import options:\n"
-    "      --import-from <player>  Import from strawberry, clementine or auto before starting, Tonwerk must not be running\n"
+    "      --import-from <player>  Import from strawberry, clementine or auto before starting, Quavel must not be running\n"
     "      --import-items <items>  Comma separated list of settings, collection, covers or all (the default)\n"
     "      --import-quiet          Import without asking and exit, for installers\n"
     "\n"
     "Settings options:\n"
     "      --export-settings <file>  Export the settings to a file, without passwords and logins, and exit\n"
-    "      --import-settings <file>  Back up the settings, replace them with an exported file and exit, Tonwerk must not be running\n"
-    "      --reset-settings          Back up the settings, reset them to the defaults and exit, Tonwerk must not be running\n";
+    "      --import-settings <file>  Back up the settings, replace them with an exported file and exit, Quavel must not be running\n"
+    "      --reset-settings          Back up the settings, reset them to the defaults and exit, Quavel must not be running\n";
 
 constexpr char kVersionText[] = "Strawberry %1";
 

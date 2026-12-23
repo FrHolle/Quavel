@@ -74,8 +74,8 @@
         <file>icons/128x128/star.png</file>
         <file>icons/128x128/strawberry.png</file>
         <file>icons/128x128/strawberry-grey.png</file>
-        <file>icons/128x128/tonwerk-tray.png</file>
-        <file>icons/128x128/tonwerk-tray-grey.png</file>
+        <file>icons/128x128/quavel-tray.png</file>
+        <file>icons/128x128/quavel-tray-grey.png</file>
         <file>icons/128x128/tools-wizard.png</file>
         <file>icons/128x128/view-choose.png</file>
         <file>icons/128x128/view-fullscreen.png</file>
@@ -179,8 +179,8 @@
         <file>icons/64x64/star.png</file>
         <file>icons/64x64/strawberry.png</file>
         <file>icons/64x64/strawberry-grey.png</file>
-        <file>icons/64x64/tonwerk-tray.png</file>
-        <file>icons/64x64/tonwerk-tray-grey.png</file>
+        <file>icons/64x64/quavel-tray.png</file>
+        <file>icons/64x64/quavel-tray-grey.png</file>
         <file>icons/64x64/tools-wizard.png</file>
         <file>icons/64x64/view-choose.png</file>
         <file>icons/64x64/view-fullscreen.png</file>
@@ -288,8 +288,8 @@
         <file>icons/48x48/star.png</file>
         <file>icons/48x48/strawberry.png</file>
         <file>icons/48x48/strawberry-grey.png</file>
-        <file>icons/48x48/tonwerk-tray.png</file>
-        <file>icons/48x48/tonwerk-tray-grey.png</file>
+        <file>icons/48x48/quavel-tray.png</file>
+        <file>icons/48x48/quavel-tray-grey.png</file>
         <file>icons/48x48/tools-wizard.png</file>
         <file>icons/48x48/view-choose.png</file>
         <file>icons/48x48/view-fullscreen.png</file>
@@ -397,8 +397,8 @@
         <file>icons/32x32/star.png</file>
         <file>icons/32x32/strawberry.png</file>
         <file>icons/32x32/strawberry-grey.png</file>
-        <file>icons/32x32/tonwerk-tray.png</file>
-        <file>icons/32x32/tonwerk-tray-grey.png</file>
+        <file>icons/32x32/quavel-tray.png</file>
+        <file>icons/32x32/quavel-tray-grey.png</file>
         <file>icons/32x32/tools-wizard.png</file>
         <file>icons/32x32/view-choose.png</file>
         <file>icons/32x32/view-fullscreen.png</file>
@@ -506,8 +506,8 @@
         <file>icons/22x22/star.png</file>
         <file>icons/22x22/strawberry.png</file>
         <file>icons/22x22/strawberry-grey.png</file>
-        <file>icons/22x22/tonwerk-tray.png</file>
-        <file>icons/22x22/tonwerk-tray-grey.png</file>
+        <file>icons/22x22/quavel-tray.png</file>
+        <file>icons/22x22/quavel-tray-grey.png</file>
         <file>icons/22x22/tools-wizard.png</file>
         <file>icons/22x22/view-choose.png</file>
         <file>icons/22x22/view-fullscreen.png</file>

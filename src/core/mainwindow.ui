@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Tonwerk</string>
+   <string>Quavel</string>
   </property>
   <widget class="QWidget" name="centralWidget">
    <layout class="QVBoxLayout" name="layout_centralWidget">
@@ -650,7 +650,7 @@
      <normaloff>:/icons/64x64/strawberry.png</normaloff>:/icons/64x64/strawberry.png</iconset>
    </property>
    <property name="text">
-    <string>&amp;About Tonwerk</string>
+    <string>&amp;About Quavel</string>
    </property>
    <property name="shortcut">
     <string>F1</string>

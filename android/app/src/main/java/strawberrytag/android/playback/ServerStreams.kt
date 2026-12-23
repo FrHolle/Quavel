@@ -28,7 +28,7 @@ object ServerStreams {
 
     fun dataSourceFactory(context: Context): DataSource.Factory {
         val http = DefaultHttpDataSource.Factory()
-            .setUserAgent("Strawberrytag-Android/${BuildConfig.VERSION_NAME}")
+            .setUserAgent("Quavel-Android/${BuildConfig.VERSION_NAME}")
             // Kein Wechsel von HTTPS zu HTTP bei Weiterleitungen.
             .setAllowCrossProtocolRedirects(false)
             .setConnectTimeoutMs(15000)

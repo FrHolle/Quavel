@@ -28,7 +28,7 @@ jobs:
 
   build-opensuse:
     name: Build openSUSE
-    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Tonwerk' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
+    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
         (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.head_ref != 'nsi') ||
         (github.event_name == 'release')
     runs-on: ubuntu-latest
@@ -191,7 +191,7 @@ jobs:
 
   build-fedora:
     name: Build Fedora
-    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Tonwerk' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
+    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
         (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.head_ref != 'nsi') ||
         (github.event_name == 'release')
     runs-on: ubuntu-latest
@@ -333,7 +333,7 @@ jobs:
 
   build-openmandriva:
     name: Build OpenMandriva
-    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Tonwerk' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
+    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
         (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.head_ref != 'nsi') ||
         (github.event_name == 'release')
     runs-on: ubuntu-latest
@@ -482,7 +482,7 @@ jobs:
 
   build-mageia:
     name: Build Mageia
-    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Tonwerk' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
+    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
         (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.head_ref != 'nsi') ||
         (github.event_name == 'release')
     runs-on: ubuntu-latest
@@ -631,7 +631,7 @@ jobs:
 
   build-debian:
     name: Build Debian
-    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Tonwerk' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
+    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
         (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.head_ref != 'nsi') ||
         (github.event_name == 'release')
     runs-on: ubuntu-latest
@@ -785,7 +785,7 @@ jobs:
 
   build-ubuntu:
     name: Build Ubuntu
-    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Tonwerk' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
+    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
         (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.head_ref != 'nsi') ||
         (github.event_name == 'release')
     runs-on: ubuntu-latest
@@ -1068,7 +1068,7 @@ jobs:
 
   build-appimage:
     name: Build AppImage
-    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Tonwerk' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
+    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
         (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.head_ref != 'nsi') ||
         (github.event_name == 'release')
     runs-on: ubuntu-latest
@@ -1263,7 +1263,7 @@ jobs:
 
   build-freebsd:
     name: Build FreeBSD
-    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Tonwerk' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
+    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||
         (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos' && github.head_ref != 'nsi')
     runs-on: ubuntu-latest
     steps:
@@ -1328,7 +1328,7 @@ jobs:
   build-macos:
     name: Build macOS
     if: (github.repository == 'strawberrymusicplayer/strawberry-private') ||
-        (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Tonwerk' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'nsi') ||
+        (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'nsi') ||
         (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'nsi') ||
         (github.event_name == 'release')
 
@@ -1781,7 +1781,7 @@ jobs:
 
   build-windows-msvc:
     name: Build Windows MSVC
-    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Tonwerk' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos') ||
+    if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos') ||
         (github.event_name == 'pull_request' && github.head_ref != 'l10n_master' && github.head_ref != 'macos') ||
         (github.event_name == 'release')
     strategy:

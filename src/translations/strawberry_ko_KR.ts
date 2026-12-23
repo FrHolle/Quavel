@@ -630,12 +630,12 @@
       <translation type="unfinished">Reset to default</translation>
     </message>
     <message>
-      <source>You might need to restart Tonwerk for this setting to fully apply</source>
-      <translation type="unfinished">You might need to restart Tonwerk for this setting to fully apply</translation>
+      <source>You might need to restart Quavel for this setting to fully apply</source>
+      <translation type="unfinished">You might need to restart Quavel for this setting to fully apply</translation>
     </message>
     <message>
-      <source>You need to restart Tonwerk for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
+      <source>You need to restart Quavel for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Quavel for this setting to take affect</translation>
     </message>
     <message>
       <source>System icons</source>
@@ -825,8 +825,8 @@
       <translation>일시 정지 시 페이드 아웃/다시 시작 시 페이드 인</translation>
     </message>
     <message>
-      <source>You need to restart Tonwerk for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
+      <source>You need to restart Quavel for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Quavel for this setting to take affect</translation>
     </message>
     <message>
       <source>Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</source>
@@ -908,8 +908,8 @@
       <translation>시스템 기본값 사용</translation>
     </message>
     <message>
-      <source>You will need to restart Tonwerk if you change the language.</source>
-      <translation>언어를 변경한 후에는 Tonwerk를 다시 시작해야 합니다.</translation>
+      <source>You will need to restart Quavel if you change the language.</source>
+      <translation>언어를 변경한 후에는 Quavel를 다시 시작해야 합니다.</translation>
     </message>
     <message>
       <source>Using the menu to add a song will...</source>
@@ -1226,8 +1226,8 @@
       <translation>자동 업데이트 중</translation>
     </message>
     <message>
-      <source>Update the collection when Tonwerk starts</source>
-      <translation>Tonwerk 시작 시 라이브러리 업데이트</translation>
+      <source>Update the collection when Quavel starts</source>
+      <translation>Quavel 시작 시 라이브러리 업데이트</translation>
     </message>
     <message>
       <source>Monitor the collection for changes</source>
@@ -1258,9 +1258,9 @@
       <translation>선호하는 앨범아트 파일 이름(쉼표로 구분)</translation>
     </message>
     <message>
-      <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
+      <source>When looking for album art Quavel will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
-      <translation>Tonwerk에서 앨범 아트를 찾을 때 다음 단어를 포함하는 그림 파일을 먼저 찾습니다.
+      <translation>Quavel에서 앨범 아트를 찾을 때 다음 단어를 포함하는 그림 파일을 먼저 찾습니다.
 일치하는 파일이 없으면 디렉터리에 있는 가장 큰 그림을 사용합니다.</translation>
     </message>
     <message>
@@ -2051,24 +2051,24 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>장치 연결</translation>
     </message>
     <message>
-      <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
-      <translation>이 장치를 처음 연결했습니다. Tonwerk에서 장치에 있는 음악 파일을 검색하는 동안 기다려 주십시오.</translation>
+      <source>This is the first time you have connected this device.  Quavel will now scan the device to find music files - this may take some time.</source>
+      <translation>이 장치를 처음 연결했습니다. Quavel에서 장치에 있는 음악 파일을 검색하는 동안 기다려 주십시오.</translation>
     </message>
     <message>
       <source>This device will not work properly</source>
       <translation>이 장치는 올바르게 작동하지 않을 수 있음</translation>
     </message>
     <message>
-      <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
-      <translation>이 장치는 MTP 장치이지만 Tonwerk를 컴파일할 때 libmtp 지원이 빠졌습니다.</translation>
+      <source>This is an MTP device, but you compiled Quavel without libmtp support.</source>
+      <translation>이 장치는 MTP 장치이지만 Quavel를 컴파일할 때 libmtp 지원이 빠졌습니다.</translation>
     </message>
     <message>
       <source>If you continue, this device will work slowly and songs copied to it may not work.</source>
       <translation>계속 진행하면 이 장치가 느리게 작동하거나 복사된 음악을 재생하지 못할 수도 있습니다.</translation>
     </message>
     <message>
-      <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
-      <translation>이 장치는 iPod이지만 Tonwerk를 컴파일할 때 libgpod 지원이 빠졌습니다.</translation>
+      <source>This is an iPod, but you compiled Quavel without libgpod support.</source>
+      <translation>이 장치는 iPod이지만 Quavel를 컴파일할 때 libgpod 지원이 빠졌습니다.</translation>
     </message>
     <message>
       <source>This type of device is not supported: %1</source>
@@ -2114,8 +2114,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>이 장치는 다음 파일 형식을 지원합니다:</translation>
     </message>
     <message>
-      <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
-      <translation>Tonwerk는 장치로 곡을 복사할 때 장치에서 재생 가능한 형식으로 자동 변환할 수 있습니다.</translation>
+      <source>Quavel can automatically convert the music you copy to this device into a format that it can play.</source>
+      <translation>Quavel는 장치로 곡을 복사할 때 장치에서 재생 가능한 형식으로 자동 변환할 수 있습니다.</translation>
     </message>
     <message>
       <source>Do not convert any music</source>
@@ -2134,8 +2134,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>선호하는 형식</translation>
     </message>
     <message>
-      <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
-      <translation>Tonwerk에서 이 장치가 지원하는 파일 형식을 파악하려면 장치를 연결하고 열어야 합니다.</translation>
+      <source>This device must be connected and opened before Quavel can see what file formats it supports.</source>
+      <translation>Quavel에서 이 장치가 지원하는 파일 형식을 파악하려면 장치를 연결하고 열어야 합니다.</translation>
     </message>
     <message>
       <source>Open device</source>
@@ -2189,8 +2189,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>장치에서 삭제...</translation>
     </message>
     <message>
-      <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
-      <translation>장치를 삭제하면 이 목록에 표시되지 않고 다음에 장치를 다시 연결했을 때 Tonwerk에서 모든 음악을 다시 검색합니다.</translation>
+      <source>Forgetting a device will remove it from this list and Quavel will have to rescan all the songs again next time you connect it.</source>
+      <translation>장치를 삭제하면 이 목록에 표시되지 않고 다음에 장치를 다시 연결했을 때 Quavel에서 모든 음악을 다시 검색합니다.</translation>
     </message>
     <message>
       <source>Delete files</source>
@@ -2768,8 +2768,8 @@ If there are no matches then it will use the largest image in the directory.</so
   <context>
     <name>ErrorDialog</name>
     <message>
-      <source>Tonwerk Error</source>
-      <translation>Tonwerk 오류</translation>
+      <source>Quavel Error</source>
+      <translation>Quavel 오류</translation>
     </message>
   </context>
   <context>
@@ -3087,8 +3087,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation type="unfinished">Use X11 shortcuts when available</translation>
     </message>
     <message>
-      <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
-      <translation>시스템 설정을 실행한 다음 Tonwerk에서 &quot;&lt;span style=&quot; font-style:italic;&quot;&gt;컴퓨터 제어 허용&lt;/span&gt;&quot;을 활성화해야 Tonwerk에서 전역 단축키를 사용할 수 있습니다.</translation>
+      <source>You need to launch System Preferences and allow Quavel to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Quavel.</source>
+      <translation>시스템 설정을 실행한 다음 Quavel에서 &quot;&lt;span style=&quot; font-style:italic;&quot;&gt;컴퓨터 제어 허용&lt;/span&gt;&quot;을 활성화해야 Quavel에서 전역 단축키를 사용할 수 있습니다.</translation>
     </message>
     <message>
       <source>Action</source>
@@ -3418,8 +3418,8 @@ If there are no matches then it will use the largest image in the directory.</so
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Tonwerk</source>
-      <translation>Tonwerk</translation>
+      <source>Quavel</source>
+      <translation>Quavel</translation>
     </message>
     <message>
       <source>MenuPopupToolButton</source>
@@ -3918,8 +3918,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>선택한 음악을 장치에 복사하기에 적합하지 않음</translation>
     </message>
     <message>
-      <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
-      <translation>Tonwerk의 업데이트한 버전에 다음 기능이 추가되어 전체 라이브러리를 재검색해야 합니다:</translation>
+      <source>The version of Quavel you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+      <translation>Quavel의 업데이트한 버전에 다음 기능이 추가되어 전체 라이브러리를 재검색해야 합니다:</translation>
     </message>
     <message>
       <source>Would you like to run a full rescan right now?</source>
@@ -4082,8 +4082,8 @@ If there are no matches then it will use the largest image in the directory.</so
       <translation>알림</translation>
     </message>
     <message>
-      <source>Tonwerk can show a message when the track changes.</source>
-      <translation>Tonwerk에서 재생 중인 곡을 전환할 때 메시지를 표시할 수 있습니다.</translation>
+      <source>Quavel can show a message when the track changes.</source>
+      <translation>Quavel에서 재생 중인 곡을 전환할 때 메시지를 표시할 수 있습니다.</translation>
     </message>
     <message>
       <source>Notification type</source>
@@ -7615,12 +7615,12 @@ Are you sure you want to continue?</source>
       <translation>취소됨.</translation>
     </message>
     <message>
-      <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
     <message>
-      <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
   </context>
   <context>
@@ -7630,8 +7630,8 @@ Are you sure you want to continue?</source>
       <translation>태그 가져오기</translation>
     </message>
     <message>
-      <source>Tonwerk was unable to find results for this file</source>
-      <translation>Tonwerk에서 이 파일의 결과를 찾을 수 없습니다</translation>
+      <source>Quavel was unable to find results for this file</source>
+      <translation>Quavel에서 이 파일의 결과를 찾을 수 없습니다</translation>
     </message>
     <message>
       <source>Select best possible match</source>

@@ -42,7 +42,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent), ui_{} {
 
   ui_.setupUi(this);
   setWindowFlags(windowFlags()|Qt::WindowStaysOnTopHint);
-  setWindowTitle(tr("About Tonwerk"));
+  setWindowTitle(tr("About Quavel"));
 
   strawberrytag_maintainers_
            << Person(u"FrHolle"_s);
@@ -170,19 +170,19 @@ QString AboutDialog::MainHtml() const {
   ret += "</p>"_L1;
 
   ret += "<p>"_L1;
-  ret += tr("Tonwerk is a music player, music collection organizer and tag editor.");
+  ret += tr("Quavel is a music player, music collection organizer and tag editor.");
   ret += "<br />"_L1;
   ret += tr("It is an unofficial fork of Strawberry, which itself is a fork of Clementine.");
   ret += "</p>"_L1;
 
   ret += "<p>"_L1;
-  ret += tr("Tonwerk is free software released under GPL. The source code is available on %1.").arg(QStringLiteral("<a style=\"color:%1;\" href=\"https://github.com/FrHolle/Tonwerk\">GitHub</a>").arg(link_color));
+  ret += tr("Quavel is free software released under GPL. The source code is available on %1.").arg(QStringLiteral("<a style=\"color:%1;\" href=\"https://github.com/FrHolle/Quavel\">GitHub</a>").arg(link_color));
   ret += "<br />"_L1;
   ret += tr("You should have received a copy of the GNU General Public License along with this program.  If not, see %1").arg(QStringLiteral("<a style=\"color:%1;\" href=\"https://www.gnu.org/licenses/\">https://www.gnu.org/licenses/</a>").arg(link_color));
   ret += "</p>"_L1;
 
   ret += "<p>"_L1;
-  ret += tr("If you like Tonwerk, consider sponsoring or donating to the author of Strawberry, which it is based on.");
+  ret += tr("If you like Quavel, consider sponsoring or donating to the author of Strawberry, which it is based on.");
   ret += "<br />"_L1;
   ret += tr("You can sponsor the author of Strawberry on %1 or %2. You can also make a one-time payment through %3.").arg(
     QStringLiteral("<a style=\"color:%1;\" href=\"https://www.patreon.com/jonaskvinge\">Patreon</a>").arg(link_color),

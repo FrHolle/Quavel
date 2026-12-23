@@ -17,7 +17,7 @@ import strawberrytag.android.playback.PlaybackService
 
 /** Was das Widget zeigt; `active` heißt, der Wiedergabedienst läuft und nimmt Knopfdrücke an. */
 data class WidgetState(
-    val title: String = "Strawberrytag",
+    val title: String = "Quavel",
     val artist: String = "Nichts wird gespielt",
     val playing: Boolean = false,
     val cover: Bitmap? = null,

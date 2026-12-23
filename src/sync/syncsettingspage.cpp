@@ -65,7 +65,7 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
 
   QVBoxLayout *layout = new QVBoxLayout(this);
 
-  QLabel *intro = new QLabel(tr("Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that Syncthing, a Nextcloud or OpenCloud client or a NAS share keeps the same everywhere. Tonwerk only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them."), this);
+  QLabel *intro = new QLabel(tr("Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that Syncthing, a Nextcloud or OpenCloud client or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them."), this);
   intro->setWordWrap(true);
   layout->addWidget(intro);
 
@@ -94,7 +94,7 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
   repeat_edit_->setEchoMode(QLineEdit::Password);
   form->addRow(passphrase_label_, passphrase_edit_);
   form->addRow(repeat_label_, repeat_edit_);
-  QLabel *warning = new QLabel(tr("Without the passphrase the encrypted positions can't be read anymore, also not by Tonwerk. The key is kept in the system keyring of each device."), this);
+  QLabel *warning = new QLabel(tr("Without the passphrase the encrypted positions can't be read anymore, also not by Quavel. The key is kept in the system keyring of each device."), this);
   warning->setWordWrap(true);
   form->addRow(QString(), warning);
   QObject::connect(encrypt_checkbox_, &QCheckBox::toggled, warning, &QWidget::setVisible);
@@ -237,7 +237,7 @@ void SyncSettingsPage::UpdateState() {
     lines << tr("The key is not in the keyring of this device: enter the passphrase below and press Unlock.");
   }
   if (resume_sync_->key_not_saved()) {
-    lines << tr("There is no secure keyring: the key is only kept until Tonwerk quits, the passphrase is asked for again at the next start.");
+    lines << tr("There is no secure keyring: the key is only kept until Quavel quits, the passphrase is asked for again at the next start.");
   }
   if (!resume_sync_->last_error().isEmpty()) {
     lines << tr("Error: %1").arg(resume_sync_->last_error());

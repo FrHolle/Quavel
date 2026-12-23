@@ -1,4 +1,4 @@
-# Strawberrytag
+# Quavel
 
 Ein Fork von [Strawberry](https://github.com/strawberrymusicplayer/strawberry)
 mit Mp3tag-artigen Tag-Werkzeugen direkt in der Musikverwaltung.
@@ -205,7 +205,7 @@ keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.
   als 2048 × 2048 Pixeln. Beim Einbetten und Speichern bleibt eine animierte
   Datei unverändert, auch wenn ein anderes Bildformat eingestellt ist.
   Ausnahme ist M4A: Dort sind nur GIF und PNG als animiertes Cover möglich,
-  die übrigen Formate werden zu einem JPEG-Standbild. Tonwerk fragt vorher,
+  die übrigen Formate werden zu einem JPEG-Standbild. Quavel fragt vorher,
   ob das Standbild eingebettet oder die Animation als Datei im Albumordner
   gespeichert werden soll. Nur beim Umwandeln von Dateien nach M4A wird ohne
   Rückfrage das Standbild eingebettet.
@@ -311,7 +311,7 @@ Wiedergabeknöpfen.
 
 ## Hörbücher, Hörspiele und Podcasts
 
-Strawberrytag merkt sich bei Hörbüchern, Hörspielen und Podcast-Folgen die
+Quavel merkt sich bei Hörbüchern, Hörspielen und Podcast-Folgen die
 Stelle, an der man aufgehört hat, und zwar für jedes Werk einzeln. Wer
 zwischendurch Musik hört, verliert die Stelle nicht.
 
@@ -337,7 +337,7 @@ zwischendurch Musik hört, verliert die Stelle nicht.
   zuerst weg.
 - **Speicherort:** `hoerpositionen.json` im Datenordner (unter Linux
   `~/.local/share/strawberry/strawberry/`, im Portable-Modus im Ordner
-  `portable`), nicht in der Datenbank, die ein installiertes Strawberrytag
+  `portable`), nicht in der Datenbank, die ein installiertes Quavel
   mit Strawberry teilt. Alles bleibt auf dem Rechner, nichts geht ins Netz.
 - **Einstellungen** (noch ohne Dialog, in `strawberry.conf`, Gruppe
   `[Hoerpositionen]`): `enabled=false` schaltet die Funktion ab, `genres`
@@ -350,7 +350,7 @@ Optional, standardmäßig aus: **Einstellungen → Synchronisation**.
 
 - Abgeglichen wird über einen **Ordner**, den ein anderes Programm auf allen
   Geräten gleich hält: Syncthing, der Nextcloud- oder OpenCloud-Client oder
-  eine NAS-Freigabe. Strawberrytag liest und schreibt nur Dateien in diesem
+  eine NAS-Freigabe. Quavel liest und schreibt nur Dateien in diesem
   Ordner (Unterordner `Strawberrytag-Sync`) und spricht mit keinem Server.
 - Auf dem ersten Gerät den Ordner wählen und **Sync-Ordner einrichten**, auf
   den anderen Geräten denselben (abgeglichenen) Ordner wählen und **Diesem
@@ -375,21 +375,21 @@ Optional, standardmäßig aus: **Einstellungen → Synchronisation**.
 ## Windows
 
 - **Installer:** Deutsch oder Englisch je nach Windows-Sprache, Installationsordner
-  frei wählbar (Vorgabe `C:\Program Files\Strawberrytag`). Ein installiertes
+  frei wählbar (Vorgabe `C:\Program Files\Quavel`). Ein installiertes
   Strawberry bleibt unberührt.
 - Fehlen nach dem Kopieren die Dateien für AVIF- und JPEG-XL-Cover
   (`libavif.dll`, `libjxl*.dll`), sagt der Installer Schritt für Schritt, was zu
   tun ist, und bietet „Wiederholen“ an. Ohne diese Dateien startet das Programm nicht.
-- **Keine Update-Prüfung:** Ab 1.2.31-tag4.1.1 fragt Strawberrytag nicht mehr bei
+- **Keine Update-Prüfung:** Ab 1.2.31-tag4.1.1 fragt Quavel nicht mehr bei
   Strawberry nach Updates. Die Version 1.2.31-tag4.1.0 bietet beim Start das
-  offizielle Strawberry als „Update“ an; das ist kein Update von Strawberrytag,
+  offizielle Strawberry als „Update“ an; das ist kein Update von Quavel,
   dort „Diese Version überspringen“ wählen.
 - Nicht digital signiert, daher warnt Windows SmartScreen beim ersten Start des Setups.
 
 ## Portable-Modus
 
 Liegt neben dem Programm ein Ordner namens `portable`, speichert
-Strawberrytag Einstellungen, Bibliotheks-Datenbank und Cache dort statt im
+Quavel Einstellungen, Bibliotheks-Datenbank und Cache dort statt im
 Benutzerprofil, z. B. für einen USB-Stick.
 
 - **Linux (AppImage):** den Ordner `portable` neben die AppImage-Datei legen.
@@ -398,7 +398,7 @@ Benutzerprofil, z. B. für einen USB-Stick.
 - Aufteilung: `portable/config` (Einstellungen), `portable/data`
   (Datenbank), `portable/cache` (Cache).
 - Eine portable Kopie läuft unabhängig von einem installierten Strawberry
-  oder Strawberrytag und von portablen Kopien in anderen Ordnern, auch
+  oder Quavel und von portablen Kopien in anderen Ordnern, auch
   gleichzeitig. Deshalb hat sie eigene Bibliothek, Wiedergabelisten und
   Einstellungen und kann die Bibliothek der installierten Version nicht
   nutzen. Für dieselbe Musik die Musikordner in der portablen Kopie neu
@@ -418,18 +418,18 @@ Benutzerprofil, z. B. für einen USB-Stick.
 ### Import in eine portable Kopie
 
 Eine portable Kopie kann Einstellungen, Bibliothek und Album-Cover eines
-installierten Strawberry oder Strawberrytag (gemeinsames Profil, auch
+installierten Strawberry oder Quavel (gemeinsames Profil, auch
 Flatpak) oder von Clementine übernehmen. Der Importer stammt aus dem Fork
 Akousma von Genki (GPLv3).
 
 - **Extras → Aus Strawberry / Clementine importieren …**, Quelle und Teile
-  wählen. Strawberrytag startet neu und importiert vor dem Öffnen der
+  wählen. Quavel startet neu und importiert vor dem Öffnen der
   Bibliothek. Beim ersten Start einer leeren portablen Kopie wird der
   Import einmal angeboten.
 - Kommandozeile: `--import-from=strawberry|clementine|auto`,
   `--import-items=settings,collection,covers`, mit `--import-quiet` ohne
   Oberfläche.
-- Nur im Portable-Modus: Ein installiertes Strawberrytag teilt sein Profil
+- Nur im Portable-Modus: Ein installiertes Quavel teilt sein Profil
   mit Strawberry, dort ist der Menüeintrag ausgeblendet und die
   Kommandozeile lehnt den Import ab. Sind Quelle und Ziel derselbe Ordner,
   dieselbe Datei oder liegt einer im anderen (auch über Verknüpfungen),
@@ -451,12 +451,12 @@ Akousma von Genki (GPLv3).
 
 - **Lizenz:** GNU General Public License Version 3 (siehe `COPYING`), wie
   Strawberry. Ohne jede Gewährleistung (GPLv3 §§ 15–16).
-- **Kein offizielles Projekt:** Strawberrytag ist ein inoffizieller Fork und
+- **Kein offizielles Projekt:** Quavel ist ein inoffizieller Fork und
   steht in keiner Verbindung zu Strawberry oder zu Mp3tag. „Mp3tag“ ist eine
   Marke ihres Inhabers und wird hier nur zur Beschreibung von Funktionen genannt.
-- **Datensicherung:** Strawberrytag schreibt direkt in die Musikdateien. Vor
+- **Datensicherung:** Quavel schreibt direkt in die Musikdateien. Vor
   dem Speichern eine Sicherung anlegen.
-- **Zugangsdaten:** In Strawberrytag sind keine API-Schlüssel fest eingebaut
+- **Zugangsdaten:** In Quavel sind keine API-Schlüssel fest eingebaut
   (das Release-Skript und der AppImage-Build brechen ab, wenn doch welche
   eingebaut würden). Den Discogs-Token trägt jeder selbst im Programm ein. Er
   wird im Schlüsselbund des Systems gespeichert (KWallet, GNOME-Schlüsselbund,

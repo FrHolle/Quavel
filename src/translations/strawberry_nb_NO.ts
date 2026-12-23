@@ -630,12 +630,12 @@
       <translation type="unfinished">Reset to default</translation>
     </message>
     <message>
-      <source>You might need to restart Tonwerk for this setting to fully apply</source>
-      <translation type="unfinished">You might need to restart Tonwerk for this setting to fully apply</translation>
+      <source>You might need to restart Quavel for this setting to fully apply</source>
+      <translation type="unfinished">You might need to restart Quavel for this setting to fully apply</translation>
     </message>
     <message>
-      <source>You need to restart Tonwerk for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
+      <source>You need to restart Quavel for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Quavel for this setting to take affect</translation>
     </message>
     <message>
       <source>System icons</source>
@@ -825,8 +825,8 @@
       <translation>Ton ut/inn ved pause/start</translation>
     </message>
     <message>
-      <source>You need to restart Tonwerk for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Tonwerk for this setting to take affect</translation>
+      <source>You need to restart Quavel for this setting to take affect</source>
+      <translation type="unfinished">You need to restart Quavel for this setting to take affect</translation>
     </message>
     <message>
       <source>Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</source>
@@ -908,8 +908,8 @@
       <translation>Bruk systemforevalg</translation>
     </message>
     <message>
-      <source>You will need to restart Tonwerk if you change the language.</source>
-      <translation>Du må starte Tonwerk på nytt for å bytte språk.</translation>
+      <source>You will need to restart Quavel if you change the language.</source>
+      <translation>Du må starte Quavel på nytt for å bytte språk.</translation>
     </message>
     <message>
       <source>Using the menu to add a song will...</source>
@@ -1226,8 +1226,8 @@
       <translation>Automatisk oppdatering</translation>
     </message>
     <message>
-      <source>Update the collection when Tonwerk starts</source>
-      <translation>Oppdater samlingen når Tonwerk starter</translation>
+      <source>Update the collection when Quavel starts</source>
+      <translation>Oppdater samlingen når Quavel starter</translation>
     </message>
     <message>
       <source>Monitor the collection for changes</source>
@@ -1258,9 +1258,9 @@
       <translation>Foretrukne filnavn for omslag (inndelt med komma)</translation>
     </message>
     <message>
-      <source>When looking for album art Tonwerk will first look for picture files that contain one of these words.
+      <source>When looking for album art Quavel will first look for picture files that contain one of these words.
 If there are no matches then it will use the largest image in the directory.</source>
-      <translation>Tonwerk søker først etter bildefiler som inneholder ett av disse ordene.
+      <translation>Quavel søker først etter bildefiler som inneholder ett av disse ordene.
 Hvis ingen ord passer, blir det største bildet i mappen brukt.</translation>
     </message>
     <message>
@@ -2051,24 +2051,24 @@ Hvis ingen ord passer, blir det største bildet i mappen brukt.</translation>
       <translation>Koble til enhet</translation>
     </message>
     <message>
-      <source>This is the first time you have connected this device.  Tonwerk will now scan the device to find music files - this may take some time.</source>
-      <translation>Det er første gang du kobler til denne enheten. Tonwerk skanner enheten for musikkfiler. Dette kan ta noe tid.</translation>
+      <source>This is the first time you have connected this device.  Quavel will now scan the device to find music files - this may take some time.</source>
+      <translation>Det er første gang du kobler til denne enheten. Quavel skanner enheten for musikkfiler. Dette kan ta noe tid.</translation>
     </message>
     <message>
       <source>This device will not work properly</source>
       <translation>Enheten vil ikke fungere ordentlig</translation>
     </message>
     <message>
-      <source>This is an MTP device, but you compiled Tonwerk without libmtp support.</source>
-      <translation>Dette er en MTP enhet, men Tonwerk ble kompilert uten libmtp-støtte.</translation>
+      <source>This is an MTP device, but you compiled Quavel without libmtp support.</source>
+      <translation>Dette er en MTP enhet, men Quavel ble kompilert uten libmtp-støtte.</translation>
     </message>
     <message>
       <source>If you continue, this device will work slowly and songs copied to it may not work.</source>
       <translation>Hvis du fortsetter, vil enheten bli treg, og du vil kanskje ikke kunne spille av sanger kopiert til den.</translation>
     </message>
     <message>
-      <source>This is an iPod, but you compiled Tonwerk without libgpod support.</source>
-      <translation>Dette er en iPod enhet, men Tonwerk ble kompilert uten libgpod-støtte.</translation>
+      <source>This is an iPod, but you compiled Quavel without libgpod support.</source>
+      <translation>Dette er en iPod enhet, men Quavel ble kompilert uten libgpod-støtte.</translation>
     </message>
     <message>
       <source>This type of device is not supported: %1</source>
@@ -2114,8 +2114,8 @@ Hvis ingen ord passer, blir det største bildet i mappen brukt.</translation>
       <translation>Denne enheten støtter følgende filformat:</translation>
     </message>
     <message>
-      <source>Tonwerk can automatically convert the music you copy to this device into a format that it can play.</source>
-      <translation>Tonwerk kan automatisk konvertere musikken til et format enheten kan spille når musikken kopieres til enheten.</translation>
+      <source>Quavel can automatically convert the music you copy to this device into a format that it can play.</source>
+      <translation>Quavel kan automatisk konvertere musikken til et format enheten kan spille når musikken kopieres til enheten.</translation>
     </message>
     <message>
       <source>Do not convert any music</source>
@@ -2134,8 +2134,8 @@ Hvis ingen ord passer, blir det største bildet i mappen brukt.</translation>
       <translation>Foretrukket format</translation>
     </message>
     <message>
-      <source>This device must be connected and opened before Tonwerk can see what file formats it supports.</source>
-      <translation>Denne enheten må kobles til og åpnes før Tonwerk kan se hvilke formater som støttes.</translation>
+      <source>This device must be connected and opened before Quavel can see what file formats it supports.</source>
+      <translation>Denne enheten må kobles til og åpnes før Quavel kan se hvilke formater som støttes.</translation>
     </message>
     <message>
       <source>Open device</source>
@@ -2189,8 +2189,8 @@ Hvis ingen ord passer, blir det største bildet i mappen brukt.</translation>
       <translation>Slett fra enhet…</translation>
     </message>
     <message>
-      <source>Forgetting a device will remove it from this list and Tonwerk will have to rescan all the songs again next time you connect it.</source>
-      <translation>Hvis du glemmer enheten, forsvinner den fra denne listen, og Tonwerk må lete gjennom alle sangene på enheten neste gang du kobler den til.</translation>
+      <source>Forgetting a device will remove it from this list and Quavel will have to rescan all the songs again next time you connect it.</source>
+      <translation>Hvis du glemmer enheten, forsvinner den fra denne listen, og Quavel må lete gjennom alle sangene på enheten neste gang du kobler den til.</translation>
     </message>
     <message>
       <source>Delete files</source>
@@ -2768,8 +2768,8 @@ Hvis ingen ord passer, blir det største bildet i mappen brukt.</translation>
   <context>
     <name>ErrorDialog</name>
     <message>
-      <source>Tonwerk Error</source>
-      <translation>Tonwerk Feil</translation>
+      <source>Quavel Error</source>
+      <translation>Quavel Feil</translation>
     </message>
   </context>
   <context>
@@ -3087,8 +3087,8 @@ Hvis ingen ord passer, blir det største bildet i mappen brukt.</translation>
       <translation>Bruk X11 snarveier når tilgjengelige</translation>
     </message>
     <message>
-      <source>You need to launch System Preferences and allow Tonwerk to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Tonwerk.</source>
-      <translation>Du må åpne Systemvalg og gi Tonwerk tilgang til &quot;&lt;span style=&quot;font-style:italic&quot;&gt;styre datamaskinen din&lt;/span&gt;&quot; for å bruke globale snarveier i Tonwerk.</translation>
+      <source>You need to launch System Preferences and allow Quavel to &quot;&lt;span style=&quot;font-style:italic&quot;&gt;control your computer&lt;/span&gt;&quot; to use global shortcuts in Quavel.</source>
+      <translation>Du må åpne Systemvalg og gi Quavel tilgang til &quot;&lt;span style=&quot;font-style:italic&quot;&gt;styre datamaskinen din&lt;/span&gt;&quot; for å bruke globale snarveier i Quavel.</translation>
     </message>
     <message>
       <source>Action</source>
@@ -3418,8 +3418,8 @@ Hvis ingen ord passer, blir det største bildet i mappen brukt.</translation>
   <context>
     <name>MainWindow</name>
     <message>
-      <source>Tonwerk</source>
-      <translation type="unfinished">Tonwerk</translation>
+      <source>Quavel</source>
+      <translation type="unfinished">Quavel</translation>
     </message>
     <message>
       <source>MenuPopupToolButton</source>
@@ -3918,8 +3918,8 @@ Hvis ingen ord passer, blir det største bildet i mappen brukt.</translation>
       <translation>Kunne ikke kopiere noen av de valgte sangene til en enhet</translation>
     </message>
     <message>
-      <source>The version of Tonwerk you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
-      <translation>Fordi du har oppdatert Tonwerk til en nyere versjon, må hele samlingen søkes gjennom på nytt, som følge av disse nye funksjonene:</translation>
+      <source>The version of Quavel you&apos;ve just updated to requires a full collection rescan because of the new features listed below:</source>
+      <translation>Fordi du har oppdatert Quavel til en nyere versjon, må hele samlingen søkes gjennom på nytt, som følge av disse nye funksjonene:</translation>
     </message>
     <message>
       <source>Would you like to run a full rescan right now?</source>
@@ -4082,8 +4082,8 @@ Hvis ingen ord passer, blir det største bildet i mappen brukt.</translation>
       <translation>Meddelelsetype</translation>
     </message>
     <message>
-      <source>Tonwerk can show a message when the track changes.</source>
-      <translation>Tonwerk kan vise en melding ved sporendring.</translation>
+      <source>Quavel can show a message when the track changes.</source>
+      <translation>Quavel kan vise en melding ved sporendring.</translation>
     </message>
     <message>
       <source>Notification type</source>
@@ -7620,12 +7620,12 @@ Er du sikker?</translation>
       <translation>Avbrutt</translation>
     </message>
     <message>
-      <source>Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
     <message>
-      <source>Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received an encrypted stream from Tidal, which Tonwerk does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <source>Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
+      <translation type="unfinished">Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
     </message>
   </context>
   <context>
@@ -7635,8 +7635,8 @@ Er du sikker?</translation>
       <translation>Etikett-henter</translation>
     </message>
     <message>
-      <source>Tonwerk was unable to find results for this file</source>
-      <translation>Tonwerk klarte ikke å finne resultater for denne filen</translation>
+      <source>Quavel was unable to find results for this file</source>
+      <translation>Quavel klarte ikke å finne resultater for denne filen</translation>
     </message>
     <message>
       <source>Select best possible match</source>

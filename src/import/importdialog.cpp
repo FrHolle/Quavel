@@ -64,10 +64,10 @@ ImportDialog::ImportDialog(const Mode mode, QWidget *parent)
   QLabel *label_intro = new QLabel(this);
   label_intro->setWordWrap(true);
   if (mode_ == Mode::FirstRun) {
-    label_intro->setText(tr("Welcome to this portable copy of Tonwerk. It found the settings and music collection of an installed music player on this computer. Do you want to import them into the portable copy?"));
+    label_intro->setText(tr("Welcome to this portable copy of Quavel. It found the settings and music collection of an installed music player on this computer. Do you want to import them into the portable copy?"));
   }
   else {
-    label_intro->setText(tr("This portable copy of Tonwerk can copy the settings, the music collection and the album covers of an installed Strawberry, Tonwerk or Clementine on this computer into its portable folder. Passwords and logins are not copied."));
+    label_intro->setText(tr("This portable copy of Quavel can copy the settings, the music collection and the album covers of an installed Strawberry, Quavel or Clementine on this computer into its portable folder. Passwords and logins are not copied."));
   }
   layout->addWidget(label_intro);
 
@@ -116,10 +116,10 @@ ImportDialog::ImportDialog(const Mode mode, QWidget *parent)
   }
 
   if (PlayerImporter::TargetHasData()) {
-    label_warning_->setText(tr("The selected parts replace Tonwerk's current settings and collection. They are backed up to %1 first.").arg(QDir::toNativeSeparators(PlayerImporter::TargetDataDir() + u"/import-backup-*"_s)));
+    label_warning_->setText(tr("The selected parts replace Quavel's current settings and collection. They are backed up to %1 first.").arg(QDir::toNativeSeparators(PlayerImporter::TargetDataDir() + u"/import-backup-*"_s)));
   }
   if (mode_ == Mode::Running) {
-    const QString restart_text = tr("Tonwerk restarts to do the import.");
+    const QString restart_text = tr("Quavel restarts to do the import.");
     label_warning_->setText(label_warning_->text().isEmpty() ? restart_text : label_warning_->text() + u' ' + restart_text);
   }
   label_warning_->setVisible(!label_warning_->text().isEmpty());
@@ -220,14 +220,14 @@ void ImportDialog::ImportClicked() {
   if (mode_ == Mode::Running) {
     // Strawberrytag has the collection open while it runs, so the import is done when it starts again.
     PlayerImporter::SetPendingImport(*installation, items);
-    QMessageBox box(QMessageBox::Question, windowTitle(), tr("Tonwerk has to restart to import from %1. Restart Tonwerk now?").arg(installation->name), QMessageBox::NoButton, this);
+    QMessageBox box(QMessageBox::Question, windowTitle(), tr("Quavel has to restart to import from %1. Restart Quavel now?").arg(installation->name), QMessageBox::NoButton, this);
     QPushButton *button_restart = box.addButton(tr("&Restart now"), QMessageBox::AcceptRole);
     box.addButton(tr("&Later"), QMessageBox::RejectRole);
     box.setDefaultButton(button_restart);
     box.exec();
     restart_now_ = box.clickedButton() == button_restart;
     if (!restart_now_) {
-      QMessageBox::information(this, windowTitle(), tr("The import from %1 is done the next time Tonwerk starts.").arg(installation->name));
+      QMessageBox::information(this, windowTitle(), tr("The import from %1 is done the next time Quavel starts.").arg(installation->name));
     }
     accept();
     return;
