@@ -118,7 +118,7 @@ QString KeepText() { return QObject::tr("<keep>"); }
 QString BlankText() { return QObject::tr("<blank>"); }
 
 // Takes over the columns from a state which was saved when the table had fewer columns.
-// The state is not restored in the table itself: Qt 6.12 adds the missing columns without adding them to the length of the header, the state saved afterwards can't be restored anymore.
+// The state is not restored in the table itself: Qt 6.9 and newer add the missing columns without adding them to the length of the header, the state saved afterwards can't be restored anymore.
 void RestoreColumnsFromOldState(QHeaderView *header, const QByteArray &state, const int old_column_count) {
 
   QStandardItemModel old_model(0, old_column_count);
