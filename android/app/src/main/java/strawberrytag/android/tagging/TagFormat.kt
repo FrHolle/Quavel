@@ -2,7 +2,7 @@ package strawberrytag.android.tagging
 
 /**
  * Mp3tag-artige Formatstrings mit Platzhaltern wie `%artist%`.
- * Portiert aus `src/tagtable/tagformatparser.cpp` des Desktop-Strawberrytag, gleiches Verhalten.
+ * Portiert aus `src/tagtable/tagformatparser.cpp` des Desktop-Quavel, gleiches Verhalten.
  */
 object TagFormat {
     const val DUMMY = "dummy"

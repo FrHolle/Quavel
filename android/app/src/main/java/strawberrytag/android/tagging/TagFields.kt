@@ -1,6 +1,6 @@
 package strawberrytag.android.tagging
 
-/** Die bearbeitbaren Felder mit denselben Namen wie in den Formatstrings des Desktop-Strawberrytag. */
+/** Die bearbeitbaren Felder mit denselben Namen wie in den Formatstrings des Desktop-Quavel. */
 object TagFields {
     const val FILENAME = "filename"
 

@@ -7,7 +7,7 @@ import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Ein Titel aus dem MediaStore. Felder wie in der Tag-Tabelle des Desktop-Strawberrytag. */
+/** Ein Titel aus dem MediaStore. Felder wie in der Tag-Tabelle des Desktop-Quavel. */
 data class Song(
     val id: Long,
     val uri: Uri,

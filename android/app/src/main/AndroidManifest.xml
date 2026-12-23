@@ -23,7 +23,7 @@
         android:label="Quavel"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
-        android:theme="@style/Theme.Strawberrytag">
+        android:theme="@style/Theme.Quavel">
 
         <activity
             android:name=".MainActivity"

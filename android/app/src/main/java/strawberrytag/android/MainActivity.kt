@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
         handleViewIntent(intent)
     }
 
-    /** „Öffnen mit Strawberrytag“ aus einer Dateiverwaltung. */
+    /** „Öffnen mit Quavel“ aus einer Dateiverwaltung. */
     private fun handleViewIntent(intent: Intent?) {
         if (intent?.action != Intent.ACTION_VIEW) return
         // Nur content://-Adressen: Ein explizites Intent umgeht den Filter im Manifest und könnte sonst

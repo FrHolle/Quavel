@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Aktionen wie im Desktop-Strawberrytag (`src/tagtable/tagactions.cpp`): Ersetzen, Regex, Groß-/Kleinschreibung,
+ * Aktionen wie im Desktop-Quavel (`src/tagtable/tagactions.cpp`): Ersetzen, Regex, Groß-/Kleinschreibung,
  * Formatieren, Feld leeren, Leerzeichen bereinigen. Das JSON-Format ist dasselbe, Gruppen lassen sich austauschen.
  */
 object TagActions {
