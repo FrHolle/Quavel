@@ -2395,6 +2395,116 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Lyrics</source>
       <translation>Songtexte</translation>
     </message>
+    <message>
+      <source>Import...</source>
+      <translation>Importieren …</translation>
+    </message>
+    <message>
+      <source>Export...</source>
+      <translation>Exportieren …</translation>
+    </message>
+    <message>
+      <source>Import lyrics</source>
+      <translation>Liedtext importieren</translation>
+    </message>
+    <message>
+      <source>Export lyrics</source>
+      <translation>Liedtext exportieren</translation>
+    </message>
+    <message>
+      <source>Import an LRC file or a transcript (SRT or WebVTT) with times</source>
+      <translation>Eine LRC-Datei oder ein Transkript (SRT oder WebVTT) mit Zeiten importieren</translation>
+    </message>
+    <message>
+      <source>Import a text file, an LRC file or a transcript (SRT or WebVTT) without its times</source>
+      <translation>Eine Textdatei, eine LRC-Datei oder ein Transkript (SRT oder WebVTT) ohne die Zeiten importieren</translation>
+    </message>
+    <message>
+      <source>Export to an LRC file, a transcript (SRT or WebVTT) or a text file</source>
+      <translation>Als LRC-Datei, Transkript (SRT oder WebVTT) oder Textdatei exportieren</translation>
+    </message>
+    <message>
+      <source>Export to a text file</source>
+      <translation>Als Textdatei exportieren</translation>
+    </message>
+    <message>
+      <source>Lyrics and transcripts</source>
+      <translation>Liedtexte und Transkripte</translation>
+    </message>
+    <message>
+      <source>All files</source>
+      <translation>Alle Dateien</translation>
+    </message>
+    <message>
+      <source>Could not read the file %1.</source>
+      <translation>Die Datei %1 konnte nicht gelesen werden.</translation>
+    </message>
+    <message>
+      <source>The file %1 is too large.</source>
+      <translation>Die Datei %1 ist zu groß.</translation>
+    </message>
+    <message>
+      <source>The file %1 has no lyrics with times.</source>
+      <translation>Die Datei %1 enthält keinen Text mit Zeiten.</translation>
+    </message>
+    <message>
+      <source>The file %1 has no lyrics.</source>
+      <translation>Die Datei %1 enthält keinen Text.</translation>
+    </message>
+    <message>
+      <source>LRC file</source>
+      <translation>LRC-Datei</translation>
+    </message>
+    <message>
+      <source>SRT transcript</source>
+      <translation>SRT-Transkript</translation>
+    </message>
+    <message>
+      <source>WebVTT transcript</source>
+      <translation>WebVTT-Transkript</translation>
+    </message>
+    <message>
+      <source>Text file</source>
+      <translation>Textdatei</translation>
+    </message>
+    <message>
+      <source>The file %1 exists already. Replace it?</source>
+      <translation>Die Datei %1 gibt es schon. Ersetzen?</translation>
+    </message>
+    <message>
+      <source>Lyrics without times can only be exported as text.</source>
+      <translation>Ein Text ohne Zeiten lässt sich nur als Text exportieren.</translation>
+    </message>
+    <message>
+      <source>Could not write the file %1.</source>
+      <translation>Die Datei %1 konnte nicht geschrieben werden.</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResumeManager</name>
+    <message>
+      <source>Audiobook</source>
+      <translation>Hörbuch</translation>
+    </message>
+  </context>
+  <context>
+    <name>ResumePromptBar</name>
+    <message>
+      <source>From the start</source>
+      <translation>Von vorn</translation>
+    </message>
+    <message>
+      <source>Continue at %1?</source>
+      <translation>Weiter bei %1?</translation>
+    </message>
+    <message>
+      <source>%1: Continue at %2?</source>
+      <translation>%1: Weiter bei %2?</translation>
+    </message>
+    <message>
+      <source>Continue (%1)</source>
+      <translation>Weiter (%1)</translation>
+    </message>
   </context>
   <context>
     <name>SongEditor</name>
@@ -2453,6 +2563,230 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Not found.</source>
       <translation type="unfinished">Not found.</translation>
+    </message>
+  </context>
+  <context>
+    <name>SpeedButton</name>
+    <message>
+      <source>Playback speed of this audiobook</source>
+      <translation>Wiedergabegeschwindigkeit dieses Hörwerks</translation>
+    </message>
+    <message>
+      <source>Playback speed</source>
+      <translation>Wiedergabegeschwindigkeit</translation>
+    </message>
+    <message>
+      <source>Other speed...</source>
+      <translation>Andere Geschwindigkeit …</translation>
+    </message>
+    <message>
+      <source>Playback speed of this audiobook:</source>
+      <translation>Wiedergabegeschwindigkeit dieses Hörwerks:</translation>
+    </message>
+  </context>
+  <context>
+    <name>SpokenWorksSettingsPage</name>
+    <message>
+      <source>Audiobooks</source>
+      <translation>Hörwerke</translation>
+    </message>
+    <message>
+      <source>Remember the position of audiobooks, radio plays and podcasts</source>
+      <translation>Position in Hörbüchern, Hörspielen und Podcasts merken</translation>
+    </message>
+    <message>
+      <source>Playback</source>
+      <translation>Wiedergabe</translation>
+    </message>
+    <message>
+      <source>Ask before continuing, continue after 5 seconds without an answer</source>
+      <translation>Vor dem Fortsetzen fragen, ohne Antwort nach 5 Sekunden fortsetzen</translation>
+    </message>
+    <message>
+      <source>Play songs in audiobooks at normal speed</source>
+      <translation>Lieder in Hörwerken in normaler Geschwindigkeit spielen</translation>
+    </message>
+    <message>
+      <source>Remove a position that wasn't used for</source>
+      <translation>Eine Position entfernen, die nicht benutzt wurde seit</translation>
+    </message>
+    <message>
+      <source> days</source>
+      <translation> Tagen</translation>
+    </message>
+    <message>
+      <source>Never</source>
+      <translation>Nie</translation>
+    </message>
+    <message>
+      <source>Audiobooks:</source>
+      <translation>Hörbücher:</translation>
+    </message>
+    <message>
+      <source>Radio plays:</source>
+      <translation>Hörspiele:</translation>
+    </message>
+    <message>
+      <source>Podcasts:</source>
+      <translation>Podcasts:</translation>
+    </message>
+    <message>
+      <source>Genres</source>
+      <translation>Genres</translation>
+    </message>
+    <message>
+      <source>An album is an audiobook or radio play when songs with one of these genres make up more than half of its playing time. The other songs of the album belong to it. One genre per line, parts of a genre match too.</source>
+      <translation>Ein Album ist ein Hörbuch oder Hörspiel, wenn Titel mit einem dieser Genres mehr als die Hälfte seiner Spielzeit ausmachen. Die übrigen Titel des Albums gehören dazu. Ein Genre pro Zeile, Teile eines Genres genügen.</translation>
+    </message>
+    <message>
+      <source>Restore the default genres</source>
+      <translation>Standard-Genres wiederherstellen</translation>
+    </message>
+    <message>
+      <source>Folders</source>
+      <translation>Ordner</translation>
+    </message>
+    <message>
+      <source>Folder</source>
+      <translation>Ordner</translation>
+    </message>
+    <message>
+      <source>Everything in these folders and their subfolders is treated as set here, whatever the genre is.</source>
+      <translation>Alles in diesen Ordnern und ihren Unterordnern wird wie hier festgelegt behandelt, unabhängig vom Genre.</translation>
+    </message>
+    <message>
+      <source>Add folder...</source>
+      <translation>Ordner hinzufügen …</translation>
+    </message>
+    <message>
+      <source>Folder with audiobooks</source>
+      <translation>Ordner mit Hörwerken</translation>
+    </message>
+    <message>
+      <source>Remove</source>
+      <translation>Entfernen</translation>
+    </message>
+    <message>
+      <source>Albums</source>
+      <translation>Alben</translation>
+    </message>
+    <message>
+      <source>Album</source>
+      <translation>Album</translation>
+    </message>
+    <message>
+      <source>Treat as</source>
+      <translation>Behandeln als</translation>
+    </message>
+    <message>
+      <source>Albums you marked with &quot;Treat album as&quot; in the menu of the collection or a playlist. They come before the folders and genres.</source>
+      <translation>Alben, die im Menü der Bibliothek oder einer Wiedergabeliste mit „Album behandeln als“ markiert wurden. Sie haben Vorrang vor Ordnern und Genres.</translation>
+    </message>
+    <message>
+      <source>Audiobook</source>
+      <translation>Hörbuch</translation>
+    </message>
+    <message>
+      <source>Radio play</source>
+      <translation>Hörspiel</translation>
+    </message>
+    <message>
+      <source>Podcast</source>
+      <translation>Podcast</translation>
+    </message>
+    <message>
+      <source>Music</source>
+      <translation>Musik</translation>
+    </message>
+  </context>
+  <context>
+    <name>SpokenWorksView</name>
+    <message>
+      <source>Search audiobooks, radio plays and podcasts</source>
+      <translation>Hörbücher, Hörspiele und Podcasts suchen</translation>
+    </message>
+    <message>
+      <source>No audiobooks, radio plays or podcasts found. They are recognized by their genre, or mark an album with &quot;Treat album as&quot; in the menu of the collection.</source>
+      <translation>Keine Hörbücher, Hörspiele oder Podcasts gefunden. Sie werden am Genre erkannt; ein Album lässt sich auch im Menü der Bibliothek mit „Album behandeln als“ markieren.</translation>
+    </message>
+    <message>
+      <source>Continue listening</source>
+      <translation>Weiterhören</translation>
+    </message>
+    <message>
+      <source>Audiobooks</source>
+      <translation>Hörbücher</translation>
+    </message>
+    <message>
+      <source>Radio plays</source>
+      <translation>Hörspiele</translation>
+    </message>
+    <message>
+      <source>Podcasts</source>
+      <translation>Podcasts</translation>
+    </message>
+    <message>
+      <source>Chapter %1 of %2</source>
+      <translation>Kapitel %1 von %2</translation>
+    </message>
+    <message>
+      <source>%1 left</source>
+      <translation>noch %1</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n chapter(s)</source>
+      <translation>
+        <numerusform>%n Kapitel</numerusform>
+        <numerusform>%n Kapitel</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>kept</source>
+      <translation>angeheftet</translation>
+    </message>
+    <message>
+      <source>listened</source>
+      <translation>gehört</translation>
+    </message>
+    <message>
+      <source>not listened to for a long time</source>
+      <translation>lange nicht gehört</translation>
+    </message>
+    <message>
+      <source>Continue</source>
+      <translation>Weiter</translation>
+    </message>
+    <message>
+      <source>Play</source>
+      <translation>Abspielen</translation>
+    </message>
+    <message>
+      <source>From the start</source>
+      <translation>Von vorn</translation>
+    </message>
+    <message>
+      <source>Back to chapter %1 at %2</source>
+      <translation>Zurück zu Kapitel %1 bei %2</translation>
+    </message>
+    <message>
+      <source>Mark as listened</source>
+      <translation>Als gehört markieren</translation>
+    </message>
+    <message>
+      <source>Keep, never expires</source>
+      <translation>Anheften, läuft nie ab</translation>
+    </message>
+    <message>
+      <source>Delete the position</source>
+      <translation>Position löschen</translation>
+    </message>
+    <message>
+      <source>Treat as music</source>
+      <translation>Als Musik behandeln</translation>
+    </message>
+    <message>
+      <source>Configure audiobooks...</source>
+      <translation>Hörwerke einstellen …</translation>
     </message>
   </context>
   <context>
@@ -4183,6 +4517,10 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Do not show this message again.</source>
       <translation>Zeige diese Nachricht nicht wieder.</translation>
+    </message>
+    <message>
+      <source>Audiobooks</source>
+      <translation>Hörwerke</translation>
     </message>
   </context>
   <context>
@@ -8520,6 +8858,33 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>MP3</source>
       <translation type="unfinished">MP3</translation>
+    </message>
+  </context>
+  <context>
+    <name>TreatAsMenu</name>
+    <message>
+      <source>Treat album as</source>
+      <translation>Album behandeln als</translation>
+    </message>
+    <message>
+      <source>Automatic, by genre</source>
+      <translation>Automatisch, nach Genre</translation>
+    </message>
+    <message>
+      <source>Audiobook</source>
+      <translation>Hörbuch</translation>
+    </message>
+    <message>
+      <source>Radio play</source>
+      <translation>Hörspiel</translation>
+    </message>
+    <message>
+      <source>Podcast</source>
+      <translation>Podcast</translation>
+    </message>
+    <message>
+      <source>Music</source>
+      <translation>Musik</translation>
     </message>
   </context>
   <context>

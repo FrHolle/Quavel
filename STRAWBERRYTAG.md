@@ -188,6 +188,14 @@ keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.
 - **Lyrics...** öffnet den Lyrics-Editor für die markierten Dateien:
   normale Lyrics und synchronisierte Lyrics (LRC/SYLT), Suche bei
   Lyrics-Anbietern.
+- **Transkripte:** „Importieren …“ im Lyrics-Editor und Tag-Editor (bei einem
+  einzelnen Titel) liest SRT-, WebVTT- und LRC-Dateien; Transkripte werden in
+  synchronisierte Lyrics umgewandelt, Sprecher stehen als „Name: “ davor.
+  „Exportieren …“ schreibt SRT, WebVTT, LRC oder reinen Text. Liegt eine
+  `.srt`- oder `.vtt`-Datei mit gleichem Namen neben dem Titel, liest die
+  Bibliothek sie wie eine LRC-Datei (diese hat Vorrang) und ändert sie nie.
+  Eine Spracherkennung ist nicht eingebaut; die SRT-Ausgabe eines anderen
+  Programms, etwa whisper.cpp, lässt sich importieren.
 - **Cover and details...** öffnet den Tag-Editor mit Cover-Verwaltung:
   Cover aus Datei/URL laden, online suchen, einbetten, speichern, löschen.
 - **Bildformate:** Neben JPEG, PNG und WebP (über Qt) lesen und schreiben
@@ -315,9 +323,20 @@ Quavel merkt sich bei Hörbüchern, Hörspielen und Podcast-Folgen die
 Stelle, an der man aufgehört hat, und zwar für jedes Werk einzeln. Wer
 zwischendurch Musik hört, verliert die Stelle nicht.
 
+- **Hörwerke** in der Seitenleiste zeigt oben „Weiterhören“ mit dem
+  Fortschritt, darunter alle Hörbücher, Hörspiele und Podcasts der
+  Bibliothek, auch noch nicht angefangene. Das Rechtsklickmenü bietet
+  „Weiter“, „Von vorn“, „Zurück zu Kapitel …“, „Als gehört markieren“ und
+  „Anheften“. Die Alben bleiben auch in der normalen Bibliothek.
 - **Erkannt** wird ein Hörwerk am Genre (enthält z. B. „Hörbuch“, „Hörspiel“,
   „Podcast“, „Audiobook“, „Spoken Word“, „Lesung“) oder an der Dateiendung
   `.m4b`. Alles andere gilt als Musik und wird wie bisher gespielt.
+- **Gemischte Alben:** Ist mehr als die Hälfte der Spielzeit eines Albums
+  gesprochen, gehört das ganze Album zum Hörwerk. Lieder darin zählen wie
+  Kapitel, auch wenn ihr Genre Musik ist.
+- **Von Hand festlegen:** „Album behandeln als“ im Rechtsklickmenü von
+  Bibliothek und Wiedergabeliste, oder ganze Ordner in den Einstellungen.
+  Das hat Vorrang vor der Erkennung, das Album vor dem Ordner.
 - **Ein Werk** ist ein Album (alle Kapitel teilen sich eine Stelle: Kapitel
   und Zeit), ohne Album-Tag der Ordner. Jede Podcast-Folge und jede
   `.m4b`-Datei ist ein Werk für sich.
@@ -329,20 +348,31 @@ zwischendurch Musik hört, verliert die Stelle nicht.
   Stelle weiter. Wählt man bewusst ein anderes Kapitel, spielt dieses. Beim
   Fortsetzen wird ein Stück zurückgespult: 3 Sekunden nach einer kurzen
   Pause, 10 Sekunden bis zu einer Stunde, 30 Sekunden nach längerer Pause.
+- **Rückfrage:** Vorher fragt eine Leiste „Weiter bei 1:23:45?“ mit „Weiter“
+  und „Von vorn“. Ohne Antwort geht es nach 5 Sekunden weiter. Abschaltbar.
+- **Zurück zur vorigen Stelle:** Nach einem Sprung zu einem anderen Kapitel
+  bleibt die vorige Stelle gemerkt, das Menü im Bereich „Hörwerke“ führt
+  dorthin zurück.
+- **Geschwindigkeit:** Läuft ein Hörwerk, steht neben den Wiedergabeknöpfen
+  die Geschwindigkeit (0,25× bis 4×, die Tonhöhe bleibt). Sie wird für jedes
+  Werk gemerkt. Lieder in Hörwerken laufen auf Wunsch immer in 1×. Musik
+  wird nicht verändert.
+- **Kein Zufall:** Kapitel werden immer der Reihe nach gespielt, auch bei
+  eingeschalteter Zufallswiedergabe.
+- **Lyrics** werden für Hörwerke nicht von selbst im Netz gesucht.
 - **Zu Ende gehört** (letztes Kapitel bis auf 30 Sekunden bzw. 97 %): Das
   Lesezeichen wird gelöscht, beim nächsten Mal beginnt das Werk von vorn.
 - **Aufräumen:** Ein Lesezeichen, das lange nicht angefasst wurde, läuft ab:
   Podcast-Folgen nach 90 Tagen, Hörspiele nach 180, Hörbücher nach 365
-  Tagen. Es gibt höchstens 500 offene Lesezeichen, die ältesten fallen
+  Tagen (einstellbar, auch „Nie“). Es gibt höchstens 500 offene Lesezeichen, die ältesten fallen
   zuerst weg.
 - **Speicherort:** `hoerpositionen.json` im Datenordner (unter Linux
   `~/.local/share/strawberry/strawberry/`, im Portable-Modus im Ordner
   `portable`), nicht in der Datenbank, die ein installiertes Quavel
   mit Strawberry teilt. Alles bleibt auf dem Rechner, nichts geht ins Netz.
-- **Einstellungen** (noch ohne Dialog, in `strawberry.conf`, Gruppe
-  `[Hoerpositionen]`): `enabled=false` schaltet die Funktion ab, `genres`
-  legt die Liste der Genres fest. `device_id` ist eine zufällige Kennung
-  dieses Rechners für den Abgleich zwischen Geräten.
+- **Einstellungen → Hörwerke:** Funktion und Rückfrage an- und abschalten,
+  Fristen, Genres, Ordner und markierte Alben. Diese Einstellungen gelten nur
+  auf diesem Gerät, abgeglichen werden nur die Hörpositionen.
 
 ### Hörpositionen zwischen Geräten abgleichen
 

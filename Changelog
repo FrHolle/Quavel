@@ -7,9 +7,22 @@ Unreleased:
   Enhancements:
     * The program is called Quavel now, settings exported by Tonwerk and Strawberrytag can still be imported
     * (Windows) The installer removes an installed Tonwerk or Strawberrytag
+    * Added an Audiobooks tab, with the audiobooks, radio plays and podcasts to continue listening to at the top
+    * Added changing the playback speed of audiobooks, radio plays and podcasts, remembered for each of them
+    * Added a question before continuing an audiobook, it continues after 5 seconds without an answer
+    * Added a settings page for audiobooks with genres, folders, albums and how long positions are kept
+    * Added "Treat album as" to the menus of the collection and the playlist
+    * Albums which are mostly spoken are audiobooks, also with songs in them, which are played like chapters
+    * Audiobooks are not shuffled, and their lyrics are not searched automatically
+    * Added importing SRT and WebVTT transcripts as synchronized lyrics, also from files next to the song, and exporting lyrics as SRT, WebVTT, LRC or text
 
-  Android:
+  Android 5.0.0:
     * The app is called Quavel, it's still updated in place
+    * Added an audiobooks tab and a row to continue listening in the library
+    * Added the playback speed, the question before continuing, settings and "treat as" for audiobooks
+    * Audiobooks are not shuffled
+    * Added opening SRT and WebVTT transcripts and LRC files as lyrics, and saving lyrics as SRT, WebVTT, LRC or text
+    * Tapping a synchronized lyrics line seeks to it, and synchronized lyrics in the SYLT frame of MP3 files are shown
 
 Tonwerk 4.11.1 (2026.12.23):
 

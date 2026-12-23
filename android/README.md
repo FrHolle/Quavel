@@ -17,7 +17,7 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 | wellige Fortschrittsleiste (Material 3 Expressive) | `WavySeekBar`, schwingt nur während der Wiedergabe |
 | Mehrfachwerte bei Interpreten (`;`, `feat.`) | Interpreten-Liste teilt Mehrfachwerte auf |
 | Warteschlange als eigenes Blatt | Warteschlange: springen, nach oben schieben, entfernen |
-| synchronisierte Songtexte | LRC aus den Tags oder von LRCLIB, aktuelle Zeile hervorgehoben |
+| synchronisierte Songtexte | LRC aus den Tags (auch ID3 `SYLT`), einer Datei oder von LRCLIB, aktuelle Zeile hervorgehoben, Antippen springt |
 | kein Internet nötig | Netz nur für MusicBrainz, AcoustID und LRCLIB, nur auf Knopfdruck oder nach Rückfrage, und für den eigenen Server, wenn eingeschaltet |
 
 Aus dem Desktop-Miniplayer: **rundes Cover, dreht sich wie eine CD**
@@ -37,7 +37,9 @@ solange es offen ist, sonst wird nie von selbst gesucht.
 „In Tags speichern“ schreibt den Treffer (ohne Steuerzeichen, höchstens
 256 K Zeichen) in die Datei (ID3 `USLT`, Vorbis/FLAC `LYRICS`, MP4 `©lyr`) mit
 Schreibfreigabe von Android; vorhandener Text wird nur nach Rückfrage ersetzt
-(`lyrics/`).
+(`lyrics/`). „Datei“ öffnet ein Transkript (SRT, WebVTT), eine LRC- oder
+Textdatei und speichert den gezeigten Text als SRT, WebVTT, LRC oder Text. Das
+läuft über die Dateiauswahl des Systems, ohne zusätzliche Berechtigung.
 
 **Wiedergabe bleibt erhalten:** Warteschlange, aktueller Titel, Stelle, Zufall und
 Wiederholen werden gespeichert (`warteschlange.json` im App-Speicher, ohne
@@ -48,6 +50,15 @@ angehalten an seiner Stelle im Player; Abspielen macht dort weiter.
 MediaStore oder `.m4b`) merken sich nach mehr als 2 Minuten Hören ihre Stelle,
 auch wenn zwischendurch Musik läuft. Gespeichert auf dem Gerät
 (`hoerpositionen.json`), ohne Cloud-Sicherung.
+
+**Hörwerke:** Der Reiter „Hörwerke“ zeigt oben „Weiterhören“ und darunter alle
+Hörbücher, Hörspiele und Podcasts; „Weiterhören“ steht auch als Zeile in der
+Bibliothek. Vor dem Fortsetzen fragt die App „Weiter bei …?“ und macht ohne
+Antwort nach 5 Sekunden weiter. Die Geschwindigkeit wird für jedes Werk gemerkt,
+Kapitel werden nie zufällig gespielt. Ein Album, das überwiegend gesprochen ist,
+gehört ganz zum Hörwerk, auch mit Liedern darin; ein Album lässt sich auch von
+Hand als Hörbuch oder Musik behandeln. Genres, Ordner, Fristen und Rückfrage
+stehen in den Einstellungen (`resume/`, `ui/SpokenWorks.kt`).
 
 **Hörpositionen abgleichen (optional, aus):** Über das Sync-Symbol oben in der
 Bibliothek einen Ordner wählen, den Syncthing, der Nextcloud- oder

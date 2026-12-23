@@ -42,7 +42,7 @@ Changes are shown before saving and can be undone until you save.
 | **Lyrics and covers** | Lyrics editor (synced too, LRC/SYLT), cover management, **AVIF** and **JPEG XL** covers | |
 | **Transcode music** | Carries embedded lyrics, synced ones too, over to the converted file | |
 | **Mini player** | Frameless window with its own analyzer, cover or lyrics, optional **round spinning cover** | Ctrl+Shift+M |
-| **Audiobooks and podcasts** | Remembers the position of each audiobook, radio play and podcast episode, so music in between doesn't lose it; local only | |
+| **Audiobooks and podcasts** | An own tab to continue listening, remembers the position and **playback speed** of each audiobook, radio play and podcast episode, so music in between doesn't lose it; imports **SRT/WebVTT transcripts** as synced lyrics; local only | |
 | **Analyzer** | Moodbar colors for all analyzers | Right-click on the analyzer |
 | **Portable mode** | Settings, database and cache in a `portable` folder next to the program | |
 | **Import** | Settings, library and covers from Strawberry or Clementine into a portable copy | Tools → *Import from Strawberry / Clementine...* |
@@ -141,7 +141,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 | **Lyrics und Cover** | Lyrics-Editor (auch synchronisiert, LRC/SYLT), Cover-Verwaltung, Cover-Formate **AVIF** und **JPEG XL** | |
 | **Musik umwandeln** | Übernimmt eingebettete Lyrics, auch synchronisierte, in die umgewandelte Datei | |
 | **Miniplayer** | Rahmenloses Fenster mit eigenem Analyzer, Cover oder Songtext, optional **rundes, rotierendes Cover** | Strg+Umschalt+M |
-| **Hörbücher und Podcasts** | Merkt sich die Stelle jedes Hörbuchs, Hörspiels und jeder Podcast-Folge, Musik zwischendurch nimmt sie nicht weg; nur lokal | |
+| **Hörbücher und Podcasts** | Eigener Bereich zum Weiterhören, merkt sich Stelle und **Geschwindigkeit** jedes Hörbuchs, Hörspiels und jeder Podcast-Folge, Musik zwischendurch nimmt sie nicht weg; liest **Transkripte (SRT/WebVTT)** als synchronisierte Lyrics; nur lokal | |
 | **Analyzer** | Farben aus der Moodbar für alle Analyzer | Rechtsklick auf den Analyzer |
 | **Portable-Modus** | Einstellungen, Datenbank und Cache im Ordner `portable` neben dem Programm | |
 | **Import** | Einstellungen, Bibliothek und Cover aus Strawberry oder Clementine in eine portable Kopie | Werkzeuge → *Aus Strawberry / Clementine importieren …* |

@@ -180,6 +180,16 @@ Die Wiedergabegeschwindigkeit eines Lesezeichens wird beim Einlesen auf 0,25–4
 Unendlich werden zu 1), auf beiden Seiten gleich, damit eine beschädigte Datei oder ein späterer Abgleich
 die Wiedergabe nicht zum Absturz bringt. Auf Android wird die Geräte-ID beim Gerätewechsel nicht
 mitgenommen, die Lesezeichen schon.
+
+Bereich „Hörwerke“ (`src/resume/spokenworksview.*`): „Weiterhören“ mit Fortschritt, darunter alle Hörwerke.
+Ein Album, das zu mehr als der Hälfte der Spielzeit gesprochen ist, gehört ganz zum Hörwerk, Lieder darin
+zählen wie Kapitel (`workresolver.*`); Markierungen von Hand (Album, dann Ordner) haben Vorrang. Rückfrage
+„Weiter bei …?“ mit automatischem Fortsetzen nach 5 s (`resumepromptbar.*`), bei Sprüngen bleibt die vorige
+Stelle gemerkt. Geschwindigkeit 0,25–4 je Werk (`speedbutton.*`, GStreamer `scaletempo`, nur bei Hörwerken in
+der Pipeline, damit Musik unverändert bleibt). Keine Zufallswiedergabe und keine automatische Lyrics-Suche
+bei Hörwerken. Einstellungsseite für Genres, Ordner, Alben und Fristen (`spokenworkssettingspage.*`).
+Transkripte (`src/utilities/transcriptutils.*`): SRT/WebVTT als synchronisierte Lyrics, auch als Datei neben
+dem Titel; Export als SRT, WebVTT, LRC, Text. Beide Plattformen prüfen `tests/data/transcripts.json`.
 Konzept: `releases/KONZEPT-hoerpositionen.md`. Umsetzung: `src/resume/`, Einhängepunkt
 `Player::SetPlayOffsetHook()`; Android: `android/…/resume/` (gleiche Schlüssel und Regeln, gleiche
 Testfälle in `tests/src/resume_test.cpp` und `ResumeLogicTest.kt`).
@@ -247,10 +257,9 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 - Portable: eigene Bibliothek, keine Übernahme der installierten Bibliothek.
 - Ohne Schlüsselbund speichert der Dialog den Discogs-Token verschleiert (Base64) in der
   Einstellungsdatei, ohne vorher nachzufragen; er zeigt es nur an.
-- Hörpositionen am Desktop: noch keine „Weiterhören“-Liste und kein Einstellungsdialog (nur
-  `[Hoerpositionen]` in der Einstellungsdatei), keine Rückfrage vor dem Fortsetzen, keine
-  Wiedergabegeschwindigkeit (Strawberry hat keine); Zufallswiedergabe wird für Hörwerke nicht
-  abgeschaltet. Der Abgleich zwischen Geräten (seit tag4.7.0) umfasst nur die Hörpositionen.
+- Der Abgleich zwischen Geräten (seit tag4.7.0) umfasst nur die Hörpositionen samt Geschwindigkeit, nicht
+  die Markierungen „Album behandeln als“ und die Ordner.
+- Die Geschwindigkeit braucht das GStreamer-Element `scaletempo`; fehlt es, gibt es den Knopf nicht.
 - Cover-Formate AVIF und JPEG XL werden nur mitgebaut, wenn `libavif` bzw. `libjxl` beim
   Kompilieren gefunden werden: im Linux-AppImage enthalten, im Windows-Build ab tag4.1.1.
 
@@ -298,17 +307,10 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 - Falls der Last.fm-Import zurückkommt: dessen Abgleich auch bei Umlauten ohne Groß-/Kleinschreibung (heute nur ASCII).
 - Entscheiden, welche Teile als einzelne Upstream-PRs eingereicht werden (`releases/PR-TEXTE.md`).
 - Windows-Installer signieren über SignPath Foundation (vorbereitet im Branch `windows-code-signing`, siehe `dist/windows/SIGNING.md`).
-- Hörpositionen: „Weiterhören“-Liste, Einstellungsseite (Genres, Ordner als Hörwerk markieren, Fristen),
-  „Als Hörbuch/Musik behandeln“ pro Album, Rückfrage „Weiter bei …“ (`releases/KONZEPT-hoerpositionen.md`).
 - Eine frei geformte Miniplayer-Oberfläche („Tropfen“) und ein vertikaler Analyzer („Spiegelsäule“)
   wurden gebaut, getestet und wieder verworfen. Vollständige Umsetzung als Patch, Erkenntnisse und
   Screenshots für einen späteren Neuanfang: `releases/idee-freie-miniplayer-form/` und Branch
   `idee/tropfen` auf `origin` (nicht zum Mergen gedacht).
-- Idee, nicht eingeplant: Transkripte (SRT/WebVTT) von Hörspielen, Podcasts oder eigenen Aufnahmen als
-  synchronisierte Lyrics importieren und LRC als SRT/VTT/Text exportieren; `.srt`/`.vtt` neben der
-  Mediendatei wie LRC-Dateien lesen; für Hörwerke keine automatische Lyrics-Suche. Nur lokal, kein Netz,
-  keine eingebaute Spracherkennung (Whisper-Ausgabe lässt sich importieren). Hörbücher sind zweitrangig,
-  weil es für sie kaum Transkripte gibt. Kleines Extra, keine Priorität: `releases/KONZEPT-transkript-lyrics.md`.
 - Idee, nicht eingeplant: eine minimierte Anzeige in der Taskleiste, als weitere Stufe neben dem
   Miniplayer (Abschnitt 3.11), etwa mit Titel, Wiedergabeknöpfen oder Mini-Analyzer.
 - Funkwhale über seine Subsonic-Schnittstelle mit der vorhandenen Subsonic-Anbindung (`src/subsonic/`): Funkwhale
@@ -337,18 +339,15 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   auf einem Gerät (nur Unit-Tests und Build).
 - Texte stehen direkt im Code (nur Deutsch), noch keine `strings.xml`.
 - Wiedergabelisten, Equalizer, ReplayGain.
-- Hörpositionen: „Weiterhören“-Zeile in der Bibliothek (die Positionen selbst sind seit 0.2.0 drin).
-  Wiedergabestand nach Neustart (MediaStore-ID nur dafür, nicht als Werk-Schlüssel).
 - Erweiterte Tags (beliebige Felder), Export CSV/HTML, Discogs.
 - R8 im Release-Bau (jaudiotagger braucht dafür Keep-Regeln) und ein eigener Signaturschlüssel statt des
   Debug-Schlüssels (der Wechsel verlangt eine Neuinstallation).
 - Abgleich der Hörpositionen (`android/…/sync/`) auf dem Pixel getestet: verschlüsselten Ordner einrichten,
   mit einer unabhängigen age-Umsetzung (Python) entschlüsselt, Eintrag eines zweiten Geräts übernommen,
   Wiedergabe steigt an dessen Stelle ein. Erkennung per Fingerabdruck (AcoustID): nur Unit-Tests.
-- Idee, nicht eingeplant: Transkripte (SRT/WebVTT) als synchronisierter Songtext, zusätzlich `SYLT` lesen,
-  Zeile antippen zum Springen. Ohne neue Berechtigung: nur Tags, Import/Export über den
-  System-Dateiauswähler, keine Ordnerfreigabe, keine eingebaute Spracherkennung. Hörbücher zweitrangig
-  (kaum Transkripte vorhanden). Konzept: `releases/KONZEPT-transkript-lyrics.md`.
+- Hörwerke (Reiter, „Weiterhören“, Rückfrage, Geschwindigkeit, Einstellungen) und Transkripte (Öffnen und
+  Speichern über die Dateiauswahl des Systems, `SYLT`, Antippen springt): nur Unit-Tests und Build, noch nicht
+  auf einem Gerät geprüft.
 - Eigener Server (`android/…/server/`): Subsonic-API, damit Funkwhale, Navidrome, Gonic usw. gehen. Aus, bis man es
   über das Server-Symbol in der Bibliothek einrichtet; dann gibt es den Bereich „Server“ (Alben, Suche über `search3`,
   Album öffnen und abspielen). Sicherheit: nur HTTPS (auch per `network_security_config.xml` für die ganze App, nur

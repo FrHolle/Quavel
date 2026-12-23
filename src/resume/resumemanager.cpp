@@ -20,6 +20,7 @@
 #include "resumemanager.h"
 
 #include <algorithm>
+#include <cstdlib>
 
 #include <QCoreApplication>
 #include <QDateTime>
@@ -299,8 +300,14 @@ quint64 ResumeManager::TrackStarting(const Song &song, const int row, const quin
     if (jumping_away) store_->SetPrevious(record);
     return offset_nanosec;
   }
-  // Strawberry's own resume at startup, or a deliberate start position, wins.
-  if (offset_nanosec != 0) return offset_nanosec;
+  // Resuming the playback at startup, or a deliberate start position, wins.
+  // The saved position can still be another one, like from another device, so it's kept to go back to.
+  if (offset_nanosec != 0) {
+    if (record.is_valid() && record.is_in_progress() && (!record.IsTrack(info.track, info.track_alt) || std::abs(record.pos_ms - current_.pos_ms) >= kMinListenedMsec)) {
+      store_->SetPrevious(record);
+    }
+    return offset_nanosec;
+  }
   if (!record.is_valid() || record.IsExpired(now_ms)) return offset_nanosec;
 
   const qint64 resume_ms = ResumeMsec(record);
