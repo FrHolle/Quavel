@@ -100,6 +100,8 @@ class FakeSpotifyNetworkAccessManager : public NetworkAccessManager {
 
   int artists_total = 12;
   int search_total = 100;
+  // Pages of the followed artists which are returned again and again, with the cursors 0, 1, ...
+  int artists_repeated_pages = 0;
   // Replies for the paths ending with the key.
   QMap<QString, QByteArray> replies;
   QList<QUrl> requested_urls;
@@ -189,6 +191,11 @@ class FakeSpotifyNetworkAccessManager : public NetworkAccessManager {
 
   // The cursor is the ID of the last artist of the previous page.
   QByteArray FollowingPage(const QString &after) const {
+
+    if (artists_repeated_pages > 0) {
+      const int next = after.isEmpty() ? 0 : (after.toInt() + 1) % artists_repeated_pages;
+      return QStringLiteral(R"({"artists": {"items": [{"id": "artist0", "name": "Artist 0"}], "next": "https://api.spotify.com/v1/me/following?after=%1", "total": %2, "cursors": {"after": "%1"}, "limit": 5}})").arg(next).arg(artists_total).toUtf8();
+    }
 
     const int first = after.isEmpty() ? 0 : after.mid(6).toInt() + 1;
     const int last = std::min(first + kArtistsPageSize, artists_total) - 1;
@@ -399,6 +406,31 @@ TEST(SpotifyRequestTest, SearchLimitAbovePageSizeIsRequestedInPages) {
 }
 
 // Regression test: an album by another artist ended the processing of the reply, so the next albums of the artist were lost, and only the first listed artist was compared, so albums where the artist is listed after another artist were skipped.
+TEST(SpotifyRequestTest, FollowedArtistsCursorIsRequestedOnce) {
+
+  SetFakeSpotifySession();
+
+  SharedPtr<TaskManager> task_manager = make_shared<TaskManager>();
+  SharedPtr<MemoryDatabase> database = make_shared<MemoryDatabase>(task_manager);
+  SharedPtr<FakeSpotifyNetworkAccessManager> network = make_shared<FakeSpotifyNetworkAccessManager>();
+  network->artists_total = 30;
+  network->artists_repeated_pages = 3;
+  SpotifyService service(task_manager, database, network, nullptr);
+  ASSERT_TRUE(service.authenticated());
+
+  SpotifyRequest request(&service, network, SpotifyRequest::Type::FavouriteArtists, nullptr);
+  QSignalSpy spy(&request, &SpotifyRequest::Results);
+  request.Process();
+  ASSERT_TRUE(spy.wait(30000));
+
+  QStringList following_afters;
+  for (const QUrl &url : std::as_const(network->requested_urls)) {
+    if (url.path().endsWith("/me/following"_L1)) following_afters << QUrlQuery(url).queryItemValue(u"after"_s);
+  }
+  EXPECT_EQ(QStringList() << QString() << u"0"_s << u"1"_s << u"2"_s, following_afters);
+
+}
+
 TEST(SpotifyRequestTest, ArtistAlbumsByOtherArtistsAreSkipped) {
 
   SetFakeSpotifySession();

@@ -579,8 +579,9 @@ void SpotifyRequest::ArtistsFinishCheck(const int limit, const int offset, const
 
   if (type_ == Type::FavouriteArtists) {
     // The followed artists don't have an offset, the next page is requested with the cursor from the previous page.
-    // The same cursor is never requested again, so a reply with the same cursor can't request the same page forever.
-    if (artists_received > 0 && !after_next.isEmpty() && after_next != after_requested && artists_received_ < artists_total_) {
+    // Each cursor is only requested once.
+    artists_cursors_requested_.insert(after_requested);
+    if (artists_received > 0 && !after_next.isEmpty() && !artists_cursors_requested_.contains(after_next) && artists_received_ < artists_total_) {
       AddArtistsRequest(0, limit, after_next);
     }
   }

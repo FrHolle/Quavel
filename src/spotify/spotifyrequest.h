@@ -24,6 +24,7 @@
 
 #include <QMap>
 #include <QMultiMap>
+#include <QSet>
 #include <QQueue>
 #include <QVariant>
 #include <QString>
@@ -199,6 +200,7 @@ class SpotifyRequest : public SpotifyBaseRequest {
   int artists_requests_received_;
   int artists_total_;
   int artists_received_;
+  QSet<QString> artists_cursors_requested_;
 
   int albums_requests_total_;
   int albums_requests_active_;
