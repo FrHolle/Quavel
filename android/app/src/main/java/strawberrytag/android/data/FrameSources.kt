@@ -178,6 +178,7 @@ class JxlFrames private constructor(private val image: JxlAnimatedImage, private
         val bitmap = bitmaps?.get(index)
             ?: packed[index]?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
             ?: image.getFrame(index, width, height).also { keep(index, it) }
+        check(SystemClock.uptimeMillis() - startedAt < MAX_FRAME_MS)
         return FrameSource.Frame(bitmap, clock.next(startedAt, FrameClock.limit(image.getFrameDuration(index).toLong())))
     }
 
@@ -195,6 +196,8 @@ class JxlFrames private constructor(private val image: JxlAnimatedImage, private
     override fun close() = image.close()
 
     companion object {
+        private const val MAX_FRAMES = 2000
+        private const val MAX_FRAME_MS = 5000L
         private const val MAX_BITMAP_BYTES = 64L * 1024 * 1024
         private const val MAX_PACKED_BYTES = 32L * 1024 * 1024
 
@@ -205,7 +208,7 @@ class JxlFrames private constructor(private val image: JxlAnimatedImage, private
             try {
                 val width = image.getWidth()
                 val height = image.getHeight()
-                if (image.numberOfFrames > 1 && AnimatedImage.playable(width, height, data.size)) {
+                if (image.numberOfFrames in 2..MAX_FRAMES && AnimatedImage.playable(width, height, data.size)) {
                     val (w, h) = AnimatedImage.targetSize(width, height, maxEdge)
                     source = JxlFrames(image, w, h)
                 }
