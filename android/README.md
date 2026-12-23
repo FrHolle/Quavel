@@ -62,7 +62,9 @@ läuft über die Dateiauswahl des Systems, ohne zusätzliche Berechtigung.
 **Wiedergabe bleibt erhalten:** Warteschlange, aktueller Titel, Stelle, Zufall und
 Wiederholen werden gespeichert (`warteschlange.json` im App-Speicher, ohne
 Cloud-Sicherung). Nach dem Beenden steht beim nächsten Start der letzte Titel
-angehalten an seiner Stelle im Player; Abspielen macht dort weiter.
+angehalten an seiner Stelle im Player; Abspielen macht dort weiter. Wird die App
+während der Wiedergabe weggewischt, spielt sie weiter, solange der Player in den
+Benachrichtigungen steht. Sonst hält sie an und wird beendet.
 
 **Hörpositionen:** Hörbücher, Hörspiele und Podcasts (erkannt über Genre,
 MediaStore oder `.m4b`) merken sich nach mehr als 2 Minuten Hören ihre Stelle,

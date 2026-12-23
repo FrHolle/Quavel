@@ -35,7 +35,23 @@ class QueueFile(context: Context) {
         null
     }
 
-    @Synchronized fun write(bytes: ByteArray) {
+    private var writtenItems: List<MediaItem> = emptyList()
+    private var writtenItemsJson = "[]"
+
+    /**
+     * Bei tausenden Titeln dauert das Umwandeln Sekunden, deshalb nicht auf dem Hauptthread aufrufen, außer beim Beenden.
+     * Die Titel werden nur neu umgewandelt, wenn sie sich geändert haben, sonst nur Stelle und Einstellungen.
+     */
+    @Synchronized fun write(saved: Saved) {
+        if (saved.items != writtenItems) {
+            writtenItemsJson = itemsToJson(saved.items).toString()
+            writtenItems = saved.items
+        }
+        val head = headToJson(saved).toString().dropLast(1)
+        write("$head,\"items\":$writtenItemsJson}".toByteArray(Charsets.UTF_8))
+    }
+
+    private fun write(bytes: ByteArray) {
         val out = try { file.startWrite() } catch (e: Exception) { Log.w(TAG, "Warteschlange nicht schreibbar", e); return }
         try {
             out.write(bytes)
@@ -62,16 +78,15 @@ class QueueFile(context: Context) {
             repeatMode = player.repeatMode,
         )
 
-        fun toJson(saved: Saved): JSONObject {
-            val items = JSONArray()
-            saved.items.forEach { items.put(itemToJson(it)) }
-            return JSONObject()
-                .put("version", VERSION)
-                .put("index", saved.index)
-                .put("position_ms", saved.positionMs)
-                .put("shuffle", saved.shuffle)
-                .put("repeat_mode", saved.repeatMode)
-                .put("items", items)
+        private fun headToJson(saved: Saved) = JSONObject()
+            .put("version", VERSION)
+            .put("index", saved.index)
+            .put("position_ms", saved.positionMs)
+            .put("shuffle", saved.shuffle)
+            .put("repeat_mode", saved.repeatMode)
+
+        private fun itemsToJson(items: List<MediaItem>) = JSONArray().also { array ->
+            items.forEach { array.put(itemToJson(it)) }
         }
 
         /** Einträge ohne Adresse werden ausgelassen; der Index zeigt danach weiter auf denselben Titel, sonst auf den Anfang. */

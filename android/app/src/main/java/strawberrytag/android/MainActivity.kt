@@ -17,7 +17,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,9 +31,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.ui.App
 import strawberrytag.android.ui.theme.StrawberryTheme
@@ -83,6 +88,11 @@ class MainActivity : ComponentActivity() {
         AppSync.syncSoon()
     }
 
+    override fun onDestroy() {
+        if (isFinishing) PlaybackService.onAppClosed()
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         handleViewIntent(intent)
@@ -113,7 +123,10 @@ private fun Welcome(onGrant: () -> Unit) {
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text("🍓", style = MaterialTheme.typography.displayLarge)
+                Icon(
+                    painterResource(R.drawable.ic_launcher_foreground), contentDescription = null,
+                    tint = Color.Unspecified, modifier = Modifier.size(160.dp),
+                )
                 Text("Quavel", style = MaterialTheme.typography.headlineMedium)
                 Text(
                     "Player und Tag-Werkzeuge für deine eigene Musik. Alles bleibt auf dem Gerät: " +

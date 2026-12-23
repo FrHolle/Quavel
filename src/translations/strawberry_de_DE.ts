@@ -964,8 +964,8 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <translation type="unfinished">Show song progress on taskbar</translation>
     </message>
     <message>
-      <source>Resume playback on start</source>
-      <translation>Wiedergabe beim Start fortsetzten</translation>
+      <source>Show the last played track on start</source>
+      <translation>Zuletzt gespielten Titel beim Start anzeigen</translation>
     </message>
     <message>
       <source>Show playing widget</source>

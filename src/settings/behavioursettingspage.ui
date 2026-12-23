@@ -51,7 +51,7 @@
    <item>
     <widget class="QCheckBox" name="checkbox_resumeplayback">
      <property name="text">
-      <string>Resume playback on start</string>
+      <string>Show the last played track on start</string>
      </property>
      <property name="checked">
       <bool>true</bool>

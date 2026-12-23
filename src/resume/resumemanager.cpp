@@ -318,7 +318,8 @@ quint64 ResumeManager::TrackStarting(const Song &song, const int row, const quin
     current_.pos_ms = resume_ms;
     // The work was listened to before, continuing it saves right away.
     current_.listened_ms = kMinListenedMsec;
-    if (ask_ && manual) {
+    // A track that starts paused, like at startup, stays paused, the question would play it after a few seconds.
+    if (ask_ && manual && !*hold) {
       *hold = true;
       StartPrompt(row, song, resume_ms);
     }
@@ -341,8 +342,9 @@ quint64 ResumeManager::TrackStarting(const Song &song, const int row, const quin
   pending_jump_.row = row;
   pending_jump_.resume_ms = resume_ms;
   pending_jump_.tries = 0;
-  pending_jump_.ask = ask_;
-  *hold = ask_;
+  pending_jump_.paused = *hold;
+  pending_jump_.ask = ask_ && !*hold;
+  if (pending_jump_.ask) *hold = true;
   QTimer::singleShot(0, this, &ResumeManager::TryPendingJump);
   return offset_nanosec;
 
@@ -363,10 +365,12 @@ void ResumeManager::TryPendingJump() {
     const qint64 resume_ms = pending_jump_.resume_ms;
     qLog(Debug) << "Continuing" << pending_jump_.info.work << "at row" << resume_row << "at" << resume_ms << "ms";
     const bool ask = pending_jump_.ask;
+    // Still paused from the start, unless it was played while the chapter was looked for.
+    const bool paused = pending_jump_.paused && player_->GetState() != EngineBase::State::Playing;
     const int picked_row = pending_jump_.row;
     pending_jump_ = PendingJump();
     current_.listened_ms = kMinListenedMsec;
-    player_->PlayAt(resume_row, ask, static_cast<quint64>(resume_ms) * kNsecPerMsec, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Maybe, false);
+    player_->PlayAt(resume_row, ask || paused, static_cast<quint64>(resume_ms) * kNsecPerMsec, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Maybe, false);
     if (ask && playlist->has_item_at(resume_row)) StartPrompt(picked_row, playlist->item_at(resume_row)->EffectiveMetadata(), resume_ms);
     return;
   }

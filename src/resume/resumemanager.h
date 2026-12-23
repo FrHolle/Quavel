@@ -123,6 +123,8 @@ class ResumeManager : public QObject {
     qint64 resume_ms = 0;
     int tries = 0;
     bool ask = false;
+    // The track started paused without a question, so the chapter does too.
+    bool paused = false;
     bool is_valid() const { return info.is_valid(); }
   };
 
