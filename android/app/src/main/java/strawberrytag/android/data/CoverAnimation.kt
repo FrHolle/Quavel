@@ -10,6 +10,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,17 +25,23 @@ class CoverAnimation private constructor(private val source: FrameSource) {
     private val mutex = Mutex()
     private var failed = false
 
+    /** In der Pause fertig gewordenes Bild, kommt beim Weiterspielen als erstes. */
+    private var pending: FrameSource.Frame? = null
+
     /** Spielt ab, bis die Coroutine abgebrochen wird (Pause) oder die Animation endet. */
     suspend fun play(onFrame: (Bitmap) -> Unit) = mutex.withLock {
         withContext(Dispatchers.Default) {
-            while (!failed && !source.finished) {
-                val frame = try {
+            while (!failed && (pending != null || !source.finished)) {
+                val frame = pending ?: try {
                     source.next()
                 } catch (_: Throwable) {
                     // Auch fehlender Speicher: Das zuletzt gezeigte Bild bleibt stehen.
                     failed = true
                     break
                 }
+                pending = frame
+                ensureActive()
+                pending = null
                 onFrame(frame.bitmap)
                 if (!source.finished) delay((frame.nextAt - SystemClock.uptimeMillis()).coerceAtLeast(MIN_DELAY_MS))
             }

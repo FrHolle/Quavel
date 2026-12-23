@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.CoverAnimation
@@ -62,6 +63,8 @@ fun PlayerArtwork(
         try {
             // Nicht abbrechbar, damit ein geöffneter Decoder nie verloren geht.
             withContext(NonCancellable) { loaded = CoverAnimation.load(context, uri, picture, sizePx) }
+            // Nur übernehmen, wenn noch derselbe Titel läuft.
+            ensureActive()
             value = loaded
             awaitCancellation()
         } finally {

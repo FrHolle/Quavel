@@ -15,6 +15,7 @@ import com.awxkee.jxlcoder.JxlAnimatedImage
 import com.awxkee.jxlcoder.PreferredColorConfig
 import com.awxkee.jxlcoder.ScaleMode
 import org.aomedia.avif.android.AvifDecoder
+import java.io.ByteArrayOutputStream
 import java.io.Closeable
 import java.nio.ByteBuffer
 
@@ -160,27 +161,42 @@ class AvifFrames private constructor(
     }
 }
 
-/** JPEG XL über jxl-coder. Der dekodiert für jedes Bild auch die vorigen, deshalb bleiben die Bilder kleiner Animationen im Speicher. */
+/** JPEG XL über jxl-coder. Der dekodiert für jedes Bild auch die vorigen, deshalb bleiben die Bilder im Speicher, bei größeren Animationen gepackt. */
 class JxlFrames private constructor(private val image: JxlAnimatedImage, private val width: Int, private val height: Int) : FrameSource {
     private val count = image.numberOfFrames
     private val order = FrameOrder(count, image.loopsCount.coerceAtLeast(0))
     private val clock = FrameClock()
-    private val cache = if (width.toLong() * height * 4 * count <= MAX_CACHE_BYTES) arrayOfNulls<Bitmap>(count) else null
+    private val bitmaps = if (width.toLong() * height * 4 * count <= MAX_BITMAP_BYTES) arrayOfNulls<Bitmap>(count) else null
+    private val packed = arrayOfNulls<ByteArray>(count)
+    private var packedBytes = 0L
 
     override val finished: Boolean get() = order.finished
 
     override fun next(): FrameSource.Frame {
         val startedAt = SystemClock.uptimeMillis()
         val index = order.take()
-        val bitmap = cache?.get(index)
-            ?: image.getFrame(index, width, height).also { cache?.set(index, it) }
+        val bitmap = bitmaps?.get(index)
+            ?: packed[index]?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            ?: image.getFrame(index, width, height).also { keep(index, it) }
         return FrameSource.Frame(bitmap, clock.next(startedAt, FrameClock.limit(image.getFrameDuration(index).toLong())))
+    }
+
+    private fun keep(index: Int, bitmap: Bitmap) {
+        if (bitmaps != null) {
+            bitmaps[index] = bitmap
+        } else if (packedBytes < MAX_PACKED_BYTES) {
+            val out = ByteArrayOutputStream()
+            if (!bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, out)) return
+            packed[index] = out.toByteArray()
+            packedBytes += out.size()
+        }
     }
 
     override fun close() = image.close()
 
     companion object {
-        private const val MAX_CACHE_BYTES = 64L * 1024 * 1024
+        private const val MAX_BITMAP_BYTES = 64L * 1024 * 1024
+        private const val MAX_PACKED_BYTES = 32L * 1024 * 1024
 
         fun open(data: ByteArray, maxEdge: Int): JxlFrames? {
             // Liest zunächst nur die Köpfe der Einzelbilder.
