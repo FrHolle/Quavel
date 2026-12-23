@@ -87,10 +87,12 @@ void Settings::setValue(QAnyStringView key, const QVariant &value) {
   if (secrets_ && SecretSettings::Used()) {
     const QString full_key = FullKey(key);
     if (SecretSettings::IsSecretKey(full_key)) {
-      // A value from before is replaced, the secret is never written to the settings file.
-      QSettings::remove(key);
+      const QString secret = SecretSettings::VariantToString(value);
+      // Another value from before is replaced, the secret is never written to the settings file.
+      // The same value is only there when it could not be stored before, SecretSettings removes it once it's stored.
+      if (SecretSettings::VariantToString(QSettings::value(key)) != secret) QSettings::remove(key);
       if (SecretSettings *secret_settings = SecretSettings::Instance()) {
-        secret_settings->SetValue(full_key, value.typeId() == QMetaType::QByteArray ? QString::fromUtf8(value.toByteArray()) : value.toString());
+        secret_settings->SetValue(full_key, secret);
       }
       else {
         qLog(Warning) << "Not saving" << full_key << "while exiting";

@@ -55,12 +55,12 @@ void RemoveFileValue(const QString &key) {
   static_cast<QSettings&>(s).remove(key);
 }
 
-QString VariantToString(const QVariant &value) {
+}  // namespace
+
+QString SecretSettings::VariantToString(const QVariant &value) {
   if (value.typeId() == QMetaType::QByteArray) return QString::fromUtf8(value.toByteArray());
   return value.toString();
 }
-
-}  // namespace
 
 const QStringList &SecretSettings::Keys() {
 
@@ -207,7 +207,7 @@ void SecretSettings::Load() {
     values_.insert(key, value);
     changed_ << key;
     l.unlock();
-    Save(key, value, value);
+    Save(key, value);
     l.relock();
   }
 
@@ -240,7 +240,7 @@ void SecretSettings::ReloadSettings() {
 
   qLog(Debug) << "Saving the secrets of the settings in the credentials backend" << backend_selection;
   for (auto it = values.constBegin(); it != values.constEnd(); ++it) {
-    Save(it.key(), it.value(), QString());
+    Save(it.key(), it.value());
   }
 
 }
@@ -320,20 +320,27 @@ void SecretSettings::SetValue(const QString &key, const QString &value) {
     return;
   }
 
+  bool stored = false;
   {
     QMutexLocker l(&mutex_);
     changed_ << key;
-    // The settings pages save all values each time, the secret is only saved again when it changed.
-    if (values_.contains(key) && values_.value(key) == value && maybe_stored_.contains(key)) return;
+    // The settings pages save all values each time, the secret is only saved again when it changed, or when it could not be stored before.
+    stored = values_.contains(key) && values_.value(key) == value && maybe_stored_.contains(key) && !unsaved_.contains(key);
     values_.insert(key, value);
     maybe_stored_ << key;
+    if (!stored) unsaved_ << key;
+  }
+
+  if (stored) {
+    RemoveFileValue(key);
+    return;
   }
 
   if (QThread::currentThread() == thread()) {
-    Save(key, value, QString());
+    Save(key, value);
   }
   else {
-    QMetaObject::invokeMethod(this, [this, key, value]() { Save(key, value, QString()); }, Qt::QueuedConnection);
+    QMetaObject::invokeMethod(this, [this, key, value]() { Save(key, value); }, Qt::QueuedConnection);
   }
 
 }
@@ -343,6 +350,7 @@ void SecretSettings::Remove(const QString &key) {
   {
     QMutexLocker l(&mutex_);
     changed_ << key;
+    unsaved_.remove(key);
     values_.remove(key);
     if (!maybe_stored_.contains(key)) return;
     maybe_stored_.remove(key);
@@ -357,29 +365,34 @@ void SecretSettings::Remove(const QString &key) {
 
 }
 
-void SecretSettings::Save(const QString &key, const QString &value, const QString &settings_value) {
+void SecretSettings::Save(const QString &key, const QString &value) {
 
   {
     QMutexLocker l(&mutex_);
     maybe_stored_ << key;
+    unsaved_ << key;
   }
 
   CredentialsReplyPtr reply = credentials_manager_->SavePasswordAsync(CredentialsService(key), value);
   replies_.insert(&*reply, reply);
-  QObject::connect(&*reply, &CredentialsReply::Finished, this, [this, key, settings_value, reply_raw = &*reply]() { SaveFinished(key, settings_value, reply_raw); });
+  QObject::connect(&*reply, &CredentialsReply::Finished, this, [this, key, value, reply_raw = &*reply]() { SaveFinished(key, value, reply_raw); });
 
 }
 
-void SecretSettings::SaveFinished(const QString &key, const QString &settings_value, CredentialsReply *reply) {
+void SecretSettings::SaveFinished(const QString &key, const QString &value, CredentialsReply *reply) {
 
   const CredentialsReplyPtr reply_ptr = replies_.take(reply);
   if (!reply_ptr) return;
   QObject::disconnect(reply, nullptr, this, nullptr);
 
   if (reply->success()) {
+    {
+      QMutexLocker l(&mutex_);
+      if (values_.value(key) == value) unsaved_.remove(key);
+    }
     SetStored(key, true);
-    // The value moved from the settings file is removed there once it's stored, unless it was changed since.
-    if (!settings_value.isEmpty() && VariantToString(FileValue(key)) == settings_value) {
+    // The value in the settings file is removed there once it's stored, unless it was changed since.
+    if (VariantToString(FileValue(key)) == value) {
       RemoveFileValue(key);
     }
     if (!credentials_manager_->SecureBackend()) {
@@ -387,7 +400,8 @@ void SecretSettings::SaveFinished(const QString &key, const QString &settings_va
     }
   }
   else {
-    // The value is still used until the program exits, a value moved from the settings file is kept there and moved again on the next start.
+    // The value is still used until the program exits, and stored again when it's saved the next time.
+    // A value moved from the settings file is kept there and moved again on the next start.
     qLog(Error) << "Could not store" << key << "in the credentials manager:" << reply->error();
   }
 

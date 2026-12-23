@@ -26,6 +26,7 @@
 #include <QSet>
 #include <QString>
 #include <QStringList>
+#include <QVariant>
 #include <QMutex>
 
 #include "includes/shared_ptr.h"
@@ -58,6 +59,8 @@ class SecretSettings : public QObject {
   static bool IsSecretKey(const QString &key);
   // The credentials manager service name of a secret.
   static QString CredentialsService(const QString &key);
+  // The secret as text, a value in the settings file can also be a byte array.
+  static QString VariantToString(const QVariant &value);
 
   // The active instance, or nullptr when the secrets are kept in the settings file, like in the tests.
   static SecretSettings *Instance();
@@ -89,8 +92,8 @@ class SecretSettings : public QObject {
 
  private:
   void ReadFinished(const QString &key, CredentialsReply *reply);
-  void Save(const QString &key, const QString &value, const QString &settings_value);
-  void SaveFinished(const QString &key, const QString &settings_value, CredentialsReply *reply);
+  void Save(const QString &key, const QString &value);
+  void SaveFinished(const QString &key, const QString &value, CredentialsReply *reply);
   void Delete(const QString &key);
   void DeleteFinished(const QString &key, CredentialsReply *reply);
   void FinishLoad();
@@ -108,6 +111,8 @@ class SecretSettings : public QObject {
   QSet<QString> pending_reads_;
   // Secrets which may be stored by the credentials manager, a remove only deletes these, so it doesn't show a keyring prompt for nothing.
   QSet<QString> maybe_stored_;
+  // Secrets whose current value is not stored yet, or could not be stored.
+  QSet<QString> unsaved_;
   bool loading_;
   // The credentials backend selected when the secrets were read or saved again.
   QString backend_selection_;

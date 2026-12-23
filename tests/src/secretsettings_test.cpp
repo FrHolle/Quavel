@@ -314,6 +314,28 @@ TEST_F(SecretSettingsTest, SecretStaysInSettingsFileWhenStoringFails) {
 
 }
 
+// A secret which could not be stored is stored when it's saved again, until then it's still in the settings file.
+TEST_F(SecretSettingsTest, SecretIsStoredWhenSavedAgain) {
+
+  SetFileValue(u"NetworkProxy/password"_s, u"proxy-secret-9"_s);
+  keyring_.writes_fail = true;
+  Start();
+
+  Settings().setValue(u"NetworkProxy/password"_s, u"proxy-secret-9"_s);
+  ProcessRequests();
+  EXPECT_EQ(u"proxy-secret-9"_s, FileValue(u"NetworkProxy/password"_s).toString());
+
+  keyring_.writes_fail = false;
+  Settings().setValue(u"NetworkProxy/password"_s, u"proxy-secret-9"_s);
+  ProcessRequests();
+  EXPECT_EQ(u"proxy-secret-9"_s, keyring_.passwords.value(u"setting_networkproxy_password"_s));
+  EXPECT_FALSE(SettingsFileContains(u"proxy-secret-9"_s));
+
+  Restart();
+  EXPECT_EQ(u"proxy-secret-9"_s, SettingsValue("NetworkProxy", "password"));
+
+}
+
 TEST_F(SecretSettingsTest, SavedSecretIsNotWrittenToSettingsFile) {
 
   Start();
