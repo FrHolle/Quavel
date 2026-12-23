@@ -640,7 +640,7 @@ TEST_F(PlayerTest, PlayWhileLoadingTrackResumedPausedKeepsPosition) {
 
 }
 
-TEST_F(PlayerTest, PauseWhileLoadingTrackResumedPlayingKeepsPosition) {
+TEST_F(PlayerTest, PlayWhileLoadingTrackResumedPlayingKeepsPosition) {
 
   const SharedPtr<TestEngine> engine = ResumePlaybackLoadingAsynchronously(EngineBase::State::Playing);
   if (HasFatalFailure()) return;
@@ -648,8 +648,42 @@ TEST_F(PlayerTest, PauseWhileLoadingTrackResumedPlayingKeepsPosition) {
   player_->PlayPause();
   LoadSucceeded(CurrentTrackLoadingUrl(), QUrl(u"https://example.com/resumed"_s));
   ASSERT_FALSE(engine->played_urls.isEmpty());
+  EXPECT_FALSE(engine->played_paused);
+  EXPECT_EQ(kResumedPositionSec * kNsecPerSec, engine->played_offset_nanosec);
+
+}
+
+// The track that was playing when exiting is shown at its position, but doesn't play by itself.
+TEST_F(PlayerTest, TrackPlayingWhenExitingIsResumedPaused) {
+
+  const SharedPtr<TestEngine> engine = ResumePlaybackLoadingAsynchronously(EngineBase::State::Playing);
+  if (HasFatalFailure()) return;
+
+  LoadSucceeded(CurrentTrackLoadingUrl(), QUrl(u"https://example.com/resumed"_s));
+  ASSERT_FALSE(engine->played_urls.isEmpty());
   EXPECT_TRUE(engine->played_paused);
   EXPECT_EQ(kResumedPositionSec * kNsecPerSec, engine->played_offset_nanosec);
+
+}
+
+// The hook that asks before continuing an audiobook knows that the track starts paused, so its question doesn't play it.
+TEST_F(PlayerTest, PlayOffsetHookKnowsTrackStartsPaused) {
+
+  const auto cleanup = qScopeGuard([this]() { RemoveResumeSettings(); player_->SetPlayOffsetHook(nullptr); });
+  url_handler_.load_asynchronously = true;
+  QList<bool> holds;
+  player_->SetPlayOffsetHook([&holds](const Song&, const int, const quint64 offset_nanosec, const EngineBase::TrackChangeFlags, bool *hold) {
+    holds << *hold;
+    return offset_nanosec;
+  });
+  SavePlaybackStatus(playlist_manager_->current_id());
+
+  player_->PlaylistsLoaded();
+  EXPECT_TRUE(PlaysPaused());
+  player_->PlayAt(1, false, 0, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Never, true);
+
+  EXPECT_EQ(QList<bool>() << true << false, holds);
+  EXPECT_FALSE(PlaysPaused());
 
 }
 

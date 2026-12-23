@@ -266,7 +266,6 @@ bool Player::ResumePlayback() {
 
   Settings s;
   s.beginGroup(kSettingsGroup);
-  const EngineBase::State playback_state = static_cast<EngineBase::State>(s.value(kPlaybackState, static_cast<int>(EngineBase::State::Empty)).toInt());
   const int playback_playlist = s.value(kPlaybackPlaylist, -1).toInt();
   const quint64 playback_position = s.value(kPlaybackPosition, 0).toULongLong();
   s.endGroup();
@@ -278,11 +277,11 @@ bool Player::ResumePlayback() {
     // Playing uses the current playlist, so make it current and active to resume playback on the correct playlist.
     playlist_manager_->SetCurrentPlaylist(playback_playlist);
     playlist_manager_->SetActiveToCurrent();
-    // A play request at startup resumes the saved track, but shouldn't leave it paused.
-    if (playback_state == EngineBase::State::Playing || play_requested_) {
+    // The saved track is shown paused at its position, also when it was playing when exiting. Only a play request at startup plays it.
+    if (play_requested_) {
       Play(playback_position * kNsecPerSec);
     }
-    else if (playback_state == EngineBase::State::Paused) {
+    else {
       PlayWithPause(playback_position * kNsecPerSec);
     }
   }
@@ -957,13 +956,14 @@ void Player::PlayAt(const int index, const bool pause, const quint64 offset_nano
   Playlist *active_playlist = playlist_manager_->active();
   current_item_ = active_playlist->current_item();
 
-  bool hold = false;
+  // The hook can hold the track to ask first, it doesn't ask when the track starts paused anyway.
+  bool hold = pause;
   if (play_offset_hook_ && current_item_) {
     play_offset_nanosec_ = play_offset_hook_(current_item_->EffectiveMetadata(), active_playlist->current_row(), play_offset_nanosec_, change, &hold);
   }
   if (engine_) engine_->SetNextPlaybackRate(playback_rate_hook_ && current_item_ ? playback_rate_hook_(current_item_->EffectiveMetadata()) : 0.0);
   const bool start_paused = pause || hold;
-  if (hold) pause_time_ = QDateTime::currentDateTime();
+  if (start_paused) pause_time_ = QDateTime::currentDateTime();
 
   // play_offset_nanosec_ was already set to offset_nanosec above, and is only raised here if it's too low for the scan requirements.
   play_end_sec_ = 0;

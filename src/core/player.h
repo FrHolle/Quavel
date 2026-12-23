@@ -82,7 +82,7 @@ class Player : public PlayerInterface {
 
   // Called for every track that starts with the song, its playlist row, the requested offset and the kind of change, returns the offset to start at.
   // Used by ResumeManager to continue spoken word works where they were left.
-  // The track is loaded paused when hold is set to true.
+  // The track is loaded paused when hold is set to true, it's already true when the track starts paused anyway.
   using PlayOffsetHook = std::function<quint64(const Song &song, const int row, const quint64 offset_nanosec, const EngineBase::TrackChangeFlags change, bool *hold)>;
   void SetPlayOffsetHook(const PlayOffsetHook &hook) { play_offset_hook_ = hook; }
   // Returns the playback rate for a song, or 0 for music, which is played without changing the tempo.
