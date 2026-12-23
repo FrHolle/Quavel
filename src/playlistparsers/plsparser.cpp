@@ -18,6 +18,7 @@
  *
  */
 
+#include <limits>
 #include <utility>
 
 #include <QtGlobal>
@@ -86,7 +87,8 @@ ParserBase::LoadResult PLSParser::Load(QIODevice *device, const QString &playlis
     }
     else if (key.startsWith("length"_L1)) {
       qint64 seconds = value.toLongLong();
-      if (seconds > 0) {
+      // A length which doesn't fit in nanoseconds is not used, like a negative length.
+      if (seconds > 0 && seconds <= std::numeric_limits<qint64>::max() / kNsecPerSec) {
         entries[n].length_nanosec = seconds * kNsecPerSec;
       }
     }
