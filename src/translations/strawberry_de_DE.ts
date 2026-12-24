@@ -9734,6 +9734,34 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Sends a fingerprint and the length of each file to AcoustID, and gets the tags from MusicBrainz. The files themselves are not sent.</source>
       <translation>Sendet einen Fingerabdruck und die Länge jeder Datei an AcoustID und holt die Tags von MusicBrainz. Die Dateien selbst werden nicht gesendet.</translation>
     </message>
+    <message>
+      <source>Previous</source>
+      <translation>Voriger</translation>
+    </message>
+    <message>
+      <source>Next</source>
+      <translation>Nächster</translation>
+    </message>
+    <message>
+      <source>Compact</source>
+      <translation>Kompakt</translation>
+    </message>
+    <message>
+      <source>Table</source>
+      <translation>Tabelle</translation>
+    </message>
+    <message>
+      <source>Shows all open files in a table.</source>
+      <translation>Zeigt alle geöffneten Dateien in einer Tabelle.</translation>
+    </message>
+    <message>
+      <source>Shows only the fields and the cover of one file.</source>
+      <translation>Zeigt nur die Felder und das Cover einer Datei.</translation>
+    </message>
+    <message>
+      <source>File %1 of %2</source>
+      <translation>Datei %1 von %2</translation>
+    </message>
 </context>
   <context>
     <name>TagTableModel</name>

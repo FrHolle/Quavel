@@ -19,6 +19,10 @@ nicht lesen lassen, bleiben weg.
   als `<keep>`, `<blank>` leert ein Feld. Mit Enter oder beim Verlassen des
   Feldes landet der Wert in allen markierten Dateien, als ein Schritt, der
   sich mit Strg+Z zurücknehmen lässt. Esc verwirft die Eingabe.
+- Ein einzelner Titel öffnet kompakt, nur mit Feldern und Cover, mehrere als
+  Tabelle. **Kompakt**/**Tabelle** oben rechts wechselt jederzeit, auch mit
+  offenen Änderungen. Kompakt blättern **Voriger** und **Nächster** (Alt+Links,
+  Alt+Rechts) durch die geöffneten Dateien.
 - Geänderte Felder sind fett und rot, geänderte Zeilen haben ein `*`.
 - **Save** (Strg+S) schreibt nur die geänderten Felder, alle anderen Tags
   bleiben unverändert. Rückgängig/Wiederherstellen (Strg+Z / Strg+Umschalt+Z)

@@ -108,6 +108,7 @@ class TagTableEditorTestAccess {
   static void UndoLastSave(TagTableEditor &editor) { editor.action_undo_save_->trigger(); }
   static void ApplyIdentifiedSongs(TagTableEditor &editor, const QList<std::pair<Song, Song>> &songs) { editor.ApplyIdentifiedSongs(songs); }
   static void ShowSongs(TagTableEditor &editor, const SongList &songs) { editor.ShowSongs(songs); }
+  static bool IsCompact(const TagTableEditor &editor) { return editor.compact_; }
   static bool IsSaving(const TagTableEditor &editor) { return editor.save_pending_ > 0; }
   // Opens the menu and clicks on the check, returns the text it had in the menu.
   static QString ToggleCheck(TagTableEditor &editor, const TagTableFilterModel::Check check) {
@@ -2287,6 +2288,105 @@ TEST(TagTableModelTest, IsModified) {
     model.DiscardChanges();
     EXPECT_FALSE(model.IsModified(0));
   }
+
+}
+
+// One file is opened in the compact view, several files as a table, and the view can be changed with changes which are not saved.
+TEST_F(TagTableEditorTest, CompactView) {
+
+  SongList songs;
+  for (int i = 0; i < 3; ++i) songs << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"%1.mp3"_s.arg(i)));
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  editor.show();
+  QTableView *table = editor.findChild<QTableView*>();
+  table->sortByColumn(-1, Qt::AscendingOrder);
+  table->selectAll();
+  TagTableModel *model = Model(&editor);
+  QAction *action_compact = editor.findChild<QAction*>(u"action_compact"_s);
+  QPushButton *button_previous = editor.findChild<QPushButton*>(u"button_previous"_s);
+  QPushButton *button_next = editor.findChild<QPushButton*>(u"button_next"_s);
+  ASSERT_NE(nullptr, action_compact);
+  EXPECT_FALSE(TagTableEditorTestAccess::IsCompact(editor));
+  EXPECT_TRUE(table->isVisible());
+  EXPECT_FALSE(button_next->isVisible());
+
+  editor.resize(1100, 700);
+  // What was typed for all files is applied to all of them before only one is shown.
+  QComboBox *title = TagTableEditorTestAccess::FieldCombo(editor, u"title"_s);
+  QComboBox *year = TagTableEditorTestAccess::FieldCombo(editor, u"year"_s);
+  title->setEditText(u"All"_s);
+  action_compact->trigger();
+  ASSERT_TRUE(TagTableEditorTestAccess::IsCompact(editor));
+  for (int row = 0; row < 3; ++row) EXPECT_EQ(u"All"_s, model->Value(row, u"title"_s));
+  EXPECT_FALSE(table->isVisible());
+  EXPECT_TRUE(button_previous->isVisible());
+  EXPECT_EQ(1, table->selectionModel()->selectedRows().count());
+  EXPECT_TRUE(editor.windowTitle().contains(u".mp3"_s));
+
+  table->selectRow(0);
+  EXPECT_FALSE(button_previous->isEnabled());
+  ASSERT_TRUE(button_next->isEnabled());
+  title->setEditText(u"First"_s);
+  button_next->click();
+  EXPECT_EQ(u"First"_s, model->Value(0, u"title"_s));
+  EXPECT_EQ(u"All"_s, title->currentText());
+  EXPECT_TRUE(editor.windowTitle().contains(u"1.mp3"_s));
+  EXPECT_TRUE(button_previous->isEnabled());
+  button_next->click();
+  EXPECT_FALSE(button_next->isEnabled());
+  EXPECT_TRUE(editor.windowTitle().contains(u"2.mp3"_s));
+
+  // A text which can't be used is not lost with another file or the other view.
+  {
+    MessageBoxAnswer answer(QMessageBox::Yes);
+    year->setEditText(u"no year"_s);
+    button_previous->click();
+    EXPECT_EQ(1, answer.warnings());
+    action_compact->trigger();
+    EXPECT_EQ(2, answer.warnings());
+  }
+  EXPECT_TRUE(TagTableEditorTestAccess::IsCompact(editor));
+  EXPECT_TRUE(editor.windowTitle().contains(u"2.mp3"_s));
+  EXPECT_EQ(u"no year"_s, year->currentText());
+  year->setEditText(u"2002"_s);
+
+  action_compact->trigger();
+  EXPECT_FALSE(TagTableEditorTestAccess::IsCompact(editor));
+  EXPECT_TRUE(table->isVisible());
+  EXPECT_EQ(QSize(1100, 700), editor.size());
+  EXPECT_EQ(u"2002"_s, model->Value(2, u"year"_s));
+  EXPECT_EQ(3, model->ModifiedCount());
+  EXPECT_EQ(3, model->undo_stack()->index());
+
+  // All changes are saved in the compact view too.
+  action_compact->trigger();
+  SaveAndWait(&editor);
+  EXPECT_EQ(u"First"_s, ReadSong(songs.at(0).url().toLocalFile()).title());
+  EXPECT_EQ(2002, ReadSong(songs.at(2).url().toLocalFile()).year());
+
+  ASSERT_TRUE(editor.SetSongs(SongList() << songs.at(1)));
+  EXPECT_TRUE(TagTableEditorTestAccess::IsCompact(editor));
+  EXPECT_FALSE(button_previous->isEnabled());
+  EXPECT_FALSE(button_next->isEnabled());
+  // Again while the table is hidden, also when the window was closed.
+  for (const bool close : {false, true}) {
+    if (close) editor.close();
+    ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(songs.at(0).url().toLocalFile())));
+    editor.show();
+    EXPECT_TRUE(TagTableEditorTestAccess::IsCompact(editor));
+    EXPECT_EQ(u"First"_s, title->currentText());
+    EXPECT_TRUE(title->isEnabled());
+    EXPECT_TRUE(editor.windowTitle().contains(u"0.mp3"_s));
+  }
+  {
+    TagTableEditor new_editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+    ASSERT_TRUE(new_editor.SetSongs(SongList() << ReadSong(songs.at(0).url().toLocalFile())));
+    new_editor.show();
+    EXPECT_EQ(u"First"_s, TagTableEditorTestAccess::FieldCombo(new_editor, u"title"_s)->currentText());
+  }
+  ASSERT_TRUE(editor.SetSongs(songs));
+  EXPECT_FALSE(TagTableEditorTestAccess::IsCompact(editor));
 
 }
 

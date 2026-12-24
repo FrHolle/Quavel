@@ -30,6 +30,8 @@
 #include <QHash>
 #include <QSet>
 #include <QUrl>
+#include <QByteArray>
+#include <QSize>
 #include <QString>
 #include <QStringList>
 
@@ -40,6 +42,8 @@
 #include "tagsaveundo.h"
 
 class QTableView;
+class QBoxLayout;
+class QPushButton;
 class QComboBox;
 class QLabel;
 class QToolBar;
@@ -148,6 +152,8 @@ class TagTableEditor : public QDialog {
   void Save();
   // Takes back the last saving, the tags and the names of the files, changes which are not saved are kept.
   void UndoLastSave();
+  void PreviousFile();
+  void NextFile();
   void Reload();
   void FilenameToTag();
   void TagToFilename();
@@ -225,6 +231,12 @@ class TagTableEditor : public QDialog {
   void UndoSaveItemFinished(const TagSaveUndo::Item &item, const UndoSaveResult &result, const bool success, const QString &error);
   void UndoLastSaveFinished();
   void UpdateUndoLastSave();
+  // The compact view shows the fields and the cover of one file, without the table. Changes which are not saved are kept.
+  // Returns false when the view was not changed, because a field has a text which can't be used.
+  bool SetCompact(const bool compact);
+  // The row of the table which is shown in the compact view, sorted and filtered like the table.
+  int CurrentViewRow() const;
+  void ShowViewRow(const int view_row);
   // Adds the tags which were found for the files to the changes, as one step, the first song has the URL of the file, the second the tags.
   void ApplyIdentifiedSongs(const QList<std::pair<Song, Song>> &identified_songs);
   static QString UndoLastSaveToolTip();
@@ -284,6 +296,18 @@ class TagTableEditor : public QDialog {
   QAction *action_undo_;
   QAction *action_redo_;
   QAction *action_undo_save_;
+  QAction *action_compact_;
+  // The actions of the toolbar for several files, which are not shown in the compact view.
+  QList<QAction*> table_actions_;
+  QWidget *table_panel_;
+  QBoxLayout *panel_layout_;
+  QPushButton *button_previous_;
+  QPushButton *button_next_;
+  bool compact_;
+  QSize compact_size_;
+  // The table view, while the compact view is shown.
+  QByteArray table_geometry_;
+  QByteArray table_splitter_state_;
   QToolButton *button_undo_save_;
   QMenu *menu_checks_;
   QToolButton *button_checks_;

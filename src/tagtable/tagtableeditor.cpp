@@ -25,6 +25,7 @@
 #include <optional>
 #include <algorithm>
 
+#include <QBoxLayout>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QFormLayout>
@@ -189,6 +190,12 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       action_undo_(nullptr),
       action_redo_(nullptr),
       action_undo_save_(nullptr),
+      action_compact_(nullptr),
+      table_panel_(nullptr),
+      panel_layout_(nullptr),
+      button_previous_(new QPushButton(IconLoader::Load(u"go-previous"_s), tr("Previous"), this)),
+      button_next_(new QPushButton(IconLoader::Load(u"go-next"_s), tr("Next"), this)),
+      compact_(false),
       button_undo_save_(new QToolButton(this)),
       menu_checks_(new QMenu(this)),
       button_checks_(new QToolButton(this)),
@@ -342,9 +349,9 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   button_sources->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
   button_sources->setPopupMode(QToolButton::InstantPopup);
   button_sources->setMenu(menu_sources);
-  toolbar_->addWidget(button_sources);
-  toolbar_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Lyrics..."), this, &TagTableEditor::EditLyrics);
-  toolbar_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Cover and details..."), this, &TagTableEditor::EditCoverAndDetails);
+  QAction *action_button_sources = toolbar_->addWidget(button_sources);
+  QAction *action_lyrics = toolbar_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Lyrics..."), this, &TagTableEditor::EditLyrics);
+  QAction *action_cover = toolbar_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Cover and details..."), this, &TagTableEditor::EditCoverAndDetails);
   toolbar_->addSeparator();
 
   QMenu *menu_export = new QMenu(this);
@@ -381,12 +388,35 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   });
   button_columns->setMenu(menu_columns);
   toolbar_->addWidget(button_columns);
-  layout->addWidget(toolbar_);
+
+  // The tags which don't have a field have their own windows, also for one file.
+  const QList<QAction*> compact_actions = QList<QAction*>() << action_save_ << action_undo_ << action_redo_ << action_extended << action_lyrics << action_cover << action_button_sources;
+  const QList<QAction*> toolbar_actions = toolbar_->actions();
+  for (QAction *action : toolbar_actions) {
+    if (!compact_actions.contains(action)) table_actions_ << action;
+  }
+  for (QAction *action : {action_undo_, action_redo_}) {
+    if (QToolButton *button = qobject_cast<QToolButton*>(toolbar_->widgetForAction(action))) button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+  }
+  action_compact_ = new QAction(tr("Compact"), this);
+  action_compact_->setObjectName(u"action_compact"_s);
+  QObject::connect(action_compact_, &QAction::triggered, this, [this]() { SetCompact(!compact_); });
+  // Next to the toolbar, so it's always visible, also when the window is too narrow for all actions.
+  QToolButton *button_compact = new QToolButton(this);
+  button_compact->setDefaultAction(action_compact_);
+  button_compact->setToolButtonStyle(Qt::ToolButtonTextOnly);
+  QHBoxLayout *toolbar_layout = new QHBoxLayout;
+  toolbar_layout->addWidget(toolbar_, 1);
+  toolbar_layout->addWidget(button_compact);
+  layout->addLayout(toolbar_layout);
 
   // Field panel
   QWidget *panel = new QWidget(this);
-  QVBoxLayout *panel_layout = new QVBoxLayout(panel);
-  panel_layout->setContentsMargins(0, 0, 0, 0);
+  // The cover is below the fields, or next to them in the compact view.
+  panel_layout_ = new QBoxLayout(QBoxLayout::TopToBottom, panel);
+  panel_layout_->setContentsMargins(0, 0, 0, 0);
+  QVBoxLayout *panel_layout = new QVBoxLayout;
+  QVBoxLayout *cover_layout = new QVBoxLayout;
   QFormLayout *form = new QFormLayout;
   form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
   QFormLayout *form_more = new QFormLayout(panel_more_fields_);
@@ -397,7 +427,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
     QComboBox *combo = new QComboBox(panel);
     combo->setEditable(true);
     combo->setInsertPolicy(QComboBox::NoInsert);
-    combo->setMinimumWidth(200);
+    combo->setMinimumWidth(170);
     combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     combo->setMinimumContentsLength(16);
     (additional_fields.contains(field) ? form_more : form)->addRow(TagTableModel::FieldTitle(field) + u':', combo);
@@ -429,7 +459,8 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
     button_more_fields_->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow);
     panel_more_fields_->setVisible(checked);
   });
-  panel_layout->addWidget(button_more_fields_);
+  // Aligned, otherwise the fields could not get wider than they need to be.
+  panel_layout->addWidget(button_more_fields_, 0, Qt::AlignLeft);
   panel_layout->addWidget(panel_more_fields_);
 
   label_cover_->setFixedSize(kCoverSize, kCoverSize);
@@ -447,10 +478,13 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   QObject::connect(label_cover_, &QLabel::customContextMenuRequested, this, &TagTableEditor::ShowCoverMenu);
   label_cover_info_->setWordWrap(true);
   label_cover_info_->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
-  panel_layout->addSpacing(8);
-  panel_layout->addWidget(label_cover_, 0, Qt::AlignHCenter);
-  panel_layout->addWidget(label_cover_info_);
   panel_layout->addStretch();
+  cover_layout->addWidget(label_cover_, 0, Qt::AlignHCenter);
+  cover_layout->addWidget(label_cover_info_);
+  cover_layout->addStretch();
+  panel_layout_->addLayout(panel_layout);
+  panel_layout_->addSpacing(8);
+  panel_layout_->addLayout(cover_layout, 1);
 
   QScrollArea *scroll = new QScrollArea(this);
   scroll->setWidget(panel);
@@ -510,12 +544,25 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   QSplitter *splitter = new QSplitter(Qt::Horizontal, this);
   splitter->addWidget(scroll);
   splitter->addWidget(table_panel);
+  table_panel_ = table_panel;
   splitter->setStretchFactor(0, 0);
   splitter->setStretchFactor(1, 1);
   splitter->setObjectName(u"splitter"_s);
   layout->addWidget(splitter, 1);
 
   QHBoxLayout *bottom = new QHBoxLayout;
+  button_previous_->setObjectName(u"button_previous"_s);
+  button_previous_->setShortcut(QKeySequence::Back);
+  button_next_->setObjectName(u"button_next"_s);
+  button_next_->setShortcut(QKeySequence::Forward);
+  for (QPushButton *button : {button_previous_, button_next_}) {
+    // The field which is edited keeps the focus, so the same field of the next file can be edited.
+    button->setFocusPolicy(Qt::NoFocus);
+    button->hide();
+    bottom->addWidget(button);
+  }
+  QObject::connect(button_previous_, &QPushButton::clicked, this, &TagTableEditor::PreviousFile);
+  QObject::connect(button_next_, &QPushButton::clicked, this, &TagTableEditor::NextFile);
   bottom->addWidget(label_status_, 1);
   button_undo_save_->setObjectName(u"button_undo_save"_s);
   button_undo_save_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
@@ -580,6 +627,7 @@ void TagTableEditor::LoadSettings() {
   if (QSplitter *splitter = findChild<QSplitter*>(u"splitter"_s)) {
     if (s.contains("splitter_state")) splitter->restoreState(s.value("splitter_state").toByteArray());
   }
+  compact_size_ = s.value("compact_size").toSize();
   s.endGroup();
 
 }
@@ -588,11 +636,12 @@ void TagTableEditor::SaveSettings() {
 
   Settings s;
   s.beginGroup(QLatin1String(kSettingsGroup));
-  s.setValue("geometry", saveGeometry());
+  s.setValue("geometry", compact_ ? table_geometry_ : saveGeometry());
+  if (compact_ || compact_size_.isValid()) s.setValue("compact_size", compact_ && !isMaximized() ? size() : compact_size_);
   s.setValue(kColumnsState, table_->horizontalHeader()->saveState());
   s.setValue("more_fields", button_more_fields_->isChecked());
   if (QSplitter *splitter = findChild<QSplitter*>(u"splitter"_s)) {
-    s.setValue("splitter_state", splitter->saveState());
+    s.setValue("splitter_state", compact_ ? table_splitter_state_ : splitter->saveState());
   }
   s.endGroup();
 
@@ -660,9 +709,90 @@ void TagTableEditor::ShowSongs(const SongList &table_songs) {
   for (const Song &song : table_songs) urls << song.url();
   if (!std::all_of(undo_save_items_.begin(), undo_save_items_.end(), [&urls](const TagSaveUndo::Item &item) { return urls.contains(item.new_url); })) undo_save_items_.clear();
   UpdateUndoLastSave();
-  if (model_->rowCount() > 0) table_->selectRow(0);
+  ShowViewRow(0);
   SelectionChanged();
+  SetCompact(model_->rowCount() == 1);
   UpdateStatus();
+
+}
+
+bool TagTableEditor::SetCompact(const bool compact) {
+
+  if (compact == compact_) return true;
+  // What was typed is for the files which are selected now.
+  if (!ApplyInput()) return false;
+
+  QSplitter *splitter = findChild<QSplitter*>(u"splitter"_s);
+  if (compact) {
+    table_geometry_ = saveGeometry();
+    table_splitter_state_ = splitter->saveState();
+    // Only one file is shown.
+    if (proxy_->rowCount() > 0) ShowViewRow(qMax(CurrentViewRow(), 0));
+  }
+  else if (!isMaximized()) {
+    compact_size_ = size();
+  }
+
+  compact_ = compact;
+  table_panel_->setVisible(!compact);
+  for (QAction *action : std::as_const(table_actions_)) action->setVisible(!compact);
+  button_previous_->setVisible(compact);
+  button_next_->setVisible(compact);
+  // The fields get the width of the compact view, the cover keeps its size.
+  panel_layout_->setStretch(0, compact ? 1 : 0);
+  panel_layout_->setStretch(2, compact ? 0 : 1);
+  panel_layout_->setDirection(compact ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
+  action_compact_->setText(compact ? tr("Table") : tr("Compact"));
+  action_compact_->setToolTip(compact ? tr("Shows all open files in a table.") : tr("Shows only the fields and the cover of one file."));
+
+  if (compact) {
+    if (isMaximized()) showNormal();
+    resize(compact_size_.isValid() ? compact_size_ : QSize(760, 620));
+  }
+  else {
+    // The window stays where it is.
+    const QPoint position = pos();
+    restoreGeometry(table_geometry_);
+    if (!isMaximized()) move(position);
+    splitter->restoreState(table_splitter_state_);
+    table_->scrollTo(table_->currentIndex());
+  }
+  UpdateStatus();
+  return true;
+
+}
+
+int TagTableEditor::CurrentViewRow() const {
+
+  const QModelIndexList indexes = table_->selectionModel()->selectedRows();
+  if (indexes.isEmpty()) return -1;
+  // The current row of a selection of several files.
+  if (table_->selectionModel()->isRowSelected(table_->currentIndex().row(), QModelIndex())) return table_->currentIndex().row();
+  return indexes.first().row();
+
+}
+
+void TagTableEditor::ShowViewRow(const int view_row) {
+
+  if (view_row < 0 || view_row >= proxy_->rowCount()) return;
+  // QTableView::selectRow() needs the layout of the table, which it doesn't have while it's hidden.
+  int column = 0;
+  while (column < TagTableModel::ColumnCount - 1 && table_->isColumnHidden(column)) ++column;
+  table_->selectionModel()->setCurrentIndex(proxy_->index(view_row, column), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+
+}
+
+void TagTableEditor::PreviousFile() {
+
+  if (save_pending_ > 0 || !ApplyInput()) return;
+  ShowViewRow(CurrentViewRow() - 1);
+
+}
+
+void TagTableEditor::NextFile() {
+
+  if (save_pending_ > 0 || !ApplyInput()) return;
+  ShowViewRow(CurrentViewRow() + 1);
 
 }
 
@@ -1224,8 +1354,11 @@ void TagTableEditor::UpdateStatus() {
   button_check_again_->setVisible(proxy_->is_filtered());
   button_show_all_->setVisible(proxy_->is_filtered());
 
-  QString status = tr("%n file(s)", "", model_->rowCount());
-  const int selected = static_cast<int>(table_->selectionModel()->selectedRows().count());
+  const int view_row = compact_ ? CurrentViewRow() : -1;
+  button_previous_->setEnabled(view_row > 0 && save_pending_ == 0);
+  button_next_->setEnabled(view_row != -1 && view_row + 1 < proxy_->rowCount() && save_pending_ == 0);
+  QString status = view_row != -1 && proxy_->rowCount() > 1 ? tr("File %1 of %2").arg(view_row + 1).arg(proxy_->rowCount()) : tr("%n file(s)", "", model_->rowCount());
+  const int selected = compact_ ? 0 : static_cast<int>(table_->selectionModel()->selectedRows().count());
   if (selected > 0) status += u", "_s + tr("%n selected", "", selected);
   if (modified > 0) status += u", "_s + tr("%n modified, not saved yet", "", modified);
   // Saving writes all modified files, also the ones which are not shown.
@@ -1235,7 +1368,9 @@ void TagTableEditor::UpdateStatus() {
   label_status_->setText(status);
   action_save_->setEnabled((modified > 0 || !field_panel_dirty_.isEmpty()) && save_pending_ == 0);
   // The title shows the folder the files were opened from.
-  const QString title = folder_.isEmpty() ? tr("Edit tags") : tr("Edit tags - %1").arg(QDir::toNativeSeparators(folder_));
+  QString title = folder_.isEmpty() ? tr("Edit tags") : tr("Edit tags - %1").arg(QDir::toNativeSeparators(folder_));
+  // The compact view shows the file.
+  if (view_row != -1) title = tr("Edit tags - %1").arg(QFileInfo(model_->entry(proxy_->mapToSource(proxy_->index(view_row, 0)).row()).original.url().toLocalFile()).fileName());
   setWindowTitle(modified > 0 ? title + u" *"_s : title);
 
 }
