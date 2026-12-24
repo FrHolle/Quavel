@@ -3394,12 +3394,12 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Von der Festplatte löschen …</translation>
     </message>
     <message>
-      <source>Edit track information...</source>
-      <translation>Metadaten bearbeiten …</translation>
-    </message>
-    <message>
       <source>Show in file browser...</source>
       <translation>In Dateiverwaltung anzeigen …</translation>
+    </message>
+    <message>
+      <source>Edit track details...</source>
+      <translation>Titeldetails bearbeiten …</translation>
     </message>
   </context>
   <context>
@@ -3433,16 +3433,16 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation type="unfinished">Delete from disk...</translation>
     </message>
     <message>
-      <source>Edit track information...</source>
-      <translation type="unfinished">Edit track information...</translation>
-    </message>
-    <message>
       <source>Show in file browser...</source>
       <translation type="unfinished">Show in file browser...</translation>
     </message>
     <message>
       <source>Files</source>
       <translation type="unfinished">Files</translation>
+    </message>
+    <message>
+      <source>Edit track details...</source>
+      <translation>Titeldetails bearbeiten …</translation>
     </message>
   </context>
   <context>
