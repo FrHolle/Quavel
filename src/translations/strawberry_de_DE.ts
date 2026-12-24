@@ -1149,10 +1149,6 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <translation>Bibliothek durchsuchen</translation>
     </message>
     <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
-    </message>
-    <message>
       <source>Entire collection</source>
       <translation>Gesamte Bibliothek</translation>
     </message>
@@ -1526,20 +1522,12 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Von der Festplatte löschen …</translation>
     </message>
     <message>
-      <source>Edit track information...</source>
-      <translation>Metadaten bearbeiten …</translation>
-    </message>
-    <message>
-      <source>Edit tracks information...</source>
-      <translation>Metadaten bearbeiten …</translation>
+      <source>Edit track details...</source>
+      <translation>Titeldetails bearbeiten …</translation>
     </message>
     <message>
       <source>Show in file browser...</source>
       <translation>In Dateiverwaltung anzeigen …</translation>
-    </message>
-    <message>
-      <source>Rescan song(s)</source>
-      <translation>Lied erneut scannen</translation>
     </message>
     <message>
       <source>Show in various artists</source>
@@ -1566,8 +1554,20 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Keiner der gewählten Titel war zum Kopieren auf ein Gerät geeignet.</translation>
     </message>
     <message>
-      <source>Edit in tag table...</source>
-      <translation>In Tag-Tabelle bearbeiten …</translation>
+      <source>Edit tags...</source>
+      <translation>Tags bearbeiten …</translation>
+    </message>
+    <message>
+      <source>Tags</source>
+      <translation>Tags</translation>
+    </message>
+    <message>
+      <source>Edit lyrics...</source>
+      <translation>Songtexte bearbeiten …</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Datei</translation>
     </message>
   </context>
   <context>
@@ -1608,10 +1608,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Custom text settings</source>
       <translation>Benutzerdefinierte Texteinstellungen</translation>
-    </message>
-    <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
     </message>
     <message>
       <source>Title</source>
@@ -1781,6 +1777,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Add song albumsort tag</source>
       <translation type="unfinished">Add song albumsort tag</translation>
     </message>
+    <message>
+      <source>Insert a variable into the title</source>
+      <translation>Variable in den Titel einfügen</translation>
+    </message>
+    <message>
+      <source>Insert a variable into the summary</source>
+      <translation>Variable in die Kopfzeile einfügen</translation>
+    </message>
   </context>
   <context>
     <name>ContextView</name>
@@ -1885,10 +1889,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Enter search terms here</source>
       <translation>Bibliothek durchsuchen</translation>
-    </message>
-    <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
     </message>
     <message>
       <source>View</source>
@@ -2925,10 +2925,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation type="unfinished">Tags</translation>
     </message>
     <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
-    </message>
-    <message>
       <source>Change art</source>
       <translation>Bild ändern</translation>
     </message>
@@ -3390,12 +3386,12 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Von der Festplatte löschen …</translation>
     </message>
     <message>
-      <source>Edit track information...</source>
-      <translation>Metadaten bearbeiten …</translation>
-    </message>
-    <message>
       <source>Show in file browser...</source>
       <translation>In Dateiverwaltung anzeigen …</translation>
+    </message>
+    <message>
+      <source>Edit track details...</source>
+      <translation>Titeldetails bearbeiten …</translation>
     </message>
   </context>
   <context>
@@ -3429,16 +3425,16 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation type="unfinished">Delete from disk...</translation>
     </message>
     <message>
-      <source>Edit track information...</source>
-      <translation type="unfinished">Edit track information...</translation>
-    </message>
-    <message>
       <source>Show in file browser...</source>
       <translation type="unfinished">Show in file browser...</translation>
     </message>
     <message>
       <source>Files</source>
       <translation type="unfinished">Files</translation>
+    </message>
+    <message>
+      <source>Edit track details...</source>
+      <translation>Titeldetails bearbeiten …</translation>
     </message>
   </context>
   <context>
@@ -3952,8 +3948,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Hörwerke</translation>
     </message>
     <message>
-      <source>T&amp;ag table...</source>
-      <translation>T&amp;ag-Tabelle …</translation>
+      <source>Edit t&amp;ags...</source>
+      <translation>T&amp;ags bearbeiten …</translation>
     </message>
     <message>
       <source>Edit the tags of the selected songs in the playlist, or of all its songs when none are selected, in a table</source>
@@ -3962,10 +3958,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Quavel</source>
       <translation>Quavel</translation>
-    </message>
-    <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
     </message>
     <message>
       <source>&amp;Music</source>
@@ -4048,8 +4040,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Strg+K</translation>
     </message>
     <message>
-      <source>Edit track information...</source>
-      <translation>Metadaten bearbeiten …</translation>
+      <source>Edit track details...</source>
+      <translation>Titeldetails bearbeiten …</translation>
     </message>
     <message>
       <source>Ctrl+E</source>
@@ -4065,7 +4057,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Edit tag...</source>
-      <translation>Schlagwort bearbeiten …</translation>
+      <translation>Tag bearbeiten …</translation>
     </message>
     <message>
       <source>&amp;Settings...</source>
@@ -4205,7 +4197,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Complete tags automatically...</source>
-      <translation>Schlagworte automatisch vervollständigen …</translation>
+      <translation>Tags automatisch vervollständigen …</translation>
     </message>
     <message>
       <source>Ctrl+T</source>
@@ -4425,7 +4417,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Edit tag &quot;%1&quot;...</source>
-      <translation>Schlagwort »%1« bearbeiten …</translation>
+      <translation>Tag »%1« bearbeiten …</translation>
     </message>
     <message>
       <source>Add to another playlist</source>
@@ -4477,23 +4469,23 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Go to last playlist tab</source>
-      <translation type="unfinished">Go to last playlist tab</translation>
+      <translation>Zum letzten Wiedergabelistenreiter wechseln</translation>
     </message>
     <message>
       <source>Go to active playlist tab</source>
-      <translation type="unfinished">Go to active playlist tab</translation>
+      <translation>Zum aktiven Wiedergabelistenreiter wechseln</translation>
     </message>
     <message>
       <source>Close current playlist tab</source>
-      <translation type="unfinished">Close current playlist tab</translation>
+      <translation>Aktuellen Wiedergabelistenreiter schließen</translation>
     </message>
     <message>
       <source>Ctrl+B</source>
       <translation type="unfinished">Ctrl+B</translation>
     </message>
     <message>
-      <source>Edit in tag table...</source>
-      <translation>In Tag-Tabelle bearbeiten …</translation>
+      <source>Edit tags...</source>
+      <translation>Tags bearbeiten …</translation>
     </message>
     <message>
       <source>&amp;Import from Strawberry / Clementine...</source>
@@ -4520,12 +4512,60 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Miniplayer</translation>
     </message>
       <message>
-      <source>Open f&amp;older in tag table...</source>
-      <translation>Ord&amp;ner in Tag-Tabelle öffnen …</translation>
+      <source>Edit tags of a f&amp;older...</source>
+      <translation>Tags eines Ord&amp;ners bearbeiten …</translation>
     </message>
     <message>
       <source>Edit the tags of the files in a folder in the tag table, without adding them to the collection</source>
       <translation>Die Tags der Dateien eines Ordners in der Tag-Tabelle bearbeiten, ohne sie zur Bibliothek hinzuzufügen</translation>
+    </message>
+    <message>
+      <source>Tags</source>
+      <translation>Tags</translation>
+    </message>
+    <message>
+      <source>Edit lyrics...</source>
+      <translation>Songtexte bearbeiten …</translation>
+    </message>
+    <message>
+      <source>Edit track details</source>
+      <translation>Titeldetails bearbeiten</translation>
+    </message>
+    <message>
+      <source>The track details are open already and have unsaved changes. Discard them and open these files?</source>
+      <translation>Die Titeldetails sind schon geöffnet und haben ungespeicherte Änderungen. Diese verwerfen und die Dateien öffnen?</translation>
+    </message>
+    <message>
+      <source>The tracks of a CUE sheet share one file, so their tags can&apos;t be edited.</source>
+      <translation>Die Titel eines CUE-Sheets teilen sich eine Datei, ihre Tags lassen sich nicht bearbeiten.</translation>
+    </message>
+    <message>
+      <source>Edit tags</source>
+      <translation>Tags bearbeiten</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Datei</translation>
+    </message>
+    <message>
+      <source>Hide the window</source>
+      <translation>Fenster ausblenden</translation>
+    </message>
+    <message>
+      <source>Go to the search field</source>
+      <translation>Zum Suchfeld springen</translation>
+    </message>
+    <message>
+      <source>Keyboard shortcuts...</source>
+      <translation>Tastenkürzel …</translation>
+    </message>
+    <message>
+      <source>Main window</source>
+      <translation>Hauptfenster</translation>
+    </message>
+    <message>
+      <source>Global shortcuts</source>
+      <translation>Globale Tastenkürzel</translation>
     </message>
 </context>
   <context>
@@ -4733,10 +4773,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Vorschau</translation>
     </message>
     <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
-    </message>
-    <message>
       <source>Summary</source>
       <translation>Kopfzeile:</translation>
     </message>
@@ -4903,6 +4939,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Song title</source>
       <translation type="unfinished">Song title</translation>
+    </message>
+    <message>
+      <source>Insert a variable into the summary</source>
+      <translation>Variable in die Kopfzeile einfügen</translation>
+    </message>
+    <message>
+      <source>Insert a variable into the body</source>
+      <translation>Variable in den Textkörper einfügen</translation>
     </message>
   </context>
   <context>
@@ -6746,16 +6790,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Nach unten</translation>
     </message>
     <message>
-      <source>Ctrl+Up</source>
-      <translation>Strg+Oben</translation>
-    </message>
-    <message>
       <source>Move up</source>
       <translation>Nach oben</translation>
-    </message>
-    <message>
-      <source>Ctrl+Down</source>
-      <translation>Strg+Down</translation>
     </message>
     <message>
       <source>Remove</source>
@@ -6764,10 +6800,6 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Clear</source>
       <translation>Leeren</translation>
-    </message>
-    <message>
-      <source>Ctrl+K</source>
-      <translation>Strg+K</translation>
     </message>
   </context>
   <context>
@@ -6999,10 +7031,6 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Remove</source>
       <translation>Entfernen</translation>
-    </message>
-    <message>
-      <source>Ctrl+Up</source>
-      <translation>Strg+Oben</translation>
     </message>
     <message>
       <source>Name</source>
@@ -7852,10 +7880,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation type="unfinished">Streaming Search View</translation>
     </message>
     <message>
-      <source>MenuPopupToolButton</source>
-      <translation>MenuPopupToolButton</translation>
-    </message>
-    <message>
       <source>artists</source>
       <translation>Künstler</translation>
     </message>
@@ -7910,6 +7934,10 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Group by</source>
       <translation>Sortieren nach</translation>
+    </message>
+    <message>
+      <source>Display options</source>
+      <translation>Anzeigeoptionen</translation>
     </message>
   </context>
   <context>
@@ -9128,6 +9156,44 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Funktionen: %1, z. B. $if(%disc%,%disc%-)$num(%track%,2). Text in einfachen Anführungszeichen wird unverändert übernommen, $$ ist ein Dollarzeichen.</translation>
     </message>
 </context>
+<context>
+    <name>TagEditorSwitch</name>
+    <message>
+      <source>Edit track details</source>
+      <translation>Titeldetails bearbeiten</translation>
+    </message>
+    <message>
+      <source>Edit tags...</source>
+      <translation>Tags bearbeiten …</translation>
+    </message>
+    <message>
+      <source>Edit tags</source>
+      <translation>Tags bearbeiten</translation>
+    </message>
+    <message>
+      <source>Closes this window and opens the same songs in the tag table, for example to rename the files or search the tags online.</source>
+      <translation>Schließt dieses Fenster und öffnet dieselben Titel in der Tag-Tabelle, zum Beispiel um Dateien umzubenennen oder Tags online zu suchen.</translation>
+    </message>
+    <message>
+      <source>Only local files can be edited in the tag table, no streams and no tracks of a cue sheet.</source>
+      <translation>In der Tag-Tabelle lassen sich nur lokale Dateien bearbeiten, keine Streams und keine Titel eines CUE-Sheets.</translation>
+    </message>
+    <message>
+      <source>There are unsaved changes. Save them before opening the tag table?</source>
+      <translation>Es gibt ungespeicherte Änderungen. Vor dem Öffnen der Tag-Tabelle speichern?</translation>
+    </message>
+</context>
+<context>
+    <name>TagSaveUndo</name>
+    <message>
+      <source>the previous name is in another folder</source>
+      <translation>der vorherige Name liegt in einem anderen Ordner</translation>
+    </message>
+    <message>
+      <source>the file %1 exists already</source>
+      <translation>die Datei %1 gibt es schon</translation>
+    </message>
+</context>
   <context>
     <name>TagTableEditor</name>
     <message>
@@ -9194,10 +9260,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Datei %1 kann nicht in %2 umbenannt werden, der Name ist ungültig.</translation>
     </message>
     <message>
-      <source>The tag table has unsaved changes. They need to be saved before changing the cover. Save them now?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor dem Ändern des Titelbilds gespeichert werden. Jetzt speichern?</translation>
-    </message>
-    <message>
       <source>The cover was embedded, but these cover files in the album folder are shown before embedded covers, the order of the covers is set in the cover settings:</source>
       <translation>Das Titelbild wurde eingebettet, aber diese Titelbild-Dateien im Albumordner werden vor eingebetteten Titelbildern angezeigt, die Reihenfolge wird in den Titelbild-Einstellungen festgelegt:</translation>
     </message>
@@ -9258,14 +9320,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Spalten</translation>
     </message>
     <message>
-      <source>Apply to selected files</source>
-      <translation>Auf ausgewählte Dateien anwenden</translation>
-    </message>
-    <message>
-      <source>Applies the fields which were changed above to all selected files, press Save to write them.</source>
-      <translation>Überträgt die oben geänderten Felder auf alle ausgewählten Dateien, mit Speichern werden sie geschrieben.</translation>
-    </message>
-    <message>
       <source>Close</source>
       <translation>Schließen</translation>
     </message>
@@ -9318,10 +9372,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor dem Bearbeiten der erweiterten Tags gespeichert werden. Jetzt speichern?</translation>
     </message>
     <message>
-      <source>The tag table has unsaved changes. They need to be saved before editing the lyrics. Save them now?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor dem Bearbeiten der Songtexte gespeichert werden. Jetzt speichern?</translation>
-    </message>
-    <message>
       <source>The tag table has unsaved changes. They need to be saved before editing the cover. Save them now?</source>
       <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor dem Bearbeiten des Covers gespeichert werden. Jetzt speichern?</translation>
     </message>
@@ -9348,14 +9398,6 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>&quot;%1&quot; can&apos;t be used for the field %2.</source>
       <translation>„%1“ kann für das Feld %2 nicht verwendet werden.</translation>
-    </message>
-    <message>
-      <source>Online tag sources...</source>
-      <translation>Online-Tag-Quellen...</translation>
-    </message>
-    <message>
-      <source>The tag table has unsaved changes. They need to be saved before searching online. Save them now?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor der Online-Suche gespeichert werden. Jetzt speichern?</translation>
     </message>
     <message>
       <source>Writing tags...</source>
@@ -9524,8 +9566,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Keine Audiodateien mit Tags in %1</translation>
     </message>
     <message>
-      <source>Tag table - %1</source>
-      <translation>Tag-Tabelle – %1</translation>
+      <source>Edit tags - %1</source>
+      <translation>Tags bearbeiten – %1</translation>
     </message>
     <message>
       <source>Export with template</source>
@@ -9568,6 +9610,173 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Estimate tempo (BPM)...</source>
       <translation>Tempo schätzen (BPM) …</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n left out, only local files can be edited here, no streams and no tracks of a cue sheet</source>
+      <translation>
+        <numerusform>%n ausgelassen, hier lassen sich nur lokale Dateien bearbeiten, keine Streams und keine Titel eines CUE-Sheets</numerusform>
+        <numerusform>%n ausgelassen, hier lassen sich nur lokale Dateien bearbeiten, keine Streams und keine Titel eines CUE-Sheets</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>%n of them changed in the file too</source>
+      <translation>
+        <numerusform>%n davon auch in der Datei geändert</numerusform>
+        <numerusform>%n davon auch in der Datei geändert</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>A cover is written to the files right away, other changes only when saving.</source>
+      <translation>Ein Cover wird sofort in die Dateien geschrieben, andere Änderungen erst beim Speichern.</translation>
+    </message>
+    <message>
+      <source>The cover was written to the files, the other changes are not saved yet.</source>
+      <translation>Das Cover wurde in die Dateien geschrieben, die anderen Änderungen sind noch nicht gespeichert.</translation>
+    </message>
+    <message>
+      <source>The cover was written to the files.</source>
+      <translation>Das Cover wurde in die Dateien geschrieben.</translation>
+    </message>
+    <message>
+      <source>The cover is removed from the files right away, other changes are only written when saving.</source>
+      <translation>Das Cover wird sofort aus den Dateien entfernt, andere Änderungen werden erst beim Speichern geschrieben.</translation>
+    </message>
+    <message>
+      <source>Edit tags</source>
+      <translation>Tags bearbeiten</translation>
+    </message>
+    <message>
+      <source>Edit track details...</source>
+      <translation>Titeldetails bearbeiten …</translation>
+    </message>
+    <message>
+      <source>Edit track details</source>
+      <translation>Titeldetails bearbeiten</translation>
+    </message>
+    <message>
+      <source>Closes this window and opens all its files in the editor with the cover, the rating, the statistics and the fields for sorting.</source>
+      <translation>Schließt dieses Fenster und öffnet alle seine Dateien im Editor mit Cover, Bewertung, Statistik und Sortierfeldern.</translation>
+    </message>
+    <message>
+      <source>The tag table has unsaved changes. Save them before opening the track details?</source>
+      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Öffnen der Titeldetails speichern?</translation>
+    </message>
+    <message>
+      <source>Take back last save</source>
+      <translation>Letztes Speichern zurücknehmen</translation>
+    </message>
+    <message>
+      <source>Writes the previous tags to the files again and gives them their previous names. Tags which were changed by something else since are kept. Covers and lyrics are not taken back.</source>
+      <translation>Schreibt die vorherigen Tags wieder in die Dateien und gibt ihnen ihre vorherigen Namen zurück. Tags, die inzwischen anderswo geändert wurden, bleiben stehen. Cover und Songtexte werden nicht zurückgenommen.</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n file(s) saved.</source>
+      <translation>
+        <numerusform>%n Datei gespeichert.</numerusform>
+        <numerusform>%n Dateien gespeichert.</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>The tags of %n file(s) can&apos;t be taken back, not with this file format.</source>
+      <translation>
+        <numerusform>Die Tags von %n Datei lassen sich bei diesem Dateiformat nicht zurücknehmen.</numerusform>
+        <numerusform>Die Tags von %n Dateien lassen sich bei diesem Dateiformat nicht zurücknehmen.</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>the file doesn&apos;t exist anymore</source>
+      <translation>die Datei gibt es nicht mehr</translation>
+    </message>
+    <message>
+      <source>another file has this name now</source>
+      <translation>diesen Namen hat jetzt eine andere Datei</translation>
+    </message>
+    <message>
+      <source>%1 was not changed: %2</source>
+      <translation>%1 wurde nicht geändert: %2</translation>
+    </message>
+    <message>
+      <source>%1: these tags were changed by something else since and are kept: %2</source>
+      <translation>%1: Diese Tags wurden inzwischen anderswo geändert und bleiben stehen: %2</translation>
+    </message>
+    <message>
+      <source>%1: these tags could not be taken back: %2</source>
+      <translation>%1: Diese Tags ließen sich nicht zurücknehmen: %2</translation>
+    </message>
+    <message numerus="yes">
+      <source>The last save was taken back for %n file(s).</source>
+      <translation>
+        <numerusform>Das letzte Speichern wurde für %n Datei zurückgenommen.</numerusform>
+        <numerusform>Das letzte Speichern wurde für %n Dateien zurückgenommen.</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>More fields</source>
+      <translation>Weitere Felder</translation>
+    </message>
+    <message>
+      <source>Shows the fields for sorting, the compilation and the rating.</source>
+      <translation>Zeigt die Sortierfelder, die Zusammenstellung und die Bewertung.</translation>
+    </message>
+    <message>
+      <source>The number of stars, from 0.5 to 5.</source>
+      <translation>Die Anzahl der Sterne, von 0,5 bis 5.</translation>
+    </message>
+    <message>
+      <source>Search online</source>
+      <translation>Online suchen</translation>
+    </message>
+    <message>
+      <source>Search album (MusicBrainz, Discogs)...</source>
+      <translation>Album suchen (MusicBrainz, Discogs)...</translation>
+    </message>
+    <message>
+      <source>Identify songs by their sound (fingerprint)...</source>
+      <translation>Titel am Klang erkennen (Fingerabdruck)...</translation>
+    </message>
+    <message>
+      <source>Identify songs</source>
+      <translation>Titel erkennen</translation>
+    </message>
+    <message>
+      <source>Sends a fingerprint and the length of each file to AcoustID, and gets the tags from MusicBrainz. The files themselves are not sent.</source>
+      <translation>Sendet einen Fingerabdruck und die Länge jeder Datei an AcoustID und holt die Tags von MusicBrainz. Die Dateien selbst werden nicht gesendet.</translation>
+    </message>
+    <message>
+      <source>Previous</source>
+      <translation>Voriger</translation>
+    </message>
+    <message>
+      <source>Next</source>
+      <translation>Nächster</translation>
+    </message>
+    <message>
+      <source>Compact</source>
+      <translation>Kompakt</translation>
+    </message>
+    <message>
+      <source>Table</source>
+      <translation>Tabelle</translation>
+    </message>
+    <message>
+      <source>Shows all open files in a table.</source>
+      <translation>Zeigt alle geöffneten Dateien in einer Tabelle.</translation>
+    </message>
+    <message>
+      <source>Shows only the fields and the cover of one file.</source>
+      <translation>Zeigt nur die Felder und das Cover einer Datei.</translation>
+    </message>
+    <message>
+      <source>File %1 of %2</source>
+      <translation>Datei %1 von %2</translation>
+    </message>
+    <message>
+      <source>Files</source>
+      <translation>Dateien</translation>
+    </message>
+    <message>
+      <source>Select all</source>
+      <translation>Alle markieren</translation>
     </message>
 </context>
   <context>
@@ -9675,6 +9884,58 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>BPM</source>
       <translation>BPM</translation>
+    </message>
+    <message>
+      <source>%1 was changed in the file too, it&apos;s empty there now. Saving writes the value from the table.</source>
+      <translation>%1 wurde auch in der Datei geändert und ist dort jetzt leer. Beim Speichern wird der Wert aus der Tabelle geschrieben.</translation>
+    </message>
+    <message>
+      <source>%1 was changed in the file too, it&apos;s &quot;%2&quot; there now. Saving writes the value from the table.</source>
+      <translation>%1 wurde auch in der Datei geändert, dort steht jetzt „%2“. Beim Speichern wird der Wert aus der Tabelle geschrieben.</translation>
+    </message>
+    <message>
+      <source>Title sort</source>
+      <translation>Titel (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Artist sort</source>
+      <translation>Interpret (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Album sort</source>
+      <translation>Album (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Album artist sort</source>
+      <translation>Album-Interpret (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Composer sort</source>
+      <translation>Komponist (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Performer sort</source>
+      <translation>Besetzung (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Compilation</source>
+      <translation>Zusammenstellung</translation>
+    </message>
+    <message>
+      <source>Rating</source>
+      <translation>Bewertung</translation>
+    </message>
+    <message>
+      <source>Yes</source>
+      <translation>Ja</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Nein</translation>
+    </message>
+    <message>
+      <source>Files of this format don&apos;t have this field.</source>
+      <translation>Dateien dieses Formats haben dieses Feld nicht.</translation>
     </message>
   </context>
   <context>
@@ -10100,6 +10361,10 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>No system keyring is available, the token is stored obfuscated in the settings file.</source>
       <translation>Kein Schlüsselbund des Systems verfügbar, der Token wird verschleiert in der Einstellungsdatei gespeichert.</translation>
+    </message>
+    <message>
+      <source>The cover is written right away, the tags when you save in the table.</source>
+      <translation>Das Cover wird sofort geschrieben, die Tags erst beim Speichern in der Tabelle.</translation>
     </message>
   </context>
   <context>
@@ -11444,6 +11709,183 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Tag table</source>
       <translation>Tag-Tabelle</translation>
+    </message>
+</context>
+  <context>
+    <name>ShortcutsDialog</name>
+    <message>
+      <source>Keyboard shortcuts</source>
+      <translation>Tastenkürzel</translation>
+    </message>
+    <message>
+      <source>No shortcut matches the search.</source>
+      <translation>Kein Tastenkürzel passt zur Suche.</translation>
+    </message>
+    <message>
+      <source>Search for a command or a key</source>
+      <translation>Befehl oder Taste suchen</translation>
+    </message>
+    <message>
+      <source>Command</source>
+      <translation>Befehl</translation>
+    </message>
+    <message>
+      <source>Keys</source>
+      <translation>Tasten</translation>
+    </message>
+</context>
+  <context>
+    <name>WelcomeDialog</name>
+    <message>
+      <source>Welcome to Quavel</source>
+      <translation>Willkommen bei Quavel</translation>
+    </message>
+    <message>
+      <source>Skip</source>
+      <translation>Überspringen</translation>
+    </message>
+    <message>
+      <source>Done</source>
+      <translation>Fertig</translation>
+    </message>
+    <message>
+      <source>Listen to your music</source>
+      <translation>Musik hören</translation>
+    </message>
+    <message>
+      <source>Choose the folder with your music, Quavel shows the songs in it as your collection. The files stay where they are. More folders can be added in the settings at any time.</source>
+      <translation>Wähle den Ordner mit deiner Musik, Quavel zeigt die Titel darin als Bibliothek. Die Dateien bleiben, wo sie sind. Weitere Ordner lassen sich jederzeit in den Einstellungen hinzufügen.</translation>
+    </message>
+    <message>
+      <source>Choose music folder...</source>
+      <translation>Musikordner wählen …</translation>
+    </message>
+    <message>
+      <source>Choose music folder</source>
+      <translation>Musikordner wählen</translation>
+    </message>
+    <message>
+      <source>Only edit tags</source>
+      <translation>Nur Tags bearbeiten</translation>
+    </message>
+    <message>
+      <source>Open a folder in &quot;Edit tags&quot; without adding it to the collection, for example to clean up new albums first.</source>
+      <translation>Einen Ordner in „Tags bearbeiten“ öffnen, ohne ihn in die Bibliothek aufzunehmen, zum Beispiel um neue Alben erst aufzuräumen.</translation>
+    </message>
+    <message>
+      <source>Open folder in &quot;Edit tags&quot;...</source>
+      <translation>Ordner in „Tags bearbeiten“ öffnen …</translation>
+    </message>
+    <message>
+      <source>Audiobooks, radio plays and podcasts</source>
+      <translation>Hörbücher, Hörspiele und Podcasts</translation>
+    </message>
+    <message>
+      <source>&quot;Spoken word&quot; in the sidebar lists them from your collection. Quavel remembers where you stopped for each of them, also when you listen to music in between.</source>
+      <translation>„Hörwerke“ in der Seitenleiste zeigt sie aus deiner Bibliothek. Quavel merkt sich bei jedem die Stelle, auch wenn du zwischendurch Musik hörst.</translation>
+    </message>
+    <message>
+      <source>%1 can&apos;t be added to the collection, it&apos;s on the special filesystem %2.</source>
+      <translation>%1 lässt sich nicht in die Bibliothek aufnehmen, der Ordner liegt auf dem besonderen Dateisystem %2.</translation>
+    </message>
+    <message>
+      <source>Added, the songs are being read:</source>
+      <translation>Hinzugefügt, die Titel werden eingelesen:</translation>
+    </message>
+</context>
+  <context>
+    <name>AccessibleNames</name>
+    <message>
+      <source>Volume</source>
+      <translation>Lautstärke</translation>
+    </message>
+    <message>
+      <source>Position in the song</source>
+      <translation>Stelle im Titel</translation>
+    </message>
+    <message>
+      <source>Playlist</source>
+      <translation>Wiedergabeliste</translation>
+    </message>
+    <message>
+      <source>Search the playlist</source>
+      <translation>Wiedergabeliste durchsuchen</translation>
+    </message>
+    <message>
+      <source>Collection</source>
+      <translation>Bibliothek</translation>
+    </message>
+    <message>
+      <source>Search the collection</source>
+      <translation>Bibliothek durchsuchen</translation>
+    </message>
+    <message>
+      <source>Queue</source>
+      <translation>Warteschlange</translation>
+    </message>
+    <message>
+      <source>Playlists</source>
+      <translation>Wiedergabelisten</translation>
+    </message>
+    <message>
+      <source>Smart playlists</source>
+      <translation>Intelligente Wiedergabelisten</translation>
+    </message>
+    <message>
+      <source>Devices</source>
+      <translation>Geräte</translation>
+    </message>
+    <message>
+      <source>Back</source>
+      <translation>Zurück</translation>
+    </message>
+    <message>
+      <source>Forward</source>
+      <translation>Vor</translation>
+    </message>
+    <message>
+      <source>Parent folder</source>
+      <translation>Übergeordneter Ordner</translation>
+    </message>
+    <message>
+      <source>Home folder</source>
+      <translation>Persönlicher Ordner</translation>
+    </message>
+    <message>
+      <source>Folder</source>
+      <translation>Ordner</translation>
+    </message>
+    <message>
+      <source>Files</source>
+      <translation>Dateien</translation>
+    </message>
+    <message>
+      <source>Refresh the channels</source>
+      <translation>Sender aktualisieren</translation>
+    </message>
+    <message>
+      <source>Radio channels</source>
+      <translation>Radiosender</translation>
+    </message>
+    <message>
+      <source>Search for radio stations</source>
+      <translation>Radiosender suchen</translation>
+    </message>
+    <message>
+      <source>Found radio stations</source>
+      <translation>Gefundene Radiosender</translation>
+    </message>
+    <message>
+      <source>Clear the search</source>
+      <translation>Suche leeren</translation>
+    </message>
+    <message>
+      <source>Spoken word</source>
+      <translation>Hörwerke</translation>
+    </message>
+    <message>
+      <source>Display options</source>
+      <translation>Anzeigeoptionen</translation>
     </message>
 </context>
 </TS>

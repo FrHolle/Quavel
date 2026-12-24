@@ -3,9 +3,34 @@
 Ein Fork von [Strawberry](https://github.com/strawberrymusicplayer/strawberry)
 mit Mp3tag-artigen Tag-Werkzeugen direkt in der Musikverwaltung.
 
+## Erster Start
+
+Bei einem neuen, leeren Profil zeigt Quavel einmal eine kurze Startseite:
+Musikordner für die Bibliothek wählen, einen Ordner nur in „Tags bearbeiten“
+öffnen, dazu ein Hinweis auf die Hörwerke. Alles lässt sich überspringen.
+Musikordner stehen später unter Werkzeuge → Einstellungen → Bibliothek. Wer
+schon Einstellungen oder eine Bibliothek hat, sieht die Seite nicht, auch
+nicht nach einem Update.
+
+## Tastenkürzel
+
+**Hilfe → Tastenkürzel …** zeigt alle Kürzel des Hauptfensters, der
+Warteschlange, von „Tags bearbeiten“ und die globalen. Das Suchfeld findet
+Befehle und Tasten.
+
+Knöpfe, die nur ein Symbol zeigen, und die Listen und Suchfelder haben Namen
+für Screenreader.
+
 ## Tag-Tabelle
 
-Rechtsklick in der Bibliothek oder Playlist → **Edit in tag table...**
+Rechtsklick in der Bibliothek oder Playlist → **Tags bearbeiten …**, für die
+markierten Titel der Playlist auch Strg+E. Sind nur Streams markiert, öffnet
+Strg+E die Titeldetails. Titel eines CUE-Sheets teilen sich eine Datei, ihre
+Tags lassen sich nicht bearbeiten.
+
+Im selben Menü sammelt **Datei**, was die Datei selbst betrifft: in der
+Dateiverwaltung anzeigen, organisieren, kopieren, umwandeln, neu einlesen und
+von der Festplatte löschen.
 
 **Ordner öffnen** (Strg+O, auch im Menü Werkzeuge) lädt die Audiodateien eines
 Ordners direkt in die Tabelle, ohne Bibliothek: Ordner wählen, Tags
@@ -16,12 +41,24 @@ nicht lesen lassen, bleiben weg.
 - Eine Zeile pro Datei, Zellen direkt editierbar (Doppelklick oder F2),
   Spalten sortierbar, ein- und ausblendbar, verschiebbar.
 - Feld-Panel links für alle markierten Dateien: unterschiedliche Werte stehen
-  als `<keep>`, `<blank>` leert ein Feld. Mit Enter oder **Apply to selected
-  files** werden die Werte übernommen.
+  als `<keep>`, `<blank>` leert ein Feld. Mit Enter oder beim Verlassen des
+  Feldes landet der Wert in allen markierten Dateien, als ein Schritt, der
+  sich mit Strg+Z zurücknehmen lässt. Esc verwirft die Eingabe.
+- Ein einzelner Titel öffnet kompakt, nur mit Feldern und Cover, mehrere als
+  Tabelle. **Kompakt**/**Tabelle** oben rechts wechselt jederzeit, auch mit
+  offenen Änderungen. Kompakt blättern **Voriger** und **Nächster** (Alt+Links,
+  Alt+Rechts) durch die geöffneten Dateien.
 - Geänderte Felder sind fett und rot, geänderte Zeilen haben ein `*`.
 - **Save** (Strg+S) schreibt nur die geänderten Felder, alle anderen Tags
   bleiben unverändert. Rückgängig/Wiederherstellen (Strg+Z / Strg+Umschalt+Z)
   bis zum Speichern.
+- **Letztes Speichern zurücknehmen** schreibt die vorherigen Tags wieder in die
+  Dateien und gibt ihnen die vorherigen Namen, solange die Dateien geöffnet
+  sind. Inzwischen anderswo geänderte Tags bleiben stehen, keine vorhandene
+  Datei wird überschrieben. Cover und Songtexte gehören nicht dazu, bei WMA
+  (ASF) auch keine Tags.
+- Sortierfelder, Zusammenstellung und Bewertung stehen unter **Weitere Felder**
+  und als Spalten, die anfangs ausgeblendet sind.
 - Cover-Vorschau des eingebetteten Covers.
 - **Incomplete tags** über der Tabelle zeigt nur Dateien mit Lücken: ohne
   Titel, Interpret, Album, Titelnummer, Jahr, Genre oder eingebettetes Cover,
@@ -98,9 +135,14 @@ TagLib die Werte ebenfalls mit Nullzeichen getrennt; der Standard sieht das
 erst ab ID3v2.4 vor, gängige Programme lesen es trotzdem. Die Bibliothek
 bekommt die Werte weiterhin mit Leerzeichen verbunden, wie TagLib sie liefert.
 
-## Online-Tag-Quellen (Alt+S)
+## Online suchen (Alt+S)
 
-Textsuche nach Interpret + Album bei **MusicBrainz** (ohne Anmeldung) oder
+**Titel am Klang erkennen (Fingerabdruck)** erkennt die markierten Dateien
+an ihrem Klang, auch ohne Tags (AcoustID und MusicBrainz). Gesendet werden nur
+ein Fingerabdruck und die Länge. Das gewählte Ergebnis landet als offene
+Änderung in der Tabelle, was nicht gefunden wurde, bleibt stehen.
+
+**Album suchen**: Textsuche nach Interpret + Album bei **MusicBrainz** (ohne Anmeldung) oder
 **Discogs** (persönlicher Token von discogs.com → Settings → Developers).
 
 - Release-Liste mit Jahr, Land, Format, Titelanzahl und Label.

@@ -30,6 +30,7 @@
 
 #include "includes/shared_ptr.h"
 
+class QEvent;
 class Playlist;
 class PlaylistManager;
 class Ui_QueueView;
@@ -43,6 +44,9 @@ class QueueView : public QWidget {
 
   void SetPlaylistManager(SharedPtr<PlaylistManager> playlist_manager);
   void ReloadSettings();
+
+ protected:
+  bool eventFilter(QObject *object, QEvent *event) override;
 
  private Q_SLOTS:
   void CurrentPlaylistChanged(Playlist *playlist);

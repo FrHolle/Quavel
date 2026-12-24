@@ -543,6 +543,14 @@ SongList SongEditor::original_songs() const {
 
 }
 
+bool SongEditor::HasChanges() const {
+
+  return std::any_of(data_.begin(), data_.end(), [](const Data &d) {
+    return d.cover_action_ != UpdateCoverAction::None || !d.current_.IsAllMetadataEqual(d.original_) || !d.current_.IsLyricsStorageEqual(d.original_);
+  });
+
+}
+
 SongList SongEditor::songs() const {
 
   SongList result;

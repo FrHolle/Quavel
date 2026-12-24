@@ -67,6 +67,7 @@
 class QToolButton;
 
 class AboutDialog;
+class ShortcutsDialog;
 class Appearance;
 class Console;
 class AlbumCoverManager;
@@ -91,9 +92,9 @@ class OrganizeDialog;
 class PlaylistListContainer;
 class QueueView;
 class SystemTrayIcon;
+class MiniPlayer;
 #ifdef HAVE_TAGFETCHER
 class TagFetcher;
-class MiniPlayer;
 #endif
 class TrackSelectionDialog;
 class TranscodeDialog;
@@ -131,6 +132,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 #endif
                       const CommandlineOptions &options,
                       const QString &default_style,
+                      const bool first_start,
                       QWidget *parent = nullptr);
   ~MainWindow() override;
 
@@ -191,9 +193,11 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void EditSongLyrics(const Song &song);
   void LyricsEditorAccepted();
   void EditInTagTable();
+  void EditCollectionSongsInTagTable(const SongList &songs);
+  void EditTagTableSongsInTagEditor(const SongList &songs);
   void ShowTagTable();
   void ShowTagTableFolder();
-  void TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs);
+  void TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files);
   void RenumberTracks();
   void SelectionSetValue();
   void EditValue();
@@ -265,6 +269,8 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void ShowEqualizer();
 
   void ShowAboutDialog();
+  void ShowShortcutsDialog();
+  void ShowWelcomeDialog();
   void ShowImportDialog();
   void ShowErrorDialog(const QString &message);
   void CheckShowErrorDialog();
@@ -275,6 +281,11 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   TagTableEditor *CreateTagTableEditor();
   // Gets the selected songs in the current playlist which can be edited, returns false when there are none.
   bool GetSelectedPlaylistSongs(SongList &songs, PlaylistItemPtrList &items) const;
+  // All selected songs of the playlist, also the ones the tag table can't edit, so it can show how many were left out.
+  SongList SelectedPlaylistSongs() const;
+  // Opens the songs in the tag table, playlist is the playlist they are from, or nullptr.
+  void OpenInTagTable(const SongList &songs, Playlist *playlist);
+  void ShowTagTableWindow();
   // Updates the playlist items of the songs saved by the tag editor or the lyrics editor.
   void UpdateEditedPlaylistItems(SongEditor *song_editor, Playlist *playlist);
   void OpenSettingsDialog();
@@ -389,6 +400,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 #endif
   Lazy<ErrorDialog> error_dialog_;
   Lazy<AboutDialog> about_dialog_;
+  Lazy<ShortcutsDialog> shortcuts_dialog_;
   Lazy<Console> console_;
   Lazy<TagEditor> tag_editor_;
   QPointer<Playlist> tag_editor_playlist_;
@@ -424,8 +436,8 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 
 #ifdef HAVE_TAGFETCHER
   ScopedPtr<TagFetcher> tag_fetcher_;
-  ScopedPtr<MiniPlayer> mini_player_;
 #endif
+  ScopedPtr<MiniPlayer> mini_player_;
   ScopedPtr<TrackSelectionDialog> track_selection_dialog_;
   PlaylistItemPtrList autocomplete_tag_items_;
   QPointer<Playlist> autocomplete_tag_playlist_;
@@ -458,6 +470,8 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   QAction *playlist_skip_;
   QAction *playlist_edit_lyrics_;
   QAction *playlist_edit_tag_table_;
+  QMenu *playlist_tags_menu_;
+  QMenu *playlist_file_menu_;
   TreatAsMenu *playlist_treat_as_;
   QMenu *playlist_add_to_another_menu_;
   QList<QAction*> playlistitem_actions_;

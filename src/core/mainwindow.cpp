@@ -63,6 +63,7 @@
 #include <QActionGroup>
 #include <QShortcut>
 #include <QMessageBox>
+#include <QHash>
 #include <QErrorMessage>
 #include <QColor>
 #include <QFrame>
@@ -123,6 +124,8 @@
 #include "engine/enginebase.h"
 #include "dialogs/errordialog.h"
 #include "dialogs/aboutdialog.h"
+#include "dialogs/shortcutsdialog.h"
+#include "dialogs/welcomedialog.h"
 #include "import/importdialog.h"
 #include "import/playerimporter.h"
 #include "dialogs/console.h"
@@ -132,8 +135,12 @@
 #include "songeditor/tageditor.h"
 #include "songeditor/lyricseditor.h"
 #include "tagtable/tagtableeditor.h"
+#include "tagtable/tagtableplaylist.h"
+#include "tagtable/tageditorswitch.h"
 #include "songeditor/trackselectiondialog.h"
 #include "organize/organizedialog.h"
+#include "widgets/accessiblenames.h"
+#include "widgets/submenu.h"
 #include "widgets/fancytabwidget.h"
 #include "widgets/playingwidget.h"
 #include "widgets/miniplayer.h"
@@ -311,6 +318,7 @@ MainWindow::MainWindow(Application *app,
 #endif
                        const CommandlineOptions &options,
                        const QString &default_style,
+                       const bool first_start,
                        QWidget *parent)
     : QMainWindow(parent),
       ui_(new Ui_MainWindow),
@@ -403,6 +411,8 @@ MainWindow::MainWindow(Application *app,
       playlist_skip_(nullptr),
       playlist_edit_lyrics_(nullptr),
       playlist_edit_tag_table_(nullptr),
+      playlist_tags_menu_(nullptr),
+      playlist_file_menu_(nullptr),
       playlist_treat_as_(nullptr),
       playlist_add_to_another_menu_(nullptr),
       playlistitem_actions_separator_(nullptr),
@@ -648,6 +658,10 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(ui_->action_toggle_show_sidebar, &QAction::triggered, this, &MainWindow::ToggleSidebar);
   QObject::connect(ui_->action_about_strawberry, &QAction::triggered, this, &MainWindow::ShowAboutDialog);
   QObject::connect(ui_->action_about_qt, &QAction::triggered, qApp, &QApplication::aboutQt);
+  QAction *action_shortcuts = new QAction(IconLoader::Load(u"keyboard"_s), tr("Keyboard shortcuts..."), this);
+  ui_->menu_help->insertAction(ui_->action_about_strawberry, action_shortcuts);
+  ui_->menu_help->insertSeparator(ui_->action_about_strawberry);
+  QObject::connect(action_shortcuts, &QAction::triggered, this, &MainWindow::ShowShortcutsDialog);
   QObject::connect(ui_->action_shuffle, &QAction::triggered, &*app_->playlist_manager(), &PlaylistManager::ShuffleCurrent);
   QObject::connect(ui_->action_open_file, &QAction::triggered, this, &MainWindow::AddFile);
   QObject::connect(ui_->action_open_cd, &QAction::triggered, this, &MainWindow::AddCDTracks);
@@ -782,6 +796,7 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(collection_view_->view(), &CollectionView::AddToPlaylistSignal, this, &MainWindow::AddToPlaylist);
   QObject::connect(collection_view_->view(), &CollectionView::ShowSettingsDialog, this, &MainWindow::OpenCollectionSettingsDialog);
   QObject::connect(collection_view_->view(), &CollectionView::Error, this, &MainWindow::ShowErrorDialog);
+  QObject::connect(collection_view_->view(), &CollectionView::OpenInTagTable, this, &MainWindow::EditCollectionSongsInTagTable);
   QObject::connect(app_->collection_model(), &CollectionModel::TotalSongCountUpdated, collection_view_->view(), &CollectionView::TotalSongCountUpdated);
   QObject::connect(app_->collection_model(), &CollectionModel::TotalArtistCountUpdated, collection_view_->view(), &CollectionView::TotalArtistCountUpdated);
   QObject::connect(app_->collection_model(), &CollectionModel::TotalAlbumCountUpdated, collection_view_->view(), &CollectionView::TotalAlbumCountUpdated);
@@ -870,36 +885,45 @@ MainWindow::MainWindow(Application *app,
   playlist_menu_->addSeparator();
   playlist_menu_->addAction(ui_->action_remove_from_playlist);
   playlist_undoredo_ = playlist_menu_->addSeparator();
-  playlist_menu_->addAction(ui_->action_edit_track);
-  playlist_edit_lyrics_ = playlist_menu_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &MainWindow::EditLyrics);
-  playlist_edit_tag_table_ = playlist_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit in tag table..."), this, &MainWindow::EditInTagTable);
+  // The same names and order as in the context menu of the collection.
+  playlist_edit_tag_table_ = playlist_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tags..."), this, &MainWindow::EditInTagTable);
+  playlist_edit_tag_table_->setObjectName(u"action_edit_tags"_s);
+  playlist_edit_tag_table_->setShortcut(Qt::CTRL | Qt::Key_E);
+  ui_->playlist->addAction(playlist_edit_tag_table_);
+  playlist_tags_menu_ = playlist_menu_->addMenu(tr("Tags"));
+  playlist_edit_lyrics_ = playlist_tags_menu_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &MainWindow::EditLyrics);
+  playlist_tags_menu_->addAction(ui_->action_edit_value);
+  playlist_tags_menu_->addAction(ui_->action_selection_set_value);
+  playlist_tags_menu_->addAction(ui_->action_renumber_tracks);
+#ifdef HAVE_TAGFETCHER
+  playlist_tags_menu_->addAction(ui_->action_auto_complete_tags);
+#endif
   playlist_treat_as_ = new TreatAsMenu(app_->resume_manager(), [this]() {
     SongList songs;
     PlaylistItemPtrList items;
     GetSelectedPlaylistSongs(songs, items);
     return songs;
-  }, playlist_menu_);
-  playlist_menu_->addMenu(playlist_treat_as_);
-  playlist_menu_->addAction(ui_->action_edit_value);
-  playlist_menu_->addAction(ui_->action_renumber_tracks);
-  playlist_menu_->addAction(ui_->action_selection_set_value);
-#ifdef HAVE_TAGFETCHER
-  playlist_menu_->addAction(ui_->action_auto_complete_tags);
-#endif
-  playlist_rescan_songs_ = playlist_menu_->addAction(IconLoader::Load(u"view-refresh"_s), tr("Rescan song(s)..."), this, &MainWindow::RescanSongs);
-  playlist_menu_->addAction(playlist_rescan_songs_);
-  playlist_fetch_metadata_ = playlist_menu_->addAction(IconLoader::Load(u"download"_s), tr("Fetch metadata from service"), this, &MainWindow::FetchStreamingMetadata);
-  playlist_menu_->addAction(playlist_fetch_metadata_);
-  playlist_menu_->addAction(ui_->action_add_files_to_transcoder);
+  }, playlist_tags_menu_);
+  playlist_tags_menu_->addMenu(playlist_treat_as_);
+  playlist_tags_menu_->addSeparator();
+  playlist_tags_menu_->addAction(ui_->action_edit_track);
+  // Everything which is about the file and not needed often.
+  playlist_file_menu_ = playlist_menu_->addMenu(tr("File"));
+  playlist_open_in_browser_ = playlist_file_menu_->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &MainWindow::PlaylistOpenInBrowser);
+  playlist_copy_url_ = playlist_file_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Copy URL(s)..."), this, &MainWindow::PlaylistCopyUrl);
+  playlist_file_menu_->addSeparator();
+  playlist_organize_ = playlist_file_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Organize files..."), this, &MainWindow::PlaylistMoveToCollection);
+  playlist_copy_to_collection_ = playlist_file_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Copy to collection..."), this, &MainWindow::PlaylistCopyToCollection);
+  playlist_move_to_collection_ = playlist_file_menu_->addAction(IconLoader::Load(u"go-jump"_s), tr("Move to collection..."), this, &MainWindow::PlaylistMoveToCollection);
+  playlist_copy_to_device_ = playlist_file_menu_->addAction(IconLoader::Load(u"device"_s), tr("Copy to device..."), this, &MainWindow::PlaylistCopyToDevice);
+  playlist_file_menu_->addSeparator();
+  playlist_file_menu_->addAction(ui_->action_add_files_to_transcoder);
+  playlist_rescan_songs_ = playlist_file_menu_->addAction(IconLoader::Load(u"view-refresh"_s), tr("Rescan song(s)..."), this, &MainWindow::RescanSongs);
+  playlist_file_menu_->addSeparator();
+  playlist_delete_ = playlist_file_menu_->addAction(IconLoader::Load(u"edit-delete"_s), tr("Delete from disk..."), this, &MainWindow::PlaylistDelete);
   playlist_menu_->addSeparator();
-  playlist_copy_url_ = playlist_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Copy URL(s)..."), this, &MainWindow::PlaylistCopyUrl);
   playlist_show_in_collection_ = playlist_menu_->addAction(IconLoader::Load(u"edit-find"_s), tr("Show in collection..."), this, &MainWindow::ShowInCollection);
-  playlist_open_in_browser_ = playlist_menu_->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &MainWindow::PlaylistOpenInBrowser);
-  playlist_organize_ = playlist_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Organize files..."), this, &MainWindow::PlaylistMoveToCollection);
-  playlist_copy_to_collection_ = playlist_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Copy to collection..."), this, &MainWindow::PlaylistCopyToCollection);
-  playlist_move_to_collection_ = playlist_menu_->addAction(IconLoader::Load(u"go-jump"_s), tr("Move to collection..."), this, &MainWindow::PlaylistMoveToCollection);
-  playlist_copy_to_device_ = playlist_menu_->addAction(IconLoader::Load(u"device"_s), tr("Copy to device..."), this, &MainWindow::PlaylistCopyToDevice);
-  playlist_delete_ = playlist_menu_->addAction(IconLoader::Load(u"edit-delete"_s), tr("Delete from disk..."), this, &MainWindow::PlaylistDelete);
+  playlist_fetch_metadata_ = playlist_menu_->addAction(IconLoader::Load(u"download"_s), tr("Fetch metadata from service"), this, &MainWindow::FetchStreamingMetadata);
   playlist_menu_->addSeparator();
   playlistitem_actions_separator_ = playlist_menu_->addSeparator();
   playlist_menu_->addAction(ui_->action_clear_playlist);
@@ -909,6 +933,8 @@ MainWindow::MainWindow(Application *app,
 
   // We have to add the actions on the playlist menu to this QWidget otherwise their shortcut keys don't work
   addActions(playlist_menu_->actions());
+  addActions(playlist_tags_menu_->actions());
+  addActions(playlist_file_menu_->actions());
 
   QObject::connect(ui_->playlist, &PlaylistContainer::UndoRedoActionsChanged, this, &MainWindow::PlaylistUndoRedoChanged);
 
@@ -1049,6 +1075,11 @@ MainWindow::MainWindow(Application *app,
   button_mini_player_->setAccessibleName(tr("Mini player"));
   ui_->layout_player_controls->insertWidget(ui_->layout_player_controls->indexOf(ui_->line_buttons), button_mini_player_);
 
+  // For screen readers, after all widgets were added.
+  AccessibleNames::SetMainWindowNames(this);
+  AccessibleNames *accessible_names = new AccessibleNames(this);
+  accessible_names->UseToolTips(this);
+
   // Load theme
   // We need to save the default/system palette now, before loading user preferred theme (which will override it), to be able to restore it later
   appearance_->set_default_style(default_style);
@@ -1169,12 +1200,14 @@ MainWindow::MainWindow(Application *app,
 
   QShortcut *close_window_shortcut = new QShortcut(this);
   close_window_shortcut->setKey(Qt::CTRL | Qt::SHIFT | Qt::Key_W);
+  close_window_shortcut->setWhatsThis(tr("Hide the window"));
   QObject::connect(close_window_shortcut, &QShortcut::activated, this, &MainWindow::ToggleHide);
 
   // Ctrl+W closes the current playlist tab, but falls back to hiding the window when there is only one tab left, matching the "close tab, or the window if it's the last one" convention used by tabbed browsers.
   QObject::connect(ui_->playlist, &PlaylistContainer::LastTabCloseRequested, this, &MainWindow::ToggleHide);
 
   QAction *action_focus_search = new QAction(this);
+  action_focus_search->setText(tr("Go to the search field"));
   action_focus_search->setShortcuts(QList<QKeySequence>() << QKeySequence(u"Ctrl+F"_s));
   addAction(action_focus_search);
   QObject::connect(action_focus_search, &QAction::triggered, this, &MainWindow::FocusSearchField);
@@ -1234,7 +1267,8 @@ MainWindow::MainWindow(Application *app,
       s.beginGroup(MainWindowSettings::kSettingsGroup);
       const bool do_not_show_sponsor_message = s.value(MainWindowSettings::kDoNotShowSponsorMessage, MainWindowSettings::kDefaultDoNotShowSponsorMessage).toBool();
       s.endGroup();
-      if (!do_not_show_sponsor_message) {
+      // Not together with the welcome dialog, it's shown at the next start.
+      if (!do_not_show_sponsor_message && !first_start) {
         MessageDialog *sponsor_message = new MessageDialog(this);
         sponsor_message->set_settings_group(QLatin1String(MainWindowSettings::kSettingsGroup));
         sponsor_message->set_do_not_show_message_again(QLatin1String(MainWindowSettings::kDoNotShowSponsorMessage));
@@ -1242,6 +1276,10 @@ MainWindow::MainWindow(Application *app,
         sponsor_message->ShowMessage(tr("Sponsoring Strawberry"), tr("Strawberry is free and open source software. If you like Strawberry, please consider sponsoring the project. For more information about sponsorship see our website %1").arg(u"<a href= \"https://www.strawberrymusicplayer.org/\">www.strawberrymusicplayer.org</a>"_s), IconLoader::Load(u"dialog-information"_s));
       }
     }
+  }
+
+  if (first_start) {
+    QMetaObject::invokeMethod(this, &MainWindow::ShowWelcomeDialog, Qt::QueuedConnection);
   }
 
   qLog(Debug) << "Started" << QThread::currentThread();
@@ -2272,6 +2310,9 @@ void MainWindow::PlaylistMenuHidden() {
   playlist_queue_->setVisible(true);
   playlist_queue_play_next_->setVisible(true);
   playlist_skip_->setVisible(true);
+  // The shortcut works for the current selection, not for the one the menu was opened for.
+  playlist_edit_tag_table_->setVisible(true);
+  playlist_edit_tag_table_->setEnabled(true);
 
 }
 
@@ -2318,6 +2359,7 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
   int not_in_skipped = 0;
   int local_songs = 0;
   int streaming_songs = 0;
+  int tag_table_songs = 0;
 
   for (const QModelIndex &idx : selection) {
 
@@ -2329,6 +2371,10 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
 
     if (item->EffectiveMetadata().url().isLocalFile()) {
       ++local_songs;
+    }
+
+    if (TagTableEditor::IsSupported(item->OriginalMetadata())) {
+      ++tag_table_songs;
     }
 
     if (item->EffectiveMetadata().is_stream_service()) {
@@ -2355,8 +2401,8 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
   ui_->action_edit_track->setVisible(local_songs > 0 && editable > 0);
   playlist_edit_lyrics_->setEnabled(local_songs > 0 && editable > 0);
   playlist_edit_lyrics_->setVisible(local_songs > 0 && editable > 0);
-  playlist_edit_tag_table_->setEnabled(local_songs > 0 && editable > 0);
-  playlist_edit_tag_table_->setVisible(local_songs > 0 && editable > 0);
+  playlist_edit_tag_table_->setEnabled(tag_table_songs > 0);
+  playlist_edit_tag_table_->setVisible(tag_table_songs > 0);
   playlist_treat_as_->menuAction()->setVisible(local_songs > 0 && editable > 0);
 #ifdef HAVE_TAGFETCHER
   ui_->action_auto_complete_tags->setEnabled(local_songs > 0 && editable > 0);
@@ -2471,6 +2517,9 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
     playlistitem_actions_separator_->setVisible(!playlistitem_actions_.isEmpty());
     playlist_menu_->insertActions(playlistitem_actions_separator_, playlistitem_actions_);
   }
+
+  SubMenu::HideIfEmpty(playlist_tags_menu_);
+  SubMenu::HideIfEmpty(playlist_file_menu_);
 
   // If it isn't the first time we right click, we need to remove the menu previously created.
   // Delete the whole menu, with the actions in it, deleting only its menu action leaves the menu and its actions.
@@ -2591,6 +2640,21 @@ bool MainWindow::GetSelectedPlaylistSongs(SongList &songs, PlaylistItemPtrList &
   }
 
   return !items.isEmpty();
+
+}
+
+SongList MainWindow::SelectedPlaylistSongs() const {
+
+  SongList songs;
+  const QModelIndexList proxy_indexes = ui_->playlist->view()->selectionModel()->selectedRows();
+  for (const QModelIndex &proxy_index : proxy_indexes) {
+    const QModelIndex source_index = app_->playlist_manager()->current()->filter()->mapToSource(proxy_index);
+    if (!source_index.isValid()) continue;
+    PlaylistItemPtr item = app_->playlist_manager()->current()->item_at(source_index.row());
+    if (item) songs << item->OriginalMetadata();
+  }
+
+  return songs;
 
 }
 
@@ -3528,6 +3592,8 @@ TagEditor *MainWindow::CreateTagEditor() {
     tag_editor_playlist_ = tag_editor_pending_playlist_;
     tag_editor_pending_playlist_.clear();
   });
+  TagEditorSwitch *tag_editor_switch = new TagEditorSwitch(tag_editor);
+  QObject::connect(tag_editor_switch, &TagEditorSwitch::OpenInTagTable, this, [this](const SongList &songs) { OpenInTagTable(songs, tag_editor_playlist_); });
   return tag_editor;
 
 }
@@ -3538,6 +3604,7 @@ TagTableEditor *MainWindow::CreateTagTableEditor() {
   QObject::connect(tag_table_editor, &TagTableEditor::Error, this, &MainWindow::ShowErrorDialog);
   QObject::connect(tag_table_editor, &TagTableEditor::SongsSaved, this, &MainWindow::TagTableSongsSaved);
   QObject::connect(tag_table_editor, &TagTableEditor::AddToPlaylist, this, &MainWindow::AddToPlaylist);
+  QObject::connect(tag_table_editor, &TagTableEditor::EditTrackDetails, this, &MainWindow::EditTagTableSongsInTagEditor);
   // Files opened from a folder are not from the playlist the tag table was opened from before.
   QObject::connect(tag_table_editor, &TagTableEditor::FolderOpened, this, [this]() { tag_table_playlist_.clear(); });
   return tag_table_editor;
@@ -3546,68 +3613,128 @@ TagTableEditor *MainWindow::CreateTagTableEditor() {
 
 void MainWindow::EditInTagTable() {
 
-  SongList songs;
-  PlaylistItemPtrList items;
-  if (!GetSelectedPlaylistSongs(songs, items)) return;
-
-  if (tag_table_editor_->SetSongs(songs)) {
-    tag_table_playlist_ = app_->playlist_manager()->current();
-    tag_table_editor_->show();
-    tag_table_editor_->raise();
+  const SongList songs = SelectedPlaylistSongs();
+  switch (TagTablePlaylist::EditorForSongs(songs)) {
+    case TagTablePlaylist::Editor::TagTable:
+      OpenInTagTable(songs, app_->playlist_manager()->current());
+      break;
+    case TagTablePlaylist::Editor::TrackDetails:
+      EditTracks();
+      break;
+    case TagTablePlaylist::Editor::None:
+      if (std::any_of(songs.begin(), songs.end(), [](const Song &song) { return song.has_cue(); })) {
+        QMessageBox::information(this, tr("Edit tags"), tr("The tracks of a CUE sheet share one file, so their tags can't be edited."));
+      }
+      break;
   }
+
+}
+
+void MainWindow::EditCollectionSongsInTagTable(const SongList &songs) {
+
+  // The songs are not from a playlist.
+  OpenInTagTable(songs, nullptr);
+
+}
+
+void MainWindow::EditTagTableSongsInTagEditor(const SongList &songs) {
+
+  // The tag editor can be open already with other songs.
+  if (tag_editor_->isVisible() && tag_editor_->HasChanges()) {
+    if (QMessageBox::question(&*tag_table_editor_, tr("Edit track details"), tr("The track details are open already and have unsaved changes. Discard them and open these files?"), QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Discard) {
+      tag_editor_->raise();
+      return;
+    }
+  }
+
+  // The items of the playlist the songs were opened from, so they are updated after saving.
+  PlaylistItemPtrList items;
+  Playlist *playlist = tag_table_playlist_;
+  if (playlist) {
+    QHash<QUrl, PlaylistItemPtr> items_by_url;
+    for (int row = 0; row < playlist->rowCount(); ++row) {
+      PlaylistItemPtr item = playlist->item_at(row);
+      if (item && !item->HasStreamMetadata() && !items_by_url.contains(item->OriginalUrl())) items_by_url.insert(item->OriginalUrl(), item);
+    }
+    for (const Song &song : songs) {
+      PlaylistItemPtr item = items_by_url.value(song.url());
+      if (!item) break;
+      items << item;
+    }
+    // The items are assigned to the songs by their order, so without the items when some were removed from the playlist in the meantime.
+    if (items.count() != songs.count()) {
+      items.clear();
+      playlist = nullptr;
+    }
+  }
+
+  tag_table_editor_->close();
+  if (tag_editor_->SetSongs(songs, items)) {
+    tag_editor_playlist_ = playlist;
+  }
+  else {
+    tag_editor_pending_playlist_ = playlist;
+  }
+  tag_editor_->show();
+  tag_editor_->raise();
+
+}
+
+void MainWindow::OpenInTagTable(const SongList &songs, Playlist *playlist) {
+
+  if (!std::any_of(songs.begin(), songs.end(), [](const Song &song) { return TagTableEditor::IsSupported(song); })) return;
+
+  // There is one tag table, so it can be open already behind this window, with changes it asks for.
+  if (tag_table_editor_->isVisible()) ShowTagTableWindow();
+  // The songs are set later when the user chooses to save the changes first.
+  tag_table_editor_->SetSongs(songs, [this, playlist = QPointer<Playlist>(playlist)]() {
+    tag_table_playlist_ = playlist;
+    ShowTagTableWindow();
+  });
+
+}
+
+void MainWindow::ShowTagTableWindow() {
+
+  if (tag_table_editor_->isMinimized()) tag_table_editor_->showNormal();
+  tag_table_editor_->show();
+  tag_table_editor_->raise();
 
 }
 
 void MainWindow::ShowTagTable() {
 
   // The tag table opens the selected songs of the playlist, or all its songs when none are selected.
-  SongList songs;
-  PlaylistItemPtrList items;
-  if (!GetSelectedPlaylistSongs(songs, items)) {
-    Playlist *playlist = app_->playlist_manager()->current();
+  Playlist *playlist = app_->playlist_manager()->current();
+  SongList songs = SelectedPlaylistSongs();
+  if (songs.isEmpty()) {
     for (int row = 0; row < playlist->rowCount(); ++row) {
       PlaylistItemPtr item = playlist->item_at(row);
-      if (!item) continue;
-      const Song song = item->OriginalMetadata();
-      if (song.IsEditable()) songs << song;
+      if (item) songs << item->OriginalMetadata();
     }
   }
 
-  // Without songs the tag table shows the songs it had open before.
-  if (!songs.isEmpty()) {
-    if (!tag_table_editor_->SetSongs(songs)) return;
-    tag_table_playlist_ = app_->playlist_manager()->current();
+  // Without songs it can edit the tag table shows the songs it had open before.
+  if (std::any_of(songs.begin(), songs.end(), [](const Song &song) { return TagTableEditor::IsSupported(song); })) {
+    OpenInTagTable(songs, playlist);
   }
-
-  tag_table_editor_->show();
-  tag_table_editor_->raise();
+  else {
+    ShowTagTableWindow();
+  }
 
 }
 
 void MainWindow::ShowTagTableFolder() {
 
-  tag_table_editor_->show();
-  tag_table_editor_->raise();
+  ShowTagTableWindow();
   tag_table_editor_->OpenFolder();
 
 }
 
-void MainWindow::TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs) {
+void MainWindow::TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files) {
 
   // Update the items of the playlist the songs were opened from, also when a file was renamed.
-  Playlist *playlist = tag_table_playlist_;
-  if (!playlist || old_urls.count() != songs.count()) return;
-
-  for (int row = 0; row < playlist->rowCount(); ++row) {
-    PlaylistItemPtr item = playlist->item_at(row);
-    if (!item || item->HasStreamMetadata()) continue;
-    const qsizetype i = old_urls.indexOf(item->OriginalUrl());
-    if (i == -1) continue;
-    Song song = songs.at(i);
-    // Keep the playlist specific data of the item, like the play count from the collection.
-    song.MergeUserSetData(item->OriginalMetadata(), true, true);
-    playlist->UpdateItemMetadata(row, item, song, false);
-  }
+  TagTablePlaylist::UpdateItems(tag_table_playlist_, old_urls, songs, rated_files);
 
 }
 
@@ -3629,6 +3756,42 @@ void MainWindow::ShowAboutDialog() {
 
   about_dialog_->show();
   about_dialog_->raise();
+
+}
+
+void MainWindow::ShowShortcutsDialog() {
+
+  // Read again every time, the global shortcuts can be changed in the settings.
+  QList<const QObject*> excluded = QList<const QObject*>() << queue_view_;
+#ifdef HAVE_GLOBALSHORTCUTS
+  excluded << globalshortcuts_manager_;
+#endif
+  QList<ShortcutsDialog::Section> sections = ShortcutsDialog::SectionsForWidget(this, tr("Main window"), excluded);
+  sections << ShortcutsDialog::SectionsForWidget(queue_view_, tr("Queue"));
+  sections << ShortcutsDialog::SectionsForWidget(&*tag_table_editor_, tr("Edit tags"));
+#ifdef HAVE_GLOBALSHORTCUTS
+  QList<QAction*> global_actions;
+  const QList<GlobalShortcutsManager::Shortcut> global_shortcuts = globalshortcuts_manager_->shortcuts().values();
+  for (const GlobalShortcutsManager::Shortcut &shortcut : global_shortcuts) global_actions << shortcut.action;
+  sections << ShortcutsDialog::SectionForActions(global_actions, tr("Global shortcuts"));
+#endif
+
+  shortcuts_dialog_->SetSections(sections);
+  shortcuts_dialog_->show();
+  shortcuts_dialog_->raise();
+  shortcuts_dialog_->activateWindow();
+
+}
+
+void MainWindow::ShowWelcomeDialog() {
+
+  if (exit_count_ > 0) return;
+
+  WelcomeDialog *welcome_dialog = new WelcomeDialog(this);
+  welcome_dialog->setAttribute(Qt::WA_DeleteOnClose);
+  QObject::connect(welcome_dialog, &WelcomeDialog::MusicFolderAdded, &*app_->collection_backend(), &CollectionBackend::AddDirectoryAsync);
+  QObject::connect(welcome_dialog, &WelcomeDialog::OpenFolderInTagTable, this, &MainWindow::ShowTagTableFolder);
+  welcome_dialog->show();
 
 }
 

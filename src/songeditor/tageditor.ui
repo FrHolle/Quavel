@@ -641,9 +641,6 @@
                     <verstretch>0</verstretch>
                    </sizepolicy>
                   </property>
-                  <property name="accessibleName">
-                   <string>MenuPopupToolButton</string>
-                  </property>
                   <property name="text">
                    <string>Change art</string>
                   </property>

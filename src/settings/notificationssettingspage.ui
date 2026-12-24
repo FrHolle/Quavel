@@ -247,7 +247,7 @@
             <bool>false</bool>
            </property>
            <property name="accessibleName">
-            <string>MenuPopupToolButton</string>
+            <string>Insert a variable into the summary</string>
            </property>
            <property name="text">
             <string/>
@@ -284,7 +284,7 @@
             <bool>false</bool>
            </property>
            <property name="accessibleName">
-            <string>MenuPopupToolButton</string>
+            <string>Insert a variable into the body</string>
            </property>
            <property name="text">
             <string/>

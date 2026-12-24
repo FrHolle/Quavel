@@ -240,6 +240,8 @@ int FancyTabWidget::InsertTab(const int preffered_index, FancyTabData *tab) {
 
   const int actual_index = InsertTab(preffered_index, tab->page(), tab->icon(), QString());
   tabBar()->setTabData(actual_index, QVariant::fromValue<FancyTabData*>(tab));
+  // The text is removed when only the icons are shown.
+  tabBar()->setAccessibleTabName(actual_index, tab->label());
 
   if (mode_ == Mode::IconOnlyTabs || mode_ == Mode::IconsSidebar) {
     tabBar()->setTabText(actual_index, ""_L1);

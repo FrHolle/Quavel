@@ -30,6 +30,8 @@
 #include <QList>
 #include <QMetaObject>
 #include <QSettings>
+#include <QEvent>
+#include <QKeyEvent>
 #include <QKeySequence>
 #include <QLabel>
 #include <QToolButton>
@@ -66,7 +68,15 @@ QueueView::QueueView(QWidget *parent)
   // The delete key only removes the songs from the queue when the queue has the focus, the shortcut of the button would be for the whole window, so it would also remove the songs selected in the queue instead of the songs in the playlist.
   QShortcut *remove_shortcut = new QShortcut(QKeySequence(QKeySequence::Delete), ui_->list);
   remove_shortcut->setContext(Qt::WidgetShortcut);
+  remove_shortcut->setWhatsThis(ui_->remove->toolTip());
   QObject::connect(remove_shortcut, &QShortcut::activated, ui_->remove, &QToolButton::click);
+
+  // Clearing the playlist has the same key for the whole window, so the key only clears the queue when the queue has the focus.
+  // Qt activates neither of two shortcuts with the same key, so the event filter takes the key before the shortcuts, this shortcut is for the overview of the keyboard shortcuts.
+  QShortcut *clear_shortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::Key_K), ui_->list);
+  clear_shortcut->setContext(Qt::WidgetShortcut);
+  clear_shortcut->setWhatsThis(ui_->clear->toolTip());
+  ui_->list->installEventFilter(this);
 
   // Button connections
   QObject::connect(ui_->move_down, &QToolButton::clicked, this, &QueueView::MoveDown);
@@ -102,6 +112,22 @@ void QueueView::ReloadSettings() {
   ui_->move_up->setIconSize(QSize(iconsize, iconsize));
   ui_->remove->setIconSize(QSize(iconsize, iconsize));
   ui_->clear->setIconSize(QSize(iconsize, iconsize));
+
+}
+
+bool QueueView::eventFilter(QObject *object, QEvent *event) {
+
+  if (object == ui_->list && (event->type() == QEvent::ShortcutOverride || event->type() == QEvent::KeyPress)) {
+    QKeyEvent *key_event = static_cast<QKeyEvent*>(event);
+    if (key_event->keyCombination() == (Qt::CTRL | Qt::Key_K)) {
+      // An accepted override is sent again as a key press instead of activating a shortcut.
+      if (event->type() == QEvent::KeyPress && !key_event->isAutoRepeat()) ui_->clear->click();
+      event->accept();
+      return true;
+    }
+  }
+
+  return QWidget::eventFilter(object, event);
 
 }
 

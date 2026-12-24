@@ -23,6 +23,7 @@
 
 #include <memory>
 
+#include <QCoreApplication>
 #include <QtGlobal>
 #include <QWidget>
 #include <QItemSelectionModel>
@@ -54,12 +55,13 @@
 #include "device/devicemanager.h"
 #include "device/devicestatefiltermodel.h"
 #include "songeditor/tageditor.h"
+#include "tagtable/tageditorswitch.h"
 #include "songeditor/lyricseditor.h"
-#include "tagtable/tagtableeditor.h"
 #include "dialogs/deleteconfirmationdialog.h"
 #include "organize/organizedialog.h"
 #include "resume/treatasmenu.h"
 #include "organize/organizeerrordialog.h"
+#include "widgets/submenu.h"
 #include "constants/collectionsettings.h"
 
 using std::make_unique;
@@ -73,11 +75,12 @@ CollectionView::CollectionView(QWidget *parent)
       action_organize_(nullptr),
       action_copy_to_device_(nullptr),
       action_edit_track_(nullptr),
-      action_edit_tracks_(nullptr),
       action_edit_lyrics_(nullptr),
       action_edit_tag_table_(nullptr),
       action_rescan_songs_(nullptr),
       action_show_in_browser_(nullptr),
+      tags_menu_(nullptr),
+      file_menu_(nullptr),
       treat_as_menu_(nullptr),
       action_show_in_various_(nullptr),
       action_no_show_in_various_(nullptr),
@@ -158,25 +161,26 @@ void CollectionView::EmptyClicked() {
 
 void CollectionView::AddContextMenuActions(QMenu *menu) {
 
-  action_organize_ = menu->addAction(IconLoader::Load(u"edit-copy"_s), tr("Organize files..."), this, &CollectionView::Organize);
-  action_copy_to_device_ = menu->addAction(IconLoader::Load(u"device"_s), tr("Copy to device..."), this, &CollectionView::CopyToDevice);
-  action_delete_files_ = menu->addAction(IconLoader::Load(u"edit-delete"_s), tr("Delete from disk..."), this, &CollectionView::Delete);
-
-  menu->addSeparator();
-  action_edit_track_ = menu->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit track information..."), this, &CollectionView::EditTracks);
-  action_edit_tracks_ = menu->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tracks information..."), this, &CollectionView::EditTracks);
-  action_edit_lyrics_ = menu->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &CollectionView::EditLyrics);
-  action_edit_tag_table_ = menu->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit in tag table..."), this, &CollectionView::EditInTagTable);
-  action_show_in_browser_ = menu->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &CollectionView::ShowInBrowser);
-
-  menu->addSeparator();
-
-  action_rescan_songs_ = menu->addAction(tr("Rescan song(s)"), this, &CollectionView::RescanSongs);
-
+  // The same names and order as in the context menu of the playlist.
+  action_edit_tag_table_ = menu->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tags..."), this, &CollectionView::EditInTagTable);
+  tags_menu_ = menu->addMenu(tr("Tags"));
+  action_edit_lyrics_ = tags_menu_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &CollectionView::EditLyrics);
   if (resume_manager_) {
-    treat_as_menu_ = new TreatAsMenu(resume_manager_, [this]() { return GetSelectedSongs(); }, menu);
-    menu->addMenu(treat_as_menu_);
+    treat_as_menu_ = new TreatAsMenu(resume_manager_, [this]() { return GetSelectedSongs(); }, tags_menu_);
+    tags_menu_->addMenu(treat_as_menu_);
   }
+  tags_menu_->addSeparator();
+  action_edit_track_ = tags_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit track details..."), this, &CollectionView::EditTracks);
+  file_menu_ = menu->addMenu(tr("File"));
+  action_show_in_browser_ = file_menu_->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &CollectionView::ShowInBrowser);
+  file_menu_->addSeparator();
+  action_organize_ = file_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Organize files..."), this, &CollectionView::Organize);
+  action_copy_to_device_ = file_menu_->addAction(IconLoader::Load(u"device"_s), tr("Copy to device..."), this, &CollectionView::CopyToDevice);
+  file_menu_->addSeparator();
+  // The text of the playlist menu, with its translations.
+  action_rescan_songs_ = file_menu_->addAction(IconLoader::Load(u"view-refresh"_s), QCoreApplication::translate("MainWindow", "Rescan song(s)..."), this, &CollectionView::RescanSongs);
+  file_menu_->addSeparator();
+  action_delete_files_ = file_menu_->addAction(IconLoader::Load(u"edit-delete"_s), tr("Delete from disk..."), this, &CollectionView::Delete);
 
   menu->addSeparator();
   action_show_in_various_ = menu->addAction(tr("Show in various artists"), this, &CollectionView::ShowInVarious);
@@ -204,11 +208,8 @@ void CollectionView::UpdateContextMenuActions(const bool has_selection) {
     }
   }
 
-  // If neither edit_track not edit_tracks are available, we show disabled edit_track element
-  action_edit_track_->setVisible(regular_editable == 1);
-  action_edit_track_->setEnabled(regular_editable == 1);
-  action_edit_tracks_->setVisible(regular_editable > 1);
-  action_edit_tracks_->setEnabled(regular_editable > 1);
+  action_edit_track_->setVisible(regular_editable > 0);
+  action_edit_track_->setEnabled(regular_editable > 0);
   action_edit_lyrics_->setVisible(regular_editable > 0);
   action_edit_lyrics_->setEnabled(regular_editable > 0);
   action_edit_tag_table_->setVisible(regular_editable > 0);
@@ -233,6 +234,8 @@ void CollectionView::UpdateContextMenuActions(const bool has_selection) {
   action_delete_files_->setEnabled(delete_files_ && has_selected_elements);
 
   if (treat_as_menu_) treat_as_menu_->menuAction()->setVisible(has_selected_elements);
+  SubMenu::HideIfEmpty(tags_menu_);
+  SubMenu::HideIfEmpty(file_menu_);
 
   action_show_in_various_->setVisible(has_selection);
   action_no_show_in_various_->setVisible(has_selection);
@@ -330,6 +333,8 @@ void CollectionView::EditTracks() {
   if (!tag_editor_) {
     tag_editor_ = make_unique<TagEditor>(network_, tagger_client_, backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this);
     QObject::connect(&*tag_editor_, &TagEditor::Error, this, &CollectionView::EditTagError);
+    TagEditorSwitch *tag_editor_switch = new TagEditorSwitch(&*tag_editor_);
+    QObject::connect(tag_editor_switch, &TagEditorSwitch::OpenInTagTable, this, &CollectionView::OpenInTagTable);
   }
   const SongList songs = GetSelectedSongs();
   tag_editor_->SetSongs(songs);
@@ -352,14 +357,7 @@ void CollectionView::EditLyrics() {
 
 void CollectionView::EditInTagTable() {
 
-  if (!tag_table_editor_) {
-    tag_table_editor_ = make_unique<TagTableEditor>(network_, tagger_client_, backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this);
-    QObject::connect(&*tag_table_editor_, &TagTableEditor::Error, this, &CollectionView::EditTagError);
-  }
-  if (tag_table_editor_->SetSongs(GetSelectedSongs())) {
-    tag_table_editor_->show();
-    tag_table_editor_->raise();
-  }
+  Q_EMIT OpenInTagTable(GetSelectedSongs());
 
 }
 

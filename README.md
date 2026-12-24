@@ -36,12 +36,12 @@ Changes are shown before saving and can be undone until you save.
 
 | Area | Summary | Shortcut |
 |---|---|---|
-| **Tag table** | One row per file, cells editable in place, field panel for all selected files (`<keep>`, `<blank>`), saving writes only changed fields, undo/redo; also opens a folder without the collection | Right-click → *Edit in tag table...*, Ctrl+S, *Open folder* Ctrl+O |
+| **Tag table** | One row per file, cells editable in place, field panel for all selected files (`<keep>`, `<blank>`), saving writes only changed fields, undo/redo, also for the last save; one file opens in a compact view; also opens a folder without the collection | Ctrl+E or right-click → *Edit tags...*, Ctrl+S, *Open folder* Ctrl+O |
 | **Converters** | Filename → Tag, Tag → Filename, Tag → Tag, with preview; format strings with functions like `$if(%disc%,%disc%-)$num(%track%,2)` | Alt+1 / Alt+2 / Alt+3 |
 | **Extended tags** | All text fields (ID3v2, Vorbis Comments, MP4, APE, ASF), e.g. `ISRC`, `BPM`, `MUSICBRAINZ_*`, `REPLAYGAIN_*` | Alt+T |
 | **Actions** | Replace, regular expressions, case conversion, format strings, clear field, trim whitespace; action groups | Alt+6, quick action Alt+5 |
 | **Estimate tempo** | Suggests the BPM from the audio, with half, double and tapping along; works offline | Alt+7 |
-| **Online tag sources** | MusicBrainz (no login) and Discogs (your own token); match files ↔ tracks, embed cover or save it as `cover.jpg` | Alt+S |
+| **Search online** | Identify songs by their sound (fingerprint); search albums on MusicBrainz (no login) and Discogs (your own token); match files ↔ tracks, embed cover or save it as `cover.jpg` | Alt+S |
 | **Export** | Selected or all files as CSV (UTF-8 with BOM), HTML table or with your own templates; new playlist or M3U file from the files | *Export* button |
 | **Lyrics and covers** | Lyrics editor (synced too, LRC/SYLT), cover management, **AVIF** and **JPEG XL** covers | |
 | **Transcode music** | Carries embedded lyrics, synced ones too, over to the converted file | |
@@ -50,6 +50,8 @@ Changes are shown before saving and can be undone until you save.
 | **Analyzer** | Moodbar colors for all analyzers | Right-click on the analyzer |
 | **Portable mode** | Settings, database and cache in a `portable` folder next to the program | |
 | **Import** | Settings, library and covers from Strawberry or Clementine into a portable copy | Tools → *Import from Strawberry / Clementine...* |
+
+All keyboard shortcuts: *Help → Keyboard shortcuts...*, with a search field.
 
 Detailed usage (German): [STRAWBERRYTAG.md](STRAWBERRYTAG.md),
 feature scope with limits and history: [FEATURE-PAPIER.md](FEATURE-PAPIER.md).
@@ -140,12 +142,12 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 
 | Bereich | Kurzbeschreibung | Kürzel |
 |---|---|---|
-| **Tag-Tabelle** | Eine Zeile pro Datei, Zellen direkt editierbar, Feld-Panel für alle markierten Dateien (`<keep>`, `<blank>`), Speichern schreibt nur geänderte Felder, Undo/Redo; öffnet auch einen Ordner ohne Bibliothek | Rechtsklick → *Edit in tag table...*, Strg+S, *Ordner öffnen* Strg+O |
+| **Tag-Tabelle** | Eine Zeile pro Datei, Zellen direkt editierbar, Feld-Panel für alle markierten Dateien (`<keep>`, `<blank>`), Speichern schreibt nur geänderte Felder, Undo/Redo, auch für das letzte Speichern; ein einzelner Titel öffnet kompakt; öffnet auch einen Ordner ohne Bibliothek | Strg+E oder Rechtsklick → *Tags bearbeiten …*, Strg+S, *Ordner öffnen* Strg+O |
 | **Konverter** | Filename → Tag, Tag → Filename, Tag → Tag, mit Vorschau; Formatausdrücke mit Funktionen wie `$if(%disc%,%disc%-)$num(%track%,2)` | Alt+1 / Alt+2 / Alt+3 |
 | **Erweiterte Tags** | Alle Textfelder (ID3v2, Vorbis Comments, MP4, APE, ASF), z. B. `ISRC`, `BPM`, `MUSICBRAINZ_*`, `REPLAYGAIN_*` | Alt+T |
 | **Aktionen** | Ersetzen, reguläre Ausdrücke, Groß-/Kleinschreibung, Formatstrings, Feld leeren, Leerzeichen bereinigen; Aktionsgruppen | Alt+6, Schnellaktion Alt+5 |
 | **Tempo schätzen** | Schlägt die BPM anhand des Tons vor, mit Halb, Doppelt und Mitklopfen; ohne Internet | Alt+7 |
-| **Online-Tag-Quellen** | MusicBrainz (ohne Anmeldung) und Discogs (eigener Token); Zuordnung Datei ↔ Titel, Cover einbetten oder als `cover.jpg` speichern | Alt+S |
+| **Online suchen** | Titel am Klang erkennen (Fingerabdruck); Album suchen bei MusicBrainz (ohne Anmeldung) und Discogs (eigener Token); Zuordnung Datei ↔ Titel, Cover einbetten oder als `cover.jpg` speichern | Alt+S |
 | **Export** | Markierte oder alle Dateien als CSV (UTF-8 mit BOM), HTML-Tabelle oder mit eigenen Vorlagen; neue Wiedergabeliste oder M3U-Datei aus den Dateien | Schaltfläche *Export* |
 | **Lyrics und Cover** | Lyrics-Editor (auch synchronisiert, LRC/SYLT), Cover-Verwaltung, Cover-Formate **AVIF** und **JPEG XL** | |
 | **Musik umwandeln** | Übernimmt eingebettete Lyrics, auch synchronisierte, in die umgewandelte Datei | |
@@ -154,6 +156,8 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 | **Analyzer** | Farben aus der Moodbar für alle Analyzer | Rechtsklick auf den Analyzer |
 | **Portable-Modus** | Einstellungen, Datenbank und Cache im Ordner `portable` neben dem Programm | |
 | **Import** | Einstellungen, Bibliothek und Cover aus Strawberry oder Clementine in eine portable Kopie | Werkzeuge → *Aus Strawberry / Clementine importieren …* |
+
+Alle Tastenkürzel: *Hilfe → Tastenkürzel …*, mit Suchfeld.
 
 Die ausführliche Bedienung steht in [STRAWBERRYTAG.md](STRAWBERRYTAG.md),
 der Funktionsumfang mit Grenzen und Historie im [FEATURE-PAPIER.md](FEATURE-PAPIER.md).

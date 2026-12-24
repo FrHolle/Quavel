@@ -78,7 +78,7 @@
          <item row="0" column="2">
           <widget class="QToolButton" name="context_exp_chooser1">
            <property name="accessibleName">
-            <string>MenuPopupToolButton</string>
+            <string>Insert a variable into the title</string>
            </property>
            <property name="text">
             <string/>
@@ -112,7 +112,7 @@
          <item row="1" column="2">
           <widget class="QToolButton" name="context_exp_chooser2">
            <property name="accessibleName">
-            <string>MenuPopupToolButton</string>
+            <string>Insert a variable into the summary</string>
            </property>
            <property name="text">
             <string/>

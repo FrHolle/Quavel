@@ -853,6 +853,8 @@ set(SOURCES
   src/import/importdialog.cpp
   src/dialogs/console.cpp
   src/dialogs/errordialog.cpp
+  src/dialogs/shortcutsdialog.cpp
+  src/dialogs/welcomedialog.cpp
   src/dialogs/addstreamdialog.cpp
   src/dialogs/userpassdialog.cpp
   src/dialogs/deleteconfirmationdialog.cpp
@@ -885,6 +887,8 @@ set(SOURCES
   src/widgets/volumeslider.cpp
   src/widgets/stickyslider.cpp
   src/widgets/stretchheaderview.cpp
+  src/widgets/submenu.cpp
+  src/widgets/accessiblenames.cpp
   src/widgets/trackslider.cpp
   src/widgets/tracksliderpopup.cpp
   src/widgets/tracksliderslider.cpp
@@ -904,6 +908,9 @@ set(SOURCES
   src/tagtable/tagtablemodel.cpp
   src/tagtable/tagtablefiltermodel.cpp
   src/tagtable/tagtableeditor.cpp
+  src/tagtable/tageditorswitch.cpp
+  src/tagtable/tagsaveundo.cpp
+  src/tagtable/tagtableplaylist.cpp
   src/tagtable/tagconverterdialog.cpp
   src/tagtable/tagtempodialog.cpp
   src/tagtable/tempotapper.cpp
@@ -1209,6 +1216,8 @@ set(HEADERS
 
   src/import/importdialog.h
   src/dialogs/errordialog.h
+  src/dialogs/shortcutsdialog.h
+  src/dialogs/welcomedialog.h
   src/dialogs/console.h
   src/dialogs/addstreamdialog.h
   src/dialogs/userpassdialog.h
@@ -1240,6 +1249,7 @@ set(HEADERS
   src/widgets/volumeslider.h
   src/widgets/stickyslider.h
   src/widgets/stretchheaderview.h
+  src/widgets/accessiblenames.h
   src/widgets/trackslider.h
   src/widgets/tracksliderpopup.h
   src/widgets/tracksliderslider.h
@@ -1258,6 +1268,7 @@ set(HEADERS
   src/tagtable/tagtablemodel.h
   src/tagtable/tagtablefiltermodel.h
   src/tagtable/tagtableeditor.h
+  src/tagtable/tageditorswitch.h
   src/tagtable/tagconverterdialog.h
   src/tagtable/tagtempodialog.h
   src/tagtable/extendedtagsdialog.h

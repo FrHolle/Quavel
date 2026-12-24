@@ -88,7 +88,12 @@ class TaggerClient : public QObject {
   // The file is read when the request is processed, after the requests enqueued before, and the request is processed when exiting like the other writes.
   // update_properties, when set, gets the text tags of the file read with the song and the text tags with the updated song, it returns true when it changed them, then they are written in the same write.
   using UpdateProperties = std::function<bool(const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties)>;
-  [[nodiscard]] TaggerReplyPtr UpdateFileAsync(const QString &filename, const std::function<bool(Song &song)> &update_song, const UpdateProperties &update_properties = UpdateProperties());
+  // properties_saved, when set, is called in the tagger thread after the file was written, with the text tags read from the file before and after writing it, without another write in between.
+  using PropertiesSaved = std::function<void(const QMap<QString, QStringList> &properties_before, const QMap<QString, QStringList> &properties_after)>;
+  [[nodiscard]] TaggerReplyPtr UpdateFileAsync(const QString &filename, const std::function<bool(Song &song)> &update_song, const UpdateProperties &update_properties = UpdateProperties(), const PropertiesSaved &properties_saved = PropertiesSaved(), const SaveTagsOptions save_tags_options = SaveTagsOption::Tags);
+  // Reads the text tags from the file, changes them with update_properties, and writes them, everything else in the file is kept.
+  // update_properties gets the text tags of the file, also as the text tags to change, the file is not written when it returns false, this is not an error.
+  [[nodiscard]] TaggerReplyPtr UpdatePropertiesAsync(const QString &filename, const UpdateProperties &update_properties, const PropertiesSaved &properties_saved = PropertiesSaved());
 
   TaggerResult LoadCoverDataBlocking(const QString &filename, QByteArray &data);
   TaggerResult LoadCoverImageBlocking(const QString &filename, QImage &image);
@@ -121,6 +126,8 @@ class TaggerClient : public QObject {
   void ProcessRequestsAsync();
   void ProcessRequest(TaggerRequestPtr request);
   static bool IsWriteRequest(TaggerRequestPtr request);
+  // The caller has the lock for writing the file.
+  void ReportSavedProperties(const QString &filename, const QMap<QString, QStringList> &properties_before, const PropertiesSaved &properties_saved) const;
   static bool UseGMEReader(const QString &filename, const TaggerResult &taglib_result);
 
  Q_SIGNALS:

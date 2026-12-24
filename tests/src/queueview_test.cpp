@@ -21,12 +21,15 @@
 
 #include "gtest_include.h"
 
+#include <QAction>
+#include <QKeySequence>
 #include <QWidget>
 #include <QVBoxLayout>
 #include <QTreeView>
 #include <QToolButton>
 #include <QModelIndex>
 #include <QModelIndexList>
+#include <QItemSelectionModel>
 #include <QMetaObject>
 #include <QString>
 #include <QUrl>
@@ -83,6 +86,81 @@ TEST(QueueViewTest, DeleteKeyOnlyRemovesFromQueueWhenQueueHasFocus) {
   ASSERT_TRUE(QTest::qWaitFor([queue_list]() { return queue_list->hasFocus(); }));
   QTest::keyClick(queue_list, Qt::Key_Delete);
   EXPECT_EQ(0, playlist.queue()->rowCount());
+
+}
+
+// Regression test: the shortcuts of the buttons were swapped, Ctrl+Up moved the songs down and Ctrl+Down moved them up.
+TEST(QueueViewTest, ShortcutsMoveInTheDirectionOfTheKey) {
+
+  Playlist playlist(nullptr, nullptr, nullptr, nullptr, nullptr, 1);
+  playlist.InsertSongs(SongList() << MakeSong(u"First"_s) << MakeSong(u"Second"_s) << MakeSong(u"Third"_s));
+  playlist.queue()->ToggleTracks(QModelIndexList() << playlist.index(0, 0) << playlist.index(1, 0) << playlist.index(2, 0));
+  ASSERT_EQ(3, playlist.queue()->rowCount());
+
+  QueueView queue_view;
+  QMetaObject::invokeMethod(&queue_view, "CurrentPlaylistChanged", Qt::DirectConnection, Q_ARG(Playlist*, &playlist));
+  queue_view.show();
+  ASSERT_TRUE(QTest::qWaitForWindowActive(&queue_view));
+
+  QTreeView *queue_list = queue_view.findChild<QTreeView*>(u"list"_s);
+  ASSERT_TRUE(queue_list);
+  queue_list->setFocus();
+  ASSERT_TRUE(QTest::qWaitFor([queue_list]() { return queue_list->hasFocus(); }));
+
+  // The second song moves to the top, a button is clicked a moment after its shortcut.
+  queue_list->selectionModel()->select(queue_list->model()->index(1, 0), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+  QTest::keyClick(queue_list, Qt::Key_Up, Qt::ControlModifier);
+  EXPECT_TRUE(QTest::qWaitFor([&playlist]() { return playlist.queue()->PeekNext() == 1; }));
+
+  // The song at the top moves down again.
+  queue_list->selectionModel()->select(queue_list->model()->index(0, 0), QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+  QTest::keyClick(queue_list, Qt::Key_Down, Qt::ControlModifier);
+  EXPECT_TRUE(QTest::qWaitFor([&playlist]() { return playlist.queue()->PeekNext() == 0; }));
+
+}
+
+// Regression test: clearing the queue and clearing the playlist had the same key for the whole window, so the key did nothing when the queue had songs.
+TEST(QueueViewTest, ClearKeyOnlyClearsQueueWhenQueueHasFocus) {
+
+  Playlist playlist(nullptr, nullptr, nullptr, nullptr, nullptr, 1);
+  playlist.InsertSongs(SongList() << MakeSong(u"First"_s) << MakeSong(u"Second"_s));
+  playlist.queue()->ToggleTracks(QModelIndexList() << playlist.index(0, 0) << playlist.index(1, 0));
+  ASSERT_EQ(2, playlist.queue()->rowCount());
+
+  // The window has the queue, another view, like the playlist, and the action which clears the playlist.
+  QWidget window;
+  QVBoxLayout *layout = new QVBoxLayout(&window);
+  QueueView *queue_view = new QueueView(&window);
+  QTreeView *other_view = new QTreeView(&window);
+  layout->addWidget(queue_view);
+  layout->addWidget(other_view);
+  int playlist_cleared = 0;
+  QAction *clear_playlist = new QAction(&window);
+  clear_playlist->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_K));
+  QObject::connect(clear_playlist, &QAction::triggered, &window, [&playlist_cleared]() { ++playlist_cleared; });
+  window.addAction(clear_playlist);
+  QMetaObject::invokeMethod(queue_view, "CurrentPlaylistChanged", Qt::DirectConnection, Q_ARG(Playlist*, &playlist));
+  window.show();
+  ASSERT_TRUE(QTest::qWaitForWindowActive(&window));
+
+  QTreeView *queue_list = queue_view->findChild<QTreeView*>(u"list"_s);
+  ASSERT_TRUE(queue_list);
+
+  other_view->setFocus();
+  ASSERT_TRUE(QTest::qWaitFor([other_view]() { return other_view->hasFocus(); }));
+  QTest::keyClick(other_view, Qt::Key_K, Qt::ControlModifier);
+  EXPECT_EQ(1, playlist_cleared);
+  EXPECT_EQ(2, playlist.queue()->rowCount());
+
+  queue_list->setFocus();
+  ASSERT_TRUE(QTest::qWaitFor([queue_list]() { return queue_list->hasFocus(); }));
+  QTest::keyClick(queue_list, Qt::Key_K, Qt::ControlModifier);
+  EXPECT_EQ(1, playlist_cleared);
+  EXPECT_EQ(0, playlist.queue()->rowCount());
+
+  // The playlist is also kept when the queue is already empty.
+  QTest::keyClick(queue_list, Qt::Key_K, Qt::ControlModifier);
+  EXPECT_EQ(1, playlist_cleared);
 
 }
 

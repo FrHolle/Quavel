@@ -45,8 +45,11 @@ class TaggerWriteFileRequest : public TaggerRequest {
   Song song;
   // When set, the song is read from the file and updated with this instead of writing the song above, see TaggerClient::UpdateFileAsync().
   std::function<bool(Song &song)> update_song;
+  // Without update_song only the text tags are changed, see TaggerClient::UpdatePropertiesAsync().
   // When set with update_song, changes the text tags of the file in the same write, it gets the text tags read with the song and the text tags with the updated song.
   std::function<bool(const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties)> update_properties;
+  // When set, gets the text tags the file had before and after it was written.
+  std::function<void(const QMap<QString, QStringList> &properties_before, const QMap<QString, QStringList> &properties_after)> properties_saved;
   SaveTagCoverData save_tag_cover_data;
   TagID3v2Version tag_id3v2_version;
 };
