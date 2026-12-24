@@ -55,6 +55,7 @@ class CoverProviders;
 class LyricsProviders;
 class StreamingServices;
 class CredentialsManager;
+class SongEditor;
 class TagEditor;
 class LyricsEditor;
 class TagTableModel;
@@ -153,7 +154,6 @@ class TagTableEditor : public QDialog {
   // Shows the checks with the number of files found by them in the menu.
   void UpdateChecksMenu();
   void ShowAllFiles();
-  void SubEditorAccepted();
   void ShowCoverMenu(const QPoint &pos);
   void LoadCoverFromFile();
   void PasteCover();
@@ -204,11 +204,18 @@ class TagTableEditor : public QDialog {
   bool HasUnsavedChanges() const;
   void SaveAndClose();
   void CloseWindow();
+  // Takes over the text of an edited cell and the values typed in the field panel as changes, returns false after a warning when a value can't be used.
+  bool ApplyInput();
+  // Opens the songs of the rows in the lyrics editor or the tag editor, the tag table can't be used while it's open.
+  void ShowSubEditor(SongEditor *editor, const QList<int> &rows);
+  // Shows what was saved by the lyrics editor or the tag editor.
+  void SubEditorAccepted(const SongEditor *editor);
   void UpdateFieldPanel(const QList<int> &rows);
   void UpdateCoverPreview(const QList<int> &rows);
   // Writes the cover to the files of the rows, embedded and/or as cover file in the album directories, in the image format from the settings, returns the errors.
-  QStringList WriteCover(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file);
-  // Embeds the cover in the selected files, after asking to save unsaved changes, and shows the errors.
+  // The changes of the rows which are not saved are kept.
+  QStringList WriteCover(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file, bool *written = nullptr);
+  // Embeds the cover in the selected files right away, and shows the errors.
   void EmbedCover(const QByteArray &image_data, const QString &mimetype);
   void LoadSettings();
   void SaveSettings();
@@ -245,7 +252,6 @@ class TagTableEditor : public QDialog {
 
   ScopedPtr<TagEditor> tag_editor_;
   ScopedPtr<LyricsEditor> lyrics_editor_;
-  QList<int> sub_editor_rows_;
 
   // The folder the files were opened from, empty when they were opened from the collection or a playlist.
   QString folder_;

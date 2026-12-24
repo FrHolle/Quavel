@@ -72,6 +72,8 @@
 #include "covermanager/currentalbumcoverloader.h"
 #include "covermanager/coverproviders.h"
 #include "streaming/streamingservices.h"
+#include "tagtable/tagtableeditor.h"
+#include "tagtable/tagtablemodel.h"
 #include "songeditor/tageditor.h"
 #include "songeditor/lyricseditor.h"
 #include "songeditor/lyricssearchtype.h"
@@ -915,6 +917,64 @@ TEST_F(SongEditorTest, LyricsEditorKeepsCollectionChangesWhenSavingLyrics) {
   EXPECT_EQ(1, collection_songs.first().playcount());
   // Only the lyrics were saved, not the synchronized lyrics.
   EXPECT_EQ(u"[00:01.00]Other synced lyrics"_s, collection_songs.first().synced_lyrics());
+
+}
+
+// The lyrics editor is opened from the tag table with changes which are not saved: it gets the songs as they are in the files, and the changes stay in the table.
+// Saving the table afterwards keeps the lyrics, which are only in the database.
+TEST_F(SongEditorTest, LyricsEditorFromTagTableKeepsUnsavedChanges) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  Song song = CreateSong(temp_dir);
+  ASSERT_TRUE(song.is_valid());
+  const QString old_title = song.title();
+  collection_backend_->AddDirectory(temp_dir.path());
+  song.set_source(Song::Source::Collection);
+  song.set_directory_id(1);
+  collection_backend_->AddOrUpdateSongs(SongList() << song);
+  const SongList collection_songs = collection_backend_->GetAllSongs();
+  ASSERT_EQ(1, collection_songs.count());
+
+  TagTableEditor tag_table(nullptr, tagger_client_, collection_backend_, nullptr, nullptr, nullptr, lyrics_providers_, nullptr, nullptr);
+  TagTableModel *model = tag_table.findChild<TagTableModel*>();
+  ASSERT_NE(nullptr, model);
+  ASSERT_TRUE(tag_table.SetSongs(collection_songs));
+  tag_table.show();
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
+
+  ASSERT_TRUE(QMetaObject::invokeMethod(&tag_table, "EditLyrics"));
+  LyricsEditor *editor = tag_table.findChild<LyricsEditor*>();
+  ASSERT_NE(nullptr, editor);
+  ASSERT_TRUE(WaitFor([editor]() { return editor->songs().count() == 1; }));
+  EXPECT_TRUE(editor->isVisible());
+  EXPECT_EQ(old_title, editor->songs().first().title());
+  EXPECT_EQ(Qt::WindowModal, editor->windowModality());
+
+  const QList<LyricsTab*> lyrics_tabs = editor->findChildren<LyricsTab*>();
+  ASSERT_EQ(2, lyrics_tabs.count());
+  LyricsTab *lyrics_tab = lyrics_tabs.at(0)->synced() ? lyrics_tabs.at(1) : lyrics_tabs.at(0);
+  QComboBox *storage = lyrics_tab->storage();
+  storage->setCurrentIndex(storage->findData(static_cast<int>(Song::StorageType::Database)));
+  lyrics_tab->lyrics()->setPlainText(u"New lyrics"_s);
+  QSignalSpy spy_accepted(editor, &QDialog::accepted);
+  editor->accept();
+  ASSERT_TRUE(WaitFor([&spy_accepted]() { return spy_accepted.count() > 0; }));
+
+  EXPECT_EQ(u"New lyrics"_s, model->entry(0).original.lyrics());
+  EXPECT_EQ(u"New lyrics"_s, model->entry(0).current.lyrics());
+  EXPECT_EQ(u"New title"_s, model->Value(0, u"title"_s));
+  EXPECT_TRUE(model->IsFieldModified(0, u"title"_s));
+  EXPECT_FALSE(model->IsChangedInFile(0));
+  ASSERT_TRUE(WaitFor([this]() { return collection_backend_->GetAllSongs().first().lyrics() == u"New lyrics"_s; }));
+  EXPECT_EQ(old_title, collection_backend_->GetAllSongs().first().title());
+
+  QSignalSpy spy_saved(&tag_table, &TagTableEditor::SongsSaved);
+  ASSERT_TRUE(QMetaObject::invokeMethod(&tag_table, "Save"));
+  ASSERT_TRUE(WaitFor([&spy_saved]() { return spy_saved.count() > 0; }));
+  ASSERT_TRUE(WaitFor([this]() { return collection_backend_->GetAllSongs().first().title() == u"New title"_s; }));
+  EXPECT_EQ(u"New lyrics"_s, collection_backend_->GetAllSongs().first().lyrics());
+  EXPECT_FALSE(model->HasChanges());
 
 }
 

@@ -50,6 +50,7 @@
 #include <QMessageBox>
 #include <QPushButton>
 #include <QApplication>
+#include <QClipboard>
 #include <QCoreApplication>
 #include <QFileInfo>
 #include <QBuffer>
@@ -70,6 +71,7 @@
 #include "includes/shared_ptr.h"
 #include "core/song.h"
 #include "core/settings.h"
+#include "core/networkaccessmanager.h"
 #include "tagger/taggerclient.h"
 #include "tagtable/tagtableeditor.h"
 #include "tagtable/tagmultivalues.h"
@@ -1547,6 +1549,79 @@ TEST_F(TagTableEditorTest, RefreshReadsTheFileAndKeepsChanges) {
   EXPECT_EQ(saved_song.album(), u"Typed album"_s);
   EXPECT_EQ(saved_song.artist(), u"Artist from outside"_s);
   EXPECT_TRUE(saved_song.art_embedded());
+
+}
+
+// The cover is changed without asking to save, the changes stay in the table and are not written.
+TEST_F(TagTableEditorTest, CoverKeepsUnsavedChanges) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString old_title = ReadSong(file).title();
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableModel *model = Model(&editor);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
+  TypeInCell(&editor, TagTableModel::Column_Artist, u"New artist"_s);
+
+  MessageBoxAnswer answer(QMessageBox::Yes);
+  QImage image(16, 16, QImage::Format_RGB32);
+  image.fill(Qt::red);
+  QGuiApplication::clipboard()->setImage(image);
+  ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "PasteCover"));
+  EXPECT_EQ(answer.questions(), 0);
+  EXPECT_TRUE(ReadSong(file).art_embedded());
+  EXPECT_EQ(ReadSong(file).title(), old_title);
+  EXPECT_EQ(model->Value(0, u"title"_s), u"New title"_s);
+  EXPECT_EQ(model->Value(0, u"artist"_s), u"New artist"_s);
+  EXPECT_TRUE(TagTableEditorTestAccess::StatusText(editor).contains(u"not saved yet"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
+
+  // Only the question whether to remove the cover.
+  ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "RemoveCover"));
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_FALSE(ReadSong(file).art_embedded());
+  EXPECT_FALSE(model->entry(0).current.art_embedded());
+  EXPECT_EQ(ReadSong(file).title(), old_title);
+  EXPECT_EQ(model->Value(0, u"title"_s), u"New title"_s);
+  EXPECT_TRUE(model->undo_stack()->canUndo());
+
+}
+
+// The online search is opened without saving, with the values typed in the field panel.
+TEST_F(TagTableEditorTest, OnlineSearchKeepsUnsavedChanges) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  TagTableEditor editor(make_shared<NetworkAccessManager>(), tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableModel *model = Model(&editor);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
+  TagTableEditorTestAccess::FieldCombo(editor, u"album"_s)->setEditText(u"Typed album"_s);
+
+  int dialogs = 0;
+  bool typed_album_found = false;
+  QTimer timer;
+  timer.setInterval(10);
+  QObject::connect(&timer, &QTimer::timeout, &timer, [&dialogs, &typed_album_found]() {
+    QWidget *widget = QApplication::activeModalWidget();
+    QDialog *dialog = qobject_cast<QDialog*>(widget);
+    if (!dialog) return;
+    if (dialog->inherits("TagSourceDialog")) {
+      ++dialogs;
+      for (const QLineEdit *line_edit : dialog->findChildren<QLineEdit*>()) {
+        if (line_edit->text() == u"Typed album"_s) typed_album_found = true;
+      }
+    }
+    dialog->reject();
+  });
+  timer.start();
+  ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "TagSources"));
+  timer.stop();
+  EXPECT_EQ(dialogs, 1);
+  EXPECT_TRUE(typed_album_found);
+  EXPECT_EQ(model->Value(0, u"title"_s), u"New title"_s);
+  EXPECT_EQ(model->Value(0, u"album"_s), u"Typed album"_s);
+  EXPECT_NE(ReadSong(file).title(), u"New title"_s);
 
 }
 

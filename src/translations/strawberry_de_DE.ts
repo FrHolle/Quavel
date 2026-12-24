@@ -9194,10 +9194,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Datei %1 kann nicht in %2 umbenannt werden, der Name ist ungültig.</translation>
     </message>
     <message>
-      <source>The tag table has unsaved changes. They need to be saved before changing the cover. Save them now?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor dem Ändern des Titelbilds gespeichert werden. Jetzt speichern?</translation>
-    </message>
-    <message>
       <source>The cover was embedded, but these cover files in the album folder are shown before embedded covers, the order of the covers is set in the cover settings:</source>
       <translation>Das Titelbild wurde eingebettet, aber diese Titelbild-Dateien im Albumordner werden vor eingebetteten Titelbildern angezeigt, die Reihenfolge wird in den Titelbild-Einstellungen festgelegt:</translation>
     </message>
@@ -9318,10 +9314,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor dem Bearbeiten der erweiterten Tags gespeichert werden. Jetzt speichern?</translation>
     </message>
     <message>
-      <source>The tag table has unsaved changes. They need to be saved before editing the lyrics. Save them now?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor dem Bearbeiten der Songtexte gespeichert werden. Jetzt speichern?</translation>
-    </message>
-    <message>
       <source>The tag table has unsaved changes. They need to be saved before editing the cover. Save them now?</source>
       <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor dem Bearbeiten des Covers gespeichert werden. Jetzt speichern?</translation>
     </message>
@@ -9352,10 +9344,6 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Online tag sources...</source>
       <translation>Online-Tag-Quellen...</translation>
-    </message>
-    <message>
-      <source>The tag table has unsaved changes. They need to be saved before searching online. Save them now?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor der Online-Suche gespeichert werden. Jetzt speichern?</translation>
     </message>
     <message>
       <source>Writing tags...</source>
@@ -9582,6 +9570,22 @@ Möchten Sie wirklich fortfahren?</translation>
         <numerusform>%n davon auch in der Datei geändert</numerusform>
         <numerusform>%n davon auch in der Datei geändert</numerusform>
       </translation>
+    </message>
+    <message>
+      <source>A cover is written to the files right away, other changes only when saving.</source>
+      <translation>Ein Cover wird sofort in die Dateien geschrieben, andere Änderungen erst beim Speichern.</translation>
+    </message>
+    <message>
+      <source>The cover was written to the files, the other changes are not saved yet.</source>
+      <translation>Das Cover wurde in die Dateien geschrieben, die anderen Änderungen sind noch nicht gespeichert.</translation>
+    </message>
+    <message>
+      <source>The cover was written to the files.</source>
+      <translation>Das Cover wurde in die Dateien geschrieben.</translation>
+    </message>
+    <message>
+      <source>The cover is removed from the files right away, other changes are only written when saving.</source>
+      <translation>Das Cover wird sofort aus den Dateien entfernt, andere Änderungen werden erst beim Speichern geschrieben.</translation>
     </message>
 </context>
   <context>
@@ -10122,6 +10126,10 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>No system keyring is available, the token is stored obfuscated in the settings file.</source>
       <translation>Kein Schlüsselbund des Systems verfügbar, der Token wird verschleiert in der Einstellungsdatei gespeichert.</translation>
+    </message>
+    <message>
+      <source>The cover is written right away, the tags when you save in the table.</source>
+      <translation>Das Cover wird sofort geschrieben, die Tags erst beim Speichern in der Tabelle.</translation>
     </message>
   </context>
   <context>

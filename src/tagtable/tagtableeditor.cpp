@@ -119,6 +119,7 @@ constexpr int kCoverSize = 160;
 
 QString KeepText() { return QObject::tr("<keep>"); }
 QString BlankText() { return QObject::tr("<blank>"); }
+QString CoverWrittenText() { return TagTableEditor::tr("A cover is written to the files right away, other changes only when saving."); }
 QString SameFilenameText() { return TagTableEditor::tr("The same file name can't be set for several files, use the converter Tag - Filename instead."); }
 
 // Takes over the columns from a state which was saved when the table had fewer columns.
@@ -367,7 +368,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   label_cover_->setObjectName(u"label_cover"_s);
   label_cover_->setAcceptDrops(true);
   label_cover_->setContextMenuPolicy(Qt::CustomContextMenu);
-  label_cover_->setToolTip(tr("Right click to change the cover, double click to open the cover and details, or drop an image here."));
+  label_cover_->setToolTip(tr("Right click to change the cover, double click to open the cover and details, or drop an image here.") + u'\n' + CoverWrittenText());
   label_cover_->installEventFilter(this);
   QObject::connect(label_cover_, &QLabel::customContextMenuRequested, this, &TagTableEditor::ShowCoverMenu);
   label_cover_info_->setWordWrap(true);
@@ -1037,6 +1038,19 @@ void TagTableEditor::TagToFilename() { RunConverter(TagConverterDialog::Mode::Ta
 
 void TagTableEditor::TagToTag() { RunConverter(TagConverterDialog::Mode::TagToTag); }
 
+bool TagTableEditor::ApplyInput() {
+
+  if (!CommitCellEditor()) return false;
+  const QString error = FieldPanelError();
+  if (!error.isEmpty()) {
+    PlainTextMessageBox::Warning(this, tr("Tag table"), error);
+    return false;
+  }
+  ApplyFieldPanel();
+  return true;
+
+}
+
 bool TagTableEditor::MaybeSave(const QString &question) {
 
   if (!CommitCellEditor()) return false;
@@ -1088,8 +1102,9 @@ void TagTableEditor::ExtendedTags() {
 void TagTableEditor::TagSources() {
 
   const QList<int> rows = SelectedOrAllRows();
-  if (rows.isEmpty() || !network_) return;
-  if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before searching online. Save them now?"))) return;
+  if (rows.isEmpty() || !network_ || save_pending_ > 0) return;
+  // The search uses the values of the table, and its result is added to the changes.
+  if (!ApplyInput()) return;
 
   TagSourceDialog dialog(&*network_, credentials_manager_ ? &*credentials_manager_ : nullptr, model_, rows, this);
   if (dialog.exec() != QDialog::Accepted) return;
@@ -1110,7 +1125,7 @@ void TagTableEditor::TagSources() {
 
 }
 
-QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file) {
+QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file, bool *written) {
 
   // An animated cover can lose its animation when it's embedded, these files get the cover file in the album folder instead when the user chose that.
   bool animated_cover_file = false;
@@ -1205,6 +1220,7 @@ QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray 
       cover_directories << QFileInfo(filename).path();
     }
   }
+  if (written) *written = (embed && !cover_data.isEmpty()) || !cover_directories.isEmpty();
   // Found before reloading, which reads the songs again.
   QHash<int, QUrl> cover_files;
   for (const int row : rows) {
@@ -1388,10 +1404,11 @@ void TagTableEditor::EmbedCover(const QByteArray &image_data, const QString &mim
 
   const QList<int> rows = SelectedRows();
   if (rows.isEmpty() || image_data.isEmpty()) return;
-  if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before changing the cover. Save them now?"))) return;
+  if (save_pending_ > 0 || !CommitCellEditor()) return;
 
-  const QStringList errors = WriteCover(rows, image_data, mimetype, true, false);
-  SelectionChanged();
+  bool written = false;
+  const QStringList errors = WriteCover(rows, image_data, mimetype, true, false, &written);
+  if (written && errors.isEmpty()) label_status_->setText(HasUnsavedChanges() ? tr("The cover was written to the files, the other changes are not saved yet.") : tr("The cover was written to the files."));
   if (!errors.isEmpty()) PlainTextMessageBox::Warning(this, tr("Cover"), errors.join(u"\n"_s));
 
 }
@@ -1478,10 +1495,10 @@ void TagTableEditor::RemoveCover() {
   for (const int row : selected_rows) {
     if (model_->entry(row).current.art_embedded()) rows << row;
   }
-  if (rows.isEmpty()) return;
+  if (rows.isEmpty() || save_pending_ > 0 || !CommitCellEditor()) return;
 
-  if (QMessageBox::question(this, tr("Remove embedded cover"), tr("Remove the embedded cover from %n file(s)? Cover files in the album folders are kept.", "", static_cast<int>(rows.count())), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
-  if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before changing the cover. Save them now?"))) return;
+  const QString question = tr("Remove the embedded cover from %n file(s)? Cover files in the album folders are kept.", "", static_cast<int>(rows.count())) + u"\n\n"_s + tr("The cover is removed from the files right away, other changes are only written when saving.");
+  if (QMessageBox::question(this, tr("Remove embedded cover"), question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
 
   QStringList errors;
   for (const int row : std::as_const(rows)) {
@@ -1497,7 +1514,6 @@ void TagTableEditor::RemoveCover() {
     if (song.is_local_collection_song()) collection_songs << song;
   }
   if (!collection_songs.isEmpty() && collection_backend_) collection_backend_->AddOrUpdateSongsAsync(collection_songs);
-  SelectionChanged();
   if (!errors.isEmpty()) PlainTextMessageBox::Warning(this, tr("Cover"), errors.join(u"\n"_s));
 
 }
@@ -1728,22 +1744,14 @@ void TagTableEditor::SavePlaylistFile() {
 void TagTableEditor::EditLyrics() {
 
   const QList<int> rows = SelectedRows();
-  if (rows.isEmpty()) return;
-  if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before editing the lyrics. Save them now?"))) return;
+  if (rows.isEmpty() || save_pending_ > 0 || !CommitCellEditor()) return;
 
   if (!lyrics_editor_) {
     lyrics_editor_.reset(new LyricsEditor(tagger_client_, collection_backend_, lyrics_providers_, this));
     QObject::connect(&*lyrics_editor_, &LyricsEditor::Error, this, &TagTableEditor::Error);
-    QObject::connect(&*lyrics_editor_, &LyricsEditor::accepted, this, &TagTableEditor::SubEditorAccepted);
+    QObject::connect(&*lyrics_editor_, &LyricsEditor::accepted, this, [this]() { SubEditorAccepted(&*lyrics_editor_); });
   }
-
-  SongList songs;
-  for (const int row : rows) songs << model_->entry(row).current;
-  if (lyrics_editor_->SetSongs(songs)) {
-    sub_editor_rows_ = rows;
-  }
-  lyrics_editor_->show();
-  lyrics_editor_->raise();
+  ShowSubEditor(&*lyrics_editor_, rows);
 
 }
 
@@ -1756,31 +1764,62 @@ void TagTableEditor::EditCoverAndDetails() {
   if (!tag_editor_) {
     tag_editor_.reset(new TagEditor(network_, tagger_client_, collection_backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this));
     QObject::connect(&*tag_editor_, &TagEditor::Error, this, &TagTableEditor::Error);
-    QObject::connect(&*tag_editor_, &TagEditor::accepted, this, &TagTableEditor::SubEditorAccepted);
+    QObject::connect(&*tag_editor_, &TagEditor::accepted, this, [this]() { SubEditorAccepted(&*tag_editor_); });
   }
-
-  SongList songs;
-  for (const int row : rows) songs << model_->entry(row).current;
-  if (tag_editor_->SetSongs(songs)) {
-    sub_editor_rows_ = rows;
-  }
-  tag_editor_->show();
-  tag_editor_->raise();
+  ShowSubEditor(&*tag_editor_, rows);
 
 }
 
-void TagTableEditor::SubEditorAccepted() {
+void TagTableEditor::ShowSubEditor(SongEditor *editor, const QList<int> &rows) {
 
-  // The lyrics editor and the tag editor update the collection themselves, the rows are read again to show the changes.
+  // The songs as they are in the files, changes which are not saved are only for the tag table.
+  SongList songs;
+  for (const int row : rows) songs << model_->entry(row).original;
+  editor->SetSongs(songs);
+  // Files which are renamed or changed in the table in the meantime could not be saved by the editor, or it would replace the changes.
+  editor->setWindowModality(Qt::WindowModal);
+  editor->show();
+  editor->raise();
+
+}
+
+void TagTableEditor::SubEditorAccepted(const SongEditor *editor) {
+
+  // The lyrics editor and the tag editor update the collection themselves, the files are read again to show the changes.
+  // Other files can be open in the table now, so the rows are found by the files.
+  const SongList edited_songs = editor->songs();
+  const SongList original_songs = editor->original_songs();
+  QHash<QUrl, qsizetype> indexes;
+  for (qsizetype i = 0; i < edited_songs.count() && i < original_songs.count(); ++i) indexes.insert(edited_songs.at(i).url(), i);
+
   QList<int> rows;
-  for (const int row : std::as_const(sub_editor_rows_)) {
-    if (row < model_->rowCount()) rows << row;
+  SongList base_songs;
+  for (int row = 0; row < model_->rowCount(); ++row) {
+    Song song = model_->entry(row).original;
+    const qsizetype i = indexes.value(song.url(), -1);
+    if (i == -1) continue;
+    const Song &edited_song = edited_songs.at(i);
+    const Song &original_song = original_songs.at(i);
+    // Lyrics in the database or an LRC file and the cover shown for the song are not in the file, without them saving the row later would bring back the previous ones.
+    if (edited_song.lyrics() != original_song.lyrics() || edited_song.lyrics_storage_type() != original_song.lyrics_storage_type()) {
+      song.set_lyrics(edited_song.lyrics());
+      song.set_lyrics_storage_type(edited_song.lyrics_storage_type());
+    }
+    if (edited_song.synced_lyrics() != original_song.synced_lyrics() || edited_song.synced_lyrics_storage_type() != original_song.synced_lyrics_storage_type()) {
+      song.set_synced_lyrics(edited_song.synced_lyrics());
+      song.set_synced_lyrics_storage_type(edited_song.synced_lyrics_storage_type());
+      song.set_lrc_mtime(edited_song.lrc_mtime());
+    }
+    if (!edited_song.IsArtEqual(original_song)) {
+      song.set_art_automatic(edited_song.art_automatic());
+      song.set_art_automatic_mtime(edited_song.art_automatic_mtime());
+      song.set_art_manual(edited_song.art_manual());
+      song.set_art_unset(edited_song.art_unset());
+    }
+    rows << row;
+    base_songs << song;
   }
-  sub_editor_rows_.clear();
-  if (rows.isEmpty()) return;
-
-  // The editors save asynchronously, so the songs from the collection are not updated yet, the files are read again.
-  RefreshRows(rows);
+  if (!rows.isEmpty()) RefreshRows(rows, base_songs);
 
 }
 
