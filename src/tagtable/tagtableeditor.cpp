@@ -81,6 +81,7 @@
 #include "core/settings.h"
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
+#include "utilities/strutils.h"
 #include "constants/filefilterconstants.h"
 #include "constants/timeconstants.h"
 #include "covermanager/albumcoverloaderoptions.h"
@@ -1205,8 +1206,10 @@ QString TagTableEditor::FieldError(const QString &field) const {
 void TagTableEditor::MarkFieldError(const QString &field, const QString &error) {
 
   QLineEdit *lineedit = field_combos_.value(field)->lineEdit();
-  if (lineedit->toolTip() == error) return;
-  lineedit->setToolTip(error);
+  // The value can be from the tags of a file, the tooltip would show it as rich text.
+  const QString tooltip = Utilities::PlainTextForRichWidget(error);
+  if (lineedit->toolTip() == tooltip) return;
+  lineedit->setToolTip(tooltip);
   // The red text can't be heard.
   field_combos_.value(field)->setAccessibleDescription(error);
   QPalette palette;
