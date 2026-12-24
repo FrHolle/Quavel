@@ -30,11 +30,20 @@ data class EditEntry(
     val changes: Map<String, String> get() = edited.filter { (k, v) -> original[k].orEmpty() != v }
     val isModified: Boolean get() = changes.isNotEmpty() || coverChange != CoverChange.Keep
     val values: Map<String, String> get() = original + edited
+
+    /** Nach dem Speichern von [saved]; was inzwischen dazukam, bleibt eine Änderung. */
+    fun afterSaving(saved: EditEntry) = copy(
+        original = saved.values,
+        edited = edited.filter { (field, value) -> value != saved.value(field) },
+        coverChange = if (coverChange == saved.coverChange) CoverChange.Keep else coverChange,
+    )
 }
 
 data class TagEditorState(
     val loading: Boolean = false,
     val entries: List<EditEntry> = emptyList(),
+    /** Steigt bei jeder Änderung, die nicht durch Tippen im Feld selbst kommt. */
+    val revision: Int = 0,
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
     val saving: Boolean = false,
@@ -72,8 +81,7 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
     private val _state = MutableStateFlow(TagEditorState())
     val state: StateFlow<TagEditorState> = _state.asStateFlow()
 
-    private val undo = ArrayDeque<List<EditEntry>>()
-    private val redo = ArrayDeque<List<EditEntry>>()
+    private val history = EditHistory<List<EditEntry>>()
 
     /** Ersatz für Sonderzeichen bei direkt bearbeiteten Dateinamen und Aktionen, gemerkt in den Einstellungen. */
     var filenameCharacters = TagFormat.FilenameCharacters.Similar
@@ -83,7 +91,7 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
 
     fun open(songs: List<Song>) {
         identifyJob?.cancel()
-        undo.clear(); redo.clear()
+        history.clear()
         _state.value = TagEditorState(loading = true)
         viewModelScope.launch {
             val entries = songs.map { song ->
@@ -102,33 +110,40 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
         TagFields.FILENAME to s.fileBaseName,
     )
 
+    /** Zeigt den neuen Stand; die Felder übernehmen ihn über [TagEditorState.revision]. */
+    private fun show(entries: List<EditEntry>) = _state.update {
+        it.copy(entries = entries, revision = it.revision + 1, canUndo = history.canUndo, canRedo = history.canRedo, preview = emptyList())
+    }
+
     private fun change(transform: (List<EditEntry>) -> List<EditEntry>) {
         val before = _state.value.entries
         val after = transform(before)
         if (after == before) return
-        undo.addLast(before); redo.clear()
-        if (undo.size > 100) undo.removeFirst()
-        _state.update { it.copy(entries = after, canUndo = true, canRedo = false, preview = emptyList()) }
+        history.record(before)
+        show(after)
     }
 
-    fun undo() {
-        val prev = undo.removeLastOrNull() ?: return
-        redo.addLast(_state.value.entries)
-        _state.update { it.copy(entries = prev, canUndo = undo.isNotEmpty(), canRedo = true) }
-    }
+    fun undo() { history.undo(_state.value.entries)?.let(::show) }
 
-    fun redo() {
-        val next = redo.removeLastOrNull() ?: return
-        undo.addLast(_state.value.entries)
-        _state.update { it.copy(entries = next, canUndo = true, canRedo = redo.isNotEmpty()) }
+    fun redo() { history.redo(_state.value.entries)?.let(::show) }
+
+    private fun List<EditEntry>.with(field: String, value: String): List<EditEntry> {
+        if (value == Multi.KEEP) return this
+        val v = if (value == Multi.BLANK) "" else value
+        return map { e -> if (e.value(field) == v) e else e.copy(edited = e.edited + (field to v)) }
     }
 
     /** Feld-Panel: `<keep>` lässt die Werte, `<blank>` leert das Feld. */
-    fun setField(field: String, value: String) {
-        if (value == Multi.KEEP) return
-        val v = if (value == Multi.BLANK) "" else value
-        change { list -> list.map { e -> if (e.value(field) == v) e else e.copy(edited = e.edited + (field to v)) } }
+    fun setField(field: String, value: String) = change { it.with(field, value) }
+
+    /** Jede Eingabe gilt sofort; das Feld zeigt den Text schon, deshalb bleibt [TagEditorState.revision] gleich. */
+    fun typeField(field: String, value: String) {
+        val after = history.type(field, _state.value.entries) { it.with(field, value) }
+        _state.update { it.copy(entries = after, canUndo = history.canUndo, canRedo = history.canRedo, preview = emptyList()) }
     }
+
+    /** Verwirft, was gerade in das Feld getippt wurde. */
+    fun keepField(field: String) { history.cancelTyping(field)?.let(::show) }
 
     fun setCover(choice: CoverChoice) = change { list ->
         list.map { e ->
@@ -278,25 +293,25 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
             val failed = ArrayList<UiText>()
-            val saved = ArrayList<Song>()
+            val saved = ArrayList<EditEntry>()
             for (e in modified) {
                 runCatching { TagIO.write(getApplication(), e.song, e.changes, e.coverChange, filenameCharacters) }
-                    .onSuccess { saved += e.song; Artwork.invalidate(e.song.uri) }
+                    .onSuccess { saved += e; Artwork.invalidate(e.song.uri) }
                     .onFailure { failed += UiText.Res(R.string.file_error, e.song.displayName, it.uiText()) }
             }
+            history.clear()
             _state.update { s ->
                 s.copy(
                     saving = false,
                     entries = s.entries.map { e ->
-                        if (saved.any { it.id == e.song.id }) e.copy(original = e.values, edited = emptyMap(), coverChange = CoverChange.Keep) else e
+                        saved.firstOrNull { it.song.id == e.song.id }?.let(e::afterSaving) ?: e
                     },
                     canUndo = false, canRedo = false,
                     saveFailed = failed.isNotEmpty(),
                     message = if (failed.isEmpty()) UiText.Count(R.plurals.files_saved, saved.size) else UiText.Lines(listOf(UiText.Res(R.string.save_errors)) + failed),
                 )
             }
-            undo.clear(); redo.clear()
-            onSaved(saved)
+            onSaved(saved.map { it.song })
         }
     }
 

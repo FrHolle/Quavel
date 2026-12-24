@@ -76,8 +76,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -200,11 +200,11 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
                 Spacer(Modifier.height(8.dp))
             }
             items(TagFields.form) { field ->
-                FieldEditor(field, state.shared(field), state.isFieldModified(field), multi = !single) { model.setField(field, it) }
+                FieldEditor(field, state, model, multi = !single)
             }
             if (single) {
-                item { FieldEditor(TagFields.FILENAME, state.shared(TagFields.FILENAME), state.isFieldModified(TagFields.FILENAME), multi = false) { model.setField(TagFields.FILENAME, it) } }
-                item { FieldEditor("lyrics", state.shared("lyrics"), state.isFieldModified("lyrics"), multi = false, lines = 6) { model.setField("lyrics", it) } }
+                item { FieldEditor(TagFields.FILENAME, state, model, multi = false) }
+                item { FieldEditor("lyrics", state, model, multi = false, lines = 6) }
             }
             if (!single) {
                 item {
@@ -329,20 +329,21 @@ private fun CoverCard(state: TagEditorState, onPick: () -> Unit, onRemove: () ->
     }
 }
 
-/** Ein Feld des Feld-Panels; übernommen wird mit „Fertig“ oder beim Verlassen des Feldes. */
+/** Ein Feld des Feld-Panels; jede Eingabe gilt sofort, geschrieben wird erst beim Speichern. */
 @Composable
-private fun FieldEditor(field: String, shared: String, modified: Boolean, multi: Boolean, lines: Int = 1, onCommit: (String) -> Unit) {
-    var text by remember(shared) { mutableStateOf(shared) }
+private fun FieldEditor(field: String, state: TagEditorState, model: TagEditorModel, multi: Boolean, lines: Int = 1) {
+    // Nicht an den Wert selbst gebunden: Beim schnellen Tippen käme er verspätet zurück und würde Zeichen verschlucken.
+    var text by remember(state.revision) { mutableStateOf(state.shared(field)) }
+    val modified = state.isFieldModified(field)
+    val focus = LocalFocusManager.current
     var menu by remember { mutableStateOf(false) }
-    val commit = { if (text != shared) onCommit(text) }
     OutlinedTextField(
         value = text,
-        onValueChange = { text = it },
+        onValueChange = { if (it != text) { text = it; model.typeField(field, it) } },
         label = { Text(TagFields.label(field).text() + if (modified) " *" else "", fontWeight = if (modified) FontWeight.Bold else null) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
-            .onFocusChanged { if (!it.isFocused) commit() }
             .let { if (lines > 1) it.heightIn(min = 140.dp) else it },
         singleLine = lines == 1,
         minLines = lines,
@@ -350,7 +351,7 @@ private fun FieldEditor(field: String, shared: String, modified: Boolean, multi:
             keyboardType = if (field in TagFields.numeric) KeyboardType.Number else KeyboardType.Text,
             imeAction = if (lines == 1) ImeAction.Done else ImeAction.Default,
         ),
-        keyboardActions = KeyboardActions(onDone = { commit() }),
+        keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
         textStyle = MaterialTheme.typography.bodyLarge.copy(
             color = if (modified) MaterialTheme.colorScheme.error else if (text == Multi.KEEP) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         ),
@@ -358,8 +359,8 @@ private fun FieldEditor(field: String, shared: String, modified: Boolean, multi:
             Box {
                 IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.options)) }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.keep_values)) }, onClick = { text = shared; menu = false })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.blank_field)) }, onClick = { text = ""; onCommit(Multi.BLANK); menu = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.keep_values)) }, onClick = { model.keepField(field); menu = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.blank_field)) }, onClick = { model.setField(field, Multi.BLANK); menu = false })
                 }
             }
         }) else null,

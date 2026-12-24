@@ -2,6 +2,12 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel Android 0.7.1 (2026.12.24):
+
+  Bugfixes:
+    * Fixed text typed in the tag editor getting lost without a warning when the field was not confirmed first, and "Save" staying disabled
+    * Fixed changes made while files are saved being treated as saved
+
 Quavel Android 0.7.0 (2026.12.24):
 
   Bugfixes:
