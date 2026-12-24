@@ -21,6 +21,7 @@
 
 #include "config.h"
 
+#include <algorithm>
 #include <memory>
 
 #include <QCoreApplication>
@@ -190,8 +191,14 @@ void CollectionView::UpdateContextMenuActions(const bool has_selection) {
 
   action_edit_lyrics_->setVisible(regular_editable > 0);
   action_edit_lyrics_->setEnabled(regular_editable > 0);
-  action_edit_tag_table_->setVisible(regular_editable > 0);
-  action_edit_tag_table_->setEnabled(regular_editable > 0);
+  // The tracks of a CUE sheet are edited in the CUE sheet.
+  bool cue_selected = false;
+  if (regular_elements > 0 && regular_editable == 0) {
+    const SongList songs = GetSelectedSongs();
+    cue_selected = std::any_of(songs.begin(), songs.end(), [](const Song &song) { return song.has_cue(); });
+  }
+  action_edit_tag_table_->setVisible(regular_editable > 0 || cue_selected);
+  action_edit_tag_table_->setEnabled(regular_editable > 0 || cue_selected);
 
   action_rescan_songs_->setVisible(regular_editable > 0);
   action_rescan_songs_->setEnabled(regular_editable > 0);

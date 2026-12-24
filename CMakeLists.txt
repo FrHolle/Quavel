@@ -926,6 +926,8 @@ set(SOURCES
   src/tagtable/tagexporttemplatedialog.cpp
   src/tagtable/tagplaylist.cpp
   src/tagtable/tagmultivalues.cpp
+  src/tagtable/cuesheet.cpp
+  src/tagtable/cuesheetdialog.cpp
 
   src/resume/resumerecord.cpp
   src/resume/workkey.cpp
@@ -1281,6 +1283,7 @@ set(HEADERS
   src/tagtable/tagsourcedialog.h
   src/tagtable/tagactionsdialog.h
   src/tagtable/tagexporttemplatedialog.h
+  src/tagtable/cuesheetdialog.h
 
   src/resume/resumestore.h
   src/resume/resumemanager.h

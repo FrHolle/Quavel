@@ -194,6 +194,9 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void LyricsEditorAccepted();
   void EditInTagTable();
   void EditCollectionSongsInTagTable(const SongList &songs);
+  // Opens the CUE sheet of the first song which has one.
+  void EditCueSheet(const SongList &songs);
+  void CueSheetSaved(const QString &filename, const Song &song);
   void EditCollectionLyrics(const SongList &songs);
   void ShowTagTable();
   void ShowTagTableFolder();

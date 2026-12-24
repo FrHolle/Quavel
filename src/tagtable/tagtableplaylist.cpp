@@ -33,6 +33,7 @@ Editor EditorForSongs(const SongList &songs) {
 
   if (std::any_of(songs.begin(), songs.end(), [](const Song &song) { return TagTableEditor::IsSupported(song); })) return Editor::TagTable;
   if (std::any_of(songs.begin(), songs.end(), [](const Song &song) { return song.IsEditable(); })) return Editor::TrackDetails;
+  if (std::any_of(songs.begin(), songs.end(), [](const Song &song) { return song.has_cue(); })) return Editor::CueSheet;
   return Editor::None;
 
 }
@@ -63,6 +64,25 @@ void UpdateItems(Playlist *playlist, const QList<QUrl> &old_urls, const SongList
       song.set_skipcount(saved_song.skipcount());
       song.set_lastplayed(saved_song.lastplayed());
     }
+    playlist->UpdateItemMetadata(row, item, song, false);
+  }
+
+}
+
+void UpdateCueItems(Playlist *playlist, const QString &cue_filename, const SongList &songs) {
+
+  if (!playlist) return;
+
+  for (int row = 0; row < playlist->rowCount(); ++row) {
+    PlaylistItemPtr item = playlist->item_at(row);
+    // The items from the collection are updated with the collection.
+    if (!item || item->IsLocalCollectionItem()) continue;
+    const Song original_song = item->OriginalMetadata();
+    if (original_song.cue_path() != cue_filename) continue;
+    const SongList::const_iterator it = std::find_if(songs.begin(), songs.end(), [&original_song](const Song &song) { return song.url() == original_song.url() && song.beginning_nanosec() == original_song.beginning_nanosec(); });
+    if (it == songs.end()) continue;
+    Song song = *it;
+    song.MergeUserSetData(original_song, true, true);
     playlist->UpdateItemMetadata(row, item, song, false);
   }
 

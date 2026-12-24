@@ -68,6 +68,9 @@ class CueParser : public ParserBase {
 
   static QString FindCueFilename(const QString &filename);
 
+  // Splits a line into the keyword and its values, without quotes.
+  static QStringList SplitCueLine(const QString &line);
+
  private:
   // A single TRACK entry in .cue file.
   struct CueEntry {
@@ -104,7 +107,6 @@ class CueParser : public ParserBase {
   static bool UpdateSong(const CueEntry &entry, const QString &next_index, Song &song);
   static bool UpdateLastSong(const CueEntry &entry, Song &song);
 
-  static QStringList SplitCueLine(const QString &line);
   static qint64 IndexToMarker(const QString &index);
 };
 

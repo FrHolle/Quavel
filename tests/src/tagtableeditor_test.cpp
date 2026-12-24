@@ -2186,7 +2186,7 @@ TEST(TagTablePlaylistTest, EditorForSongs) {
   stream.set_valid(true);
 
   EXPECT_EQ(TagTablePlaylist::Editor::None, TagTablePlaylist::EditorForSongs(SongList()));
-  EXPECT_EQ(TagTablePlaylist::Editor::None, TagTablePlaylist::EditorForSongs(SongList() << cue));
+  EXPECT_EQ(TagTablePlaylist::Editor::CueSheet, TagTablePlaylist::EditorForSongs(SongList() << cue));
   EXPECT_EQ(TagTablePlaylist::Editor::TrackDetails, TagTablePlaylist::EditorForSongs(SongList() << stream));
   EXPECT_EQ(TagTablePlaylist::Editor::TrackDetails, TagTablePlaylist::EditorForSongs(SongList() << cue << stream));
   EXPECT_EQ(TagTablePlaylist::Editor::TagTable, TagTablePlaylist::EditorForSongs(SongList() << stream << cue << local));

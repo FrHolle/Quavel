@@ -45,6 +45,10 @@
 #include <QByteArray>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QFuture>
+#include <QFutureWatcher>
+#include <QtConcurrentRun>
 #include <QFileDialog>
 #include <QFontMetrics>
 #include <QList>
@@ -135,6 +139,9 @@
 #include "dialogs/messagedialog.h"
 #include "songeditor/tageditor.h"
 #include "songeditor/lyricseditor.h"
+#include "playlistparsers/cueparser.h"
+#include "tagtable/cuesheet.h"
+#include "tagtable/cuesheetdialog.h"
 #include "tagtable/tagtableeditor.h"
 #include "tagtable/tagtableplaylist.h"
 #include "songeditor/trackselectiondialog.h"
@@ -2404,8 +2411,9 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
   ui_->action_edit_track->setVisible(tag_table_songs == 0 && editable > 0);
   playlist_edit_lyrics_->setEnabled(local_songs > 0 && editable > 0);
   playlist_edit_lyrics_->setVisible(local_songs > 0 && editable > 0);
-  playlist_edit_tag_table_->setEnabled(tag_table_songs > 0);
-  playlist_edit_tag_table_->setVisible(tag_table_songs > 0);
+  // Only tracks of a CUE sheet are edited in the CUE sheet.
+  playlist_edit_tag_table_->setEnabled(tag_table_songs > 0 || (cue_selected && editable == 0));
+  playlist_edit_tag_table_->setVisible(tag_table_songs > 0 || (cue_selected && editable == 0));
   playlist_treat_as_->menuAction()->setVisible(local_songs > 0 && editable > 0);
 #ifdef HAVE_TAGFETCHER
   ui_->action_auto_complete_tags->setEnabled(local_songs > 0 && editable > 0);
@@ -3627,10 +3635,10 @@ void MainWindow::EditInTagTable() {
     case TagTablePlaylist::Editor::TrackDetails:
       EditTracks();
       break;
+    case TagTablePlaylist::Editor::CueSheet:
+      EditCueSheet(songs);
+      break;
     case TagTablePlaylist::Editor::None:
-      if (std::any_of(songs.begin(), songs.end(), [](const Song &song) { return song.has_cue(); })) {
-        QMessageBox::information(this, tr("Edit tags"), tr("The tracks of a CUE sheet share one file, so their tags can't be edited."));
-      }
       break;
   }
 
@@ -3638,8 +3646,56 @@ void MainWindow::EditInTagTable() {
 
 void MainWindow::EditCollectionSongsInTagTable(const SongList &songs) {
 
+  if (TagTablePlaylist::EditorForSongs(songs) == TagTablePlaylist::Editor::CueSheet) {
+    EditCueSheet(songs);
+    return;
+  }
+
   // The songs are not from a playlist.
   OpenInTagTable(songs, nullptr);
+
+}
+
+void MainWindow::EditCueSheet(const SongList &songs) {
+
+  const SongList::const_iterator it = std::find_if(songs.begin(), songs.end(), [](const Song &song) { return song.has_cue(); });
+  if (it == songs.end()) return;
+
+  CueSheet cue_sheet;
+  const QString error = cue_sheet.Load(it->cue_path());
+  if (!error.isEmpty()) {
+    QMessageBox::warning(this, tr("Edit CUE sheet"), error);
+    return;
+  }
+
+  CueSheetDialog *dialog = new CueSheetDialog(cue_sheet, it->track(), this);
+  dialog->setAttribute(Qt::WA_DeleteOnClose);
+  QObject::connect(dialog, &CueSheetDialog::Saved, this, [this, song = *it](const QString &filename) { CueSheetSaved(filename, song); });
+  dialog->open();
+
+}
+
+void MainWindow::CueSheetSaved(const QString &filename, const Song &song) {
+
+  if (song.is_local_collection_song()) {
+    app_->collection()->Rescan(SongList() << song);
+  }
+
+  // The playlists can have the tracks from the file too, their files are read, so not in this thread.
+  QFuture<SongList> future = QtConcurrent::run([filename, tagger_client = app_->tagger_client(), collection_backend = app_->collection_backend()]() {
+    QFile file(filename);
+    if (!file.open(QIODevice::ReadOnly)) return SongList();
+    const CueParser cue_parser(tagger_client, collection_backend);
+    return cue_parser.Load(&file, filename, QFileInfo(filename).dir(), false).songs;
+  });
+  QFutureWatcher<SongList> *watcher = new QFutureWatcher<SongList>(this);
+  QObject::connect(watcher, &QFutureWatcher<SongList>::finished, this, [this, watcher, filename]() {
+    watcher->deleteLater();
+    const SongList songs = watcher->result();
+    const QList<Playlist*> playlists = app_->playlist_manager()->GetAllPlaylists();
+    for (Playlist *playlist : playlists) TagTablePlaylist::UpdateCueItems(playlist, filename, songs);
+  });
+  watcher->setFuture(future);
 
 }
 

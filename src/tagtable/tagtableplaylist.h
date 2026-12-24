@@ -32,9 +32,10 @@ class Playlist;
 namespace TagTablePlaylist {
 
 enum class Editor {
-  // Tracks of a CUE sheet share one file, so their tags can't be edited.
   None,
   TagTable,
+  // Tracks of a CUE sheet share one file, their tags are in the CUE sheet.
+  CueSheet,
   // For streams.
   TrackDetails
 };
@@ -45,6 +46,9 @@ Editor EditorForSongs(const SongList &songs);
 // Updates the items of the playlist, also when a file was renamed, the songs have the same order as their URLs before saving.
 // rated_files are the URLs before saving of the files with a changed rating, cover_files of the ones whose cover in the collection was changed, and statistics_files of the ones with other play statistics.
 void UpdateItems(Playlist *playlist, const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files, const QSet<QUrl> &cover_files, const QSet<QUrl> &statistics_files);
+
+// Updates the items of the playlist which are tracks of the CUE sheet, but not from the collection, with the songs loaded from it.
+void UpdateCueItems(Playlist *playlist, const QString &cue_filename, const SongList &songs);
 
 }  // namespace TagTablePlaylist
 
