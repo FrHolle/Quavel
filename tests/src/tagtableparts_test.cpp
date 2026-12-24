@@ -242,18 +242,19 @@ class TagTablePartsTest : public ::testing::Test {
   }
 
   template <typename Condition>
-  static bool WaitFor(Condition condition) {
+  static bool WaitFor(Condition condition, const qint64 timeout = 10000) {
     QElapsedTimer timer;
     timer.start();
     while (!condition()) {
-      if (timer.elapsed() > 10000) return false;
+      if (timer.elapsed() > timeout) return false;
       QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
     }
     return true;
   }
 
+  // Saving many files takes longer than 10 seconds with a debug build on a slow machine.
   static void WaitForSaving(TagTableEditor *editor) {
-    ASSERT_TRUE(WaitFor([editor]() { return !Access::IsSaving(*editor); }));
+    ASSERT_TRUE(WaitFor([editor]() { return !Access::IsSaving(*editor); }, 60000));
     for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
   }
 
