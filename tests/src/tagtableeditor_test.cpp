@@ -99,9 +99,13 @@ using std::make_shared;
 
 class TagTableEditorTestAccess {
  public:
-  static QStringList WriteCover(TagTableEditor &editor, const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file) {
-    return editor.WriteCover(rows, image_data, mimetype, embed, save_cover_file);
+  // Adds the cover to the changes, returns the error.
+  static QString StageCover(TagTableEditor &editor, const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool cover_file) {
+    QString error;
+    editor.model_->ApplyChanges(editor.CoverChanges(rows, image_data, mimetype, embed, cover_file, &error), u"cover"_s);
+    return error;
   }
+  static void RefreshRows(TagTableEditor &editor, const QList<int> &rows) { editor.RefreshRows(rows); }
   static QList<int> SelectedOrAllRows(const TagTableEditor &editor) { return editor.SelectedOrAllRows(); }
   static TagTableFilterModel *Proxy(const TagTableEditor &editor) { return editor.proxy_; }
   static void ApplyChecks(TagTableEditor &editor) { editor.ApplyChecks(); }
@@ -219,6 +223,12 @@ class TagTableEditorTest : public ::testing::Test {
     }
     ASSERT_FALSE(TagTableEditorTestAccess::IsSaving(*editor));
     for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+  }
+
+  static void WriteCover(TagTableEditor *editor, const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool cover_file) {
+    EXPECT_EQ(QString(), TagTableEditorTestAccess::StageCover(*editor, rows, image_data, mimetype, embed, cover_file));
+    TagTableEditorTestAccess::Save(*editor);
+    WaitForSaving(editor);
   }
 
   static void UndoLastSaveAndWait(TagTableEditor *editor) {
@@ -854,22 +864,23 @@ TEST_F(TagTableEditorTest, CoverCanBeDroppedAndRemoved) {
   QDropEvent drop_event(QPointF(1, 1), Qt::CopyAction, &mime_data, Qt::LeftButton, Qt::NoModifier);
   QCoreApplication::sendEvent(label_cover, &drop_event);
 
+  // Not written before saving.
   QImage saved_cover;
+  tagger_client_->LoadCoverImageBlocking(file, saved_cover);
+  EXPECT_TRUE(saved_cover.isNull());
+  EXPECT_TRUE(Model(&editor)->IsFieldModified(0, u"cover_change"_s));
+  EXPECT_TRUE(Model(&editor)->entry(0).current.art_embedded());
+  SaveAndWait(&editor);
+
   ASSERT_TRUE(tagger_client_->LoadCoverImageBlocking(file, saved_cover).success());
   ASSERT_FALSE(saved_cover.isNull());
   EXPECT_EQ(dropped_cover.size(), saved_cover.size());
   EXPECT_TRUE(Model(&editor)->entry(0).current.art_embedded());
 
-  // Removing the cover asks first, the question is answered from a timer in its event loop.
-  QTimer timer;
-  timer.setInterval(10);
-  QObject::connect(&timer, &QTimer::timeout, &timer, []() {
-    QMessageBox *message_box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
-    if (message_box && message_box->button(QMessageBox::Yes)) message_box->button(QMessageBox::Yes)->click();
-  });
-  timer.start();
   ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "RemoveCover"));
-  timer.stop();
+  EXPECT_TRUE(ReadSong(file).art_embedded());
+  EXPECT_FALSE(Model(&editor)->entry(0).current.art_embedded());
+  SaveAndWait(&editor);
 
   QImage removed_cover;
   tagger_client_->LoadCoverImageBlocking(file, removed_cover);
@@ -912,7 +923,7 @@ TEST_F(TagTableEditorTest, CoverFileIsOnlyReplacedAfterAsking) {
   timer.start();
 
   // The first cover file is written without asking.
-  EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, QList<int>() << 0, PngData(Qt::red), u"image/png"_s, false, true));
+  WriteCover(&editor, QList<int>() << 0, PngData(Qt::red), u"image/png"_s, false, true);
   EXPECT_EQ(0, questions);
   const QStringList cover_files = QDir(dir_.path()).entryList(QStringList() << u"cover.*"_s, QDir::Files);
   ASSERT_EQ(1, cover_files.count());
@@ -924,11 +935,11 @@ TEST_F(TagTableEditorTest, CoverFileIsOnlyReplacedAfterAsking) {
   ASSERT_FALSE(first_data.isEmpty());
 
   // The same cover again doesn't ask.
-  EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, QList<int>() << 0, PngData(Qt::red), u"image/png"_s, false, true));
+  WriteCover(&editor, QList<int>() << 0, PngData(Qt::red), u"image/png"_s, false, true);
   EXPECT_EQ(0, questions);
 
   // Another cover asks, and keeps the file when the answer is no.
-  EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, QList<int>() << 0, PngData(Qt::blue), u"image/png"_s, false, true));
+  WriteCover(&editor, QList<int>() << 0, PngData(Qt::blue), u"image/png"_s, false, true);
   EXPECT_EQ(1, questions);
   QFile file_kept(cover_file);
   ASSERT_TRUE(file_kept.open(QIODevice::ReadOnly));
@@ -937,7 +948,7 @@ TEST_F(TagTableEditorTest, CoverFileIsOnlyReplacedAfterAsking) {
 
   // And replaces it when the answer is yes.
   answer = QMessageBox::Yes;
-  EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, QList<int>() << 0, PngData(Qt::blue), u"image/png"_s, false, true));
+  WriteCover(&editor, QList<int>() << 0, PngData(Qt::blue), u"image/png"_s, false, true);
   EXPECT_EQ(2, questions);
   timer.stop();
   QFile file_replaced(cover_file);
@@ -1056,7 +1067,7 @@ TEST_F(TagTableEditorTest, AnimatedCoverAsksBeforeEmbeddingInMP4) {
 
   {
     AnimatedCoverAnswer answer(QMessageBox::RejectRole);
-    EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, rows, cover.image_data, cover.mime_type, true, false));
+    WriteCover(&editor, rows, cover.image_data, cover.mime_type, true, false);
     EXPECT_EQ(1, answer.shown());
     EXPECT_EQ(m4a_data, ReadCoverFile(m4a_file));
     EXPECT_EQ(mp3_data, ReadCoverFile(mp3_file));
@@ -1064,7 +1075,7 @@ TEST_F(TagTableEditorTest, AnimatedCoverAsksBeforeEmbeddingInMP4) {
   }
   {
     AnimatedCoverAnswer answer(QMessageBox::ActionRole);
-    EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, rows, cover.image_data, cover.mime_type, true, false));
+    WriteCover(&editor, rows, cover.image_data, cover.mime_type, true, false);
     EXPECT_EQ(1, answer.shown());
     EXPECT_EQ(m4a_data, ReadCoverFile(m4a_file));
     EXPECT_EQ(cover.image_data, ReadCoverFile(cover_file));
@@ -1074,7 +1085,7 @@ TEST_F(TagTableEditorTest, AnimatedCoverAsksBeforeEmbeddingInMP4) {
   }
   {
     AnimatedCoverAnswer answer(QMessageBox::AcceptRole);
-    EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, rows, cover.image_data, cover.mime_type, true, false));
+    WriteCover(&editor, rows, cover.image_data, cover.mime_type, true, false);
     EXPECT_EQ(1, answer.shown());
     QByteArray embedded_data;
     ASSERT_TRUE(tagger_client_->LoadCoverDataBlocking(m4a_file, embedded_data).success());
@@ -1669,7 +1680,7 @@ TEST(TagTableModelTest, RefreshClearsRedoOfFieldChangedInTheFile) {
 
 }
 
-// The file is changed outside of the tag table, then the cover is embedded, which reads the file again.
+// The file is changed outside of the tag table, then it is read again.
 TEST_F(TagTableEditorTest, RefreshReadsTheFileAndKeepsChanges) {
 
   const QString file = CopyResource(u":/audio/strawberry.flac"_s, u"a.flac"_s);
@@ -1684,8 +1695,7 @@ TEST_F(TagTableEditorTest, RefreshReadsTheFileAndKeepsChanges) {
   changed_song.set_artist(u"Artist from outside"_s);
   ASSERT_TRUE(tagger_client_->WriteFileBlocking(file, changed_song, SaveTagsOption::Tags).success());
 
-  EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, QList<int>() << 0, PngData(Qt::red), u"image/png"_s, true, false));
-  EXPECT_TRUE(model->entry(0).current.art_embedded());
+  TagTableEditorTestAccess::RefreshRows(editor, QList<int>() << 0);
   EXPECT_EQ(model->Value(0, u"artist"_s), u"Artist from outside"_s);
   EXPECT_EQ(model->Value(0, u"title"_s), u"My title"_s);
   EXPECT_EQ(model->Value(0, u"filename"_s), u"b"_s);
@@ -1693,14 +1703,13 @@ TEST_F(TagTableEditorTest, RefreshReadsTheFileAndKeepsChanges) {
   EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"album"_s)->currentText(), u"Typed album"_s);
   EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"artist"_s)->currentText(), u"Artist from outside"_s);
 
-  // The cover was written, the changes not.
   EXPECT_NE(ReadSong(file).title(), u"My title"_s);
 
   // Changed in the file too now.
   changed_song = ReadSong(file);
   changed_song.set_title(u"Title from outside"_s);
   ASSERT_TRUE(tagger_client_->WriteFileBlocking(file, changed_song, SaveTagsOption::Tags).success());
-  EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, QList<int>() << 0, PngData(Qt::blue), u"image/png"_s, true, false));
+  TagTableEditorTestAccess::RefreshRows(editor, QList<int>() << 0);
   EXPECT_EQ(model->Value(0, u"title"_s), u"My title"_s);
   EXPECT_TRUE(model->IsChangedInFile(0, u"title"_s));
   EXPECT_FALSE(model->undo_stack()->canUndo());
@@ -1713,12 +1722,11 @@ TEST_F(TagTableEditorTest, RefreshReadsTheFileAndKeepsChanges) {
   EXPECT_EQ(saved_song.title(), u"My title"_s);
   EXPECT_EQ(saved_song.album(), u"Typed album"_s);
   EXPECT_EQ(saved_song.artist(), u"Artist from outside"_s);
-  EXPECT_TRUE(saved_song.art_embedded());
 
 }
 
-// The cover is changed without asking to save, the changes stay in the table and are not written.
-TEST_F(TagTableEditorTest, CoverKeepsUnsavedChanges) {
+// The cover is a change like the others, it is added to them without asking and can be undone.
+TEST_F(TagTableEditorTest, CoverIsAddedToTheChanges) {
 
   const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
   const QString old_title = ReadSong(file).title();
@@ -1734,21 +1742,25 @@ TEST_F(TagTableEditorTest, CoverKeepsUnsavedChanges) {
   image.fill(Qt::red);
   QGuiApplication::clipboard()->setImage(image);
   ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "PasteCover"));
-  EXPECT_EQ(answer.questions(), 0);
-  EXPECT_TRUE(ReadSong(file).art_embedded());
-  EXPECT_EQ(ReadSong(file).title(), old_title);
+  EXPECT_FALSE(ReadSong(file).art_embedded());
+  EXPECT_TRUE(model->entry(0).current.art_embedded());
   EXPECT_EQ(model->Value(0, u"title"_s), u"New title"_s);
   EXPECT_EQ(model->Value(0, u"artist"_s), u"New artist"_s);
-  EXPECT_TRUE(TagTableEditorTestAccess::StatusText(editor).contains(u"not saved yet"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
 
-  // Only the question whether to remove the cover.
+  // A new cover which is not in the file yet is only forgotten.
   ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "RemoveCover"));
-  EXPECT_EQ(answer.questions(), 1);
-  EXPECT_FALSE(ReadSong(file).art_embedded());
   EXPECT_FALSE(model->entry(0).current.art_embedded());
-  EXPECT_EQ(ReadSong(file).title(), old_title);
-  EXPECT_EQ(model->Value(0, u"title"_s), u"New title"_s);
-  EXPECT_TRUE(model->undo_stack()->canUndo());
+  EXPECT_FALSE(model->IsFieldModified(0, u"cover_change"_s));
+  model->undo_stack()->undo();
+  EXPECT_TRUE(model->IsFieldModified(0, u"cover_change"_s));
+  EXPECT_EQ(answer.questions(), 0);
+
+  SaveAndWait(&editor);
+  EXPECT_FALSE(model->HasChanges());
+  EXPECT_TRUE(ReadSong(file).art_embedded());
+  EXPECT_EQ(ReadSong(file).title(), u"New title"_s);
+  EXPECT_EQ(ReadSong(file).artist(), u"New artist"_s);
+  EXPECT_NE(ReadSong(file).title(), old_title);
 
 }
 
@@ -1790,35 +1802,7 @@ TEST_F(TagTableEditorTest, OnlineSearchKeepsUnsavedChanges) {
 
 }
 
-// Answers the question with save, and closes the extended tags, which are counted.
-class ExtendedTagsAnswer {
- public:
-  ExtendedTagsAnswer() : dialogs_(0), warnings_(0) {
-    timer_.setInterval(10);
-    QObject::connect(&timer_, &QTimer::timeout, &timer_, [this]() {
-      QDialog *dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
-      if (!dialog) return;
-      QMessageBox *message_box = qobject_cast<QMessageBox*>(dialog);
-      if (message_box && message_box->button(QMessageBox::Save)) {
-        message_box->button(QMessageBox::Save)->click();
-        return;
-      }
-      if (message_box) ++warnings_;
-      if (dialog->inherits("ExtendedTagsDialog")) ++dialogs_;
-      dialog->reject();
-    });
-    timer_.start();
-  }
-  int dialogs() const { return dialogs_; }
-  int warnings() const { return warnings_; }
-
- private:
-  QTimer timer_;
-  int dialogs_;
-  int warnings_;
-};
-
-// The extended tags open by themselves after the changes were saved, but not when saving failed.
+// The playlist is created by itself after the changes were saved, but not when saving failed.
 TEST_F(TagTableEditorTest, ActionContinuesAfterSaving) {
 
   const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
@@ -1826,13 +1810,18 @@ TEST_F(TagTableEditorTest, ActionContinuesAfterSaving) {
   TagTableModel *model = Model(&editor);
   ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
   editor.show();
+  int playlists = 0;
+  QObject::connect(&editor, &TagTableEditor::AddToPlaylist, &editor, [&playlists](QMimeData *mimedata) {
+    ++playlists;
+    delete mimedata;
+  });
 
   TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->setEditText(u"New title"_s);
   {
-    ExtendedTagsAnswer answer;
-    ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "ExtendedTags"));
+    MessageBoxAnswer answer(QMessageBox::Save);
+    ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "CreatePlaylist"));
     WaitForSaving(&editor);
-    EXPECT_EQ(answer.dialogs(), 1);
+    EXPECT_EQ(playlists, 1);
     EXPECT_EQ(answer.warnings(), 0);
     EXPECT_EQ(ReadSong(file).title(), u"New title"_s);
   }
@@ -1841,20 +1830,20 @@ TEST_F(TagTableEditorTest, ActionContinuesAfterSaving) {
   ASSERT_TRUE(QFile::rename(file, moved));
   model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"Other title"_s}, u"test"_s);
   {
-    ExtendedTagsAnswer answer;
-    ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "ExtendedTags"));
+    MessageBoxAnswer answer(QMessageBox::Save);
+    ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "CreatePlaylist"));
     WaitForSaving(&editor);
-    EXPECT_EQ(answer.dialogs(), 0);
+    EXPECT_EQ(playlists, 1);
     EXPECT_EQ(answer.warnings(), 1);
     EXPECT_TRUE(model->HasChanges());
   }
 
   // Saving later doesn't continue the action which failed.
   ASSERT_TRUE(QFile::rename(moved, file));
-  ExtendedTagsAnswer answer;
+  MessageBoxAnswer answer(QMessageBox::Save);
   SaveAndWait(&editor);
   WaitForSaving(&editor);
-  EXPECT_EQ(answer.dialogs(), 0);
+  EXPECT_EQ(playlists, 1);
   EXPECT_EQ(ReadSong(file).title(), u"Other title"_s);
 
 }
@@ -1866,11 +1855,16 @@ TEST_F(TagTableEditorTest, ActionDoesNotContinueWithInvalidValue) {
   TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
   ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
   editor.show();
+  int playlists = 0;
+  QObject::connect(&editor, &TagTableEditor::AddToPlaylist, &editor, [&playlists](QMimeData *mimedata) {
+    ++playlists;
+    delete mimedata;
+  });
   TagTableEditorTestAccess::FieldCombo(editor, u"year"_s)->setEditText(u"no year"_s);
-  ExtendedTagsAnswer answer;
-  ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "ExtendedTags"));
+  MessageBoxAnswer answer(QMessageBox::Save);
+  ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "CreatePlaylist"));
   WaitForSaving(&editor);
-  EXPECT_EQ(answer.dialogs(), 0);
+  EXPECT_EQ(playlists, 0);
   EXPECT_EQ(answer.warnings(), 1);
   EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"year"_s)->currentText(), u"no year"_s);
 
@@ -2130,8 +2124,8 @@ TEST_F(TagTableEditorTest, SavedRatingInPlaylist) {
   const auto song = [&playlist](const int row) { return playlist.item_at(row)->OriginalMetadata(); };
 
   TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
-  QObject::connect(&editor, &TagTableEditor::SongsSaved, &playlist, [&playlist](const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files) {
-    TagTablePlaylist::UpdateItems(&playlist, old_urls, songs, rated_files);
+  QObject::connect(&editor, &TagTableEditor::SongsSaved, &playlist, [&playlist](const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files, const QSet<QUrl> &cover_files, const QSet<QUrl> &statistics_files) {
+    TagTablePlaylist::UpdateItems(&playlist, old_urls, songs, rated_files, cover_files, statistics_files);
   });
   ASSERT_TRUE(editor.SetSongs(SongList() << song_a << song_b));
 
@@ -2814,47 +2808,6 @@ TEST_F(TagTableEditorTest, UndoLastSaveOnlyForOpenFiles) {
   EXPECT_TRUE(TagTableEditorTestAccess::CanUndoLastSave(editor));
   UndoLastSaveAndWait(&editor);
   EXPECT_EQ(u"Newer title"_s, ReadSong(file_b).title());
-
-}
-
-// The button for the track details asks for unsaved changes first, and continues after saving.
-TEST_F(TagTableEditorTest, SwitchToTrackDetails) {
-
-  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
-  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s);
-  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
-  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b)));
-  editor.show();
-  SongList songs;
-  int switched = 0;
-  QObject::connect(&editor, &TagTableEditor::EditTrackDetails, &editor, [&songs, &switched](const SongList &s) {
-    songs = s;
-    ++switched;
-  });
-  QPushButton *button = editor.findChild<QPushButton*>(u"button_tag_editor"_s);
-  ASSERT_NE(button, nullptr);
-
-  {
-    MessageBoxAnswer answer(QMessageBox::Cancel);
-    button->click();
-    EXPECT_EQ(answer.questions(), 0);
-    EXPECT_EQ(switched, 1);
-    EXPECT_EQ(songs.count(), 2);
-    editor.findChild<QTableView*>()->selectAll();
-    TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->setEditText(u"New title"_s);
-    button->click();
-    EXPECT_EQ(answer.questions(), 1);
-    EXPECT_EQ(switched, 1);
-    EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->currentText(), u"New title"_s);
-  }
-  MessageBoxAnswer answer(QMessageBox::Save);
-  button->click();
-  WaitForSaving(&editor);
-  EXPECT_EQ(answer.questions(), 1);
-  EXPECT_EQ(switched, 2);
-  ASSERT_EQ(songs.count(), 2);
-  EXPECT_EQ(songs.first().title(), u"New title"_s);
-  EXPECT_EQ(ReadSong(file_a).title(), u"New title"_s);
 
 }
 

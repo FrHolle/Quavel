@@ -54,9 +54,6 @@
 #include "collectionview.h"
 #include "device/devicemanager.h"
 #include "device/devicestatefiltermodel.h"
-#include "songeditor/tageditor.h"
-#include "tagtable/tageditorswitch.h"
-#include "songeditor/lyricseditor.h"
 #include "dialogs/deleteconfirmationdialog.h"
 #include "organize/organizedialog.h"
 #include "resume/treatasmenu.h"
@@ -74,7 +71,6 @@ CollectionView::CollectionView(QWidget *parent)
       total_album_count_(-1),
       action_organize_(nullptr),
       action_copy_to_device_(nullptr),
-      action_edit_track_(nullptr),
       action_edit_lyrics_(nullptr),
       action_edit_tag_table_(nullptr),
       action_rescan_songs_(nullptr),
@@ -95,27 +91,13 @@ CollectionView::~CollectionView() = default;
 
 void CollectionView::Init(const SharedPtr<TaskManager> task_manager,
                           const SharedPtr<TaggerClient> tagger_client,
-                          const SharedPtr<NetworkAccessManager> network,
-                          const SharedPtr<AlbumCoverLoader> albumcover_loader,
-                          const SharedPtr<CurrentAlbumCoverLoader> current_albumcover_loader,
-                          const SharedPtr<CoverProviders> cover_providers,
-                          const SharedPtr<LyricsProviders> lyrics_providers,
                           const SharedPtr<CollectionManager> collection,
-                          const SharedPtr<DeviceManager> device_manager,
-                          const SharedPtr<StreamingServices> streaming_services,
-                          const SharedPtr<CredentialsManager> credentials_manager) {
+                          const SharedPtr<DeviceManager> device_manager) {
 
   task_manager_ = task_manager;
   tagger_client_ = tagger_client;
-  network_ = network;
-  albumcover_loader_ = albumcover_loader;
-  current_albumcover_loader_ = current_albumcover_loader;
-  cover_providers_ = cover_providers;
-  lyrics_providers_ = lyrics_providers;
   collection_ = collection;
   device_manager_ = device_manager;
-  streaming_services_ = streaming_services;
-  credentials_manager_ = credentials_manager;
   backend_ = collection_->backend();
   SetCollectionModel(collection_->model());
 
@@ -169,8 +151,6 @@ void CollectionView::AddContextMenuActions(QMenu *menu) {
     treat_as_menu_ = new TreatAsMenu(resume_manager_, [this]() { return GetSelectedSongs(); }, tags_menu_);
     tags_menu_->addMenu(treat_as_menu_);
   }
-  tags_menu_->addSeparator();
-  action_edit_track_ = tags_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit track details..."), this, &CollectionView::EditTracks);
   file_menu_ = menu->addMenu(tr("File"));
   action_show_in_browser_ = file_menu_->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &CollectionView::ShowInBrowser);
   file_menu_->addSeparator();
@@ -208,8 +188,6 @@ void CollectionView::UpdateContextMenuActions(const bool has_selection) {
     }
   }
 
-  action_edit_track_->setVisible(regular_editable > 0);
-  action_edit_track_->setEnabled(regular_editable > 0);
   action_edit_lyrics_->setVisible(regular_editable > 0);
   action_edit_lyrics_->setEnabled(regular_editable > 0);
   action_edit_tag_table_->setVisible(regular_editable > 0);
@@ -328,30 +306,9 @@ void CollectionView::Organize() {
 
 }
 
-void CollectionView::EditTracks() {
-
-  if (!tag_editor_) {
-    tag_editor_ = make_unique<TagEditor>(network_, tagger_client_, backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this);
-    QObject::connect(&*tag_editor_, &TagEditor::Error, this, &CollectionView::EditTagError);
-    TagEditorSwitch *tag_editor_switch = new TagEditorSwitch(&*tag_editor_);
-    QObject::connect(tag_editor_switch, &TagEditorSwitch::OpenInTagTable, this, &CollectionView::OpenInTagTable);
-  }
-  const SongList songs = GetSelectedSongs();
-  tag_editor_->SetSongs(songs);
-  tag_editor_->show();
-
-}
-
 void CollectionView::EditLyrics() {
 
-  if (!lyrics_editor_) {
-    lyrics_editor_ = make_unique<LyricsEditor>(tagger_client_, backend_, lyrics_providers_, this);
-    QObject::connect(&*lyrics_editor_, &LyricsEditor::Error, this, &CollectionView::EditTagError);
-  }
-  const SongList songs = GetSelectedSongs();
-  lyrics_editor_->SetSongs(songs);
-  lyrics_editor_->show();
-  lyrics_editor_->raise();
+  Q_EMIT EditLyricsInTagTable(GetSelectedSongs());
 
 }
 
@@ -359,10 +316,6 @@ void CollectionView::EditInTagTable() {
 
   Q_EMIT OpenInTagTable(GetSelectedSongs());
 
-}
-
-void CollectionView::EditTagError(const QString &message) {
-  Q_EMIT Error(message);
 }
 
 void CollectionView::RescanSongs() {

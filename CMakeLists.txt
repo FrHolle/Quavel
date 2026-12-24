@@ -908,13 +908,16 @@ set(SOURCES
   src/tagtable/tagtablemodel.cpp
   src/tagtable/tagtablefiltermodel.cpp
   src/tagtable/tagtableeditor.cpp
-  src/tagtable/tageditorswitch.cpp
   src/tagtable/tagsaveundo.cpp
   src/tagtable/tagtableplaylist.cpp
   src/tagtable/tagconverterdialog.cpp
   src/tagtable/tagtempodialog.cpp
   src/tagtable/tempotapper.cpp
-  src/tagtable/extendedtagsdialog.cpp
+  src/tagtable/tagcoverfiles.cpp
+  src/tagtable/tagcovertab.cpp
+  src/tagtable/tagfilejob.cpp
+  src/tagtable/taglyricspanel.cpp
+  src/tagtable/tagmoretab.cpp
   src/tagtable/tagsourcesearch.cpp
   src/tagtable/tagsourcedialog.cpp
   src/tagtable/tagactions.cpp
@@ -1268,10 +1271,12 @@ set(HEADERS
   src/tagtable/tagtablemodel.h
   src/tagtable/tagtablefiltermodel.h
   src/tagtable/tagtableeditor.h
-  src/tagtable/tageditorswitch.h
   src/tagtable/tagconverterdialog.h
   src/tagtable/tagtempodialog.h
-  src/tagtable/extendedtagsdialog.h
+  src/tagtable/tagcovertab.h
+  src/tagtable/tagfilejob.h
+  src/tagtable/taglyricspanel.h
+  src/tagtable/tagmoretab.h
   src/tagtable/tagsourcesearch.h
   src/tagtable/tagsourcedialog.h
   src/tagtable/tagactionsdialog.h

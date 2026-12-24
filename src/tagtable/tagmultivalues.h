@@ -39,6 +39,12 @@ QStringList Fields();
 // The key of the field in the property map of TagLib for the file type, empty when the values of the field can't be written separately for the file type.
 QString PropertyKey(const Song::FileType filetype, const QString &field);
 
+// The key of any field of the tag table in the property map of TagLib for the file type, empty when it's not known.
+QString TagKey(const Song::FileType filetype, const QString &field);
+
+// The field of the tag table which shows the key of the property map, empty when none does.
+QString FieldForTagKey(const Song::FileType filetype, const QString &key);
+
 // The values of a text of the tag table, the empty values are left out.
 QStringList Split(const QString &value);
 

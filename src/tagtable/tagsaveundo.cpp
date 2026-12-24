@@ -23,9 +23,11 @@
 #include <utility>
 
 #include <QCoreApplication>
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
+#include <QSaveFile>
 #include <QSet>
 
 namespace TagSaveUndo {
@@ -33,6 +35,9 @@ namespace TagSaveUndo {
 const char kRatingTag[] = "FMPS_RATING";
 
 namespace {
+
+// Covers are small, see TagTableEditor::kMaxCoverFileSize.
+constexpr qint64 kMaxFileSize = 64LL * 1024 * 1024;
 
 struct FileState {
   qint64 size;
@@ -118,6 +123,67 @@ QString RenameBack(const Item &item) {
   // QFile::rename() doesn't replace a file which was created in the meantime.
   QFile file(new_file.filePath());
   return file.rename(old_file.filePath()) ? QString() : file.errorString();
+
+}
+
+void Art::ApplyTo(Song *song) const {
+
+  song->set_art_manual(manual);
+  song->set_art_automatic(automatic);
+  song->set_art_automatic_mtime(automatic_mtime);
+  song->set_art_unset(unset);
+
+}
+
+QByteArray DataHash(const QByteArray &data) {
+  return data.isEmpty() ? QByteArray() : QCryptographicHash::hash(data, QCryptographicHash::Sha256);
+}
+
+std::optional<FileChange> FileBefore(const QString &filename) {
+
+  FileChange change;
+  change.filename = filename;
+  const QFileInfo fileinfo(filename);
+  if (!fileinfo.exists() && !fileinfo.isSymLink()) return change;
+  // A named pipe or a device would block or never end.
+  if (!fileinfo.isFile() || fileinfo.size() > kMaxFileSize) return std::nullopt;
+  QFile file(filename);
+  if (!file.open(QIODevice::ReadOnly)) return std::nullopt;
+  change.existed = true;
+  change.before = file.read(kMaxFileSize + 1);
+  if (change.before.size() > kMaxFileSize) return std::nullopt;
+  if (fileinfo.isSymLink()) change.link_target = fileinfo.symLinkTarget();
+  return change;
+
+}
+
+void SetFileAfter(FileChange *change) {
+
+  const std::optional<FileChange> after = FileBefore(change->filename);
+  change->exists = !after || after->existed;
+  change->after_hash = after ? DataHash(after->before) : QByteArray();
+
+}
+
+QString RestoreFile(const FileChange &change) {
+
+  const std::optional<FileChange> current = FileBefore(change.filename);
+  if (!current || current->existed != change.exists || DataHash(current->before) != change.after_hash) {
+    return QCoreApplication::translate("TagSaveUndo", "the file was changed by something else since");
+  }
+  if (!change.existed) {
+    if (!current->existed) return QString();
+    QFile file(change.filename);
+    return file.remove() ? QString() : file.errorString();
+  }
+  // A link which was deleted, the file it points to was kept. A file which was written through a link is written through it again.
+  if (!change.link_target.isEmpty() && !current->existed) {
+    QFile file(change.link_target);
+    return file.link(change.filename) ? QString() : file.errorString();
+  }
+  QSaveFile file(change.filename);
+  if (!file.open(QIODevice::WriteOnly) || file.write(change.before) != change.before.size() || !file.commit()) return file.errorString();
+  return QString();
 
 }
 

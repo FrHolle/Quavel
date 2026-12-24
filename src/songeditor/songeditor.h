@@ -88,8 +88,6 @@ class SongEditor : public QDialog {
   SongList songs() const;
   // Returns the songs as they were loaded into the dialog, in the same order as songs(), to find out which fields were edited.
   SongList original_songs() const;
-  // Returns whether there are changes which are not saved, also of the cover.
-  bool HasChanges() const;
   void accept() override;
 
  Q_SIGNALS:

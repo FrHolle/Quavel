@@ -481,7 +481,7 @@ TaggerReplyPtr TaggerClient::WriteFileAsync(const QString &filename, const Song 
 
 }
 
-TaggerReplyPtr TaggerClient::UpdateFileAsync(const QString &filename, const std::function<bool(Song &song)> &update_song, const UpdateProperties &update_properties, const PropertiesSaved &properties_saved, const SaveTagsOptions save_tags_options) {
+TaggerReplyPtr TaggerClient::UpdateFileAsync(const QString &filename, const std::function<bool(Song &song)> &update_song, const UpdateProperties &update_properties, const PropertiesSaved &properties_saved, const SaveTagsOptions save_tags_options, const TagID3v2Version tag_id3v2_version) {
 
   Q_ASSERT(exited_ || QThread::currentThread() != thread());
 
@@ -491,6 +491,7 @@ TaggerReplyPtr TaggerClient::UpdateFileAsync(const QString &filename, const std:
   request->reply = reply;
   request->filename = filename;
   request->save_tags_options = save_tags_options;
+  request->tag_id3v2_version = tag_id3v2_version;
   request->update_song = update_song;
   request->update_properties = update_properties;
   request->properties_saved = properties_saved;

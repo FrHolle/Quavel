@@ -39,18 +39,9 @@ class QAction;
 
 class TaskManager;
 class TaggerClient;
-class NetworkAccessManager;
 class CollectionManager;
 class CollectionBackend;
 class DeviceManager;
-class StreamingServices;
-class CredentialsManager;
-class AlbumCoverLoader;
-class CurrentAlbumCoverLoader;
-class CoverProviders;
-class LyricsProviders;
-class TagEditor;
-class LyricsEditor;
 class OrganizeDialog;
 class ResumeManager;
 class TreatAsMenu;
@@ -64,15 +55,8 @@ class CollectionView : public CollectionTreeView {
 
   void Init(const SharedPtr<TaskManager> task_manager,
             const SharedPtr<TaggerClient> tagger_client,
-            const SharedPtr<NetworkAccessManager> network,
-            const SharedPtr<AlbumCoverLoader> albumcover_loader,
-            const SharedPtr<CurrentAlbumCoverLoader> current_albumcover_loader,
-            const SharedPtr<CoverProviders> cover_providers,
-            const SharedPtr<LyricsProviders> lyrics_providers,
             const SharedPtr<CollectionManager> collection,
-            const SharedPtr<DeviceManager> device_manager,
-            const SharedPtr<StreamingServices> streaming_services,
-            const SharedPtr<CredentialsManager> credentials_manager);
+            const SharedPtr<DeviceManager> device_manager);
 
   // Needed for the "Treat album as" menu, set before the context menu is shown.
   void SetResumeManager(const SharedPtr<ResumeManager> resume_manager) { resume_manager_ = resume_manager; }
@@ -87,8 +71,6 @@ class CollectionView : public CollectionTreeView {
   void TotalAlbumCountUpdated(const int count);
   void ReloadSettings();
 
-  void EditTagError(const QString &message);
-
  Q_SIGNALS:
   void ShowSettingsDialog();
 
@@ -97,6 +79,7 @@ class CollectionView : public CollectionTreeView {
   void Error(const QString &error);
   // Opens the songs in the tag table of the main window, so there is only one tag table for the collection and the playlists.
   void OpenInTagTable(const SongList &songs);
+  void EditLyricsInTagTable(const SongList &songs);
 
  protected:
   QString EmptyTitleText() const override;
@@ -108,7 +91,6 @@ class CollectionView : public CollectionTreeView {
  private Q_SLOTS:
   void Organize();
   void CopyToDevice();
-  void EditTracks();
   void EditLyrics();
   void EditInTagTable();
   void RescanSongs();
@@ -124,15 +106,8 @@ class CollectionView : public CollectionTreeView {
  private:
   SharedPtr<TaskManager> task_manager_;
   SharedPtr<TaggerClient> tagger_client_;
-  SharedPtr<NetworkAccessManager> network_;
   SharedPtr<DeviceManager> device_manager_;
-  SharedPtr<AlbumCoverLoader> albumcover_loader_;
-  SharedPtr<CurrentAlbumCoverLoader> current_albumcover_loader_;
   SharedPtr<CollectionManager> collection_;
-  SharedPtr<CoverProviders> cover_providers_;
-  SharedPtr<LyricsProviders> lyrics_providers_;
-  SharedPtr<StreamingServices> streaming_services_;
-  SharedPtr<CredentialsManager> credentials_manager_;
 
   SharedPtr<CollectionBackend> backend_;
   SharedPtr<ResumeManager> resume_manager_;
@@ -142,7 +117,6 @@ class CollectionView : public CollectionTreeView {
 
   QAction *action_organize_;
   QAction *action_copy_to_device_;
-  QAction *action_edit_track_;
   QAction *action_edit_lyrics_;
   QAction *action_edit_tag_table_;
   QAction *action_rescan_songs_;
@@ -157,8 +131,6 @@ class CollectionView : public CollectionTreeView {
   ScopedPtr<OrganizeDialog> organize_dialog_;
   // Copying to a device has its own dialog without the collection backend, so the paths in the collection are not changed to the device when the original files are deleted.
   ScopedPtr<OrganizeDialog> copy_to_device_dialog_;
-  ScopedPtr<TagEditor> tag_editor_;
-  ScopedPtr<LyricsEditor> lyrics_editor_;
 
   bool delete_files_;
 };

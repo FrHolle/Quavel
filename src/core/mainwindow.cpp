@@ -136,7 +136,6 @@
 #include "songeditor/lyricseditor.h"
 #include "tagtable/tagtableeditor.h"
 #include "tagtable/tagtableplaylist.h"
-#include "tagtable/tageditorswitch.h"
 #include "songeditor/trackselectiondialog.h"
 #include "organize/organizedialog.h"
 #include "widgets/accessiblenames.h"
@@ -528,7 +527,7 @@ MainWindow::MainWindow(Application *app,
                               app_->current_albumcover_loader());
 
   collection_view_->view()->setModel(app_->collection()->model()->filter());
-  collection_view_->view()->Init(app->task_manager(), app->tagger_client(), app->network(), app->albumcover_loader(), app->current_albumcover_loader(), app->cover_providers(), app->lyrics_providers(), app->collection(), app->device_manager(), app->streaming_services(), app->credentials_manager());
+  collection_view_->view()->Init(app->task_manager(), app->tagger_client(), app->collection(), app->device_manager());
   device_view_->view()->Init(app->task_manager(), app->tagger_client(), app->device_manager(), app->collection_model()->directory_model());
   playlist_list_->Init(app_->task_manager(), app->tagger_client(), app_->playlist_manager(), app_->playlist_backend(), app_->device_manager(), app->collection_model()->directory_model());
 
@@ -798,6 +797,7 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(collection_view_->view(), &CollectionView::ShowSettingsDialog, this, &MainWindow::OpenCollectionSettingsDialog);
   QObject::connect(collection_view_->view(), &CollectionView::Error, this, &MainWindow::ShowErrorDialog);
   QObject::connect(collection_view_->view(), &CollectionView::OpenInTagTable, this, &MainWindow::EditCollectionSongsInTagTable);
+  QObject::connect(collection_view_->view(), &CollectionView::EditLyricsInTagTable, this, &MainWindow::EditCollectionLyrics);
   QObject::connect(app_->collection_model(), &CollectionModel::TotalSongCountUpdated, collection_view_->view(), &CollectionView::TotalSongCountUpdated);
   QObject::connect(app_->collection_model(), &CollectionModel::TotalArtistCountUpdated, collection_view_->view(), &CollectionView::TotalArtistCountUpdated);
   QObject::connect(app_->collection_model(), &CollectionModel::TotalAlbumCountUpdated, collection_view_->view(), &CollectionView::TotalAlbumCountUpdated);
@@ -2398,8 +2398,9 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
   }
 
   // this is available when we have one or many files and at least one of those is not CUE related
-  ui_->action_edit_track->setEnabled(local_songs > 0 && editable > 0);
-  ui_->action_edit_track->setVisible(local_songs > 0 && editable > 0);
+  // Everything of a file can be edited in the tag table, the track details are only for streams.
+  ui_->action_edit_track->setEnabled(tag_table_songs == 0 && editable > 0);
+  ui_->action_edit_track->setVisible(tag_table_songs == 0 && editable > 0);
   playlist_edit_lyrics_->setEnabled(local_songs > 0 && editable > 0);
   playlist_edit_lyrics_->setVisible(local_songs > 0 && editable > 0);
   playlist_edit_tag_table_->setEnabled(tag_table_songs > 0);
@@ -2686,6 +2687,12 @@ void MainWindow::TagEditorAccepted() {
 
 void MainWindow::EditLyrics() {
 
+  const SongList selected_songs = SelectedPlaylistSongs();
+  if (TagTablePlaylist::EditorForSongs(selected_songs) == TagTablePlaylist::Editor::TagTable) {
+    OpenInTagTable(selected_songs, app_->playlist_manager()->current(), TagTableEditor::Tab::Lyrics);
+    return;
+  }
+
   SongList songs;
   PlaylistItemPtrList items;
   if (!GetSelectedPlaylistSongs(songs, items)) return;
@@ -2716,6 +2723,11 @@ void MainWindow::EditSongLyrics(const Song &song) {
   }
   else {
     songs << song;
+  }
+
+  if (TagTableEditor::IsSupported(songs.first())) {
+    OpenInTagTable(songs, playlist, TagTableEditor::Tab::Lyrics);
+    return;
   }
 
   if (lyrics_editor_->SetSongs(songs, items)) {
@@ -3349,24 +3361,19 @@ void MainWindow::CopyFilesToDevice(const QList<QUrl> &urls) {
 
 void MainWindow::EditFileTags(const QList<QUrl> &urls) {
 
-  SongList songs;
-  songs.reserve(urls.count());
+  QStringList filenames;
   for (const QUrl &url : urls) {
-    Song song;
-    song.set_url(url);
-    song.set_valid(true);
-    song.set_filetype(Song::FileType::MPEG);
-    songs << song;
+    if (url.isLocalFile()) filenames << url.toLocalFile();
   }
+  if (filenames.isEmpty()) return;
 
-  if (tag_editor_->SetSongs(songs)) {
-    tag_editor_playlist_.clear();
-  }
-  else {
-    tag_editor_pending_playlist_.clear();
-  }
-  tag_editor_->show();
-  tag_editor_->raise();
+  if (tag_table_editor_->isVisible()) ShowTagTableWindow();
+  tag_table_editor_->OpenFiles(filenames, [this]() {
+    // The files are not from a playlist.
+    tag_table_playlist_.clear();
+    tag_table_editor_->ShowTab(TagTableEditor::Tab::Tags);
+    ShowTagTableWindow();
+  });
 
 }
 
@@ -3593,8 +3600,6 @@ TagEditor *MainWindow::CreateTagEditor() {
     tag_editor_playlist_ = tag_editor_pending_playlist_;
     tag_editor_pending_playlist_.clear();
   });
-  TagEditorSwitch *tag_editor_switch = new TagEditorSwitch(tag_editor);
-  QObject::connect(tag_editor_switch, &TagEditorSwitch::OpenInTagTable, this, [this](const SongList &songs) { OpenInTagTable(songs, tag_editor_playlist_); });
   return tag_editor;
 
 }
@@ -3605,7 +3610,6 @@ TagTableEditor *MainWindow::CreateTagTableEditor() {
   QObject::connect(tag_table_editor, &TagTableEditor::Error, this, &MainWindow::ShowErrorDialog);
   QObject::connect(tag_table_editor, &TagTableEditor::SongsSaved, this, &MainWindow::TagTableSongsSaved);
   QObject::connect(tag_table_editor, &TagTableEditor::AddToPlaylist, this, &MainWindow::AddToPlaylist);
-  QObject::connect(tag_table_editor, &TagTableEditor::EditTrackDetails, this, &MainWindow::EditTagTableSongsInTagEditor);
   // Files opened from a folder are not from the playlist the tag table was opened from before.
   QObject::connect(tag_table_editor, &TagTableEditor::FolderOpened, this, [this]() { tag_table_playlist_.clear(); });
   return tag_table_editor;
@@ -3638,58 +3642,20 @@ void MainWindow::EditCollectionSongsInTagTable(const SongList &songs) {
 
 }
 
-void MainWindow::EditTagTableSongsInTagEditor(const SongList &songs) {
-
-  // The tag editor can be open already with other songs.
-  if (tag_editor_->isVisible() && tag_editor_->HasChanges()) {
-    if (QMessageBox::question(&*tag_table_editor_, tr("Edit track details"), tr("The track details are open already and have unsaved changes. Discard them and open these files?"), QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Discard) {
-      tag_editor_->raise();
-      return;
-    }
-  }
-
-  // The items of the playlist the songs were opened from, so they are updated after saving.
-  PlaylistItemPtrList items;
-  Playlist *playlist = tag_table_playlist_;
-  if (playlist) {
-    QHash<QUrl, PlaylistItemPtr> items_by_url;
-    for (int row = 0; row < playlist->rowCount(); ++row) {
-      PlaylistItemPtr item = playlist->item_at(row);
-      if (item && !item->HasStreamMetadata() && !items_by_url.contains(item->OriginalUrl())) items_by_url.insert(item->OriginalUrl(), item);
-    }
-    for (const Song &song : songs) {
-      PlaylistItemPtr item = items_by_url.value(song.url());
-      if (!item) break;
-      items << item;
-    }
-    // The items are assigned to the songs by their order, so without the items when some were removed from the playlist in the meantime.
-    if (items.count() != songs.count()) {
-      items.clear();
-      playlist = nullptr;
-    }
-  }
-
-  tag_table_editor_->close();
-  if (tag_editor_->SetSongs(songs, items)) {
-    tag_editor_playlist_ = playlist;
-  }
-  else {
-    tag_editor_pending_playlist_ = playlist;
-  }
-  tag_editor_->show();
-  tag_editor_->raise();
-
+void MainWindow::EditCollectionLyrics(const SongList &songs) {
+  OpenInTagTable(songs, nullptr, TagTableEditor::Tab::Lyrics);
 }
 
-void MainWindow::OpenInTagTable(const SongList &songs, Playlist *playlist) {
+void MainWindow::OpenInTagTable(const SongList &songs, Playlist *playlist, const TagTableEditor::Tab tab) {
 
   if (!std::any_of(songs.begin(), songs.end(), [](const Song &song) { return TagTableEditor::IsSupported(song); })) return;
 
   // There is one tag table, so it can be open already behind this window, with changes it asks for.
   if (tag_table_editor_->isVisible()) ShowTagTableWindow();
   // The songs are set later when the user chooses to save the changes first.
-  tag_table_editor_->SetSongs(songs, [this, playlist = QPointer<Playlist>(playlist)]() {
+  tag_table_editor_->SetSongs(songs, [this, playlist = QPointer<Playlist>(playlist), tab]() {
     tag_table_playlist_ = playlist;
+    tag_table_editor_->ShowTab(tab);
     ShowTagTableWindow();
   });
 
@@ -3732,10 +3698,10 @@ void MainWindow::ShowTagTableFolder() {
 
 }
 
-void MainWindow::TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files) {
+void MainWindow::TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files, const QSet<QUrl> &cover_files, const QSet<QUrl> &statistics_files) {
 
   // Update the items of the playlist the songs were opened from, also when a file was renamed.
-  TagTablePlaylist::UpdateItems(tag_table_playlist_, old_urls, songs, rated_files);
+  TagTablePlaylist::UpdateItems(tag_table_playlist_, old_urls, songs, rated_files, cover_files, statistics_files);
 
 }
 

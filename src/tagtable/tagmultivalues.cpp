@@ -19,14 +19,33 @@
 
 #include "tagmultivalues.h"
 #include "tagtablemodel.h"
-#include "extendedtagsdialog.h"
 
 using namespace Qt::Literals::StringLiterals;
+
+namespace {
+
+bool HasID3v2Tag(const Song::FileType filetype) {
+
+  switch (filetype) {
+    case Song::FileType::MPEG:
+    case Song::FileType::WAV:
+    case Song::FileType::AIFF:
+    case Song::FileType::DSF:
+    case Song::FileType::DSDIFF:
+    case Song::FileType::TrueAudio:
+      return true;
+    default:
+      return false;
+  }
+
+}
+
+}  // namespace
 
 namespace TagMultiValues {
 
 QString Separator() {
-  return QLatin1String(ExtendedTagsDialog::kValueSeparator);
+  return u"\\\\"_s;
 }
 
 QStringList Fields() {
@@ -51,15 +70,9 @@ QString PropertyKey(const Song::FileType filetype, const QString &field) {
   if (field == "genre"_L1) return u"GENRE"_s;
   if (field == "composer"_L1) return u"COMPOSER"_s;
   if (field == "performer"_L1) {
+    // The performer is the original artist (TOPE) in ID3v2 tags.
+    if (HasID3v2Tag(filetype)) return u"ORIGINALARTIST"_s;
     switch (filetype) {
-      // The performer is the original artist (TOPE) in ID3v2 tags.
-      case Song::FileType::MPEG:
-      case Song::FileType::WAV:
-      case Song::FileType::AIFF:
-      case Song::FileType::DSF:
-      case Song::FileType::DSDIFF:
-      case Song::FileType::TrueAudio:
-        return u"ORIGINALARTIST"_s;
       // The tagger doesn't read or write a performer for MP4 files.
       case Song::FileType::MP4:
       case Song::FileType::ALAC:
@@ -67,6 +80,42 @@ QString PropertyKey(const Song::FileType filetype, const QString &field) {
       default:
         return u"PERFORMER"_s;
     }
+  }
+  return QString();
+
+}
+
+QString TagKey(const Song::FileType filetype, const QString &field) {
+
+  if (Fields().contains(field)) return PropertyKey(filetype, field);
+  if (field == "title"_L1) return u"TITLE"_s;
+  if (field == "album"_L1) return u"ALBUM"_s;
+  if (field == "track"_L1) return u"TRACKNUMBER"_s;
+  if (field == "disc"_L1) return u"DISCNUMBER"_s;
+  if (field == "year"_L1) return u"DATE"_s;
+  if (field == "bpm"_L1) return u"BPM"_s;
+  if (field == "comment"_L1) return u"COMMENT"_s;
+  if (field == "grouping"_L1) {
+    // The tagger writes the content group (TIT1) in ID3v2 tags, TagLib has it as the work.
+    return HasID3v2Tag(filetype) ? u"WORK"_s : u"GROUPING"_s;
+  }
+  if (field == "titlesort"_L1) return u"TITLESORT"_s;
+  if (field == "artistsort"_L1) return u"ARTISTSORT"_s;
+  if (field == "albumsort"_L1) return u"ALBUMSORT"_s;
+  if (field == "albumartistsort"_L1) return u"ALBUMARTISTSORT"_s;
+  if (field == "composersort"_L1) return u"COMPOSERSORT"_s;
+  if (field == "performersort"_L1) return u"PERFORMERSORT"_s;
+  if (field == "compilation"_L1) return u"COMPILATION"_s;
+  return QString();
+
+}
+
+QString FieldForTagKey(const Song::FileType filetype, const QString &key) {
+
+  if (key.isEmpty()) return QString();
+  const QStringList fields = TagTableModel::EditableFields();
+  for (const QString &field : fields) {
+    if (TagKey(filetype, field) == key) return field;
   }
   return QString();
 

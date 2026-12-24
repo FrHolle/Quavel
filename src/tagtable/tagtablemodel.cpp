@@ -19,6 +19,7 @@
 
 #include "tagtablemodel.h"
 #include "tagformatparser.h"
+#include "tagmultivalues.h"
 #include "utilities/strutils.h"
 
 #include <algorithm>
@@ -49,12 +50,9 @@ struct FieldChange {
   QString new_value;
 };
 
-QString ChangedInFileText(const QString &title, const QString &file_value) {
+constexpr char kExtendedPrefix[] = "ext:";
 
-  if (file_value.isEmpty()) return TagTableModel::tr("%1 was changed in the file too, it's empty there now. Saving writes the value from the table.").arg(title);
-  return TagTableModel::tr("%1 was changed in the file too, it's \"%2\" there now. Saving writes the value from the table.").arg(title, file_value.left(200));
-
-}
+QString StorageText(const Song::StorageType storage_type) { return QString::number(static_cast<int>(storage_type)); }
 
 }  // namespace
 
@@ -86,7 +84,7 @@ class TagTableUndoCommand : public QUndoCommand {
   QList<FieldChange> changes_;
 };
 
-TagTableModel::TagTableModel(QObject *parent) : QAbstractTableModel(parent), undo_stack_(new QUndoStack(this)) {}
+TagTableModel::TagTableModel(QObject *parent) : QAbstractTableModel(parent), undo_stack_(new QUndoStack(this)), next_cover_(0) {}
 
 QStringList TagTableModel::EditableFields() {
 
@@ -143,6 +141,29 @@ QStringList TagTableModel::FormatFields() {
 
 }
 
+QStringList TagTableModel::PartFields() {
+
+  static const QStringList fields = QStringList() << u"lyrics_text"_s << u"lyrics_storage"_s << u"synced_lyrics_text"_s << u"synced_lyrics_storage"_s << u"cover_change"_s << u"id3v2_version"_s << u"statistics_reset"_s;
+  return fields;
+
+}
+
+QString TagTableModel::ExtendedField(const QString &key) {
+  return QLatin1String(kExtendedPrefix) + key;
+}
+
+QString TagTableModel::ExtendedKey(const QString &field) {
+  return field.startsWith(QLatin1String(kExtendedPrefix)) ? field.mid(static_cast<qsizetype>(qstrlen(kExtendedPrefix))) : QString();
+}
+
+bool TagTableModel::IsLyricsField(const QString &field) {
+  return field.startsWith("lyrics_"_L1) || field.startsWith("synced_lyrics_"_L1);
+}
+
+bool TagTableModel::IsPartField(const QString &field) {
+  return PartFields().contains(field) || !ExtendedKey(field).isEmpty();
+}
+
 QString TagTableModel::FieldForColumn(const int column) {
 
   switch (column) {
@@ -182,6 +203,8 @@ QString TagTableModel::FieldForColumn(const int column) {
 
 int TagTableModel::ColumnForField(const QString &field) {
 
+  if (IsLyricsField(field)) return Column_Lyrics;
+  if (field == "cover_change"_L1) return Column_Cover;
   for (int column = 0; column < ColumnCount; ++column) {
     if (FieldForColumn(column) == field) return column;
   }
@@ -221,7 +244,15 @@ QString TagTableModel::FieldTitle(const QString &field) {
   if (field == "performersort"_L1) return tr("Performer sort");
   if (field == "compilation"_L1) return tr("Compilation");
   if (field == "rating"_L1) return tr("Rating");
-  return field;
+  if (field == "lyrics_text"_L1) return tr("Lyrics");
+  if (field == "lyrics_storage"_L1) return tr("Storage of the lyrics");
+  if (field == "synced_lyrics_text"_L1) return tr("Synced lyrics");
+  if (field == "synced_lyrics_storage"_L1) return tr("Storage of the synced lyrics");
+  if (field == "cover_change"_L1) return tr("Cover");
+  if (field == "id3v2_version"_L1) return tr("ID3v2 version");
+  if (field == "statistics_reset"_L1) return tr("Play statistics");
+  const QString key = ExtendedKey(field);
+  return key.isEmpty() ? field : key;
 
 }
 
@@ -355,6 +386,10 @@ QString TagTableModel::FieldValue(const Song &song, const QString &field) {
   if (field == "filetype"_L1) return song.TextForFiletype();
   if (field == "extension"_L1) return Extension(song);
   if (field == "path"_L1) return QFileInfo(song.url().toLocalFile()).path();
+  if (field == "lyrics_text"_L1) return song.lyrics();
+  if (field == "lyrics_storage"_L1) return StorageText(song.lyrics_storage_type());
+  if (field == "synced_lyrics_text"_L1) return song.synced_lyrics();
+  if (field == "synced_lyrics_storage"_L1) return StorageText(song.synced_lyrics_storage_type());
   return QString();
 
 }
@@ -389,6 +424,10 @@ void TagTableModel::SetFieldValue(Song *song, const QString &field, const QStrin
   else if (field == "performersort"_L1) song->set_performersort(value);
   else if (field == "compilation"_L1) song->set_compilation(!ValueFromText(field, value).value_or(QString()).isEmpty());
   else if (field == "rating"_L1) song->set_rating(ParseRating(value));
+  else if (field == "lyrics_text"_L1) song->set_lyrics(value);
+  else if (field == "lyrics_storage"_L1) song->set_lyrics_storage_type(static_cast<Song::StorageType>(value.toInt()));
+  else if (field == "synced_lyrics_text"_L1) song->set_synced_lyrics(value);
+  else if (field == "synced_lyrics_storage"_L1) song->set_synced_lyrics_storage_type(static_cast<Song::StorageType>(value.toInt()));
 
 }
 
@@ -405,6 +444,8 @@ QString TagTableModel::Value(const int row, const QString &field) const {
   if (row < 0 || row >= entries_.count()) return QString();
   const Entry &e = entries_.at(row);
   if (field == "filename"_L1 && !e.new_basename.isEmpty()) return e.new_basename;
+  // Checked first, most fields are not in it.
+  if (!e.pending.isEmpty() && e.pending.contains(field)) return e.pending.value(field);
   return FieldValue(e.current, field);
 
 }
@@ -426,6 +467,14 @@ QVariant TagTableModel::data(const QModelIndex &idx, const int role) const {
         return kinds.join(u", "_s);
       }
       if (idx.column() == Column_Cover) {
+        switch (e.pending.contains(u"cover_change"_s) ? Cover(idx.row()).action : TagCover::Action::None) {
+          case TagCover::Action::Set: return e.current.art_embedded() ? tr("Embedded") : tr("Cover file");
+          case TagCover::Action::RemoveEmbedded: return tr("Removed");
+          case TagCover::Action::Unset: return tr("Unset");
+          case TagCover::Action::Reset: return tr("Reset");
+          case TagCover::Action::Delete: return tr("Deleted");
+          case TagCover::Action::None: break;
+        }
         return e.current.art_embedded() ? tr("Embedded") : QString();
       }
       if (idx.column() == Column_Filename && role == Qt::DisplayRole) {
@@ -438,7 +487,7 @@ QVariant TagTableModel::data(const QModelIndex &idx, const int role) const {
     }
     case Qt::ToolTipRole:
       if (!IsFieldSupported(e.current, field)) return tr("Files of this format don't have this field.");
-      if (IsChangedInFile(idx.row(), field)) return Utilities::PlainTextForRichWidget(ChangedInFileText(FieldTitle(field), FieldValue(e.original, field)));
+      if (IsChangedInFile(idx.row(), field)) return Utilities::PlainTextForRichWidget(ChangedInFileText(e, field));
       if (idx.column() == Column_Lyrics && !e.current.lyrics().isEmpty()) return Utilities::PlainTextForRichWidget(e.current.lyrics().left(500));
       if (idx.column() == Column_Filename || idx.column() == Column_Path) return Utilities::PlainTextForRichWidget(e.current.url().toLocalFile());
       return QVariant();
@@ -467,9 +516,9 @@ QVariant TagTableModel::headerData(const int section, const Qt::Orientation orie
 
   if (role == Qt::ToolTipRole && orientation == Qt::Vertical && IsChangedInFile(section)) {
     QStringList texts;
-    const QStringList fields = EditableFields();
-    for (const QString &field : fields) {
-      if (IsChangedInFile(section, field)) texts << ChangedInFileText(FieldTitle(field), FieldValue(entries_.at(section).original, field));
+    const Entry &e = entries_.at(section);
+    for (const QString &field : e.changed_in_file) {
+      if (IsFieldModified(section, field)) texts << ChangedInFileText(e, field);
     }
     return Utilities::PlainTextForRichWidget(texts.join(u'\n'));
   }
@@ -507,14 +556,26 @@ bool TagTableModel::setData(const QModelIndex &idx, const QVariant &value, const
 
 }
 
-void TagTableModel::SetSongs(const SongList &songs) {
+QString TagTableModel::ChangedInFileText(const Entry &e, const QString &field) {
+
+  const QString title = FieldTitle(field);
+  if (field == "lyrics_storage"_L1 || field == "synced_lyrics_storage"_L1) return tr("%1 was changed in the file too. Saving writes the value from the table.").arg(title);
+  const QString key = ExtendedKey(field);
+  const QString file_value = key.isEmpty() ? FieldValue(e.original, field) : e.properties.value(key).join(TagMultiValues::Separator());
+  if (file_value.isEmpty()) return tr("%1 was changed in the file too, it's empty there now. Saving writes the value from the table.").arg(title);
+  return tr("%1 was changed in the file too, it's \"%2\" there now. Saving writes the value from the table.").arg(title, file_value.left(200));
+
+}
+
+void TagTableModel::SetSongs(const SongList &songs, const QList<QMap<QString, QStringList>> &properties) {
 
   beginResetModel();
   entries_.clear();
-  for (const Song &song : songs) {
-    entries_ << Entry{song, song, QString(), QStringList()};
+  for (qsizetype i = 0; i < songs.count(); ++i) {
+    entries_ << Entry{songs.at(i), songs.at(i), QString(), QStringList(), properties.value(i), QMap<QString, QString>()};
   }
   undo_stack_->clear();
+  covers_.clear();
   endResetModel();
 
 }
@@ -522,8 +583,18 @@ void TagTableModel::SetSongs(const SongList &songs) {
 void TagTableModel::ApplyChanges(const QList<Change> &changes, const QString &description) {
 
   QList<FieldChange> field_changes;
+  // The text tags which are set by hand with these changes.
+  QSet<std::pair<int, QString>> extended_changes;
+  for (const Change &change : changes) {
+    if (!ExtendedKey(change.field).isEmpty()) extended_changes.insert(std::make_pair(change.row, change.field));
+  }
   for (const Change &change : changes) {
     if (change.row < 0 || change.row >= entries_.count()) continue;
+    if (IsPartField(change.field)) {
+      const QString old_value = Value(change.row, change.field);
+      if (old_value != change.value) field_changes << FieldChange{change.row, change.field, old_value, change.value};
+      continue;
+    }
     if (!EditableFields().contains(change.field)) continue;
     if (!IsFieldSupported(entries_.at(change.row).current, change.field)) continue;
     QString new_value = change.value;
@@ -537,11 +608,104 @@ void TagTableModel::ApplyChanges(const QList<Change> &changes, const QString &de
     const QString old_value = Value(change.row, change.field);
     if (old_value == new_value) continue;
     field_changes << FieldChange{change.row, change.field, old_value, new_value};
+    // The new value replaces a text tag of the field which was set by hand before, like the full date by the year.
+    const Entry &e = entries_.at(change.row);
+    if (e.pending.isEmpty()) continue;
+    const QString key = TagMultiValues::TagKey(e.current.filetype(), change.field);
+    if (key.isEmpty()) continue;
+    const QString extended_field = ExtendedField(key);
+    if (e.pending.contains(extended_field) && !extended_changes.contains(std::make_pair(change.row, extended_field))) field_changes << FieldChange{change.row, extended_field, e.pending.value(extended_field), QString()};
   }
   if (field_changes.isEmpty()) return;
 
   undo_stack_->push(new TagTableUndoCommand(this, field_changes, description));
 
+}
+
+void TagTableModel::ApplyExtended(const QList<int> &rows, const QString &key, const QString &value, const QString &description) {
+
+  QList<Change> changes;
+  const QStringList new_values = TagMultiValues::Split(value);
+  for (const int row : rows) {
+    if (row < 0 || row >= entries_.count()) continue;
+    const Entry &e = entries_.at(row);
+    // The same as in the file is no change.
+    const bool file_value = e.properties.value(key) == new_values;
+    const QString field = TagMultiValues::FieldForTagKey(e.current.filetype(), key);
+    if (!field.isEmpty() && IsFieldSupported(e.current, field)) {
+      Song song(e.current);
+      QString field_value = new_values.join(TagMultiValues::Separator());
+      // The year of a full date.
+      if (field == "year"_L1) field_value = field_value.section(u'-', 0, 0);
+      SetFieldValue(&song, field, field_value);
+      changes << Change{row, field, file_value ? FieldValue(e.original, field) : FieldValue(song, field)};
+      // These fields have all values, the others can have less than the tag, like the year of a date.
+      if (TagMultiValues::Fields().contains(field)) continue;
+    }
+    changes << Change{row, ExtendedField(key), file_value ? QString() : QString(u'=' + new_values.join(TagMultiValues::Separator()))};
+  }
+  ApplyChanges(changes, description);
+
+}
+
+QMap<QString, QStringList> TagTableModel::ExtendedChanges(const int row) const {
+
+  QMap<QString, QStringList> changes;
+  if (row < 0 || row >= entries_.count()) return changes;
+  const QMap<QString, QString> &pending = entries_.at(row).pending;
+  for (QMap<QString, QString>::const_iterator it = pending.constBegin(); it != pending.constEnd(); ++it) {
+    const QString key = ExtendedKey(it.key());
+    if (!key.isEmpty()) changes.insert(key, TagMultiValues::Split(it.value().mid(1)));
+  }
+  return changes;
+
+}
+
+QMap<QString, QStringList> TagTableModel::CurrentProperties(const int row) const {
+
+  if (row < 0 || row >= entries_.count()) return QMap<QString, QStringList>();
+  const Entry &e = entries_.at(row);
+  QMap<QString, QStringList> properties = e.properties;
+  if (!IsModified(row)) return properties;
+
+  const auto set = [&properties](const QString &key, const QStringList &values) {
+    if (values.isEmpty()) properties.remove(key);
+    else properties.insert(key, values);
+  };
+  const QStringList fields = EditableFields();
+  for (const QString &field : fields) {
+    if (field == "filename"_L1 || !IsFieldModified(row, field)) continue;
+    const QString key = TagMultiValues::TagKey(e.current.filetype(), field);
+    if (key.isEmpty()) continue;
+    const QString value = FieldValue(e.current, field);
+    set(key, TagMultiValues::Fields().contains(field) ? TagMultiValues::Split(value) : value.isEmpty() ? QStringList() : QStringList(value));
+  }
+  const QMap<QString, QStringList> extended_changes = ExtendedChanges(row);
+  for (QMap<QString, QStringList>::const_iterator it = extended_changes.constBegin(); it != extended_changes.constEnd(); ++it) set(it.key(), it.value());
+  return properties;
+
+}
+
+bool TagTableModel::IsPropertyModified(const int row, const QString &key) const {
+
+  if (row < 0 || row >= entries_.count()) return false;
+  const Entry &e = entries_.at(row);
+  if (e.pending.contains(ExtendedField(key))) return true;
+  const QString field = TagMultiValues::FieldForTagKey(e.current.filetype(), key);
+  return !field.isEmpty() && IsFieldModified(row, field);
+
+}
+
+QString TagTableModel::AddCover(const TagCover &cover) {
+
+  const QString key = QString::number(++next_cover_);
+  covers_.insert(key, cover);
+  return key;
+
+}
+
+TagCover TagTableModel::Cover(const int row) const {
+  return row >= 0 && row < entries_.count() ? covers_.value(entries_.at(row).pending.value(u"cover_change"_s)) : TagCover();
 }
 
 void TagTableModel::SetValuesInternal(const QList<Change> &changes) {
@@ -554,31 +718,73 @@ void TagTableModel::SetValuesInternal(const QList<Change> &changes) {
     if (change.row < 0 || change.row >= entries_.count()) continue;
     SetValueInternal(change.row, change.field, change.value);
     const int column = ColumnForField(change.field);
+    first_row = first_row == -1 ? change.row : qMin(first_row, change.row);
+    last_row = qMax(last_row, change.row);
+    // Not every change is shown in a column.
+    if (column == -1) continue;
     if (!columns.contains(column)) columns.insert(column, std::make_pair(change.row, change.row));
     std::pair<int, int> &rows = columns[column];
     rows.first = qMin(rows.first, change.row);
     rows.second = qMax(rows.second, change.row);
-    first_row = first_row == -1 ? change.row : qMin(first_row, change.row);
-    last_row = qMax(last_row, change.row);
   }
   if (first_row == -1) return;
 
   for (QMap<int, std::pair<int, int>>::const_iterator it = columns.constBegin(); it != columns.constEnd(); ++it) {
     Q_EMIT dataChanged(index(it.value().first, it.key()), index(it.value().second, it.key()));
   }
+  // The changes which are not shown in a column are shown by the header, for the status too.
+  if (columns.isEmpty()) Q_EMIT dataChanged(index(first_row, Column_Filename), index(last_row, Column_Filename));
   Q_EMIT headerDataChanged(Qt::Vertical, first_row, last_row);
 
 }
 
 void TagTableModel::SetValueInternal(const int row, const QString &field, const QString &value) {
+  SetValueInternal(&entries_[row], field, value, field == "cover_change"_L1 ? covers_.value(value) : TagCover());
+}
 
-  Entry &e = entries_[row];
+void TagTableModel::SetValueInternal(Entry *e, const QString &field, const QString &value, const TagCover &cover) {
+
   if (field == "filename"_L1) {
-    e.new_basename = value == BaseName(e.original) ? QString() : value;
+    e->new_basename = value == BaseName(e->original) ? QString() : value;
+    return;
   }
-  else {
-    SetFieldValue(&e.current, field, value);
+  if (!IsPartField(field) || IsLyricsField(field)) {
+    SetFieldValue(&e->current, field, value);
+    return;
   }
+
+  if (value.isEmpty()) e->pending.remove(field);
+  else e->pending.insert(field, value);
+  if (field == "cover_change"_L1) {
+    // The table shows whether the file has an embedded cover after saving.
+    bool embedded = e->original.art_embedded();
+    if (cover.action == TagCover::Action::Set && cover.embed && e->original.save_embedded_cover_supported()) embedded = true;
+    if (cover.action == TagCover::Action::RemoveEmbedded || cover.action == TagCover::Action::Delete) embedded = false;
+    e->current.set_art_embedded(embedded);
+  }
+
+}
+
+QString TagTableModel::OriginalValue(const Entry &e, const QString &field) {
+
+  // Without a change these are empty.
+  if (IsPartField(field) && !IsLyricsField(field)) return QString();
+  return FieldValue(e.original, field);
+
+}
+
+QStringList TagTableModel::ModifiedFields(const int row) const {
+
+  QStringList fields;
+  const QStringList all_fields = EditableFields() + PartFields();
+  for (const QString &field : all_fields) {
+    if (IsFieldModified(row, field)) fields << field;
+  }
+  const QMap<QString, QString> &pending = entries_.at(row).pending;
+  for (QMap<QString, QString>::const_iterator it = pending.constBegin(); it != pending.constEnd(); ++it) {
+    if (!fields.contains(it.key())) fields << it.key();
+  }
+  return fields;
 
 }
 
@@ -587,7 +793,11 @@ bool TagTableModel::IsFieldModified(const int row, const QString &field) const {
   if (row < 0 || row >= entries_.count()) return false;
   const Entry &e = entries_.at(row);
   if (field == "filename"_L1) return !e.new_basename.isEmpty();
-  if (!EditableFields().contains(field)) return false;
+  // The columns of the lyrics and the cover.
+  if (field == "lyrics"_L1) return IsFieldModified(row, u"lyrics_text"_s) || IsFieldModified(row, u"lyrics_storage"_s) || IsFieldModified(row, u"synced_lyrics_text"_s) || IsFieldModified(row, u"synced_lyrics_storage"_s);
+  if (field == "cover"_L1) return e.pending.contains(u"cover_change"_s);
+  if (IsPartField(field) && !IsLyricsField(field)) return e.pending.contains(field);
+  if (!EditableFields().contains(field) && !IsPartField(field)) return false;
   return FieldValue(e.original, field) != FieldValue(e.current, field);
 
 }
@@ -596,13 +806,14 @@ bool TagTableModel::IsModified(const int row) const {
 
   if (row < 0 || row >= entries_.count()) return false;
   const Entry &e = entries_.at(row);
-  if (!e.new_basename.isEmpty()) return true;
+  if (!e.new_basename.isEmpty() || !e.pending.isEmpty()) return true;
   const Song &a = e.original;
   const Song &b = e.current;
   // Most files have the same texts, comparing them doesn't create any strings.
   if (a.title() != b.title() || a.artist() != b.artist() || a.album() != b.album() || a.albumartist() != b.albumartist() || a.genre() != b.genre() || a.composer() != b.composer() || a.performer() != b.performer() || a.grouping() != b.grouping() || a.comment() != b.comment()) return true;
   if (a.titlesort() != b.titlesort() || a.artistsort() != b.artistsort() || a.albumsort() != b.albumsort() || a.albumartistsort() != b.albumartistsort() || a.composersort() != b.composersort() || a.performersort() != b.performersort()) return true;
   if (a.compilation() != b.compilation()) return true;
+  if (a.lyrics() != b.lyrics() || a.synced_lyrics() != b.synced_lyrics() || a.lyrics_storage_type() != b.lyrics_storage_type() || a.synced_lyrics_storage_type() != b.synced_lyrics_storage_type()) return true;
   // A different number can have the same text, like no number.
   const auto number_modified = [&a, &b](const QString &field, const bool different) { return different && FieldValue(a, field) != FieldValue(b, field); };
   return number_modified(u"track"_s, a.track() != b.track()) || number_modified(u"disc"_s, a.disc() != b.disc()) || number_modified(u"year"_s, a.year() != b.year()) || number_modified(u"bpm"_s, a.bpm() != b.bpm()) || number_modified(u"rating"_s, a.rating() != b.rating());
@@ -628,19 +839,22 @@ int TagTableModel::ModifiedCount() const {
 
 }
 
-void TagTableModel::ResetRow(const int row, const Song &song) {
+void TagTableModel::ResetRow(const int row, const Song &song, const QMap<QString, QStringList> &properties, const QStringList &keep_fields) {
 
   if (row < 0 || row >= entries_.count()) return;
-  entries_[row] = Entry{song, song, QString(), QStringList()};
+  Entry e{song, song, QString(), QStringList(), properties, QMap<QString, QString>()};
+  for (const QString &field : keep_fields) {
+    if (!IsFieldModified(row, field)) continue;
+    const QString value = Value(row, field);
+    SetValueInternal(&e, field, value, field == "cover_change"_L1 ? covers_.value(value) : TagCover());
+  }
+  entries_[row] = e;
   Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1));
   Q_EMIT headerDataChanged(Qt::Vertical, row, row);
 
 }
 
-void TagTableModel::RefreshRows(const QList<int> &rows, const SongList &songs, const bool mark_changed) {
-
-  QStringList tag_fields = EditableFields();
-  tag_fields.removeAll(u"filename"_s);
+void TagTableModel::RefreshRows(const QList<int> &rows, const SongList &songs, const bool mark_changed, const QList<QMap<QString, QStringList>> &properties) {
 
   int first_row = -1;
   int last_row = -1;
@@ -648,19 +862,26 @@ void TagTableModel::RefreshRows(const QList<int> &rows, const SongList &songs, c
   for (qsizetype i = 0; i < rows.count() && i < songs.count(); ++i) {
     const int row = rows.at(i);
     if (row < 0 || row >= entries_.count()) continue;
-    Entry &e = entries_[row];
+    const Entry e = entries_.at(row);
     const Song &song = songs.at(i);
     // The file can have another name when it was renamed back.
     if (BaseName(song) != BaseName(e.original)) file_changes.insert(std::make_pair(row, u"filename"_s));
-    Entry refreshed{song, song, e.new_basename == BaseName(song) ? QString() : e.new_basename, QStringList()};
-    for (const QString &field : std::as_const(tag_fields)) {
-      const bool changed_in_file = FieldValue(song, field) != FieldValue(e.original, field);
-      if (changed_in_file) file_changes.insert(std::make_pair(row, field));
-      if (!IsFieldModified(row, field)) continue;
-      SetFieldValue(&refreshed.current, field, FieldValue(e.current, field));
-      if ((changed_in_file && mark_changed) || e.changed_in_file.contains(field)) refreshed.changed_in_file << field;
+    Entry refreshed{song, song, e.new_basename == BaseName(song) ? QString() : e.new_basename, QStringList(), properties.value(i), QMap<QString, QString>()};
+
+    const QStringList modified_fields = ModifiedFields(row);
+    const QStringList fields = EditableFields() + PartFields();
+    for (const QString &field : fields) {
+      if (field != "filename"_L1 && OriginalValue(refreshed, field) != OriginalValue(e, field)) file_changes.insert(std::make_pair(row, field));
     }
-    e = refreshed;
+    for (const QString &field : modified_fields) {
+      if (field == "filename"_L1) continue;
+      const QString key = ExtendedKey(field);
+      if (!key.isEmpty() && refreshed.properties.value(key) != e.properties.value(key)) file_changes.insert(std::make_pair(row, field));
+      const QString value = Value(row, field);
+      SetValueInternal(&refreshed, field, value, field == "cover_change"_L1 ? covers_.value(value) : TagCover());
+      if ((mark_changed && file_changes.contains(std::make_pair(row, field))) || e.changed_in_file.contains(field)) refreshed.changed_in_file << field;
+    }
+    entries_[row] = refreshed;
     first_row = first_row == -1 ? row : qMin(first_row, row);
     last_row = qMax(last_row, row);
   }
@@ -710,7 +931,7 @@ void TagTableModel::DiscardChanges() {
   for (int row = 0; row < entries_.count(); ++row) {
     if (!IsModified(row)) continue;
     const Song song = entries_.at(row).original;
-    entries_[row] = Entry{song, song, QString(), QStringList()};
+    entries_[row] = Entry{song, song, QString(), QStringList(), entries_.at(row).properties, QMap<QString, QString>()};
     changed = true;
   }
   if (changed) {

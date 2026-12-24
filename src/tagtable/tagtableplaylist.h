@@ -43,8 +43,8 @@ enum class Editor {
 Editor EditorForSongs(const SongList &songs);
 
 // Updates the items of the playlist, also when a file was renamed, the songs have the same order as their URLs before saving.
-// rated_files are the URLs before saving of the files with a changed rating.
-void UpdateItems(Playlist *playlist, const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files);
+// rated_files are the URLs before saving of the files with a changed rating, cover_files of the ones whose cover in the collection was changed, and statistics_files of the ones with other play statistics.
+void UpdateItems(Playlist *playlist, const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files, const QSet<QUrl> &cover_files, const QSet<QUrl> &statistics_files);
 
 }  // namespace TagTablePlaylist
 

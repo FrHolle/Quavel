@@ -58,6 +58,7 @@
 #include "osd/osdbase.h"
 #include "playlist/playlist.h"
 #include "playlist/playlistitem.h"
+#include "tagtable/tagtableeditor.h"
 #include "collection/collectionfilteroptions.h"
 #include "settings/settingsdialog.h"
 #include "constants/behavioursettings.h"
@@ -82,7 +83,6 @@ class DeviceViewContainer;
 class SongEditor;
 class TagEditor;
 class LyricsEditor;
-class TagTableEditor;
 class Equalizer;
 class ErrorDialog;
 class FileView;
@@ -194,10 +194,10 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void LyricsEditorAccepted();
   void EditInTagTable();
   void EditCollectionSongsInTagTable(const SongList &songs);
-  void EditTagTableSongsInTagEditor(const SongList &songs);
+  void EditCollectionLyrics(const SongList &songs);
   void ShowTagTable();
   void ShowTagTableFolder();
-  void TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files);
+  void TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files, const QSet<QUrl> &cover_files, const QSet<QUrl> &statistics_files);
   void RenumberTracks();
   void SelectionSetValue();
   void EditValue();
@@ -284,7 +284,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   // All selected songs of the playlist, also the ones the tag table can't edit, so it can show how many were left out.
   SongList SelectedPlaylistSongs() const;
   // Opens the songs in the tag table, playlist is the playlist they are from, or nullptr.
-  void OpenInTagTable(const SongList &songs, Playlist *playlist);
+  void OpenInTagTable(const SongList &songs, Playlist *playlist, const TagTableEditor::Tab tab = TagTableEditor::Tab::Tags);
   void ShowTagTableWindow();
   // Updates the playlist items of the songs saved by the tag editor or the lyrics editor.
   void UpdateEditedPlaylistItems(SongEditor *song_editor, Playlist *playlist);

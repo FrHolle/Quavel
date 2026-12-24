@@ -63,6 +63,8 @@
 #include <QStandardPaths>
 #include <QTextStream>
 #include <QProgressDialog>
+#include <QTabWidget>
+#include <QTabBar>
 #include <QMimeData>
 #include <QClipboard>
 #include <QGuiApplication>
@@ -77,6 +79,7 @@
 #include <QImageReader>
 #include <QDirIterator>
 #include <QCollator>
+#include <QRegularExpression>
 
 #include "core/settings.h"
 #include "utilities/imageutils.h"
@@ -85,23 +88,29 @@
 #include "constants/filefilterconstants.h"
 #include "constants/timeconstants.h"
 #include "covermanager/albumcoverloaderoptions.h"
+#include "covermanager/albumcoverchoicecontroller.h"
+#include "covermanager/albumcoverimageresult.h"
 #include "covermanager/animatedcoverdialog.h"
+#include "covermanager/confirmedcoverfiles.h"
+#include "covermanager/currentalbumcoverloader.h"
 #include "utilities/coverutils.h"
 #include "core/logging.h"
 #include "core/iconloader.h"
 #include "tagger/taggerclient.h"
-#include "tagger/taggerreply.h"
 #include "tagger/taggerresult.h"
 #include "collection/collectionbackend.h"
-#include "songeditor/tageditor.h"
-#include "songeditor/lyricseditor.h"
 #include "tagtablemodel.h"
 #include "tagmultivalues.h"
 #include "tagtablefiltermodel.h"
 #include "plaintextmessagebox.h"
 #include "tagconverterdialog.h"
 #include "tagformatparser.h"
-#include "extendedtagsdialog.h"
+#include "tagcover.h"
+#include "tagcoverfiles.h"
+#include "tagcovertab.h"
+#include "tagfilejob.h"
+#include "taglyricspanel.h"
+#include "tagmoretab.h"
 #include "tagsourcedialog.h"
 #include "tagactions.h"
 #include "tagactionsdialog.h"
@@ -111,7 +120,6 @@
 #include "tagtempodialog.h"
 #include "core/mimedata.h"
 #include "core/networkaccessmanager.h"
-#include "tagger/savetagcoverdata.h"
 #ifdef HAVE_TAGFETCHER
 #  include "tagfetcher/tagfetcher.h"
 #  include "songeditor/trackselectiondialog.h"
@@ -135,8 +143,16 @@ constexpr int kCoverSize = 160;
 
 QString KeepText() { return QObject::tr("<keep>"); }
 QString BlankText() { return QObject::tr("<blank>"); }
-QString CoverWrittenText() { return TagTableEditor::tr("A cover is written to the files right away, other changes only when saving."); }
 QString SameFilenameText() { return TagTableEditor::tr("The same file name can't be set for several files, use the converter Tag - Filename instead."); }
+
+// Returns whether the file can be a cover file: only regular files are read, a named pipe blocks when it's opened, and a device like /dev/zero never ends.
+// QFileInfo follows symbolic links, so a link to an image file can be used.
+bool IsCoverFileCandidate(const QString &filename) {
+
+  const QFileInfo fileinfo(filename);
+  return fileinfo.isFile() && fileinfo.size() > 0 && fileinfo.size() <= TagTableEditor::kMaxCoverFileSize;
+
+}
 
 // Takes over the columns from a state which was saved when the table had fewer columns.
 // The state is not restored in the table itself: Qt 6.9 and newer add the missing columns without adding them to the length of the header, the state saved afterwards can't be restored anymore.
@@ -205,13 +221,17 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       label_checks_(new QLabel(this)),
       left_out_(0),
       restoring_selection_(false),
-      button_more_fields_(new QToolButton(this)),
-      panel_more_fields_(new QWidget(this)),
+      tabs_(new QTabWidget(this)),
+      cover_tab_(nullptr),
+      lyrics_panel_(nullptr),
+      more_tab_(nullptr),
+      album_cover_choice_controller_(nullptr),
       label_cover_(new QLabel(this)),
       label_cover_info_(new QLabel(this)),
       label_status_(new QLabel(this)),
       updating_field_panel_(false),
       updating_checks_(false),
+      focus_before_save_(nullptr),
       save_pending_(0),
       close_after_save_(false),
       updating_rows_(false),
@@ -297,8 +317,12 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   button_converters->setMenu(menu_converters);
   toolbar_->addWidget(button_converters);
 
-  QAction *action_extended = toolbar_->addAction(IconLoader::Load(u"document-properties"_s), tr("Extended tags..."), this, &TagTableEditor::ExtendedTags);
+  // The shortcut from when the extended tags had their own window.
+  QAction *action_extended = new QAction(tr("Extended tags"), this);
+  action_extended->setObjectName(u"action_extended_tags"_s);
   action_extended->setShortcut(Qt::ALT | Qt::Key_T);
+  QObject::connect(action_extended, &QAction::triggered, this, [this]() { ShowTab(Tab::More); });
+  addAction(action_extended);
   QMenu *menu_actions = new QMenu(this);
   QAction *action_actions = menu_actions->addAction(tr("Actions..."), this, &TagTableEditor::Actions);
   action_actions->setShortcut(Qt::ALT | Qt::Key_6);
@@ -352,8 +376,6 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   button_sources->setPopupMode(QToolButton::InstantPopup);
   button_sources->setMenu(menu_sources);
   QAction *action_button_sources = toolbar_->addWidget(button_sources);
-  QAction *action_lyrics = toolbar_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Lyrics..."), this, &TagTableEditor::EditLyrics);
-  QAction *action_cover = toolbar_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Cover and details..."), this, &TagTableEditor::EditCoverAndDetails);
   toolbar_->addSeparator();
 
   QMenu *menu_export = new QMenu(this);
@@ -391,8 +413,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   button_columns->setMenu(menu_columns);
   toolbar_->addWidget(button_columns);
 
-  // The tags which don't have a field have their own windows, also for one file.
-  const QList<QAction*> compact_actions = QList<QAction*>() << action_save_ << action_undo_ << action_redo_ << action_extended << action_lyrics << action_cover << action_button_sources;
+  const QList<QAction*> compact_actions = QList<QAction*>() << action_save_ << action_undo_ << action_redo_ << action_button_sources;
   const QList<QAction*> toolbar_actions = toolbar_->actions();
   for (QAction *action : toolbar_actions) {
     if (!compact_actions.contains(action)) table_actions_ << action;
@@ -421,7 +442,9 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   QVBoxLayout *cover_layout = new QVBoxLayout;
   QFormLayout *form = new QFormLayout;
   form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-  QFormLayout *form_more = new QFormLayout(panel_more_fields_);
+  // The fields which are used less often are in the last tab.
+  QWidget *panel_more_fields = new QWidget(this);
+  QFormLayout *form_more = new QFormLayout(panel_more_fields);
   form_more->setContentsMargins(0, 0, 0, 0);
   form_more->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
   const QStringList additional_fields = TagTableModel::AdditionalFields();
@@ -451,22 +474,6 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
     combo->installEventFilter(this);
   }
   panel_layout->addLayout(form);
-  button_more_fields_->setObjectName(u"button_more_fields"_s);
-  button_more_fields_->setText(tr("More fields"));
-  button_more_fields_->setToolTip(tr("Shows the fields for sorting, the compilation and the rating."));
-  button_more_fields_->setCheckable(true);
-  button_more_fields_->setAutoRaise(true);
-  button_more_fields_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-  button_more_fields_->setArrowType(Qt::RightArrow);
-  panel_more_fields_->setVisible(false);
-  QObject::connect(button_more_fields_, &QToolButton::toggled, this, [this](const bool checked) {
-    button_more_fields_->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow);
-    panel_more_fields_->setVisible(checked);
-  });
-  // Aligned, otherwise the fields could not get wider than they need to be.
-  panel_layout->addWidget(button_more_fields_, 0, Qt::AlignLeft);
-  panel_layout->addWidget(panel_more_fields_);
-
   label_cover_->setFixedSize(kCoverSize, kCoverSize);
   // The labels show file names and tags, they are never interpreted as rich text.
   label_cover_->setTextFormat(Qt::PlainText);
@@ -477,9 +484,9 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   label_cover_->setObjectName(u"label_cover"_s);
   label_cover_->setAcceptDrops(true);
   label_cover_->setContextMenuPolicy(Qt::CustomContextMenu);
-  label_cover_->setToolTip(tr("Right click to change the cover, double click to open the cover and details, or drop an image here.") + u'\n' + CoverWrittenText());
+  label_cover_->setToolTip(tr("Right click to change the cover, double click to open the tab with the cover, or drop an image here."));
   label_cover_->installEventFilter(this);
-  QObject::connect(label_cover_, &QLabel::customContextMenuRequested, this, &TagTableEditor::ShowCoverMenu);
+  QObject::connect(label_cover_, &QLabel::customContextMenuRequested, this, [this](const QPoint &pos) { ShowCoverMenu(label_cover_->mapToGlobal(pos)); });
   label_cover_info_->setWordWrap(true);
   label_cover_info_->setAlignment(Qt::AlignHCenter | Qt::AlignTop);
   panel_layout->addStretch();
@@ -490,10 +497,43 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   panel_layout_->addSpacing(8);
   panel_layout_->addLayout(cover_layout, 1);
 
-  QScrollArea *scroll = new QScrollArea(this);
-  scroll->setWidget(panel);
-  scroll->setWidgetResizable(true);
-  scroll->setMinimumWidth(300);
+  CreateCoverActions();
+  cover_tab_ = new TagCoverTab(cover_actions_, this);
+  cover_tab_->cover()->setAcceptDrops(true);
+  cover_tab_->cover()->setContextMenuPolicy(Qt::CustomContextMenu);
+  cover_tab_->cover()->setToolTip(tr("Right click to change the cover, or drop an image here."));
+  cover_tab_->cover()->installEventFilter(this);
+  QObject::connect(cover_tab_->cover(), &QLabel::customContextMenuRequested, this, [this](const QPoint &pos) { ShowCoverMenu(cover_tab_->cover()->mapToGlobal(pos)); });
+  lyrics_panel_ = new TagLyricsPanel(model_, lyrics_providers_, this);
+  // The text is applied before saving.
+  QObject::connect(lyrics_panel_, &TagLyricsPanel::Typed, this, [this]() { if (save_pending_ == 0) action_save_->setEnabled(true); });
+  more_tab_ = new TagMoreTab(model_, panel_more_fields, this);
+
+  // One tab for each part of the files, all of them are saved together.
+  tabs_->setObjectName(u"tabs"_s);
+  tabs_->setAccessibleName(tr("Edit tags"));
+  tabs_->setMinimumWidth(330);
+  const auto add_tab = [this](QWidget *widget, const bool scroll) {
+    if (!scroll) {
+      tabs_->addTab(widget, QString());
+      return;
+    }
+    QScrollArea *scroll_area = new QScrollArea(this);
+    scroll_area->setWidget(widget);
+    scroll_area->setWidgetResizable(true);
+    scroll_area->setFrameShape(QFrame::NoFrame);
+    tabs_->addTab(scroll_area, QString());
+  };
+  // In the order of the tabs.
+  add_tab(panel, true);
+  add_tab(cover_tab_, true);
+  add_tab(lyrics_panel_, false);
+  add_tab(more_tab_, true);
+  UpdateTabTitles(QList<int>());
+  QObject::connect(tabs_, &QTabWidget::currentChanged, this, [this]() {
+    CommitTabs();
+    UpdateTabs();
+  });
 
   // Table
   proxy_->setSortRole(Qt::EditRole);
@@ -548,7 +588,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   table_layout->addWidget(table_, 1);
 
   QSplitter *splitter = new QSplitter(Qt::Horizontal, this);
-  splitter->addWidget(scroll);
+  splitter->addWidget(tabs_);
   splitter->addWidget(table_panel);
   table_panel_ = table_panel;
   splitter->setStretchFactor(0, 0);
@@ -574,12 +614,6 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   button_undo_save_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
   button_undo_save_->setDefaultAction(action_undo_save_);
   bottom->addWidget(button_undo_save_);
-  QPushButton *button_tag_editor = new QPushButton(IconLoader::Load(u"edit-rename"_s), tr("Edit track details..."), this);
-  button_tag_editor->setObjectName(u"button_tag_editor"_s);
-  button_tag_editor->setAutoDefault(false);
-  button_tag_editor->setToolTip(tr("Closes this window and opens all its files in the editor with the cover, the rating, the statistics and the fields for sorting."));
-  QObject::connect(button_tag_editor, &QPushButton::clicked, this, &TagTableEditor::SwitchToTagEditor);
-  bottom->addWidget(button_tag_editor);
   QPushButton *button_close = new QPushButton(tr("Close"), this);
   QObject::connect(button_close, &QPushButton::clicked, this, &TagTableEditor::reject);
   bottom->addWidget(button_close);
@@ -589,6 +623,12 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   // When many rows are changed one after the other, the status is updated once at the end.
   QObject::connect(model_, &TagTableModel::dataChanged, this, [this]() { if (save_pending_ == 0 && !updating_rows_) UpdateStatus(); });
   QObject::connect(model_, &TagTableModel::modelReset, this, &TagTableEditor::UpdateStatus);
+  // The tabs are not updated while they are hidden, so they still have the previous rows.
+  QObject::connect(model_, &TagTableModel::modelReset, this, [this]() {
+    lyrics_panel_->CancelSearch();
+    lyrics_panel_->SetRows(QList<int>());
+    more_tab_->SetRows(QList<int>());
+  });
   QObject::connect(model_->undo_stack(), &QUndoStack::indexChanged, this, &TagTableEditor::SongsChanged);
 
   // Enter is for the fields and the cells, it must not click on a button like Close.
@@ -629,7 +669,7 @@ void TagTableEditor::LoadSettings() {
     const QStringList fields = TagTableModel::AdditionalFields();
     for (const QString &field : fields) header->setSectionHidden(TagTableModel::ColumnForField(field), true);
   }
-  button_more_fields_->setChecked(s.value("more_fields", false).toBool());
+  cover_tab_->SetTargets(s.value("cover_embed", true).toBool(), s.value("cover_file", false).toBool());
   if (QSplitter *splitter = findChild<QSplitter*>(u"splitter"_s)) {
     if (s.contains("splitter_state")) splitter->restoreState(s.value("splitter_state").toByteArray());
   }
@@ -645,7 +685,8 @@ void TagTableEditor::SaveSettings() {
   s.setValue("geometry", compact_ ? table_geometry_ : saveGeometry());
   if (compact_ || compact_size_.isValid()) s.setValue("compact_size", compact_ && !isMaximized() ? size() : compact_size_);
   s.setValue(kColumnsState, table_->horizontalHeader()->saveState());
-  s.setValue("more_fields", button_more_fields_->isChecked());
+  s.setValue("cover_embed", cover_tab_->embed());
+  s.setValue("cover_file", cover_tab_->cover_file());
   if (QSplitter *splitter = findChild<QSplitter*>(u"splitter"_s)) {
     s.setValue("splitter_state", compact_ ? table_splitter_state_ : splitter->saveState());
   }
@@ -662,6 +703,7 @@ bool TagTableEditor::SetSongs(const SongList &songs, const std::function<void()>
   if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening other files?"), [this, songs, opened]() { SetSongs(SongsWithNewUrls(songs), opened); })) return false;
 
   SongList supported;
+  QList<QMap<QString, QStringList>> properties;
   QSet<QString> filenames;
   int left_out = 0;
   for (const Song &song : songs) {
@@ -672,12 +714,14 @@ bool TagTableEditor::SetSongs(const SongList &songs, const std::function<void()>
     const QString filename = song.url().toLocalFile();
     if (filenames.contains(filename)) continue;
     filenames << filename;
-    supported << ReloadTableSong(song);
+    QMap<QString, QStringList> song_properties;
+    supported << ReloadTableSong(song, nullptr, &song_properties);
+    properties << song_properties;
   }
 
   folder_.clear();
   left_out_ = left_out;
-  ShowSongs(supported);
+  ShowSongs(supported, properties);
   if (opened) opened();
 
   return true;
@@ -697,13 +741,13 @@ SongList TagTableEditor::SongsWithNewUrls(const SongList &songs) const {
 
 }
 
-void TagTableEditor::ShowSongs(const SongList &table_songs) {
+void TagTableEditor::ShowSongs(const SongList &table_songs, const QList<QMap<QString, QStringList>> &properties) {
 
   field_panel_dirty_.clear();
   field_panel_rows_.clear();
   // The checks were selected for the previous files.
   ShowAllFiles();
-  model_->SetSongs(table_songs);
+  model_->SetSongs(table_songs, properties);
   table_->resizeColumnsToContents();
   for (int column = 0; column < TagTableModel::ColumnCount; ++column) {
     if (table_->columnWidth(column) > 320) table_->setColumnWidth(column, 320);
@@ -711,7 +755,10 @@ void TagTableEditor::ShowSongs(const SongList &table_songs) {
   // The last saving can only be taken back as long as its files are open.
   QSet<QUrl> urls;
   for (const Song &song : table_songs) urls << song.url();
-  if (!std::all_of(undo_save_items_.begin(), undo_save_items_.end(), [&urls](const TagSaveUndo::Item &item) { return urls.contains(item.new_url); })) undo_save_items_.clear();
+  if (!std::all_of(undo_save_items_.begin(), undo_save_items_.end(), [&urls](const TagSaveUndo::Item &item) { return urls.contains(item.new_url); })) {
+    undo_save_items_.clear();
+    undo_save_files_.clear();
+  }
   UpdateUndoLastSave();
   ShowViewRow(0);
   SelectionChanged();
@@ -870,12 +917,33 @@ bool TagTableEditor::OpenFolder(const QString &directory, const bool subdirector
     filenames.erase(filenames.begin() + kMaxFolderFiles, filenames.end());
     PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("The folder has more than %1 audio files, only the first %1 are opened.").arg(kMaxFolderFiles));
   }
+  return ShowFiles(filenames, directory);
+
+}
+
+bool TagTableEditor::OpenFiles(const QStringList &paths, const std::function<void()> &opened) {
+
+  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening other files?"), [this, paths, opened]() { OpenFiles(paths, opened); })) return false;
+
+  QStringList filenames;
+  for (const QString &path : paths) {
+    if (QFileInfo(path).isDir()) filenames << AudioFilesInFolder(path, true, kMaxFolderFiles - filenames.count());
+    else if (!filenames.contains(path)) filenames << path;
+  }
+  // The window is also shown when none of them can be edited, it tells why.
+  if (opened) opened();
+  return ShowFiles(filenames, QString());
+
+}
+
+bool TagTableEditor::ShowFiles(const QStringList &filenames, const QString &directory) {
 
   QProgressDialog progress(tr("Reading files..."), tr("Cancel"), 0, static_cast<int>(filenames.count()), this);
   progress.setWindowModality(Qt::WindowModal);
   progress.setMinimumDuration(500);
 
   SongList table_songs;
+  QList<QMap<QString, QStringList>> properties;
   for (qsizetype i = 0; i < filenames.count(); ++i) {
     progress.setValue(static_cast<int>(i));
     if (progress.wasCanceled()) return false;
@@ -884,21 +952,23 @@ bool TagTableEditor::OpenFolder(const QString &directory, const bool subdirector
     song.set_url(QUrl::fromLocalFile(filename));
     song.set_basefilename(QFileInfo(filename).fileName());
     Song read_song;
-    const Song table_song = ReloadTableSong(song, &read_song);
+    QMap<QString, QStringList> song_properties;
+    const Song table_song = ReloadTableSong(song, &read_song, &song_properties);
     // Files which can't be read or written, like a broken file or a format without tags, are left out.
     if (!IsSupported(read_song)) continue;
     table_songs << table_song;
+    properties << song_properties;
   }
   progress.setValue(static_cast<int>(filenames.count()));
 
   if (table_songs.isEmpty()) {
-    label_status_->setText(tr("No audio files with tags in %1").arg(QDir::toNativeSeparators(directory)));
+    label_status_->setText(directory.isEmpty() ? tr("The files have no tags which can be edited.") : tr("No audio files with tags in %1").arg(QDir::toNativeSeparators(directory)));
     return false;
   }
 
   folder_ = directory;
   left_out_ = 0;
-  ShowSongs(table_songs);
+  ShowSongs(table_songs, properties);
   Q_EMIT FolderOpened();
 
   return true;
@@ -942,11 +1012,12 @@ Song TagTableEditor::TableSong(const Song &song, const QMap<QString, QStringList
 
 }
 
-Song TagTableEditor::ReloadTableSong(const Song &table_song, Song *song) const {
+Song TagTableEditor::ReloadTableSong(const Song &table_song, Song *song, QMap<QString, QStringList> *song_properties) const {
 
   QMap<QString, QStringList> properties;
   const Song reloaded = ReloadSong(table_song, &properties);
   if (song) *song = reloaded;
+  if (song_properties) *song_properties = properties;
   return TableSong(reloaded, properties);
 
 }
@@ -1051,6 +1122,9 @@ void TagTableEditor::TableSelectionChanged() {
 
   if (updating_checks_) return;
 
+  // For the files which were selected before.
+  if (save_pending_ == 0) CommitTabs();
+
   if (!field_panel_dirty_.isEmpty()) {
     if (!FieldPanelError().isEmpty()) {
       // The files are selected again after the table is done with the selection.
@@ -1081,7 +1155,7 @@ void TagTableEditor::RestoreFieldPanelSelection() {
   UpdateStatus();
   for (const QString &field : std::as_const(field_panel_dirty_)) {
     if (FieldError(field).isEmpty()) continue;
-    field_combos_.value(field)->setFocus();
+    ShowField(field);
     field_combos_.value(field)->lineEdit()->selectAll();
     MarkFieldError(field, FieldError(field));
     break;
@@ -1095,6 +1169,7 @@ void TagTableEditor::SelectionChanged() {
   if (updating_checks_) return;
 
   field_panel_dirty_.clear();
+  lyrics_panel_->Discard();
   SongsChanged();
 
 }
@@ -1106,6 +1181,8 @@ void TagTableEditor::SongsChanged() {
   const QList<int> rows = SelectedRows();
   UpdateFieldPanel(rows);
   UpdateCoverPreview(rows);
+  UpdateTabs();
+  UpdateTabTitles(rows);
   // The status shows the number of selected files.
   UpdateStatus();
 
@@ -1258,7 +1335,16 @@ QString TagTableEditor::ValueError(const QString &field, const QString &value) c
 
 }
 
+void TagTableEditor::CommitTabs() {
+
+  lyrics_panel_->Commit();
+  more_tab_->Commit();
+
+}
+
 bool TagTableEditor::CommitCellEditor() {
+
+  CommitTabs();
 
   QLineEdit *editor = nullptr;
   const QList<QLineEdit*> editors = table_->viewport()->findChildren<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly);
@@ -1311,11 +1397,141 @@ void TagTableEditor::ApplyFields(const QStringList &fields) {
 
 }
 
+void TagTableEditor::ShowField(const QString &field) {
+
+  ShowTab(TagTableModel::AdditionalFields().contains(field) ? Tab::More : Tab::Tags);
+  field_combos_.value(field)->setFocus();
+
+}
+
+void TagTableEditor::ShowFieldWithError() {
+
+  const QStringList fields = field_panel_dirty_;
+  for (const QString &field : fields) {
+    if (FieldError(field).isEmpty()) continue;
+    MarkFieldError(field, FieldError(field));
+    ShowField(field);
+    return;
+  }
+
+}
+
+void TagTableEditor::ShowTab(const Tab tab) {
+  tabs_->setCurrentIndex(static_cast<int>(tab));
+}
+
+void TagTableEditor::ShowSyncedLyrics(const bool synced) {
+
+  ShowTab(Tab::Lyrics);
+  lyrics_panel_->ShowSynced(synced);
+
+}
+
+void TagTableEditor::UpdateTabs() {
+
+  // The other tabs are updated when they are shown.
+  const QList<int> rows = SelectedRows();
+  switch (static_cast<Tab>(tabs_->currentIndex())) {
+    case Tab::Tags:
+    case Tab::Cover:
+      break;
+    case Tab::Lyrics:
+      lyrics_panel_->SetRows(rows);
+      break;
+    case Tab::More:
+      more_tab_->SetRows(rows);
+      break;
+  }
+
+}
+
+void TagTableEditor::UpdateTabTitles(const QList<int> &rows) {
+
+  static const QStringList tag_fields = []() {
+    QStringList fields = TagTableModel::EditableFields();
+    const QStringList additional_fields = TagTableModel::AdditionalFields();
+    for (const QString &field : additional_fields) fields.removeAll(field);
+    return fields;
+  }();
+
+  bool modified[4] = {};
+  for (const int row : rows) {
+    if (!model_->IsModified(row)) continue;
+    const QStringList fields = model_->ModifiedFields(row);
+    for (const QString &field : fields) {
+      const Tab tab = tag_fields.contains(field) ? Tab::Tags : field == "cover_change"_L1 ? Tab::Cover : TagTableModel::IsLyricsField(field) ? Tab::Lyrics : Tab::More;
+      modified[static_cast<int>(tab)] = true;
+    }
+  }
+  const QStringList titles = QStringList() << tr("Tags") << tr("Cover") << tr("Lyrics") << tr("More");
+  // The changes in a tab which is not shown are saved too, so they are marked.
+  for (int i = 0; i < titles.count(); ++i) {
+    tabs_->setTabText(i, modified[i] ? titles.at(i) + u" *"_s : titles.at(i));
+    tabs_->setTabToolTip(i, modified[i] ? tr("Has changes which are not saved yet") : QString());
+    tabs_->tabBar()->setAccessibleTabName(i, modified[i] ? tr("%1, changed").arg(titles.at(i)) : titles.at(i));
+  }
+
+}
+
+TagTableEditor::ShownCover TagTableEditor::CurrentCover(const int row) const {
+
+  const TagTableModel::Entry &e = model_->entry(row);
+  const TagCover change = model_->Cover(row);
+  ShownCover cover;
+  switch (change.action) {
+    case TagCover::Action::Set:
+      cover.data = change.data;
+      cover.source = change.embed && change.cover_file ? tr("New cover, embedded and as cover file when saving") : change.embed ? tr("New cover, embedded when saving") : tr("New cover, saved as cover file when saving");
+      break;
+    case TagCover::Action::Delete:
+      cover.source = tr("The cover and its files are deleted when saving.");
+      return cover;
+    case TagCover::Action::RemoveEmbedded:
+      cover.source = tr("The embedded cover is removed when saving.");
+      break;
+    case TagCover::Action::Unset:
+      cover.source = tr("The cover is unset in the collection when saving.");
+      break;
+    case TagCover::Action::Reset:
+      cover.source = tr("The cover chosen in the collection is reset when saving.");
+      break;
+    case TagCover::Action::None:
+      if (e.original.art_unset()) cover.source = tr("The cover is unset in the collection.");
+      break;
+  }
+
+  if (cover.data.isEmpty() && change.action != TagCover::Action::RemoveEmbedded && e.original.art_embedded()) {
+    tagger_client_->LoadCoverDataBlocking(e.original.url().toLocalFile(), cover.data);
+    if (cover.source.isEmpty()) cover.source = tr("Embedded cover");
+  }
+  if (cover.data.isEmpty()) {
+    // The cover file which is shown for the song in the collection.
+    const QUrl urls[] = { change.action == TagCover::Action::Reset ? QUrl() : e.original.art_manual(), e.original.art_automatic() };
+    for (const QUrl &url : urls) {
+      const QString filename = url.toLocalFile();
+      if (!url.isLocalFile() || !IsCoverFileCandidate(filename)) continue;
+      QFile file(filename);
+      if (!file.open(QIODevice::ReadOnly)) continue;
+      cover.data = file.read(kMaxCoverFileSize + 1);
+      if (cover.data.size() > kMaxCoverFileSize) cover.data.clear();
+      if (cover.data.isEmpty()) continue;
+      const QString file_source = tr("Cover file: %1").arg(QDir::toNativeSeparators(filename));
+      cover.source = cover.source.isEmpty() ? file_source : cover.source + u'\n' + file_source;
+      break;
+    }
+  }
+  return cover;
+
+}
+
 void TagTableEditor::UpdateCoverPreview(const QList<int> &rows) {
 
+  UpdateCoverActions(rows);
   if (rows.isEmpty()) {
     label_cover_->clear();
+    label_cover_->setAccessibleDescription(QString());
     label_cover_info_->clear();
+    cover_tab_->SetCover(QImage(), tr("Select files in the table."), QString());
     return;
   }
 
@@ -1324,14 +1540,12 @@ void TagTableEditor::UpdateCoverPreview(const QList<int> &rows) {
     if (model_->entry(row).current.art_embedded()) ++embedded;
   }
 
-  const Song &song = model_->entry(rows.first()).current;
+  const ShownCover cover = CurrentCover(rows.first());
   QImage image;
-  if (song.art_embedded()) {
-    tagger_client_->LoadCoverImageBlocking(song.url().toLocalFile(), image);
-  }
+  if (!cover.data.isEmpty()) image.loadFromData(cover.data);
   if (image.isNull()) {
-    label_cover_->setText(tr("No embedded cover"));
     label_cover_->setPixmap(QPixmap());
+    label_cover_->setText(tr("No embedded cover"));
   }
   else {
     label_cover_->setPixmap(QPixmap::fromImage(image.scaled(kCoverSize, kCoverSize, Qt::KeepAspectRatio, Qt::SmoothTransformation)));
@@ -1339,11 +1553,22 @@ void TagTableEditor::UpdateCoverPreview(const QList<int> &rows) {
 
   QString info;
   if (!image.isNull()) info = u"%1 x %2"_s.arg(image.width()).arg(image.height());
-  if (rows.count() > 1) {
-    if (!info.isEmpty()) info += u"\n"_s;
-    info += tr("%1 of %2 selected files have an embedded cover").arg(embedded).arg(rows.count());
+  QString files_info;
+  if (rows.count() > 1) files_info = tr("%1 of %2 selected files have an embedded cover").arg(embedded).arg(rows.count());
+  QStringList lines;
+  if (!info.isEmpty()) lines << info;
+  if (!image.isNull() && model_->IsFieldModified(rows.first(), u"cover_change"_s)) lines << cover.source;
+  if (!files_info.isEmpty()) lines << files_info;
+  label_cover_info_->setText(lines.join(u'\n'));
+  // The cover can't be seen by a screen reader.
+  label_cover_->setAccessibleDescription((QStringList() << (image.isNull() ? tr("No embedded cover") : cover.source) << lines).join(u' '));
+
+  if (!image.isNull()) {
+    const QString format = ImageUtils::CoverImageFormatFromMimeType(Utilities::MimeTypeFromData(cover.data));
+    if (!format.isEmpty()) info += u", "_s + ImageUtils::CoverImageFormatName(format);
+    info += u", "_s + Utilities::PrettySize(static_cast<quint64>(cover.data.size()));
   }
-  label_cover_info_->setText(info);
+  cover_tab_->SetCover(image, tr("No cover"), QStringList({info, cover.source, files_info}).filter(QRegularExpression(u"."_s)).join(u'\n'));
 
 }
 
@@ -1420,6 +1645,7 @@ bool TagTableEditor::ApplyInput() {
   const QString error = FieldPanelError();
   if (!error.isEmpty()) {
     PlainTextMessageBox::Warning(this, tr("Edit tags"), error);
+    ShowFieldWithError();
     return false;
   }
   ApplyFieldPanel();
@@ -1460,34 +1686,6 @@ bool TagTableEditor::MaybeSave(const QString &question, const std::function<void
 
 }
 
-void TagTableEditor::ExtendedTags() {
-
-  const QList<int> rows = SelectedOrAllRows();
-  if (rows.isEmpty()) return;
-  if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before editing the extended tags. Save them now?"), [this]() { ExtendedTags(); })) return;
-
-  QStringList filenames;
-  for (const int row : rows) {
-    filenames << model_->entry(row).current.url().toLocalFile();
-  }
-
-  ExtendedTagsDialog dialog(tagger_client_, filenames, this);
-  if (dialog.exec() != QDialog::Accepted || dialog.written_files().isEmpty()) return;
-
-  const SongList songs = RefreshRows(rows);
-
-  // The extended tags can include fields of the collection, like the title, so the collection is updated.
-  SongList collection_songs;
-  QList<QUrl> urls;
-  for (const Song &song : songs) {
-    urls << song.url();
-    if (song.is_local_collection_song()) collection_songs << song;
-  }
-  if (!collection_songs.isEmpty()) collection_backend_->AddOrUpdateSongsAsync(collection_songs);
-  Q_EMIT SongsSaved(urls, songs, QSet<QUrl>());
-
-}
-
 void TagTableEditor::TagSources() {
 
   const QList<int> rows = SelectedOrAllRows();
@@ -1500,15 +1698,14 @@ void TagTableEditor::TagSources() {
 
   const QList<TagTableModel::Change> changes = dialog.Changes();
 
-  // The cover is written to the files right away, the tags go to the table and are written when saving.
-  if (dialog.apply_cover()) {
-    const QStringList errors = WriteCover(rows, dialog.cover_data(), dialog.cover_mimetype(), dialog.embed_cover(), dialog.save_cover_file());
-    if (!errors.isEmpty()) PlainTextMessageBox::Warning(this, tr("Tag sources"), errors.join(u"\n"_s));
-  }
+  // The tags and the cover go to the table and are written when saving.
+  QString cover_error;
+  const QList<TagTableModel::Change> cover_changes = dialog.apply_cover() ? CoverChanges(rows, dialog.cover_data(), dialog.cover_mimetype(), dialog.embed_cover(), dialog.save_cover_file(), &cover_error) : QList<TagTableModel::Change>();
+  if (!cover_error.isEmpty()) PlainTextMessageBox::Warning(this, tr("Tag sources"), cover_error);
 
-  model_->ApplyChanges(changes, tr("Tag sources"));
+  model_->ApplyChanges(changes + cover_changes, tr("Tag sources"));
   SelectionChanged();
-  if (!changes.isEmpty()) {
+  if (!changes.isEmpty() || !cover_changes.isEmpty()) {
     label_status_->setText(tr("The tags were applied to the tag table, press Save to write them to the files."));
   }
 
@@ -1569,24 +1766,8 @@ void TagTableEditor::ApplyIdentifiedSongs(const QList<std::pair<Song, Song>> &id
 
 }
 
-QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file, bool *written) {
+QList<TagTableModel::Change> TagTableEditor::CoverChanges(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool cover_file, QString *error) {
 
-  // An animated cover can lose its animation when it's embedded, these files get the cover file in the album folder instead when the user chose that.
-  bool animated_cover_file = false;
-  if (embed && std::any_of(rows.begin(), rows.end(), [this](const int row) { return AnimatedCoverDialog::SongLosesAnimation(model_->entry(row).current); }) && ImageUtils::AnimationLostInMP4(image_data)) {
-    switch (AnimatedCoverDialog::Ask(this)) {
-      case AnimatedCoverDialog::Answer::StillImage:
-        break;
-      case AnimatedCoverDialog::Answer::File:
-        animated_cover_file = true;
-        break;
-      case AnimatedCoverDialog::Answer::Cancel:
-        return QStringList();
-    }
-  }
-  const auto save_as_file = [this, animated_cover_file](const int row) { return animated_cover_file && AnimatedCoverDialog::SongLosesAnimation(model_->entry(row).current); };
-
-  QStringList errors;
   // The cover is converted once to the image format from the settings, data already in that format is kept.
   QString cover_format;
   int cover_quality = -1;
@@ -1599,137 +1780,81 @@ QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray 
     QImage image;
     cover_data = image.loadFromData(image_data) ? ImageUtils::SaveImageToData(image, cover_format, cover_quality) : QByteArray();
   }
-  const QString cover_mimetype = ImageUtils::CoverImageFormatMimeType(cover_format);
   if (cover_data.isEmpty()) {
-    errors << tr("Could not convert the cover to %1").arg(ImageUtils::CoverImageFormatName(cover_format));
+    *error = tr("Could not convert the cover to %1").arg(ImageUtils::CoverImageFormatName(cover_format));
+    return QList<TagTableModel::Change>();
   }
-  else if (embed) {
-    QProgressDialog progress(tr("Writing tags..."), QString(), 0, static_cast<int>(rows.count()), this);
-    progress.setWindowModality(Qt::WindowModal);
-    progress.setMinimumDuration(500);
-    for (int i = 0; i < rows.count(); ++i) {
-      progress.setValue(i);
-      if (save_as_file(rows.at(i))) continue;
-      const QString filename = model_->entry(rows.at(i)).current.url().toLocalFile();
-      const TaggerResult result = tagger_client_->SaveCoverBlocking(filename, SaveTagCoverData(cover_data, cover_mimetype));
-      if (!result.success()) errors << tr("Could not embed the cover in %1: %2").arg(filename, result.error_string());
-    }
-    progress.setValue(static_cast<int>(rows.count()));
-  }
-  // The directories with the new cover file.
-  QSet<QString> cover_directories;
-  if (!cover_data.isEmpty() && (save_cover_file || animated_cover_file)) {
-    QSet<QString> directories;
-    for (const int row : rows) {
-      if (!save_cover_file && !save_as_file(row)) continue;
-      directories << QFileInfo(model_->entry(row).current.url().toLocalFile()).path();
-    }
-    QStringList filenames;
-    QStringList existing_filenames;
-    for (const QString &directory : std::as_const(directories)) {
-      const QString filename = QDir(directory).filePath(u"cover."_s + cover_format);
-      const QFileInfo fileinfo(filename);
-      if (fileinfo.exists() || fileinfo.isSymLink()) {
-        // A cover file with the same data is left alone, only other files are replaced, and only after asking.
-        // Only a regular file of the same size is read, so a named pipe or a large file is never read.
-        bool same_data = false;
-        if (fileinfo.isFile() && fileinfo.size() == cover_data.size()) {
-          QFile file(filename);
-          same_data = file.open(QIODevice::ReadOnly) && file.read(cover_data.size() + 1) == cover_data;
-        }
-        if (same_data) {
-          cover_directories << directory;
-        }
-        else {
-          existing_filenames << filename;
-        }
-        continue;
-      }
-      filenames << filename;
-    }
-    if (!existing_filenames.isEmpty()) {
-      std::sort(existing_filenames.begin(), existing_filenames.end());
-      QStringList names;
-      for (const QString &filename : std::as_const(existing_filenames)) {
-        // The file a link points to is the one which is replaced.
-        const QFileInfo fileinfo(filename);
-        names << (fileinfo.isSymLink() ? tr("%1 (a link to %2)").arg(filename, fileinfo.symLinkTarget()) : filename);
-      }
-      const QString question = tr("These cover files exist already. Replace them with the new cover?") + u"\n\n"_s + names.join(u"\n"_s);
-      if (PlainTextMessageBox::Question(this, tr("Cover"), question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes) {
-        filenames << existing_filenames;
-      }
-    }
-    for (const QString &filename : std::as_const(filenames)) {
-      // QSaveFile discards the file if it is not committed, so an existing cover is not left truncated.
-      QSaveFile file(filename);
-      if (!file.open(QIODevice::WriteOnly) || file.write(cover_data) != cover_data.size() || !file.commit()) {
-        errors << tr("Could not save the cover to %1").arg(filename);
-        continue;
-      }
-      cover_directories << QFileInfo(filename).path();
-    }
-  }
-  if (written) *written = (embed && !cover_data.isEmpty()) || !cover_directories.isEmpty();
-  // Found before reloading, which reads the songs again.
-  QHash<int, QUrl> cover_files;
+
+  TagCover cover;
+  cover.action = TagCover::Action::Set;
+  cover.data = cover_data;
+  cover.mimetype = ImageUtils::CoverImageFormatMimeType(cover_format);
+  cover.embed = embed;
+  cover.cover_file = cover_file;
+  // The cover is saved as file for the files which can't have an embedded cover.
+  TagCover cover_as_file = cover;
+  cover_as_file.embed = false;
+  cover_as_file.cover_file = true;
+  QString key;
+  QString key_as_file;
+  QList<TagTableModel::Change> changes;
   for (const int row : rows) {
-    if (!save_as_file(row)) continue;
-    const QString directory = QFileInfo(model_->entry(row).current.url().toLocalFile()).path();
-    cover_files.insert(row, cover_directories.contains(directory) ? QUrl::fromLocalFile(QDir(directory).filePath(u"cover."_s + cover_format)) : QUrl());
-  }
-  const SongList songs = RefreshRows(rows);
-  const bool cover_embedded = !cover_data.isEmpty() && embed;
-  const AlbumCoverLoaderOptions::Types cover_types = AlbumCoverLoaderOptions::LoadTypes();
-  SongList collection_songs;
-  QStringList hidden_by_files;
-  for (qsizetype i = 0; i < rows.count(); ++i) {
-    const int row = rows.at(i);
-    // The song as it is in the file, changes which are not saved are not written to the collection.
-    Song song = songs.at(i);
-    if (!song.is_local_collection_song()) continue;
-    if (cover_files.contains(row)) {
-      // The cover file is used instead of an embedded cover already in the file, the cover is not changed when the cover file wasn't saved.
-      const QUrl cover_url = cover_files.value(row);
-      if (cover_url.isEmpty()) continue;
-      song.set_art_embedded(false);
-      song.set_art_manual(cover_url);
-      song.set_art_unset(false);
+    if (embed && !model_->entry(row).original.save_embedded_cover_supported()) {
+      if (key_as_file.isEmpty()) key_as_file = model_->AddCover(cover_as_file);
+      changes << TagTableModel::Change{row, u"cover_change"_s, key_as_file};
     }
-    else if (cover_embedded) {
-      // The new embedded cover replaces the manual cover, like in the tag editor, otherwise the previous manual cover would be shown before it.
-      song.clear_art_manual();
-      song.set_art_unset(false);
-      // A cover file in the album folder can't be replaced, so it's shown in its place when it comes first in the cover settings.
-      if (AlbumCoverLoaderOptions::CoverShownInstead(cover_types, song, AlbumCoverLoaderOptions::Type::Embedded) == AlbumCoverLoaderOptions::Type::Automatic) {
-        const QString filename = song.art_automatic().toLocalFile();
-        if (!hidden_by_files.contains(filename)) hidden_by_files << filename;
-      }
+    else {
+      if (key.isEmpty()) key = model_->AddCover(cover);
+      changes << TagTableModel::Change{row, u"cover_change"_s, key};
     }
-    collection_songs << song;
   }
-  if (!collection_songs.isEmpty() && collection_backend_) collection_backend_->AddOrUpdateSongsAsync(collection_songs);
-  if (!hidden_by_files.isEmpty()) {
-    errors << tr("The cover was embedded, but these cover files in the album folder are shown before embedded covers, the order of the covers is set in the cover settings:") + u"\n"_s + hidden_by_files.join(u"\n"_s);
+  return changes;
+
+}
+
+void TagTableEditor::StageCover(const QByteArray &image_data, const QString &mimetype) {
+
+  const QList<int> rows = SelectedRows();
+  if (rows.isEmpty() || image_data.isEmpty() || save_pending_ > 0 || !CommitCellEditor()) return;
+
+  QString error;
+  const QList<TagTableModel::Change> changes = CoverChanges(rows, image_data, mimetype, cover_tab_->embed(), cover_tab_->cover_file(), &error);
+  if (!error.isEmpty()) {
+    PlainTextMessageBox::Warning(this, tr("Cover"), error);
+    return;
   }
-  return errors;
+  model_->ApplyChanges(changes, tr("Change cover"));
+  const bool as_file = cover_tab_->embed() && std::any_of(rows.begin(), rows.end(), [this](const int row) { return !model_->entry(row).original.save_embedded_cover_supported(); });
+  label_status_->setText(as_file ? tr("Some files can't have an embedded cover, their cover is saved as file in the album folder. Press Save to write the changes.") : tr("The cover was added to the changes, press Save to write it."));
+
+}
+
+void TagTableEditor::StageCoverAction(const QList<int> &rows, const TagCover &cover, const QString &description) {
+
+  if (rows.isEmpty()) return;
+  const QString key = model_->AddCover(cover);
+  QList<TagTableModel::Change> changes;
+  for (const int row : rows) changes << TagTableModel::Change{row, u"cover_change"_s, key};
+  model_->ApplyChanges(changes, description);
 
 }
 
 bool TagTableEditor::eventFilter(QObject *o, QEvent *e) {
 
-  if (o == label_cover_) {
+  // cover_tab_ is created after the first event filter is installed.
+  if (o == label_cover_ || (cover_tab_ && o == cover_tab_->cover())) {
     switch (e->type()) {
       case QEvent::MouseButtonDblClick:
         if (static_cast<QMouseEvent*>(e)->button() == Qt::LeftButton) {
-          EditCoverAndDetails();
+          if (o == label_cover_) ShowTab(Tab::Cover);
+          else ShowCover();
           return true;
         }
         break;
       case QEvent::DragEnter:{
         QDragEnterEvent *drag_enter_event = static_cast<QDragEnterEvent*>(e);
         // The image is only read and decoded when it's dropped.
-        if (!SelectedRows().isEmpty() && MimeDataHasCover(drag_enter_event->mimeData())) {
+        if (!SelectedRows().isEmpty() && save_pending_ == 0 && MimeDataHasCover(drag_enter_event->mimeData())) {
           drag_enter_event->acceptProposedAction();
           return true;
         }
@@ -1741,7 +1866,7 @@ bool TagTableEditor::eventFilter(QObject *o, QEvent *e) {
         const QByteArray image_data = CoverDataFromMimeData(drop_event->mimeData(), &mimetype);
         if (!image_data.isEmpty()) {
           drop_event->acceptProposedAction();
-          EmbedCover(image_data, mimetype);
+          StageCover(image_data, mimetype);
           return true;
         }
         break;
@@ -1793,44 +1918,141 @@ bool TagTableEditor::eventFilter(QObject *o, QEvent *e) {
 
 }
 
-void TagTableEditor::ShowCoverMenu(const QPoint &pos) {
+void TagTableEditor::CreateCoverActions() {
 
-  const QList<int> rows = SelectedRows();
+  const auto create = [this](const QString &icon, const QString &text, const QString &name, void (TagTableEditor::*slot)()) {
+    QAction *action = new QAction(IconLoader::Load(icon), text, this);
+    action->setObjectName(name);
+    QObject::connect(action, &QAction::triggered, this, slot);
+    return action;
+  };
+  action_load_cover_ = create(u"document-open"_s, tr("Load cover from file..."), u"action_load_cover"_s, &TagTableEditor::LoadCoverFromFile);
+  action_load_cover_url_ = create(u"download"_s, tr("Load cover from URL..."), u"action_load_cover_url"_s, &TagTableEditor::LoadCoverFromURL);
+  action_search_cover_ = create(u"search"_s, tr("Search cover online..."), u"action_search_cover"_s, &TagTableEditor::SearchCover);
+  action_paste_cover_ = create(u"edit-paste"_s, tr("Paste cover"), u"action_paste_cover"_s, &TagTableEditor::PasteCover);
+  action_copy_cover_ = create(u"edit-copy"_s, tr("Copy cover"), u"action_copy_cover"_s, &TagTableEditor::CopyCover);
+  action_save_cover_ = create(u"document-save"_s, tr("Save cover to file..."), u"action_save_cover"_s, &TagTableEditor::SaveCoverToFile);
+  action_show_cover_ = create(u"zoom-in"_s, tr("Show in full size"), u"action_show_cover"_s, &TagTableEditor::ShowCover);
+  action_remove_cover_ = create(u"list-remove"_s, tr("Remove embedded cover"), u"action_remove_cover"_s, &TagTableEditor::RemoveCover);
+  action_unset_cover_ = create(u"list-remove"_s, tr("Unset cover"), u"action_unset_cover"_s, &TagTableEditor::UnsetCover);
+  action_reset_cover_ = create(u"edit-undo"_s, tr("Reset cover"), u"action_reset_cover"_s, &TagTableEditor::ResetCover);
+  action_delete_cover_ = create(u"edit-delete"_s, tr("Delete cover files..."), u"action_delete_cover"_s, &TagTableEditor::DeleteCover);
+  action_remove_cover_->setToolTip(tr("Removes the cover from the files, cover files in the album folders are kept."));
+  action_unset_cover_->setToolTip(tr("Shows no cover for the songs in the collection, the files are not changed."));
+  action_reset_cover_->setToolTip(tr("Forgets the cover which was chosen or unset in the collection, the cover of the files is shown again."));
+  action_delete_cover_->setToolTip(tr("Removes the embedded cover and deletes the cover files of the songs."));
+  cover_actions_ = QList<QAction*>() << action_load_cover_ << action_load_cover_url_ << action_search_cover_ << action_paste_cover_ << nullptr
+                                     << action_copy_cover_ << action_save_cover_ << action_show_cover_ << nullptr
+                                     << action_remove_cover_ << action_delete_cover_ << action_unset_cover_ << action_reset_cover_;
+  QObject::connect(QGuiApplication::clipboard(), &QClipboard::dataChanged, this, [this]() {
+    if (isVisible()) UpdateCoverActions(SelectedRows());
+  });
+
+}
+
+void TagTableEditor::UpdateCoverActions(const QList<int> &rows) {
+
+  bool embedded = false;
+  bool can_unset = false;
+  bool can_reset = false;
+  bool has_files = false;
   bool has_cover = false;
   for (const int row : rows) {
-    if (model_->entry(row).current.art_embedded()) {
-      has_cover = true;
-      break;
+    const TagTableModel::Entry &e = model_->entry(row);
+    const TagCover::Action action = model_->Cover(row).action;
+    if (e.current.art_embedded()) embedded = true;
+    if (e.original.is_local_collection_song()) {
+      if (!e.original.art_unset() && action != TagCover::Action::Unset) can_unset = true;
+      if ((e.original.art_unset() || !e.original.art_manual().isEmpty()) && action != TagCover::Action::Reset) can_reset = true;
     }
+    if (action != TagCover::Action::Delete && (e.original.art_manual().isLocalFile() || e.original.art_automatic().isLocalFile())) has_files = true;
   }
-  const bool can_paste = MimeDataHasCover(QGuiApplication::clipboard()->mimeData());
-  const bool first_has_cover = !rows.isEmpty() && model_->entry(rows.first()).current.art_embedded();
+  if (!rows.isEmpty()) {
+    const TagTableModel::Entry &e = model_->entry(rows.first());
+    const TagCover::Action action = model_->Cover(rows.first()).action;
+    has_cover = action != TagCover::Action::Delete && (action == TagCover::Action::Set || e.current.art_embedded() || e.original.art_manual().isLocalFile() || e.original.art_automatic().isLocalFile());
+  }
+  const bool can_change = !rows.isEmpty() && save_pending_ == 0;
+  action_load_cover_->setEnabled(can_change);
+  action_load_cover_url_->setEnabled(can_change && network_);
+  action_search_cover_->setEnabled(can_change && network_);
+  action_paste_cover_->setEnabled(can_change && MimeDataHasCover(QGuiApplication::clipboard()->mimeData()));
+  action_copy_cover_->setEnabled(has_cover);
+  action_save_cover_->setEnabled(has_cover);
+  action_show_cover_->setEnabled(has_cover);
+  action_remove_cover_->setEnabled(can_change && embedded);
+  action_unset_cover_->setEnabled(can_change && can_unset);
+  action_reset_cover_->setEnabled(can_change && can_reset);
+  action_delete_cover_->setEnabled(can_change && has_files);
 
+}
+
+void TagTableEditor::ShowCoverMenu(const QPoint &global_pos) {
+
+  UpdateCoverActions(SelectedRows());
   QMenu menu(this);
-  menu.addAction(IconLoader::Load(u"document-open"_s), tr("Load cover from file..."), this, &TagTableEditor::LoadCoverFromFile)->setEnabled(!rows.isEmpty());
-  menu.addAction(IconLoader::Load(u"edit-paste"_s), tr("Paste cover"), this, &TagTableEditor::PasteCover)->setEnabled(!rows.isEmpty() && can_paste);
-  menu.addAction(IconLoader::Load(u"edit-copy"_s), tr("Copy cover"), this, &TagTableEditor::CopyCover)->setEnabled(first_has_cover);
-  menu.addAction(IconLoader::Load(u"document-save"_s), tr("Save cover to file..."), this, &TagTableEditor::SaveCoverToFile)->setEnabled(first_has_cover);
-  menu.addAction(IconLoader::Load(u"list-remove"_s), tr("Remove embedded cover"), this, &TagTableEditor::RemoveCover)->setEnabled(has_cover);
-  menu.addSeparator();
-  menu.addAction(IconLoader::Load(u"search"_s), tr("Search cover online..."), this, &TagTableEditor::TagSources)->setEnabled(!rows.isEmpty() && network_);
-  menu.addAction(IconLoader::Load(u"edit-rename"_s), tr("Cover and details..."), this, &TagTableEditor::EditCoverAndDetails)->setEnabled(!rows.isEmpty());
-  menu.exec(label_cover_->mapToGlobal(pos));
+  menu.setToolTipsVisible(true);
+  for (QAction *action : std::as_const(cover_actions_)) {
+    if (action) menu.addAction(action);
+    else menu.addSeparator();
+  }
+  menu.exec(global_pos);
 
 }
 
-namespace {
+AlbumCoverChoiceController *TagTableEditor::CoverChoiceController() {
 
-// Returns whether the file can be a cover file: only regular files are read, a named pipe blocks when it's opened, and a device like /dev/zero never ends.
-// QFileInfo follows symbolic links, so a link to an image file can be used.
-bool IsCoverFileCandidate(const QString &filename) {
-
-  const QFileInfo fileinfo(filename);
-  return fileinfo.isFile() && fileinfo.size() > 0 && fileinfo.size() <= TagTableEditor::kMaxCoverFileSize;
+  if (!album_cover_choice_controller_) {
+    album_cover_choice_controller_ = new AlbumCoverChoiceController(this);
+    // It has no widgets itself, only dialogs.
+    album_cover_choice_controller_->hide();
+    if (network_ && cover_providers_ && albumcover_loader_) {
+      album_cover_choice_controller_->Init(network_, tagger_client_, collection_backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, streaming_services_);
+    }
+    QObject::connect(album_cover_choice_controller_, &AlbumCoverChoiceController::Error, this, &TagTableEditor::Error);
+  }
+  return album_cover_choice_controller_;
 
 }
 
-}  // namespace
+void TagTableEditor::StageCoverResult(const QList<int> &rows, const AlbumCoverImageResult &result) {
+
+  // Other files can be selected since the dialog was opened.
+  if (!result.is_valid() || rows != SelectedRows()) return;
+  if (!result.image_data.isEmpty()) {
+    StageCover(result.image_data, result.mime_type.isEmpty() ? Utilities::MimeTypeFromData(result.image_data) : result.mime_type);
+    return;
+  }
+  // An image without its data is encoded without loss, it's converted to the format from the settings.
+  QByteArray image_data;
+  QBuffer buffer(&image_data);
+  if (buffer.open(QIODevice::WriteOnly) && result.image.save(&buffer, "PNG")) StageCover(image_data, u"image/png"_s);
+
+}
+
+void TagTableEditor::LoadCoverFromURL() {
+
+  const QList<int> rows = SelectedRows();
+  if (rows.isEmpty() || !network_ || save_pending_ > 0) return;
+  if (!CoverChoiceController()) return;
+  StageCoverResult(rows, album_cover_choice_controller_->LoadImageFromURL());
+
+}
+
+void TagTableEditor::SearchCover() {
+
+  const QList<int> rows = SelectedRows();
+  if (rows.isEmpty() || !network_ || save_pending_ > 0 || !ApplyInput()) return;
+  if (!cover_providers_ || !albumcover_loader_) return;
+  // The search uses the values of the table, also when they are not saved yet.
+  Song song = model_->entry(rows.first()).current;
+  if (song.effective_albumartist().isEmpty() || song.album().isEmpty()) {
+    PlainTextMessageBox::Information(this, tr("Cover"), tr("The search needs the artist and the album of the first selected file."));
+    return;
+  }
+  StageCoverResult(rows, CoverChoiceController()->SearchForImage(song));
+
+}
 
 bool TagTableEditor::MimeDataHasCover(const QMimeData *mime_data) {
 
@@ -1888,19 +2110,6 @@ QByteArray TagTableEditor::CoverDataFromMimeData(const QMimeData *mime_data, QSt
 
 }
 
-void TagTableEditor::EmbedCover(const QByteArray &image_data, const QString &mimetype) {
-
-  const QList<int> rows = SelectedRows();
-  if (rows.isEmpty() || image_data.isEmpty()) return;
-  if (save_pending_ > 0 || !CommitCellEditor()) return;
-
-  bool written = false;
-  const QStringList errors = WriteCover(rows, image_data, mimetype, true, false, &written);
-  if (written && errors.isEmpty()) label_status_->setText(HasUnsavedChanges() ? tr("The cover was written to the files, the other changes are not saved yet.") : tr("The cover was written to the files."));
-  if (!errors.isEmpty()) PlainTextMessageBox::Warning(this, tr("Cover"), errors.join(u"\n"_s));
-
-}
-
 void TagTableEditor::LoadCoverFromFile() {
 
   const QList<int> rows = SelectedRows();
@@ -1928,7 +2137,7 @@ void TagTableEditor::LoadCoverFromFile() {
     return;
   }
 
-  EmbedCover(image_data, Utilities::MimeTypeFromData(image_data));
+  StageCover(image_data, Utilities::MimeTypeFromData(image_data));
 
 }
 
@@ -1937,7 +2146,7 @@ void TagTableEditor::PasteCover() {
   QString mimetype;
   const QByteArray image_data = CoverDataFromMimeData(QGuiApplication::clipboard()->mimeData(), &mimetype);
   if (image_data.isEmpty()) return;
-  EmbedCover(image_data, mimetype);
+  StageCover(image_data, mimetype);
 
 }
 
@@ -1946,9 +2155,18 @@ void TagTableEditor::CopyCover() {
   const QList<int> rows = SelectedRows();
   if (rows.isEmpty()) return;
 
-  QImage image;
-  tagger_client_->LoadCoverImageBlocking(model_->entry(rows.first()).current.url().toLocalFile(), image);
+  const QImage image = QImage::fromData(CurrentCover(rows.first()).data);
   if (!image.isNull()) QGuiApplication::clipboard()->setImage(image);
+
+}
+
+void TagTableEditor::ShowCover() {
+
+  const QList<int> rows = SelectedRows();
+  if (rows.isEmpty()) return;
+
+  const QImage image = QImage::fromData(CurrentCover(rows.first()).data);
+  if (!image.isNull()) CoverChoiceController()->ShowCover(model_->entry(rows.first()).current, image);
 
 }
 
@@ -1957,15 +2175,13 @@ void TagTableEditor::SaveCoverToFile() {
   const QList<int> rows = SelectedRows();
   if (rows.isEmpty()) return;
 
-  const Song &song = model_->entry(rows.first()).current;
-  QByteArray image_data;
-  tagger_client_->LoadCoverDataBlocking(song.url().toLocalFile(), image_data);
+  const QByteArray image_data = CurrentCover(rows.first()).data;
   if (image_data.isEmpty()) return;
 
-  // The cover is saved as it is embedded, in its own format.
+  // The cover is saved as it is, in its own format.
   const QString format = ImageUtils::CoverImageFormatFromMimeType(Utilities::MimeTypeFromData(image_data));
   const QString extension = format.isEmpty() ? u"jpg"_s : format;
-  const QString initial_filename = QFileInfo(song.url().toLocalFile()).dir().filePath(u"cover."_s + extension);
+  const QString initial_filename = QFileInfo(model_->entry(rows.first()).original.url().toLocalFile()).dir().filePath(u"cover."_s + extension);
   const QString filename = QFileDialog::getSaveFileName(this, tr("Save cover to file"), initial_filename, tr(kSaveImageFileFilter) + u";;"_s + tr(kAllFilesFilterSpec));
   if (filename.isEmpty()) return;
 
@@ -1978,31 +2194,77 @@ void TagTableEditor::SaveCoverToFile() {
 
 void TagTableEditor::RemoveCover() {
 
+  if (save_pending_ > 0 || !CommitCellEditor()) return;
+
+  TagCover cover;
+  cover.action = TagCover::Action::RemoveEmbedded;
+  const QString key = model_->AddCover(cover);
+  QList<TagTableModel::Change> changes;
+  const QList<int> rows = SelectedRows();
+  for (const int row : rows) {
+    if (!model_->entry(row).current.art_embedded()) continue;
+    // A new cover for a file without one is only forgotten.
+    changes << TagTableModel::Change{row, u"cover_change"_s, model_->entry(row).original.art_embedded() ? key : QString()};
+  }
+  model_->ApplyChanges(changes, tr("Remove embedded cover"));
+
+}
+
+void TagTableEditor::UnsetCover() {
+
+  if (save_pending_ > 0 || !CommitCellEditor()) return;
+
   QList<int> rows;
   const QList<int> selected_rows = SelectedRows();
   for (const int row : selected_rows) {
-    if (model_->entry(row).current.art_embedded()) rows << row;
+    const Song &song = model_->entry(row).original;
+    if (song.is_local_collection_song() && !song.art_unset()) rows << row;
   }
-  if (rows.isEmpty() || save_pending_ > 0 || !CommitCellEditor()) return;
+  TagCover cover;
+  cover.action = TagCover::Action::Unset;
+  StageCoverAction(rows, cover, tr("Unset cover"));
 
-  const QString question = tr("Remove the embedded cover from %n file(s)? Cover files in the album folders are kept.", "", static_cast<int>(rows.count())) + u"\n\n"_s + tr("The cover is removed from the files right away, other changes are only written when saving.");
-  if (QMessageBox::question(this, tr("Remove embedded cover"), question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+}
 
-  QStringList errors;
-  for (const int row : std::as_const(rows)) {
-    const QString filename = model_->entry(row).current.url().toLocalFile();
-    // Empty cover data removes the embedded cover.
-    const TaggerResult result = tagger_client_->SaveCoverBlocking(filename, SaveTagCoverData());
-    if (!result.success()) errors << tr("Could not remove the cover from %1: %2").arg(filename, result.error_string());
+void TagTableEditor::ResetCover() {
+
+  if (save_pending_ > 0 || !CommitCellEditor()) return;
+
+  QList<int> rows;
+  const QList<int> selected_rows = SelectedRows();
+  for (const int row : selected_rows) {
+    const Song &song = model_->entry(row).original;
+    if (song.is_local_collection_song() && (song.art_unset() || !song.art_manual().isEmpty())) rows << row;
   }
-  const SongList songs = RefreshRows(rows);
+  TagCover cover;
+  cover.action = TagCover::Action::Reset;
+  StageCoverAction(rows, cover, tr("Reset cover"));
 
-  SongList collection_songs;
-  for (const Song &song : songs) {
-    if (song.is_local_collection_song()) collection_songs << song;
+}
+
+void TagTableEditor::DeleteCover() {
+
+  if (save_pending_ > 0 || !CommitCellEditor()) return;
+
+  QList<int> rows;
+  SongList songs;
+  const QList<int> selected_rows = SelectedRows();
+  for (const int row : selected_rows) {
+    const Song &song = model_->entry(row).original;
+    if (!song.art_embedded() && !song.art_manual().isLocalFile() && !song.art_automatic().isLocalFile()) continue;
+    rows << row;
+    songs << song;
   }
-  if (!collection_songs.isEmpty() && collection_backend_) collection_backend_->AddOrUpdateSongsAsync(collection_songs);
-  if (!errors.isEmpty()) PlainTextMessageBox::Warning(this, tr("Cover"), errors.join(u"\n"_s));
+  if (rows.isEmpty()) return;
+
+  // The files are deleted when saving, but only the ones confirmed here, and when they are still the same.
+  const std::optional<ConfirmedCoverFiles> confirmed_files = CoverChoiceController()->ConfirmDeleteCover(songs);
+  // Other files can be open or selected now.
+  if (!confirmed_files.has_value() || SelectedRows() != selected_rows || model_->entry(rows.first()).original.url() != songs.first().url()) return;
+  TagCover cover;
+  cover.action = TagCover::Action::Delete;
+  cover.confirmed_files = *confirmed_files;
+  StageCoverAction(rows, cover, tr("Delete cover files"));
 
 }
 
@@ -2233,106 +2495,14 @@ void TagTableEditor::SavePlaylistFile() {
 
 }
 
-void TagTableEditor::EditLyrics() {
-
-  const QList<int> rows = SelectedRows();
-  if (rows.isEmpty() || save_pending_ > 0 || !CommitCellEditor()) return;
-
-  if (!lyrics_editor_) {
-    lyrics_editor_.reset(new LyricsEditor(tagger_client_, collection_backend_, lyrics_providers_, this));
-    QObject::connect(&*lyrics_editor_, &LyricsEditor::Error, this, &TagTableEditor::Error);
-    QObject::connect(&*lyrics_editor_, &LyricsEditor::accepted, this, [this]() { SubEditorAccepted(&*lyrics_editor_); });
-  }
-  ShowSubEditor(&*lyrics_editor_, rows);
-
-}
-
-void TagTableEditor::EditCoverAndDetails() {
-
-  const QList<int> rows = SelectedRows();
-  if (rows.isEmpty()) return;
-  if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before editing the cover. Save them now?"), [this]() { EditCoverAndDetails(); })) return;
-
-  if (!tag_editor_) {
-    tag_editor_.reset(new TagEditor(network_, tagger_client_, collection_backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this));
-    tag_editor_->setWindowTitle(tr("Edit track details"));
-    QObject::connect(&*tag_editor_, &TagEditor::Error, this, &TagTableEditor::Error);
-    QObject::connect(&*tag_editor_, &TagEditor::accepted, this, [this]() { SubEditorAccepted(&*tag_editor_); });
-  }
-  ShowSubEditor(&*tag_editor_, rows);
-
-}
-
-void TagTableEditor::SwitchToTagEditor() {
-
-  if (model_->rowCount() == 0) return;
-  // Both editors change the same fields.
-  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening the track details?"), [this]() { SwitchToTagEditor(); })) return;
-
-  SongList songs;
-  for (int row = 0; row < model_->rowCount(); ++row) songs << model_->entry(row).original;
-  Q_EMIT EditTrackDetails(songs);
-
-}
-
-void TagTableEditor::ShowSubEditor(SongEditor *editor, const QList<int> &rows) {
-
-  // The songs as they are in the files, changes which are not saved are only for the tag table.
-  SongList songs;
-  for (const int row : rows) songs << model_->entry(row).original;
-  editor->SetSongs(songs);
-  // Files which are renamed or changed in the table in the meantime could not be saved by the editor, or it would replace the changes.
-  editor->setWindowModality(Qt::WindowModal);
-  editor->show();
-  editor->raise();
-
-}
-
-void TagTableEditor::SubEditorAccepted(const SongEditor *editor) {
-
-  // The lyrics editor and the tag editor update the collection themselves, the files are read again to show the changes.
-  // Other files can be open in the table now, so the rows are found by the files.
-  const SongList edited_songs = editor->songs();
-  const SongList original_songs = editor->original_songs();
-  QHash<QUrl, qsizetype> indexes;
-  for (qsizetype i = 0; i < edited_songs.count() && i < original_songs.count(); ++i) indexes.insert(edited_songs.at(i).url(), i);
-
-  QList<int> rows;
-  SongList base_songs;
-  for (int row = 0; row < model_->rowCount(); ++row) {
-    Song song = model_->entry(row).original;
-    const qsizetype i = indexes.value(song.url(), -1);
-    if (i == -1) continue;
-    const Song &edited_song = edited_songs.at(i);
-    const Song &original_song = original_songs.at(i);
-    // Lyrics in the database or an LRC file and the cover shown for the song are not in the file, without them saving the row later would bring back the previous ones.
-    if (edited_song.lyrics() != original_song.lyrics() || edited_song.lyrics_storage_type() != original_song.lyrics_storage_type()) {
-      song.set_lyrics(edited_song.lyrics());
-      song.set_lyrics_storage_type(edited_song.lyrics_storage_type());
-    }
-    if (edited_song.synced_lyrics() != original_song.synced_lyrics() || edited_song.synced_lyrics_storage_type() != original_song.synced_lyrics_storage_type()) {
-      song.set_synced_lyrics(edited_song.synced_lyrics());
-      song.set_synced_lyrics_storage_type(edited_song.synced_lyrics_storage_type());
-      song.set_lrc_mtime(edited_song.lrc_mtime());
-    }
-    if (!edited_song.IsArtEqual(original_song)) {
-      song.set_art_automatic(edited_song.art_automatic());
-      song.set_art_automatic_mtime(edited_song.art_automatic_mtime());
-      song.set_art_manual(edited_song.art_manual());
-      song.set_art_unset(edited_song.art_unset());
-    }
-    rows << row;
-    base_songs << song;
-  }
-  if (!rows.isEmpty()) RefreshRows(rows, base_songs);
-
-}
 
 void TagTableEditor::ReloadRows(const QList<int> &rows) {
 
   updating_rows_ = true;
   for (const int row : rows) {
-    model_->ResetRow(row, ReloadTableSong(model_->entry(row).original));
+    QMap<QString, QStringList> properties;
+    const Song song = ReloadTableSong(model_->entry(row).original, nullptr, &properties);
+    model_->ResetRow(row, song, properties);
   }
   updating_rows_ = false;
   model_->undo_stack()->clear();
@@ -2345,12 +2515,15 @@ SongList TagTableEditor::RefreshRows(const QList<int> &rows, const SongList &bas
 
   SongList songs;
   SongList table_songs;
+  QList<QMap<QString, QStringList>> properties;
   for (qsizetype i = 0; i < rows.count(); ++i) {
     Song song;
-    table_songs << ReloadTableSong(i < base_songs.count() ? base_songs.at(i) : model_->entry(rows.at(i)).original, &song);
+    QMap<QString, QStringList> song_properties;
+    table_songs << ReloadTableSong(i < base_songs.count() ? base_songs.at(i) : model_->entry(rows.at(i)).original, &song, &song_properties);
+    properties << song_properties;
     songs << song;
   }
-  model_->RefreshRows(rows, table_songs, mark_changed);
+  model_->RefreshRows(rows, table_songs, mark_changed, properties);
   SongsChanged();
   return songs;
 
@@ -2378,16 +2551,108 @@ void TagTableEditor::Save() {
 
   save_errors_.clear();
   saving_undo_items_.clear();
+  saving_undo_files_.clear();
   saved_without_undo_ = 0;
+  saved_unsupported_.clear();
+  saved_hidden_by_files_.clear();
   saved_old_urls_.clear();
   saved_songs_.clear();
   saved_rated_files_.clear();
+  saved_cover_files_.clear();
+  saved_statistics_files_.clear();
   saved_collection_songs_.clear();
+
+  // Everything which would fail or needs an answer is checked first, before anything is written.
+  if (!CheckNewFilenames() || !CheckSyncedLyrics()) return;
 
   QStringList tag_fields = TagTableModel::EditableFields();
   tag_fields.removeAll(u"filename"_s);
 
-  // Check the new file names first, so a rename which would fail is found before anything is written.
+  struct SaveItem {
+    int row;
+    TagSaveJob::Changes changes;
+  };
+  QList<SaveItem> items;
+  for (int row = 0; row < model_->rowCount(); ++row) {
+    if (!model_->IsModified(row)) continue;
+    const TagTableModel::Entry &e = model_->entry(row);
+    TagSaveJob::Changes changes;
+    changes.original = e.original;
+    changes.current = e.current;
+    for (const QString &field : std::as_const(tag_fields)) {
+      if (model_->IsFieldModified(row, field)) changes.fields << field;
+    }
+    changes.extended = model_->ExtendedChanges(row);
+    changes.id3v2_version = model_->Value(row, u"id3v2_version"_s).toInt();
+    changes.reset_statistics = model_->IsFieldModified(row, u"statistics_reset"_s);
+    changes.cover = model_->Cover(row);
+    changes.lyrics = model_->IsFieldModified(row, u"lyrics_text"_s) || model_->IsFieldModified(row, u"lyrics_storage"_s);
+    changes.synced_lyrics = model_->IsFieldModified(row, u"synced_lyrics_text"_s) || model_->IsFieldModified(row, u"synced_lyrics_storage"_s);
+    changes.new_basename = e.new_basename;
+    items << SaveItem{row, changes};
+  }
+
+  // An animated cover can lose its animation when it's embedded, these files get the cover file in the album folder instead when the user chose that.
+  QHash<const char*, bool> animation_lost;
+  std::optional<AnimatedCoverDialog::Answer> animated_answer;
+  SharedPtr<TagCoverFiles> cover_files = make_shared<TagCoverFiles>();
+  for (SaveItem &item : items) {
+    TagCover &cover = item.changes.cover;
+    if (cover.action != TagCover::Action::Set) continue;
+    if (cover.embed && AnimatedCoverDialog::SongLosesAnimation(item.changes.original)) {
+      const char *key = cover.data.constData();
+      if (!animation_lost.contains(key)) animation_lost.insert(key, ImageUtils::AnimationLostInMP4(cover.data));
+      if (animation_lost.value(key)) {
+        if (!animated_answer) animated_answer = AnimatedCoverDialog::Ask(this);
+        if (*animated_answer == AnimatedCoverDialog::Answer::Cancel) return;
+        if (*animated_answer == AnimatedCoverDialog::Answer::File) {
+          cover.embed = false;
+          cover.cover_file = true;
+          // Instead of an embedded cover which is already in the file.
+          item.changes.cover_file_first = true;
+        }
+      }
+    }
+    if (!cover.cover_file) continue;
+    item.changes.cover_filename = QFileInfo(item.changes.original.url().toLocalFile()).dir().filePath(u"cover."_s + ImageUtils::CoverImageFormatFromMimeType(cover.mimetype));
+    if (!cover_files->Plan(item.changes.cover_filename, cover.data)) {
+      PlainTextMessageBox::Warning(this, tr("Cover"), tr("Different covers would be saved to the same file %1. Embed the covers in the files instead, or use one cover for all files of the folder.").arg(item.changes.cover_filename));
+      return;
+    }
+  }
+  const QStringList existing_filenames = cover_files->ExistingFiles();
+  if (!existing_filenames.isEmpty()) {
+    QStringList names;
+    for (const QString &filename : existing_filenames) {
+      // The file a link points to is the one which is replaced.
+      const QFileInfo fileinfo(filename);
+      names << (fileinfo.isSymLink() ? tr("%1 (a link to %2)").arg(filename, fileinfo.symLinkTarget()) : filename);
+    }
+    const QString question = tr("These cover files exist already. Replace them with the new cover?") + u"\n\n"_s + names.join(u"\n"_s);
+    if (PlainTextMessageBox::Question(this, tr("Cover"), question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) cover_files->Keep(existing_filenames);
+  }
+
+  // The rows are set again when their files are saved.
+  lyrics_panel_->CancelSearch();
+  cover_files_ = cover_files;
+  save_pending_ = static_cast<int>(items.count());
+  SetEditingEnabled(false);
+  UpdateStatus();
+  UpdateUndoLastSave();
+
+  for (const SaveItem &item : std::as_const(items)) {
+    TagSaveJob *job = new TagSaveJob(tagger_client_, item.changes, cover_files_, this);
+    QObject::connect(job, &TagSaveJob::Finished, this, [this, job, row = item.row]() {
+      job->deleteLater();
+      SaveJobFinished(row, job);
+    });
+    job->Start();
+  }
+
+}
+
+bool TagTableEditor::CheckNewFilenames() {
+
   QSet<QString> new_paths;
   for (int row = 0; row < model_->rowCount(); ++row) {
     const TagTableModel::Entry &e = model_->entry(row);
@@ -2397,134 +2662,150 @@ void TagTableEditor::Save() {
     // A file is only renamed within its directory.
     if (QFileInfo(new_path).absolutePath() != fileinfo.absolutePath()) {
       PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("The file %1 can't be renamed to %2, the name is not valid.").arg(fileinfo.fileName(), e.new_basename));
-      return;
+      return false;
     }
     // A link to a file which doesn't exist is a file too, renaming to it would write to where it points to.
     const QFileInfo new_fileinfo(new_path);
     if (((new_fileinfo.exists() || new_fileinfo.isSymLink()) && new_fileinfo.canonicalFilePath() != fileinfo.canonicalFilePath()) || new_paths.contains(new_path)) {
       PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("The file %1 can't be renamed to %2, the file exists already.").arg(fileinfo.fileName(), QFileInfo(new_path).fileName()));
-      return;
+      return false;
     }
     new_paths << new_path;
   }
+  return true;
 
-  struct SaveItem {
-    int row;
-    QStringList changed_fields;
-  };
-  QList<SaveItem> items;
+}
+
+bool TagTableEditor::CheckSyncedLyrics() {
+
   for (int row = 0; row < model_->rowCount(); ++row) {
-    if (!model_->IsModified(row)) continue;
-    QStringList changed_fields;
-    for (const QString &field : std::as_const(tag_fields)) {
-      if (model_->IsFieldModified(row, field)) changed_fields << field;
-    }
-    items << SaveItem{row, changed_fields};
+    if (!model_->IsFieldModified(row, u"synced_lyrics_text"_s) || TagLyricsPanel::IsValidSyncedLyrics(model_->entry(row).current.synced_lyrics())) continue;
+    PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("The synced lyrics of %1 are not valid, each line needs its time like [01:23.45].").arg(QFileInfo(model_->entry(row).original.url().toLocalFile()).fileName()));
+    // The lyrics are shown, so they can be corrected.
+    if (!proxy_->IsRowShown(row)) ShowAllFiles();
+    SelectRows(QList<int>() << row);
+    ShowSyncedLyrics(true);
+    return false;
+  }
+  return true;
+
+}
+
+void TagTableEditor::SetEditingEnabled(const bool enabled) {
+
+  QWidget *widgets[] = { table_, cover_tab_, lyrics_panel_, more_tab_ };
+  if (!enabled) {
+    // A disabled widget loses the focus, it gets it again after saving.
+    focus_before_save_ = focusWidget();
+    if (std::none_of(std::begin(widgets), std::end(widgets), [this](const QWidget *widget) { return focus_before_save_ && (focus_before_save_ == widget || widget->isAncestorOf(focus_before_save_)); })) focus_before_save_ = nullptr;
+  }
+  for (QWidget *widget : widgets) widget->setEnabled(enabled);
+  if (enabled && focus_before_save_) {
+    if (focus_before_save_->isVisible()) focus_before_save_->setFocus();
+    focus_before_save_ = nullptr;
   }
 
-  table_->setEnabled(false);
-  save_pending_ = static_cast<int>(items.count());
-  UpdateStatus();
-  UpdateUndoLastSave();
+}
 
-  for (const SaveItem &item : std::as_const(items)) {
-    const int row = item.row;
-    const TagTableModel::Entry e = model_->entry(row);
-    const QString filename = e.original.url().toLocalFile();
+void TagTableEditor::SaveJobFinished(const int row, const TagSaveJob *job) {
 
-    // Renames the file after the tags were written, and updates the row.
-    const bool rating_changed = item.changed_fields.contains(u"rating"_s);
-    const auto finish = [this, row, rating_changed, new_basename = e.new_basename, rating = e.current.rating()](const bool tags_success, const QString &error, TagSaveUndo::Item undo_item) {
-      Song song = model_->entry(row).original;
-      const QUrl old_url = song.url();
-      if (!tags_success) {
-        save_errors_ << tr("Could not write metadata to %1: %2").arg(old_url.toLocalFile(), error);
-      }
-      else {
-        if (!new_basename.isEmpty()) {
-          const QFileInfo fileinfo(old_url.toLocalFile());
-          const QString new_path = fileinfo.dir().filePath(new_basename + u'.' + fileinfo.suffix());
-          // QFile::rename() doesn't see a link to a file which doesn't exist, and copies the file through it.
-          const QFileInfo new_fileinfo(new_path);
-          const bool dead_link = new_fileinfo.isSymLink() && !new_fileinfo.exists();
-          if (!dead_link && QFile::rename(fileinfo.filePath(), new_path)) {
-            song.set_url(QUrl::fromLocalFile(new_path));
-            song.set_basefilename(QFileInfo(new_path).fileName());
-          }
-          else {
-            save_errors_ << tr("Could not rename %1 to %2").arg(fileinfo.fileName(), QFileInfo(new_path).fileName());
-          }
+  save_errors_ << job->errors();
+  const QUrl old_url = model_->entry(row).original.url();
+  if (job->saved() || job->failed_fields().isEmpty()) {
+    const bool cover_embedded = job->undo_item().cover_changed && model_->Cover(row).action == TagCover::Action::Set;
+    const bool cover_changed = job->undo_item().cover_changed || job->undo_item().art_changed || (model_->Cover(row).action != TagCover::Action::None && !job->failed_fields().contains(u"cover_change"_s));
+    const bool rated = model_->IsFieldModified(row, u"rating"_s) && !job->failed_fields().contains(u"rating"_s);
+    const bool statistics_reset = model_->IsFieldModified(row, u"statistics_reset"_s) && !job->failed_fields().contains(u"statistics_reset"_s);
+    Song song = job->song();
+    QMap<QString, QStringList> properties;
+    const Song table_song = ReloadTableSong(song, &song, &properties);
+    // Only what could not be saved is still a change.
+    model_->ResetRow(row, table_song, properties, job->failed_fields());
+    if (job->hide_embedded_cover()) song.set_art_embedded(false);
+    if (job->saved()) {
+      TagSaveUndo::Item undo_item = job->undo_item();
+      undo_item.length_nanosec = song.length_nanosec();
+      undo_item.samplerate = song.samplerate();
+      TagSaveUndo::SetFileState(&undo_item);
+      if (!undo_item.empty()) saving_undo_items_ << undo_item;
+      if (job->tags_without_undo()) ++saved_without_undo_;
+      for (const QString &key : job->unsupported_keys()) saved_unsupported_ << key;
+      if (rated) saved_rated_files_ << old_url;
+      if (statistics_reset) saved_statistics_files_ << old_url;
+      if (job->undo_item().art_changed) saved_cover_files_ << old_url;
+      if (cover_changed) CoverSaved(old_url, song);
+      saved_old_urls_ << old_url;
+      saved_songs_ << song;
+      if (song.is_local_collection_song()) {
+        saved_collection_songs_ << song;
+        // A cover file in the album folder can't be replaced, so it's shown in its place when it comes first in the cover settings.
+        if (cover_embedded && AlbumCoverLoaderOptions::CoverShownInstead(AlbumCoverLoaderOptions::LoadTypes(), song, AlbumCoverLoaderOptions::Type::Embedded) == AlbumCoverLoaderOptions::Type::Automatic) {
+          const QString filename = song.art_automatic().toLocalFile();
+          if (!saved_hidden_by_files_.contains(filename)) saved_hidden_by_files_ << filename;
         }
-        undo_item.rating_before = song.rating();
-        // The rating of the song from the collection is used before the one from the file.
-        if (rating_changed) song.set_rating(rating);
-        model_->ResetRow(row, ReloadTableSong(song, &song));
-        undo_item.old_url = old_url;
-        undo_item.new_url = song.url();
-        undo_item.length_nanosec = song.length_nanosec();
-        undo_item.samplerate = song.samplerate();
-        TagSaveUndo::SetFileState(&undo_item);
-        if (!undo_item.empty()) saving_undo_items_ << undo_item;
-        if (rating_changed) saved_rated_files_ << old_url;
-        saved_old_urls_ << old_url;
-        saved_songs_ << song;
-        if (song.is_local_collection_song()) saved_collection_songs_ << song;
       }
-      --save_pending_;
-      if (save_pending_ <= 0) SaveFinished();
-    };
-
-    if (item.changed_fields.isEmpty()) {
-      // Only renamed.
-      finish(true, QString(), TagSaveUndo::Item());
-      continue;
     }
+  }
+  --save_pending_;
+  if (save_pending_ <= 0) SaveFinished();
 
-    // Only the changed fields are written, the other tags are kept as they are in the file.
-    const Song current = e.current;
-    const QStringList changed_fields = item.changed_fields;
-    // The rating is not one of the tags for the tagger.
-    TaggerClient::SaveOptions save_tags_options;
-    if (rating_changed) save_tags_options |= TaggerClient::SaveOption::Rating;
-    if (changed_fields.count() > (rating_changed ? 1 : 0)) save_tags_options |= TaggerClient::SaveOption::Tags;
-    // Set in the tagger thread before the reply is finished.
-    SharedPtr<TagSaveUndo::Item> undo_item = make_shared<TagSaveUndo::Item>();
-    SharedPtr<bool> undo_available = make_shared<bool>(false);
-    // The fields with several values are set as one text with the song, they are set as separate values again in the same write,
-    // with the values the file had before saving for the unchanged fields.
-    TaggerReplyPtr reply = tagger_client_->UpdateFileAsync(filename, [current, changed_fields, undo_item](Song &song) {
-      if (changed_fields.contains(u"rating"_s)) {
-        undo_item->rating_changed = true;
-        undo_item->file_rating_before = song.rating();
-        undo_item->rating_after = current.rating();
-      }
-      for (const QString &field : changed_fields) {
-        TagTableModel::SetFieldValue(&song, field, TagTableModel::FieldValue(current, field));
-      }
-      return true;
-    }, [current, changed_fields](const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties) {
-      const bool values_changed = TagMultiValues::UpdateProperties(current, changed_fields, properties_before, properties);
-      const bool bpm_changed = TagMultiValues::UpdateBpm(current, changed_fields, properties);
-      return values_changed || bpm_changed;
-    }, [undo_item, undo_available, filetype = current.filetype()](const TagSaveUndo::Properties &properties_before, const TagSaveUndo::Properties &properties_after) {
-      // TagLib joins several artists of ASF files to one, and doesn't keep the order of other values, so the previous tags can't be written again.
-      if (filetype == Song::FileType::ASF) return;
-      undo_item->before = properties_before;
-      undo_item->after = properties_after;
-      TagSaveUndo::KeepChanged(&undo_item->before, &undo_item->after);
-      *undo_available = true;
-    }, save_tags_options);
-    SharedPtr<QMetaObject::Connection> connection = make_shared<QMetaObject::Connection>();
-    *connection = QObject::connect(&*reply, &TaggerReply::Finished, this, [this, reply, finish, connection, undo_item, undo_available]() {
-      if (reply->success() && !*undo_available) ++saved_without_undo_;
-      finish(reply->success(), reply->error(), *undo_available ? *undo_item : TagSaveUndo::Item());
-      QObject::disconnect(*connection);
-    }, Qt::QueuedConnection);
+}
+
+void TagTableEditor::CoverSaved(const QUrl &old_url, const Song &song) {
+
+  // The cover of the current song is shown again.
+  if (current_albumcover_loader_ && current_albumcover_loader_->last_song().url() == old_url) current_albumcover_loader_->LoadAlbumCover(song);
+
+}
+
+void TagTableEditor::UpdateDeletedCoverFiles(const QSet<QString> &filenames) {
+
+  if (filenames.isEmpty()) return;
+
+  // The other open files can use the same cover file.
+  QList<int> rows;
+  SongList base_songs;
+  for (int row = 0; row < model_->rowCount(); ++row) {
+    const Song &original = model_->entry(row).original;
+    if (saved_songs_.end() != std::find_if(saved_songs_.begin(), saved_songs_.end(), [&original](const Song &song) { return song.url() == original.url(); })) continue;
+    Song song(original);
+    if (filenames.contains(song.art_manual().toLocalFile())) song.clear_art_manual();
+    if (filenames.contains(song.art_automatic().toLocalFile())) song.clear_art_automatic();
+    const TagSaveUndo::Art art_before(original);
+    const TagSaveUndo::Art art_after(song);
+    if (art_before == art_after) continue;
+    TagSaveUndo::Item undo_item;
+    undo_item.old_url = original.url();
+    undo_item.new_url = original.url();
+    undo_item.length_nanosec = original.length_nanosec();
+    undo_item.samplerate = original.samplerate();
+    undo_item.art_changed = true;
+    undo_item.art_before = art_before;
+    undo_item.art_after = art_after;
+    TagSaveUndo::SetFileState(&undo_item);
+    saving_undo_items_ << undo_item;
+    rows << row;
+    base_songs << song;
+  }
+  if (rows.isEmpty()) return;
+  const SongList songs = RefreshRows(rows, base_songs, false);
+  for (const Song &song : songs) {
+    saved_old_urls_ << song.url();
+    saved_songs_ << song;
+    saved_cover_files_ << song.url();
+    if (song.is_local_collection_song()) saved_collection_songs_ << song;
+    CoverSaved(song.url(), song);
   }
 
 }
 
 void TagTableEditor::SaveFinished() {
+
+  const int saved_files = static_cast<int>(saved_songs_.count());
+  UpdateDeletedCoverFiles(cover_files_->deleted_files());
+  saving_undo_files_ = cover_files_->undo_files();
+  const int covers_without_undo = cover_files_->without_undo();
+  cover_files_.reset();
 
   // Reset before a warning is shown, so only the saving started when closing closes the window.
   const bool close_window = close_after_save_ && save_errors_.isEmpty();
@@ -2534,13 +2815,24 @@ void TagTableEditor::SaveFinished() {
   if (!save_errors_.isEmpty()) continue_action = nullptr;
   save_pending_ = 0;
   setEnabled(true);
-  table_->setEnabled(true);
+  SetEditingEnabled(true);
 
-  if (!saved_collection_songs_.isEmpty()) {
+  if (!saved_collection_songs_.isEmpty() && collection_backend_) {
     collection_backend_->AddOrUpdateSongsAsync(saved_collection_songs_);
   }
   if (!saved_songs_.isEmpty()) {
-    Q_EMIT SongsSaved(saved_old_urls_, saved_songs_, saved_rated_files_);
+    Q_EMIT SongsSaved(saved_old_urls_, saved_songs_, saved_rated_files_, saved_cover_files_, saved_statistics_files_);
+  }
+
+  // Everything was saved, these are only shown.
+  QStringList messages = save_errors_;
+  if (!saved_unsupported_.isEmpty()) {
+    QStringList keys = saved_unsupported_.values();
+    keys.sort();
+    messages << tr("These fields are not supported by the tag format of some files and were not saved: %1").arg(keys.join(u", "_s));
+  }
+  if (!saved_hidden_by_files_.isEmpty()) {
+    messages << tr("The cover was embedded, but these cover files in the album folder are shown before embedded covers, the order of the covers is set in the cover settings:") + u"\n"_s + saved_hidden_by_files_.join(u"\n"_s);
   }
 
   // The rows which failed keep their changes, the undo history refers to the saved rows too, so it's cleared.
@@ -2549,22 +2841,27 @@ void TagTableEditor::SaveFinished() {
   }
   else {
     model_->undo_stack()->setClean();
-    PlainTextMessageBox::Warning(this, tr("Edit tags"), save_errors_.join(u"\n"_s));
   }
+  if (!messages.isEmpty()) PlainTextMessageBox::Warning(this, tr("Edit tags"), messages.join(u"\n"_s));
 
   renamed_files_.clear();
   for (qsizetype i = 0; i < saved_songs_.count(); ++i) {
     if (saved_songs_.at(i).url() != saved_old_urls_.at(i)) renamed_files_.insert(saved_old_urls_.at(i), saved_songs_.at(i).url());
   }
 
-  const int saved_files = static_cast<int>(saved_songs_.count());
   // Only the last saving can be taken back, also when it's one which can't be taken back.
-  if (saved_files > 0) undo_save_items_ = saving_undo_items_;
+  if (saved_files > 0) {
+    undo_save_items_ = saving_undo_items_;
+    undo_save_files_ = saving_undo_files_;
+  }
   saving_undo_items_.clear();
+  saving_undo_files_.clear();
 
   saved_old_urls_.clear();
   saved_songs_.clear();
   saved_rated_files_.clear();
+  saved_cover_files_.clear();
+  saved_statistics_files_.clear();
   saved_collection_songs_.clear();
 
   SongsChanged();
@@ -2573,6 +2870,7 @@ void TagTableEditor::SaveFinished() {
   if (saved_files > 0) {
     QString status = tr("%n file(s) saved.", "", saved_files);
     if (saved_without_undo_ > 0) status += u' ' + tr("The tags of %n file(s) can't be taken back, not with this file format.", "", saved_without_undo_);
+    if (covers_without_undo > 0) status += u' ' + tr("%n cover(s) can't be taken back, there are too many or they are too large.", "", covers_without_undo);
     label_status_->setText(status);
   }
 
@@ -2584,12 +2882,12 @@ void TagTableEditor::SaveFinished() {
 }
 
 QString TagTableEditor::UndoLastSaveToolTip() {
-  return tr("Writes the previous tags to the files again and gives them their previous names. Tags which were changed by something else since are kept. Covers and lyrics are not taken back.");
+  return tr("Writes the previous tags to the files again and gives them their previous names. Covers, cover files and lyrics are taken back too. What was changed by something else since is kept.");
 }
 
 void TagTableEditor::UpdateUndoLastSave() {
 
-  const bool available = !undo_save_items_.isEmpty();
+  const bool available = !undo_save_items_.isEmpty() || !undo_save_files_.isEmpty();
   action_undo_save_->setEnabled(available && save_pending_ == 0);
   // The changes which are being written can't be undone in the table.
   action_undo_->setEnabled(save_pending_ == 0 && model_->undo_stack()->canUndo());
@@ -2600,15 +2898,22 @@ void TagTableEditor::UpdateUndoLastSave() {
 
 void TagTableEditor::UndoLastSave() {
 
-  if (save_pending_ > 0 || undo_save_items_.isEmpty() || !CommitCellEditor()) return;
+  if (save_pending_ > 0 || (undo_save_items_.isEmpty() && undo_save_files_.isEmpty()) || !CommitCellEditor()) return;
 
   save_errors_.clear();
   saving_undo_items_.clear();
+  saving_undo_files_.clear();
   saved_old_urls_.clear();
   saved_songs_.clear();
   saved_rated_files_.clear();
+  saved_cover_files_.clear();
+  saved_statistics_files_.clear();
   saved_collection_songs_.clear();
   undone_files_ = 0;
+
+  // The songs as they are in the table.
+  QHash<QUrl, Song> songs;
+  for (int row = 0; row < model_->rowCount(); ++row) songs.insert(model_->entry(row).original.url(), model_->entry(row).original);
 
   // All files are checked first, before anything is written.
   QList<TagSaveUndo::Item> items;
@@ -2633,51 +2938,31 @@ void TagTableEditor::UndoLastSave() {
     }
   }
 
-  table_->setEnabled(false);
+  // The cover files are used by several songs, so they are restored first.
+  QSet<QString> failed_cover_files;
+  for (const TagSaveUndo::FileChange &change : std::as_const(undo_save_files_)) {
+    const QString error = TagSaveUndo::RestoreFile(change);
+    if (error.isEmpty()) continue;
+    save_errors_ << tr("Could not take back the cover file %1: %2").arg(change.filename, error);
+    failed_cover_files << change.filename;
+    saving_undo_files_ << change;
+  }
+
   // One more, so it's not finished before all files are started.
   save_pending_ = static_cast<int>(items.count()) + 1;
+  lyrics_panel_->CancelSearch();
+  SetEditingEnabled(false);
   UpdateStatus();
   UpdateUndoLastSave();
 
   for (const TagSaveUndo::Item &item : std::as_const(items)) {
-    if (!item.tags_changed()) {
-      UndoSaveItemFinished(item, UndoSaveResult(), true, QString());
-      continue;
-    }
-    // Set in the tagger thread before the reply is finished.
-    SharedPtr<UndoSaveResult> result = make_shared<UndoSaveResult>();
-    const TaggerClient::UpdateProperties update_properties = [item, result](const TagSaveUndo::Properties &properties_before, TagSaveUndo::Properties *properties) {
-      result->restored = TagSaveUndo::Restore(item, properties, &result->skipped);
-      if (item.rating_changed) {
-        // The rating is written by the tagger, but the file can have had it only in another tag before.
-        const QString rating_tag = QLatin1String(TagSaveUndo::kRatingTag);
-        const TagSaveUndo::Properties &rating_properties = result->rating_restored ? item.before : properties_before;
-        properties->remove(rating_tag);
-        if (rating_properties.contains(rating_tag)) properties->insert(rating_tag, rating_properties.value(rating_tag));
-        return true;
-      }
-      return !result->restored.isEmpty();
-    };
-    const TaggerClient::PropertiesSaved properties_saved = [result](const TagSaveUndo::Properties&, const TagSaveUndo::Properties &properties_after) {
-      result->properties = properties_after;
-      result->written = true;
-    };
-    TaggerReplyPtr reply;
-    if (item.rating_changed) {
-      reply = tagger_client_->UpdateFileAsync(item.new_url.toLocalFile(), [item, result](Song &song) {
-        result->rating_restored = TagTableModel::RatingText(song.rating()) == TagTableModel::RatingText(item.rating_after);
-        if (result->rating_restored) song.set_rating(item.file_rating_before);
-        return true;
-      }, update_properties, properties_saved, TaggerClient::SaveOption::Rating);
-    }
-    else {
-      reply = tagger_client_->UpdatePropertiesAsync(item.new_url.toLocalFile(), update_properties, properties_saved);
-    }
-    SharedPtr<QMetaObject::Connection> connection = make_shared<QMetaObject::Connection>();
-    *connection = QObject::connect(&*reply, &TaggerReply::Finished, this, [this, item, result, reply, connection]() {
-      UndoSaveItemFinished(item, *result, reply->success(), reply->error());
-      QObject::disconnect(*connection);
-    }, Qt::QueuedConnection);
+    const bool cover_files_restored = !failed_cover_files.contains(item.art_before.manual.toLocalFile()) && !failed_cover_files.contains(item.art_before.automatic.toLocalFile());
+    TagUndoJob *job = new TagUndoJob(tagger_client_, item, songs.value(item.new_url), cover_files_restored, this);
+    QObject::connect(job, &TagUndoJob::Finished, this, [this, job]() {
+      job->deleteLater();
+      UndoJobFinished(job);
+    });
+    job->Start();
   }
 
   --save_pending_;
@@ -2685,67 +2970,27 @@ void TagTableEditor::UndoLastSave() {
 
 }
 
-void TagTableEditor::UndoSaveItemFinished(const TagSaveUndo::Item &item, const UndoSaveResult &result, const bool success, const QString &error) {
+void TagTableEditor::UndoJobFinished(const TagUndoJob *job) {
 
-  const QString filename = item.new_url.toLocalFile();
-  TagSaveUndo::Item remaining = item;
-  // Like when saving, the file is only renamed when its tags were written.
-  if (!success) {
-    save_errors_ << tr("Could not write metadata to %1: %2").arg(filename, error);
-  }
-  else {
-    QStringList failed;
-    TagSaveUndo::Properties before;
-    TagSaveUndo::Properties after;
-    for (const QString &key : result.skipped) {
-      if (item.before.contains(key)) before.insert(key, item.before.value(key));
-      if (item.after.contains(key)) after.insert(key, item.after.value(key));
-    }
-    for (const QString &key : result.restored) {
-      // Checked in the file, not that a tag is lost without noticing it.
-      if (result.written && result.properties.contains(key) == item.before.contains(key) && result.properties.value(key) == item.before.value(key)) continue;
-      failed << key;
-      if (item.before.contains(key)) before.insert(key, item.before.value(key));
-      if (result.properties.contains(key)) after.insert(key, result.properties.value(key));
-    }
-    QStringList skipped = result.skipped;
-    if (item.rating_changed && !result.rating_restored) {
-      const QString rating_tag = QLatin1String(TagSaveUndo::kRatingTag);
-      if (item.before.contains(rating_tag)) before.insert(rating_tag, item.before.value(rating_tag));
-      if (item.after.contains(rating_tag)) after.insert(rating_tag, item.after.value(rating_tag));
-      skipped << TagTableModel::FieldTitle(u"rating"_s);
-    }
-    remaining.rating_changed = item.rating_changed && !result.rating_restored;
-    remaining.before = before;
-    remaining.after = after;
-    if (!skipped.isEmpty()) save_errors_ << tr("%1: these tags were changed by something else since and are kept: %2").arg(filename, skipped.join(u", "_s));
-    if (!failed.isEmpty()) save_errors_ << tr("%1: these tags could not be taken back: %2").arg(filename, failed.join(u", "_s));
-
-    bool renamed = false;
-    if (item.renamed()) {
-      const QString rename_error = TagSaveUndo::RenameBack(item);
-      renamed = rename_error.isEmpty();
-      if (renamed) {
-        remaining.new_url = item.old_url;
-      }
-      else {
-        save_errors_ << tr("Could not rename %1 to %2").arg(filename, item.old_url.fileName()) + u": "_s + rename_error;
-      }
-    }
-
-    if (renamed || result.rating_restored || !result.restored.isEmpty()) {
-      ++undone_files_;
-      TagSaveUndo::SetFileState(&remaining);
-      saved_old_urls_ << item.new_url;
-      if (result.rating_restored) saved_rated_files_ << item.new_url;
-      // Only the URL and the rating are used.
-      Song song;
-      song.set_url(remaining.new_url);
-      song.set_rating(item.rating_before);
+  save_errors_ << job->errors();
+  if (!job->remaining().empty()) saving_undo_items_ << job->remaining();
+  if (job->restored()) {
+    ++undone_files_;
+    const QUrl url = job->item().new_url;
+    for (int row = 0; row < model_->rowCount(); ++row) {
+      Song song = model_->entry(row).original;
+      if (song.url() != url) continue;
+      // Only what is not read from the file, the row is read again when all files are finished.
+      job->UpdateSong(&song);
+      saved_old_urls_ << url;
       saved_songs_ << song;
+      break;
     }
+    if (job->rating_restored()) saved_rated_files_ << url;
+    if (job->statistics_restored()) saved_statistics_files_ << url;
+    if (job->art_restored()) saved_cover_files_ << url;
+    if (job->item().cover_changed || job->item().art_changed) undone_cover_files_ << url;
   }
-  if (!remaining.empty()) saving_undo_items_ << remaining;
 
   --save_pending_;
   if (save_pending_ <= 0) UndoLastSaveFinished();
@@ -2756,9 +3001,11 @@ void TagTableEditor::UndoLastSaveFinished() {
 
   save_pending_ = 0;
   setEnabled(true);
-  table_->setEnabled(true);
+  SetEditingEnabled(true);
   undo_save_items_ = saving_undo_items_;
+  undo_save_files_ = saving_undo_files_;
   saving_undo_items_.clear();
+  saving_undo_files_.clear();
   std::function<void()> continue_action;
   std::swap(continue_action, after_save_);
 
@@ -2771,32 +3018,33 @@ void TagTableEditor::UndoLastSaveFinished() {
   QList<int> rows;
   SongList base_songs;
   for (int row = 0; row < model_->rowCount(); ++row) {
-    Song song = model_->entry(row).original;
-    const QUrl old_url = song.url();
+    const QUrl old_url = model_->entry(row).original.url();
     if (!restored_songs.contains(old_url)) continue;
-    const Song restored_song = restored_songs.value(old_url);
-    if (saved_rated_files_.contains(old_url)) song.set_rating(restored_song.rating());
-    const QUrl new_url = restored_song.url();
-    if (new_url != old_url) {
-      song.set_url(new_url);
-      song.set_basefilename(QFileInfo(new_url.toLocalFile()).fileName());
-      renamed_files_.insert(old_url, new_url);
-    }
+    const Song song = restored_songs.value(old_url);
+    if (song.url() != old_url) renamed_files_.insert(old_url, song.url());
     rows << row;
     base_songs << song;
     saved_old_urls_ << old_url;
   }
-  const SongList songs = RefreshRows(rows, base_songs, false);
+  SongList songs = RefreshRows(rows, base_songs, false);
 
-  for (const Song &song : songs) {
+  for (qsizetype i = 0; i < songs.count(); ++i) {
+    Song &song = songs[i];
+    // An unset cover hides the embedded cover in the collection.
+    if (song.art_unset()) song.set_art_embedded(false);
+    if (undone_cover_files_.contains(saved_old_urls_.at(i))) CoverSaved(saved_old_urls_.at(i), song);
     if (song.is_local_collection_song()) saved_collection_songs_ << song;
   }
-  if (!saved_collection_songs_.isEmpty()) collection_backend_->AddOrUpdateSongsAsync(saved_collection_songs_);
-  if (!songs.isEmpty()) Q_EMIT SongsSaved(saved_old_urls_, songs, saved_rated_files_);
+  undone_cover_files_.clear();
+  if (!saved_collection_songs_.isEmpty() && collection_backend_) collection_backend_->AddOrUpdateSongsAsync(saved_collection_songs_);
+  if (!songs.isEmpty()) Q_EMIT SongsSaved(saved_old_urls_, songs, saved_rated_files_, saved_cover_files_, saved_statistics_files_);
   saved_old_urls_.clear();
   saved_rated_files_.clear();
+  saved_cover_files_.clear();
+  saved_statistics_files_.clear();
   saved_collection_songs_.clear();
 
+  SongsChanged();
   FinishFieldsWithoutFocus();
   UpdateUndoLastSave();
   label_status_->setText(tr("The last save was taken back for %n file(s).", "", undone_files_));
@@ -2843,6 +3091,7 @@ void TagTableEditor::SaveAndClose() {
   const QString error = FieldPanelError();
   if (!error.isEmpty()) {
     PlainTextMessageBox::Warning(this, tr("Edit tags"), error);
+    ShowFieldWithError();
     return;
   }
 

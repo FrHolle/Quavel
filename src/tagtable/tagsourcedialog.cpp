@@ -287,7 +287,7 @@ TagSourceDialog::TagSourceDialog(QNetworkAccessManager *network, CredentialsMana
   cover_options_layout->addWidget(checkbox_cover_);
   cover_options_layout->addWidget(checkbox_embed_cover_);
   cover_options_layout->addWidget(checkbox_cover_file_);
-  QLabel *label_cover_written = new QLabel(tr("The cover is written right away, the tags when you save in the table."), this);
+  QLabel *label_cover_written = new QLabel(tr("The cover and the tags are written when you save in the table."), this);
   label_cover_written->setWordWrap(true);
   cover_options_layout->addWidget(label_cover_written);
   cover_options_layout->addStretch();

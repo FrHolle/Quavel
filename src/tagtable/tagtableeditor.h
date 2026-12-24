@@ -28,6 +28,7 @@
 #include <QList>
 #include <QMap>
 #include <QHash>
+#include <QPointer>
 #include <QSet>
 #include <QUrl>
 #include <QByteArray>
@@ -36,10 +37,10 @@
 #include <QStringList>
 
 #include "includes/shared_ptr.h"
-#include "includes/scoped_ptr.h"
 #include "core/song.h"
 #include "tagconverterdialog.h"
 #include "tagsaveundo.h"
+#include "tagtablemodel.h"
 
 class QTableView;
 class QBoxLayout;
@@ -49,6 +50,7 @@ class QLabel;
 class QToolBar;
 class QToolButton;
 class QMenu;
+class QTabWidget;
 class QAction;
 class QCloseEvent;
 class QMimeData;
@@ -64,15 +66,20 @@ class CoverProviders;
 class LyricsProviders;
 class StreamingServices;
 class CredentialsManager;
-class SongEditor;
-class TagEditor;
-class LyricsEditor;
-class TagTableModel;
+class AlbumCoverChoiceController;
+class AlbumCoverImageResult;
+class TagCoverFiles;
+class TagCoverTab;
+class TagLyricsPanel;
+class TagMoreTab;
+class TagSaveJob;
+class TagUndoJob;
 class TagTableFilterModel;
 
 // A Mp3tag-like editor: the songs are shown in a table with one row per file, the tags can be edited in the cells,
 // or for all selected files at once in the field panel, where different values are shown as <keep>.
-// It has the converters filename - tag, tag - filename and tag - tag, the extended tags, and opens the lyrics editor and the tag editor for the cover.
+// The cover, the lyrics and all other tags are in their own tabs, all changes are written together when saving.
+// It has the converters filename - tag, tag - filename and tag - tag.
 class TagTableEditor : public QDialog {
   Q_OBJECT
 
@@ -104,11 +111,25 @@ class TagTableEditor : public QDialog {
   // Opens the audio files in the directory, and in its subdirectories with subdirectories, returns false when there are none, the user cancelled, or they are opened after saving the current files.
   bool OpenFolder(const QString &directory, const bool subdirectories);
 
+  // Opens the files, and the audio files of directories, like from the file browser. opened is called when they are opened, also when it's after saving the current files.
+  bool OpenFiles(const QStringList &paths, const std::function<void()> &opened = std::function<void()>());
+
   // The audio files in the directory, sorted like a file manager does, at most max_files.
   static QStringList AudioFilesInFolder(const QString &directory, const bool subdirectories, const qsizetype max_files);
 
   // The most files opened from a folder, reading more would take too long.
   static constexpr qsizetype kMaxFolderFiles = 10000;
+
+  // The tabs next to the table.
+  enum class Tab {
+    Tags = 0,
+    Cover,
+    Lyrics,
+    More
+  };
+  void ShowTab(const Tab tab);
+  // Shows the tab with the lyrics, with the lyrics or the synced lyrics.
+  void ShowSyncedLyrics(const bool synced);
 
   void reject() override;
 
@@ -126,12 +147,10 @@ class TagTableEditor : public QDialog {
  Q_SIGNALS:
   void Error(const QString &message);
   // Emitted after saving, with the URLs the songs had before saving and the saved songs, which can have a new URL when the file was renamed.
-  // rated_files are the URLs before saving of the files with a changed rating.
-  void SongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files);
+  // rated_files are the URLs before saving of the files with a changed rating, cover_files of the ones whose cover in the collection was changed, and statistics_files of the ones with other play statistics.
+  void SongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files, const QSet<QUrl> &cover_files, const QSet<QUrl> &statistics_files);
   // Adds the files to a new playlist of Strawberry, the receiver deletes the mime data.
   void AddToPlaylist(QMimeData *mimedata);
-  // Opens the songs in the tag editor instead of the tag table, the receiver closes the tag table. There are no unsaved changes when it's emitted.
-  void EditTrackDetails(const SongList &songs);
   // Emitted when the files of a folder were opened, they are not from a playlist.
   void FolderOpened();
 
@@ -150,7 +169,7 @@ class TagTableEditor : public QDialog {
   // Applies the changed fields to the files they are shown for, as one step.
   void ApplyFieldPanel();
   void Save();
-  // Takes back the last saving, the tags and the names of the files, changes which are not saved are kept.
+  // Takes back the last saving, also the covers, the lyrics and the names of the files, changes which are not saved are kept.
   void UndoLastSave();
   void PreviousFile();
   void NextFile();
@@ -158,7 +177,6 @@ class TagTableEditor : public QDialog {
   void FilenameToTag();
   void TagToFilename();
   void TagToTag();
-  void ExtendedTags();
   void TagSources();
   // Finds the tags of the files by how they sound, with their fingerprints. Does nothing when built without the tag fetcher.
   void IdentifySongs();
@@ -171,19 +189,25 @@ class TagTableEditor : public QDialog {
   void ExportTemplate();
   void CreatePlaylist();
   void SavePlaylistFile();
-  void EditLyrics();
-  void EditCoverAndDetails();
-  void SwitchToTagEditor();
   void UpdateStatus();
   // Shows the checks with the number of files found by them in the menu.
   void UpdateChecksMenu();
   void ShowAllFiles();
-  void ShowCoverMenu(const QPoint &pos);
+  void ShowCoverMenu(const QPoint &global_pos);
   void LoadCoverFromFile();
+  void LoadCoverFromURL();
+  void SearchCover();
   void PasteCover();
   void CopyCover();
   void SaveCoverToFile();
+  void ShowCover();
   void RemoveCover();
+  // Shows no cover for the songs in the collection.
+  void UnsetCover();
+  // Forgets the cover chosen or unset in the collection.
+  void ResetCover();
+  // Removes the embedded covers and deletes the cover files, after asking.
+  void DeleteCover();
 
  private:
   QList<int> SelectedRows() const;
@@ -195,8 +219,10 @@ class TagTableEditor : public QDialog {
   QList<int> RowsInViewOrder() const;
   QList<int> VisibleColumns() const;
   void Export(const bool html);
+  // Reads and shows the files, directory is the folder they are from, or empty.
+  bool ShowFiles(const QStringList &filenames, const QString &directory);
   // Shows the songs which were read for the tag table.
-  void ShowSongs(const SongList &table_songs);
+  void ShowSongs(const SongList &table_songs, const QList<QMap<QString, QStringList>> &properties = QList<QMap<QString, QStringList>>());
   void RunConverter(const TagConverterDialog::Mode mode);
   // Asks to save unsaved changes before an action, returns whether the action can continue now.
   // Saving is asynchronous, so when the user chose to save, it returns false and continue_action is called when everything was saved without errors.
@@ -210,7 +236,7 @@ class TagTableEditor : public QDialog {
   // The song for the tag table, with the values of the fields with several values joined with the separator, properties are the text tags of the file.
   static Song TableSong(const Song &song, const QMap<QString, QStringList> &properties);
   // Reads the song again from its file for the tag table, the file is read once.
-  Song ReloadTableSong(const Song &table_song, Song *song = nullptr) const;
+  Song ReloadTableSong(const Song &table_song, Song *song = nullptr, QMap<QString, QStringList> *song_properties = nullptr) const;
   // Reads the files again and discards the changes of the rows.
   void ReloadRows(const QList<int> &rows);
   // Reads the files again after something was written to them, and keeps the changes which are not saved.
@@ -218,17 +244,19 @@ class TagTableEditor : public QDialog {
   // The data which is not from the files, like the lyrics in the database, is from base_songs when set, otherwise from the original songs of the rows.
   // The changes which are not saved are marked when their fields were changed in the files too, unless mark_changed is false.
   SongList RefreshRows(const QList<int> &rows, const SongList &base_songs = SongList(), const bool mark_changed = true);
+  // Returns false after a warning when a file can't get its new name.
+  bool CheckNewFilenames();
+  // Returns false after a warning when synced lyrics can't be saved, and shows them.
+  bool CheckSyncedLyrics();
+  // The table and the tabs can't be used while saving, the rows are set again.
+  void SetEditingEnabled(const bool enabled);
+  void SaveJobFinished(const int row, const TagSaveJob *job);
+  // Shows the new cover of the song when it's the current song.
+  void CoverSaved(const QUrl &old_url, const Song &song);
+  // The other open songs which used the deleted cover files don't have them anymore.
+  void UpdateDeletedCoverFiles(const QSet<QString> &filenames);
   void SaveFinished();
-  // Takes back what is possible for the file after its tags were written, and keeps the rest for another try.
-  struct UndoSaveResult {
-    QStringList restored;
-    QStringList skipped;
-    // The text tags of the file after writing it.
-    TagSaveUndo::Properties properties;
-    bool written = false;
-    bool rating_restored = false;
-  };
-  void UndoSaveItemFinished(const TagSaveUndo::Item &item, const UndoSaveResult &result, const bool success, const QString &error);
+  void UndoJobFinished(const TagUndoJob *job);
   void UndoLastSaveFinished();
   void UpdateUndoLastSave();
   // The compact view shows the fields and the cover of one file, without the table. Changes which are not saved are kept.
@@ -264,17 +292,30 @@ class TagTableEditor : public QDialog {
   void CloseWindow();
   // Takes over the text of an edited cell and the values typed in the field panel as changes, returns false after a warning when a value can't be used.
   bool ApplyInput();
-  // Opens the songs of the rows in the lyrics editor or the tag editor, the tag table can't be used while it's open.
-  void ShowSubEditor(SongEditor *editor, const QList<int> &rows);
-  // Shows what was saved by the lyrics editor or the tag editor.
-  void SubEditorAccepted(const SongEditor *editor);
+  // Takes over what was typed in the tabs with the lyrics and all tags.
+  void CommitTabs();
+  void UpdateTabs();
+  void UpdateTabTitles(const QList<int> &rows);
+  // Shows the tab with the field and gives it the focus.
+  void ShowField(const QString &field);
+  void ShowFieldWithError();
   void UpdateFieldPanel(const QList<int> &rows);
   void UpdateCoverPreview(const QList<int> &rows);
-  // Writes the cover to the files of the rows, embedded and/or as cover file in the album directories, in the image format from the settings, returns the errors.
-  // The changes of the rows which are not saved are kept.
-  QStringList WriteCover(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file, bool *written = nullptr);
-  // Embeds the cover in the selected files right away, and shows the errors.
-  void EmbedCover(const QByteArray &image_data, const QString &mimetype);
+  struct ShownCover {
+    QByteArray data;
+    QString source;
+  };
+  // The cover of the row with its changes: the new, the embedded, or the cover file from the collection.
+  ShownCover CurrentCover(const int row) const;
+  void CreateCoverActions();
+  void UpdateCoverActions(const QList<int> &rows);
+  AlbumCoverChoiceController *CoverChoiceController();
+  // The changes for a new cover, in the image format from the settings, embedded and/or as cover file in the album directories.
+  QList<TagTableModel::Change> CoverChanges(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool cover_file, QString *error);
+  // Adds the cover to the changes of the selected files, with the targets chosen in the tab with the cover.
+  void StageCover(const QByteArray &image_data, const QString &mimetype);
+  void StageCoverResult(const QList<int> &rows, const AlbumCoverImageResult &result);
+  void StageCoverAction(const QList<int> &rows, const TagCover &cover, const QString &description);
   void LoadSettings();
   void SaveSettings();
 
@@ -321,8 +362,24 @@ class TagTableEditor : public QDialog {
   // The number of songs which were selected, but can't be edited in the table.
   int left_out_;
   bool restoring_selection_;
-  QToolButton *button_more_fields_;
-  QWidget *panel_more_fields_;
+  QTabWidget *tabs_;
+  TagCoverTab *cover_tab_;
+  TagLyricsPanel *lyrics_panel_;
+  TagMoreTab *more_tab_;
+  AlbumCoverChoiceController *album_cover_choice_controller_;
+  QAction *action_load_cover_ = nullptr;
+  QAction *action_load_cover_url_ = nullptr;
+  QAction *action_search_cover_ = nullptr;
+  QAction *action_paste_cover_ = nullptr;
+  QAction *action_copy_cover_ = nullptr;
+  QAction *action_save_cover_ = nullptr;
+  QAction *action_show_cover_ = nullptr;
+  QAction *action_remove_cover_ = nullptr;
+  QAction *action_unset_cover_ = nullptr;
+  QAction *action_reset_cover_ = nullptr;
+  QAction *action_delete_cover_ = nullptr;
+  // The actions in the order of the menu, null is a separator.
+  QList<QAction*> cover_actions_;
   QStringList field_panel_dirty_;
   QLabel *label_cover_;
   QLabel *label_cover_info_;
@@ -330,8 +387,7 @@ class TagTableEditor : public QDialog {
   bool updating_field_panel_;
   bool updating_checks_;
 
-  ScopedPtr<TagEditor> tag_editor_;
-  ScopedPtr<LyricsEditor> lyrics_editor_;
+  QPointer<QWidget> focus_before_save_;
 
   // The folder the files were opened from, empty when they were opened from the collection or a playlist.
   QString folder_;
@@ -349,12 +405,21 @@ class TagTableEditor : public QDialog {
   QList<QUrl> saved_old_urls_;
   SongList saved_songs_;
   QSet<QUrl> saved_rated_files_;
+  QSet<QUrl> saved_cover_files_;
+  QSet<QUrl> saved_statistics_files_;
+  // The text tags which the format of a file doesn't have.
+  QSet<QString> saved_unsupported_;
+  QStringList saved_hidden_by_files_;
+  SharedPtr<TagCoverFiles> cover_files_;
   SongList saved_collection_songs_;
 
   // The last saving, to take it back.
   QList<TagSaveUndo::Item> undo_save_items_;
+  QList<TagSaveUndo::FileChange> undo_save_files_;
   // The running saving, or what is left of the last saving while it's taken back.
   QList<TagSaveUndo::Item> saving_undo_items_;
+  QList<TagSaveUndo::FileChange> saving_undo_files_;
+  QSet<QUrl> undone_cover_files_;
   // The number of files whose tags can't be taken back.
   int saved_without_undo_;
   int undone_files_;

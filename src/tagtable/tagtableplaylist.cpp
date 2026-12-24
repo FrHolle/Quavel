@@ -37,7 +37,7 @@ Editor EditorForSongs(const SongList &songs) {
 
 }
 
-void UpdateItems(Playlist *playlist, const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files) {
+void UpdateItems(Playlist *playlist, const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files, const QSet<QUrl> &cover_files, const QSet<QUrl> &statistics_files) {
 
   if (!playlist || old_urls.count() != songs.count()) return;
 
@@ -49,9 +49,20 @@ void UpdateItems(Playlist *playlist, const QList<QUrl> &old_urls, const SongList
     if (!item || item->HasStreamMetadata()) continue;
     const qsizetype i = indexes.value(item->OriginalUrl(), -1);
     if (i == -1) continue;
-    Song song = songs.at(i);
+    const Song &saved_song = songs.at(i);
+    Song song = saved_song;
     // Keep the playlist specific data of the item, like the play count from the collection, but not the previous rating when it was changed in the tag table, also when it was removed.
     song.MergeUserSetData(item->OriginalMetadata(), true, !rated_files.contains(item->OriginalUrl()));
+    // Changed in the tag table too.
+    if (cover_files.contains(item->OriginalUrl())) {
+      song.set_art_manual(saved_song.art_manual());
+      song.set_art_unset(saved_song.art_unset());
+    }
+    if (statistics_files.contains(item->OriginalUrl())) {
+      song.set_playcount(saved_song.playcount());
+      song.set_skipcount(saved_song.skipcount());
+      song.set_lastplayed(saved_song.lastplayed());
+    }
     playlist->UpdateItemMetadata(row, item, song, false);
   }
 
