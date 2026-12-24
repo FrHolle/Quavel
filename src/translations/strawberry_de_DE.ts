@@ -9798,6 +9798,14 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>File %1 of %2</source>
       <translation>Datei %1 von %2</translation>
     </message>
+    <message>
+      <source>Files</source>
+      <translation>Dateien</translation>
+    </message>
+    <message>
+      <source>Select all</source>
+      <translation>Alle markieren</translation>
+    </message>
 </context>
   <context>
     <name>TagTableModel</name>
@@ -11811,6 +11819,101 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Added, the songs are being read:</source>
       <translation>Hinzugefügt, die Titel werden eingelesen:</translation>
+    </message>
+</context>
+  <context>
+    <name>AccessibleNames</name>
+    <message>
+      <source>Volume</source>
+      <translation>Lautstärke</translation>
+    </message>
+    <message>
+      <source>Position in the song</source>
+      <translation>Stelle im Titel</translation>
+    </message>
+    <message>
+      <source>Playlist</source>
+      <translation>Wiedergabeliste</translation>
+    </message>
+    <message>
+      <source>Search the playlist</source>
+      <translation>Wiedergabeliste durchsuchen</translation>
+    </message>
+    <message>
+      <source>Collection</source>
+      <translation>Bibliothek</translation>
+    </message>
+    <message>
+      <source>Search the collection</source>
+      <translation>Bibliothek durchsuchen</translation>
+    </message>
+    <message>
+      <source>Queue</source>
+      <translation>Warteschlange</translation>
+    </message>
+    <message>
+      <source>Playlists</source>
+      <translation>Wiedergabelisten</translation>
+    </message>
+    <message>
+      <source>Smart playlists</source>
+      <translation>Intelligente Wiedergabelisten</translation>
+    </message>
+    <message>
+      <source>Devices</source>
+      <translation>Geräte</translation>
+    </message>
+    <message>
+      <source>Back</source>
+      <translation>Zurück</translation>
+    </message>
+    <message>
+      <source>Forward</source>
+      <translation>Vor</translation>
+    </message>
+    <message>
+      <source>Parent folder</source>
+      <translation>Übergeordneter Ordner</translation>
+    </message>
+    <message>
+      <source>Home folder</source>
+      <translation>Persönlicher Ordner</translation>
+    </message>
+    <message>
+      <source>Folder</source>
+      <translation>Ordner</translation>
+    </message>
+    <message>
+      <source>Files</source>
+      <translation>Dateien</translation>
+    </message>
+    <message>
+      <source>Refresh the channels</source>
+      <translation>Sender aktualisieren</translation>
+    </message>
+    <message>
+      <source>Radio channels</source>
+      <translation>Radiosender</translation>
+    </message>
+    <message>
+      <source>Search for radio stations</source>
+      <translation>Radiosender suchen</translation>
+    </message>
+    <message>
+      <source>Found radio stations</source>
+      <translation>Gefundene Radiosender</translation>
+    </message>
+    <message>
+      <source>Clear the search</source>
+      <translation>Suche leeren</translation>
+    </message>
+    <message>
+      <source>Spoken word</source>
+      <translation>Hörwerke</translation>
+    </message>
+    <message>
+      <source>Display options</source>
+      <translation>Anzeigeoptionen</translation>
     </message>
 </context>
 </TS>

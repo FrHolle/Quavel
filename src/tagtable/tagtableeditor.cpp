@@ -432,6 +432,8 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
     combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     combo->setMinimumContentsLength(16);
     (additional_fields.contains(field) ? form_more : form)->addRow(TagTableModel::FieldTitle(field) + u':', combo);
+    // The label is only the name of the combo box, not of the line edit in it.
+    combo->lineEdit()->setAccessibleName(TagTableModel::FieldTitle(field));
     if (field == "rating"_L1) combo->setToolTip(tr("The number of stars, from 0.5 to 5."));
     field_combos_.insert(field, combo);
     QObject::connect(combo, &QComboBox::editTextChanged, this, [this, field]() {
@@ -496,6 +498,8 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   proxy_->setSortRole(Qt::EditRole);
   proxy_->setSortCaseSensitivity(Qt::CaseInsensitive);
   table_->setModel(proxy_);
+  table_->setAccessibleName(tr("Files"));
+  if (QAbstractButton *button_select_all = table_->findChild<QAbstractButton*>()) button_select_all->setAccessibleName(tr("Select all"));
   table_->setSortingEnabled(true);
   table_->sortByColumn(-1, Qt::AscendingOrder);
   table_->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -1203,6 +1207,8 @@ void TagTableEditor::MarkFieldError(const QString &field, const QString &error) 
   QLineEdit *lineedit = field_combos_.value(field)->lineEdit();
   if (lineedit->toolTip() == error) return;
   lineedit->setToolTip(error);
+  // The red text can't be heard.
+  field_combos_.value(field)->setAccessibleDescription(error);
   QPalette palette;
   if (!error.isEmpty()) palette.setColor(QPalette::Text, Qt::red);
   lineedit->setPalette(palette);

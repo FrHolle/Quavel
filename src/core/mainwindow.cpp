@@ -139,6 +139,7 @@
 #include "tagtable/tageditorswitch.h"
 #include "songeditor/trackselectiondialog.h"
 #include "organize/organizedialog.h"
+#include "widgets/accessiblenames.h"
 #include "widgets/submenu.h"
 #include "widgets/fancytabwidget.h"
 #include "widgets/playingwidget.h"
@@ -1073,6 +1074,11 @@ MainWindow::MainWindow(Application *app,
   button_mini_player_->setAutoRaise(true);
   button_mini_player_->setAccessibleName(tr("Mini player"));
   ui_->layout_player_controls->insertWidget(ui_->layout_player_controls->indexOf(ui_->line_buttons), button_mini_player_);
+
+  // For screen readers, after all widgets were added.
+  AccessibleNames::SetMainWindowNames(this);
+  AccessibleNames *accessible_names = new AccessibleNames(this);
+  accessible_names->UseToolTips(this);
 
   // Load theme
   // We need to save the default/system palette now, before loading user preferred theme (which will override it), to be able to restore it later

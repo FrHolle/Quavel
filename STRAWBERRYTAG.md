@@ -18,6 +18,9 @@ nicht nach einem Update.
 Warteschlange, von „Tags bearbeiten“ und die globalen. Das Suchfeld findet
 Befehle und Tasten.
 
+Knöpfe, die nur ein Symbol zeigen, und die Listen und Suchfelder haben Namen
+für Screenreader.
+
 ## Tag-Tabelle
 
 Rechtsklick in der Bibliothek oder Playlist → **Tags bearbeiten …**, für die

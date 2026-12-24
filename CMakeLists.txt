@@ -888,6 +888,7 @@ set(SOURCES
   src/widgets/stickyslider.cpp
   src/widgets/stretchheaderview.cpp
   src/widgets/submenu.cpp
+  src/widgets/accessiblenames.cpp
   src/widgets/trackslider.cpp
   src/widgets/tracksliderpopup.cpp
   src/widgets/tracksliderslider.cpp
@@ -1248,6 +1249,7 @@ set(HEADERS
   src/widgets/volumeslider.h
   src/widgets/stickyslider.h
   src/widgets/stretchheaderview.h
+  src/widgets/accessiblenames.h
   src/widgets/trackslider.h
   src/widgets/tracksliderpopup.h
   src/widgets/tracksliderslider.h
