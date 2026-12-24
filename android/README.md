@@ -41,6 +41,10 @@ vergrößern die APK um etwa 10 MB.
 Code: `data/AnimatedImage.kt` (Erkennung), `data/FrameSources.kt`,
 `data/CoverAnimation.kt`, `data/ExtraFormats.kt`, `ui/PlayerArtwork.kt`.
 
+**Sortierung:** Titel nach Name, zuletzt hinzugefügt oder Interpret, Alben auch
+nach Jahr; die Wahl bleibt gespeichert. Fehlende Angaben stehen am Ende.
+Abgespielt wird in der sichtbaren Reihenfolge (`data/Sorting.kt`).
+
 **Widget** für den Startbildschirm in drei Varianten: deckend, halbtransparent
 und transparent (weiße Schrift mit Schatten, auch auf hellen Hintergründen
 lesbar). Cover, Titel, Interpret, Zurück/Abspielen/Weiter darunter; Standardgröße 4×2,

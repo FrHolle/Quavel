@@ -12,11 +12,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import strawberrytag.android.data.AlbumSort
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.LibrarySnapshot
 import strawberrytag.android.data.MediaStoreLibrary
 import strawberrytag.android.data.SecretStore
 import strawberrytag.android.data.Song
+import strawberrytag.android.data.SongSort
 import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.server.ServerAccess
@@ -67,6 +69,14 @@ class Prefs(context: Context) {
     var coverColors: Boolean
         get() = sp.getBoolean("cover_colors", true)
         set(v) = sp.edit { putBoolean("cover_colors", v) }
+
+    var songSort: SongSort
+        get() = sp.getString("song_sort", null).let { name -> SongSort.entries.firstOrNull { it.name == name } } ?: SongSort.Name
+        set(v) = sp.edit { putString("song_sort", v.name) }
+
+    var albumSort: AlbumSort
+        get() = sp.getString("album_sort", null).let { name -> AlbumSort.entries.firstOrNull { it.name == name } } ?: AlbumSort.Name
+        set(v) = sp.edit { putString("album_sort", v.name) }
 }
 
 class AppModel(app: Application) : AndroidViewModel(app) {

@@ -78,6 +78,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     var settings by rememberSaveable { mutableStateOf(false) }
     val serverState by app.server.state.collectAsState()
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
+    var songSort by remember { mutableStateOf(app.prefs.songSort) }
+    var albumSort by remember { mutableStateOf(app.prefs.albumSort) }
     val tagState by tagModel.state.collectAsState()
 
     // Nach dem Neustart der App: gespeicherte Seiten öffnen, sobald die Bibliothek geladen ist.
@@ -195,6 +197,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                             onOpenSync = { syncSettings = true },
                                             onOpenSettings = { settings = true },
                                             covered = covered,
+                                            songSort = songSort, onSongSort = { songSort = it; app.prefs.songSort = it },
+                                            albumSort = albumSort, onAlbumSort = { albumSort = it; app.prefs.albumSort = it },
                                             server = if (!serverState.enabled) null else { query, padding ->
                                                 ServerLibraryTab(
                                                     app.server, serverState, query, playerState.current?.mediaId, actions, padding,
