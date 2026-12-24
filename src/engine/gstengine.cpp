@@ -151,7 +151,8 @@ GstEngine::~GstEngine() {
       g_signal_handler_disconnect(G_OBJECT(discoverer_), static_cast<gulong>(discovery_finished_cb_id_));
     }
 
-    gst_discoverer_stop(discoverer_);
+    // Not stopped with gst_discoverer_stop() before, it stops the pipeline while holding the lock of the discoverer, which the pads removed from the pipeline then wait for, so it deadlocks while a stream is being discovered.
+    // The discoverer stops the pipeline without holding the lock when it's destroyed, and removes the timeout and the bus watch after that.
     g_object_unref(discoverer_);
     discoverer_ = nullptr;
 

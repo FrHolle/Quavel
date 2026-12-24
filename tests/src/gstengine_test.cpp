@@ -18,6 +18,7 @@
  */
 
 #include <atomic>
+#include <cstdlib>
 #include <memory>
 #include <thread>
 
@@ -585,7 +586,7 @@ class GstEngineFadingTest : public ::testing::Test {
 
   }
 
-  // Stopping the discoverer while it's discovering can deadlock in GStreamer, so wait for it before the engine is deleted.
+  // The discovery changes the metadata, so wait for it before the engine is deleted.
   void TearDown() override {
     WaitFor([this]() { return !discovering_; });
     // The pipeline is set to NULL when it is deleted, which deadlocks in playbin3 while it prerolls.
@@ -3696,6 +3697,30 @@ TEST(GstEngineScopeTest, ShortChunkClearsTheRestOfTheScope) {
     EXPECT_EQ(0, second_chunk.at(i)) << "Sample " << i << " was kept from the previous chunk.";
     if (second_chunk.at(i) != 0) break;
   }
+
+}
+
+// Regression test: Deleting the engine while a stream was being discovered deadlocked in gst_discoverer_stop(), so the application didn't exit when it was closed shortly after a track was started.
+TEST(GstEngineDiscoveryTest, DeletedWhileDiscovering) {
+
+  InitializeGStreamer();
+
+  // The test hangs when it fails, so the engine is deleted in another process.
+  GTEST_FLAG_SET(death_test_style, "threadsafe");
+  EXPECT_EXIT({
+    TemporaryResource file(u":/audio/strawberry.flac"_s);
+    const QUrl url = QUrl::fromLocalFile(file.fileName());
+    GstEngine *engine = new GstEngine(make_shared<TaskManager>());
+    GstEngineTest::SetOutput(*engine, u"fakesink"_s);
+    engine->Load(url, url, EngineBase::TrackChangeType::Manual, false, 0, 0, std::nullopt);
+    if (!GstEngineTest::Discoverer(*engine)) std::_Exit(2);
+    // The discoverer adds its pads in its own threads, but only finishes when the default GLib context is processed, so it's still discovering after this.
+    g_main_context_iteration(nullptr, FALSE);
+    QThread::msleep(1000);
+    std::thread([]() { QThread::sleep(10); std::_Exit(1); }).detach();
+    delete engine;
+    std::_Exit(0);
+  }, testing::ExitedWithCode(0), "");
 
 }
 
