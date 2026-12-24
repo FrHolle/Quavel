@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.1.0 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.2.0 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -59,7 +59,7 @@ Funktionen und `$` ohne Funktion bleiben Text, `$$` ist ein Dollarzeichen; höch
 verschachtelt, `$num` höchstens 64 Stellen. Keine Schleifen, Variablen oder eigene Funktionen.
 
 ### 3.3 Erweiterte Tags (Alt+T)
-Alle Textfelder über TagLib-PropertyMap (ID3v2, Vorbis Comments, MP4, APE, ASF), z. B. `ISRC`,
+Im Reiter „Mehr“ von „Tags bearbeiten“ (`TagMoreTab`). Alle Textfelder über TagLib-PropertyMap (ID3v2, Vorbis Comments, MP4, APE, ASF), z. B. `ISRC`,
 `BPM`, `LABEL`, `MUSICBRAINZ_*`, `REPLAYGAIN_*`, eigene Felder. Hinzufügen, ändern, löschen,
 auch für mehrere Dateien (`<keep>`); Mehrfachwerte mit `\\`. Eingebettete Cover und
 synchronisierte Lyrics bleiben erhalten.
@@ -105,10 +105,12 @@ Komma oder Tab (UTF-8 mit BOM) oder HTML-Tabelle.
   Pfade mit Zeilenumbruch bleiben weg.
 
 ### 3.7 Lyrics und Cover
-- Lyrics-Editor für die Auswahl: normale und synchronisierte Lyrics (LRC/SYLT), Suche bei
-  Anbietern. Lyrics werden standardmäßig in die Tags gespeichert, bei Mehrfachauswahl wählbar.
-- Tag-Editor mit Cover-Verwaltung: aus Datei/URL laden, online suchen, einbetten, speichern,
-  löschen; automatisch gefundene Cover werden vor dem Einbetten bestätigt.
+- Reiter „Lyrics“ (`TagLyricsPanel`) für die Auswahl: normale und synchronisierte Lyrics
+  (LRC/SYLT), Suche bei Anbietern. Lyrics werden standardmäßig in die Tags gespeichert, bei Mehrfachauswahl wählbar.
+- Reiter „Cover“ (`TagCoverTab`): aus Datei, URL oder Zwischenablage laden, online suchen, einbetten,
+  als Datei im Albumordner speichern, ausblenden, zurücksetzen, löschen.
+- Alles wird vorgemerkt und mit einem „Speichern“ geschrieben (`TagSaveJob`: Tags, Cover, Lyrics,
+  Umbenennen je Datei) und mit „Letztes Speichern zurücknehmen“ zurückgeholt (`TagUndoJob`).
 - „Musik umwandeln“ (Transcoder) übernimmt Lyrics und synchronisierte Lyrics in die umgewandelte
   Datei, auch aus einer LRC-Datei neben dem Original. Kann das Zielformat keine synchronisierten
   Lyrics speichern (MP4, ASF), landen sie in einer LRC-Datei daneben; eine vorhandene LRC-Datei
@@ -399,6 +401,12 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.2.0
+
+Release-Notes: `releases/release-notes-5.2.0.md`. „Tags bearbeiten“ hat die Reiter Tags, Cover, Lyrics und Mehr statt
+eigener Fenster, mit einem gemeinsamen Speichern (`src/tagtable/tagfilejob.cpp`). Das Zurücknehmen umfasst auch Cover,
+Cover-Dateien und Songtexte. Titeldetails gibt es nur noch für Streams. Knopf „Tags bearbeiten“ in der Playlist-Leiste.
 
 ### Quavel 5.1.0
 

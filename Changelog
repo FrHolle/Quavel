@@ -2,9 +2,16 @@ Strawberry Music Player
 =======================
 Changelog
 
-Quavel 5.2.0 (unreleased):
+Quavel 5.2.0 (2026.12.24):
 
   Enhancements:
+    * "Edit tags" has tabs for the tags, the cover, the lyrics and everything else instead of separate windows
+    * Covers, lyrics, extended tags, the ID3v2 version and resetting the play statistics are changes like the tags, which can be undone and are written with one "Save"
+    * When a part of a file can't be saved, only this part is kept as a change
+    * "Take back last save" also restores covers, replaced or deleted cover files, lyrics and LRC files
+    * The covers of songs can be loaded from a URL, unset, reset and deleted in "Edit tags"
+    * "Edit lyrics" and files from the file browser open "Edit tags", "Edit track details" is only used for streams
+    * The LRC file of a song is renamed with the song
     * Added a button for "Edit tags" to the playlist toolbar, between "Clear playlist" and "Undo"
 
 Quavel Android 0.7.1 (2026.12.24):

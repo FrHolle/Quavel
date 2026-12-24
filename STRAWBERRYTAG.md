@@ -49,17 +49,23 @@ nicht lesen lassen, bleiben weg.
   offenen Änderungen. Kompakt blättern **Voriger** und **Nächster** (Alt+Links,
   Alt+Rechts) durch die geöffneten Dateien.
 - Geänderte Felder sind fett und rot, geänderte Zeilen haben ein `*`.
-- **Save** (Strg+S) schreibt nur die geänderten Felder, alle anderen Tags
-  bleiben unverändert. Rückgängig/Wiederherstellen (Strg+Z / Strg+Umschalt+Z)
+- Neben den Feldern gibt es die Reiter **Tags**, **Cover**, **Lyrics** und
+  **Mehr**. Ein `*` am Reiter zeigt ungespeicherte Änderungen der markierten
+  Dateien.
+- **Save** (Strg+S) schreibt alles zusammen: je Datei erst die Tags, dann
+  Cover, Songtexte und den Dateinamen. Nur die geänderten Felder werden
+  geschrieben, alle anderen Tags bleiben unverändert. Schlägt ein Teil fehl,
+  bleibt nur dieser als Änderung stehen. Rückgängig/Wiederherstellen (Strg+Z / Strg+Umschalt+Z)
   bis zum Speichern.
 - **Letztes Speichern zurücknehmen** schreibt die vorherigen Tags wieder in die
   Dateien und gibt ihnen die vorherigen Namen, solange die Dateien geöffnet
-  sind. Inzwischen anderswo geänderte Tags bleiben stehen, keine vorhandene
-  Datei wird überschrieben. Cover und Songtexte gehören nicht dazu, bei WMA
-  (ASF) auch keine Tags.
-- Sortierfelder, Zusammenstellung und Bewertung stehen unter **Weitere Felder**
-  und als Spalten, die anfangs ausgeblendet sind.
-- Cover-Vorschau des eingebetteten Covers.
+  sind. Auch Cover, ersetzte oder gelöschte Cover-Dateien, Songtexte und
+  LRC-Dateien kommen zurück. Was inzwischen anderswo geändert wurde, bleibt
+  stehen. Bei WMA (ASF) lassen sich die Tags nicht zurücknehmen.
+- Sortierfelder, Zusammenstellung und Bewertung stehen unter **Mehr** und als
+  Spalten, die anfangs ausgeblendet sind. Dort stehen auch alle übrigen Tags,
+  die ID3v2-Version, Dateidetails und die Wiedergabestatistik, die sich
+  zurücksetzen lässt.
 - **Incomplete tags** über der Tabelle zeigt nur Dateien mit Lücken: ohne
   Titel, Interpret, Album, Titelnummer, Jahr, Genre oder eingebettetes Cover,
   Titel = Dateiname (Groß- und Kleinschreibung egal), Unterstriche im Titel/Interpreten oder im Dateinamen,
@@ -112,10 +118,12 @@ ist es bewusst nicht.
 
 ## Erweiterte Tags (Alt+T)
 
-Alle Textfelder der Dateien (ID3v2, Vorbis Comments, MP4, APE, ASF) über
+Im Reiter **Mehr**: alle Textfelder der Dateien (ID3v2, Vorbis Comments, MP4, APE, ASF) über
 TagLibs PropertyMap: z. B. `ISRC`, `BPM`, `LABEL`, `MUSICBRAINZ_*`,
 `REPLAYGAIN_*` oder beliebige eigene Felder. Felder hinzufügen, bearbeiten,
-löschen – auch für mehrere Dateien gleichzeitig (`<keep>`). Mehrere Werte
+löschen – auch für mehrere Dateien gleichzeitig (`<keep>`), gespeichert wird
+mit allen anderen Änderungen. Zum Entfernen vorgemerkte Felder sind
+durchgestrichen. Mehrere Werte
 werden mit `\\` getrennt. Eingebettete Cover und synchronisierte Lyrics
 bleiben erhalten.
 
@@ -152,8 +160,8 @@ ein Fingerabdruck und die Länge. Das gewählte Ergebnis landet als offene
 - Auswahl der zu übernehmenden Felder (Titel, Interpret, Album,
   Album-Interpret, Titel-Nr., CD-Nr. bei mehreren CDs, Jahr, Genre).
 - Cover der Release: in alle Dateien einbetten und/oder als `cover.jpg` im
-  Albumordner speichern. Das Cover wird sofort geschrieben, die Tags landen
-  in der Tabelle und werden mit **Speichern** geschrieben.
+  Albumordner speichern. Cover und Tags landen in der Tabelle und
+  werden mit **Speichern** geschrieben.
 - MusicBrainz wird auf eine Anfrage pro Sekunde gedrosselt.
 
 ## Aktionen (Alt+6) und Schnellaktion (Alt+5)
@@ -227,10 +235,12 @@ keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.
 
 ## Lyrics und Cover
 
-- **Lyrics...** öffnet den Lyrics-Editor für die markierten Dateien:
-  normale Lyrics und synchronisierte Lyrics (LRC/SYLT), Suche bei
-  Lyrics-Anbietern.
-- **Transkripte:** „Importieren …“ im Lyrics-Editor und Tag-Editor (bei einem
+- Der Reiter **Lyrics** bearbeitet normale und synchronisierte Lyrics
+  (LRC/SYLT) der markierten Dateien, mit Suche bei Lyrics-Anbietern und
+  wählbarem Speicherort. „Songtexte bearbeiten“ in Kontextansicht und Menüs
+  öffnet diesen Reiter. Synchronisierte Lyrics ohne gültige Zeiten werden
+  nicht gespeichert.
+- **Transkripte:** „Importieren …“ im Reiter Lyrics (bei einem
   einzelnen Titel) liest SRT-, WebVTT- und LRC-Dateien; Transkripte werden in
   synchronisierte Lyrics umgewandelt, Sprecher stehen als „Name: “ davor.
   „Exportieren …“ schreibt SRT, WebVTT, LRC oder reinen Text. Liegt eine
@@ -238,8 +248,12 @@ keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.
   Bibliothek sie wie eine LRC-Datei (diese hat Vorrang) und ändert sie nie.
   Eine Spracherkennung ist nicht eingebaut; die SRT-Ausgabe eines anderen
   Programms, etwa whisper.cpp, lässt sich importieren.
-- **Cover and details...** öffnet den Tag-Editor mit Cover-Verwaltung:
-  Cover aus Datei/URL laden, online suchen, einbetten, speichern, löschen.
+- Der Reiter **Cover** zeigt das Cover groß und lädt ein neues aus Datei, URL,
+  Zwischenablage oder der Online-Suche. Es wird eingebettet, als `cover.*` im
+  Albumordner gespeichert oder beides. Für Titel der Bibliothek lässt es sich
+  auch ausblenden und zurücksetzen. Vor dem Ersetzen oder Löschen von
+  Cover-Dateien fragt Quavel nach.
+- **Titeldetails bearbeiten** gibt es nur noch für Streams.
 - **Bildformate:** Neben JPEG, PNG und WebP (über Qt) lesen und schreiben
   Cover auch **AVIF** und **JPEG XL**. Beide sind als eingebaute
   Bildformat-Plugins enthalten (`src/imageformats/`), da Qt sie nicht selbst

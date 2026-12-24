@@ -36,7 +36,7 @@ Changes are shown before saving and can be undone until you save.
 
 | Area | Summary | Shortcut |
 |---|---|---|
-| **Tag table** | One row per file, cells editable in place, field panel for all selected files (`<keep>`, `<blank>`), saving writes only changed fields, undo/redo, also for the last save; one file opens in a compact view; also opens a folder without the collection | Ctrl+E or right-click → *Edit tags...*, Ctrl+S, *Open folder* Ctrl+O |
+| **Tag table** | One row per file, cells editable in place, field panel for all selected files (`<keep>`, `<blank>`), tabs for tags, cover, lyrics and everything else, one save for all of them which writes only changed fields, undo/redo, also for the last save; one file opens in a compact view; also opens a folder without the collection | Ctrl+E or right-click → *Edit tags...*, Ctrl+S, *Open folder* Ctrl+O |
 | **Converters** | Filename → Tag, Tag → Filename, Tag → Tag, with preview; format strings with functions like `$if(%disc%,%disc%-)$num(%track%,2)` | Alt+1 / Alt+2 / Alt+3 |
 | **Extended tags** | All text fields (ID3v2, Vorbis Comments, MP4, APE, ASF), e.g. `ISRC`, `BPM`, `MUSICBRAINZ_*`, `REPLAYGAIN_*` | Alt+T |
 | **Actions** | Replace, regular expressions, case conversion, format strings, clear field, trim whitespace; action groups | Alt+6, quick action Alt+5 |
@@ -142,7 +142,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 
 | Bereich | Kurzbeschreibung | Kürzel |
 |---|---|---|
-| **Tag-Tabelle** | Eine Zeile pro Datei, Zellen direkt editierbar, Feld-Panel für alle markierten Dateien (`<keep>`, `<blank>`), Speichern schreibt nur geänderte Felder, Undo/Redo, auch für das letzte Speichern; ein einzelner Titel öffnet kompakt; öffnet auch einen Ordner ohne Bibliothek | Strg+E oder Rechtsklick → *Tags bearbeiten …*, Strg+S, *Ordner öffnen* Strg+O |
+| **Tag-Tabelle** | Eine Zeile pro Datei, Zellen direkt editierbar, Feld-Panel für alle markierten Dateien (`<keep>`, `<blank>`), Reiter für Tags, Cover, Lyrics und alles Weitere, ein Speichern für alles, das nur geänderte Felder schreibt, Undo/Redo, auch für das letzte Speichern; ein einzelner Titel öffnet kompakt; öffnet auch einen Ordner ohne Bibliothek | Strg+E oder Rechtsklick → *Tags bearbeiten …*, Strg+S, *Ordner öffnen* Strg+O |
 | **Konverter** | Filename → Tag, Tag → Filename, Tag → Tag, mit Vorschau; Formatausdrücke mit Funktionen wie `$if(%disc%,%disc%-)$num(%track%,2)` | Alt+1 / Alt+2 / Alt+3 |
 | **Erweiterte Tags** | Alle Textfelder (ID3v2, Vorbis Comments, MP4, APE, ASF), z. B. `ISRC`, `BPM`, `MUSICBRAINZ_*`, `REPLAYGAIN_*` | Alt+T |
 | **Aktionen** | Ersetzen, reguläre Ausdrücke, Groß-/Kleinschreibung, Formatstrings, Feld leeren, Leerzeichen bereinigen; Aktionsgruppen | Alt+6, Schnellaktion Alt+5 |
