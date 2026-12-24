@@ -20,6 +20,8 @@
 #ifndef TAGTABLEEDITOR_H
 #define TAGTABLEEDITOR_H
 
+#include <optional>
+
 #include <QDialog>
 #include <QList>
 #include <QMap>
@@ -181,6 +183,15 @@ class TagTableEditor : public QDialog {
   Song ReloadTableSong(const Song &table_song, Song *song = nullptr) const;
   void ReloadRows(const QList<int> &rows);
   void SaveFinished();
+  // The value of a field in the field panel, nothing when the values of the files are kept.
+  std::optional<QString> FieldPanelValue(const QString &field) const;
+  // Returns whether values were typed in the field panel which are not applied to the selected files yet.
+  bool FieldPanelHasChanges() const;
+  // Returns why a value typed in the field panel can't be applied, empty when all can be applied.
+  QString FieldPanelError() const;
+  bool HasUnsavedChanges() const;
+  void SaveAndClose();
+  void CloseWindow();
   void UpdateCoverPreview(const QList<int> &rows);
   // Writes the cover to the files of the rows, embedded and/or as cover file in the album directories, in the image format from the settings, returns the errors.
   QStringList WriteCover(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file);
@@ -228,6 +239,8 @@ class TagTableEditor : public QDialog {
 
   // Saving state.
   int save_pending_;
+  // Close the window when the running saving is finished without errors.
+  bool close_after_save_;
   QStringList save_errors_;
   QList<QUrl> saved_old_urls_;
   SongList saved_songs_;

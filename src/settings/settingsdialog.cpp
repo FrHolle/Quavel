@@ -45,6 +45,11 @@
 #include <QStackedWidget>
 #include <QSettings>
 #include <QShowEvent>
+#include <QKeyEvent>
+#include <QLineEdit>
+#include <QPoint>
+#include <QScrollBar>
+#include <QShortcut>
 
 #include "core/settings.h"
 #include "core/player.h"
@@ -58,6 +63,7 @@
 #include "settingsdialog.h"
 #include "settingspage.h"
 #include "settingsitemdelegate.h"
+#include "settingssearch.h"
 #include "behavioursettingspage.h"
 #include "collectionsettingspage.h"
 #include "backendsettingspage.h"
@@ -139,7 +145,8 @@ SettingsDialog::SettingsDialog(const SharedPtr<Player> player,
       mainwindow_(mainwindow),
       ui_(new Ui_SettingsDialog),
       loading_settings_(false),
-      exiting_(false) {
+      exiting_(false),
+      search_highlight_(new SettingsSearchHighlight(this)) {
 
   ui_->setupUi(this);
   ui_->list->setItemDelegate(new SettingsItemDelegate(this));
@@ -206,6 +213,15 @@ SettingsDialog::SettingsDialog(const SharedPtr<Player> player,
   QObject::connect(ui_->list, &QTreeWidget::currentItemChanged, this, &SettingsDialog::CurrentItemChanged);
   ui_->list->setCurrentItem(pages_.value(Page::Behaviour).item_);
 
+  // Search
+  ui_->label_no_match->hide();
+  QObject::connect(ui_->search, &QLineEdit::textChanged, this, &SettingsDialog::SearchTextChanged);
+  QShortcut *shortcut_search = new QShortcut(QKeySequence::Find, this);
+  QObject::connect(shortcut_search, &QShortcut::activated, this, [this]() {
+    ui_->search->setFocus(Qt::ShortcutFocusReason);
+    ui_->search->selectAll();
+  });
+
   // Make sure the list is big enough to show all the items
   ui_->list->setMinimumWidth(qobject_cast<QAbstractItemView*>(ui_->list)->sizeHintForColumn(0));  // clazy:exclude=unneeded-cast
 
@@ -223,6 +239,8 @@ void SettingsDialog::showEvent(QShowEvent *e) {
 
   if (!e->spontaneous()) {
     LoadGeometry();
+    ui_->search->clear();
+    ui_->list->setFocus();
     // Load settings
     loading_settings_ = true;
     const QList<PageData> pages = pages_.values();
@@ -233,6 +251,24 @@ void SettingsDialog::showEvent(QShowEvent *e) {
   }
 
   QDialog::showEvent(e);
+
+}
+
+void SettingsDialog::keyPressEvent(QKeyEvent *e) {
+
+  // The first escape leaves the search, the next one closes the dialog.
+  if (e->matches(QKeySequence::Cancel) && !ui_->search->text().isEmpty()) {
+    ui_->search->clear();
+    return;
+  }
+
+  // Return would press OK and close the dialog.
+  if (ui_->search->hasFocus() && (e->key() == Qt::Key_Return || e->key() == Qt::Key_Enter || e->key() == Qt::Key_Down)) {
+    ui_->list->setFocus();
+    return;
+  }
+
+  QDialog::keyPressEvent(e);
 
 }
 
@@ -342,6 +378,7 @@ void SettingsDialog::AddPage(const Page id, SettingsPage *page, QTreeWidgetItem 
   page_data.item_ = item;
   page_data.scroll_area_ = area;
   page_data.page_ = page;
+  page_data.search_entries_ = SettingsSearch::Index(page);
   pages_[id] = page_data;
 
 }
@@ -376,6 +413,8 @@ void SettingsDialog::OpenAtPage(const Page page) {
     return;
   }
 
+  // The page could be hidden by the search.
+  ui_->search->clear();
   ui_->list->setCurrentItem(pages_.value(page).item_);
   show();
 
@@ -399,6 +438,84 @@ void SettingsDialog::CurrentItemChanged(QTreeWidgetItem *item) {
       ui_->stacked_widget->setCurrentWidget(page.scroll_area_);
       break;
     }
+  }
+
+  ShowSearchMatch();
+
+}
+
+void SettingsDialog::SearchTextChanged() {
+
+  const QString query = ui_->search->text().simplified();
+
+  // Hide the pages without a match.
+  const QList<PageData> pages = pages_.values();
+  for (const PageData &page : pages) {
+    page.item_->setHidden(!query.isEmpty() && !SettingsSearch::Matches(page.item_->text(0), query) && SettingsSearch::Find(page.search_entries_, page.page_, query).isEmpty());
+  }
+
+  // Hide the categories without a page, and select the first page which is found.
+  QTreeWidgetItem *first_item = nullptr;
+  bool found = false;
+  for (int i = 0; i < ui_->list->topLevelItemCount(); ++i) {
+    QTreeWidgetItem *category = ui_->list->topLevelItem(i);
+    bool category_found = false;
+    for (int j = 0; j < category->childCount(); ++j) {
+      QTreeWidgetItem *item = category->child(j);
+      if (item->isHidden()) continue;
+      category_found = true;
+      if (!first_item && item->flags() & Qt::ItemIsSelectable) first_item = item;
+    }
+    category->setHidden(!query.isEmpty() && !category_found);
+    if (category_found) found = true;
+  }
+  ui_->label_no_match->setVisible(!found);
+
+  if (!query.isEmpty() && first_item) ui_->list->setCurrentItem(first_item);
+  if (ui_->list->currentItem()) ui_->list->scrollToItem(ui_->list->currentItem());
+
+  ShowSearchMatch();
+
+}
+
+void SettingsDialog::ShowSearchMatch() {
+
+  search_highlight_->setWidget(nullptr);
+
+  const QString query = ui_->search->text().simplified();
+  if (query.isEmpty()) return;
+
+  const QList<PageData> pages = pages_.values();
+  for (const PageData &page : pages) {
+    if (page.scroll_area_ != ui_->stacked_widget->currentWidget()) continue;
+
+    const QList<QWidget*> widgets = SettingsSearch::Find(page.search_entries_, page.page_, query);
+    if (widgets.isEmpty()) {
+      page.scroll_area_->verticalScrollBar()->setValue(0);
+      return;
+    }
+
+    // The topmost widget, unless all are in another tab.
+    QWidget *match = nullptr;
+    QPoint match_pos;
+    for (QWidget *widget : widgets) {
+      if (!widget->isVisibleTo(page.page_)) continue;
+      const QPoint pos = widget->mapTo(page.page_, QPoint(0, 0));
+      if (match && (pos.y() > match_pos.y() || (pos.y() == match_pos.y() && pos.x() >= match_pos.x()))) continue;
+      match = widget;
+      match_pos = pos;
+    }
+    if (!match) {
+      match = widgets.first();
+      SettingsSearch::ShowTabs(match, page.page_);
+      match_pos = match->mapTo(page.page_, QPoint(0, 0));
+    }
+
+    // The top of a large group is more important than its bottom, so it's made visible last.
+    page.scroll_area_->ensureVisible(0, match_pos.y() + match->height(), 0, 20);
+    page.scroll_area_->ensureVisible(0, match_pos.y(), 0, 20);
+    search_highlight_->setWidget(match);
+    return;
   }
 
 }
