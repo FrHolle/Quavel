@@ -91,9 +91,9 @@ class OrganizeDialog;
 class PlaylistListContainer;
 class QueueView;
 class SystemTrayIcon;
+class MiniPlayer;
 #ifdef HAVE_TAGFETCHER
 class TagFetcher;
-class MiniPlayer;
 #endif
 class TrackSelectionDialog;
 class TranscodeDialog;
@@ -431,8 +431,8 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 
 #ifdef HAVE_TAGFETCHER
   ScopedPtr<TagFetcher> tag_fetcher_;
-  ScopedPtr<MiniPlayer> mini_player_;
 #endif
+  ScopedPtr<MiniPlayer> mini_player_;
   ScopedPtr<TrackSelectionDialog> track_selection_dialog_;
   PlaylistItemPtrList autocomplete_tag_items_;
   QPointer<Playlist> autocomplete_tag_playlist_;
