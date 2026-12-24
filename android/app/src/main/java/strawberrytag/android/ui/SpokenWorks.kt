@@ -66,6 +66,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
@@ -402,7 +403,8 @@ fun ResumePromptCard(prompt: ResumePrompt, modifier: Modifier = Modifier) {
     }
 }
 
-fun formatSpeed(speed: Float): String = String.format(Locale.GERMANY, "%.2f", speed).trimEnd('0').trimEnd(',') + "×"
+fun formatSpeed(speed: Float, locale: Locale = Locale.getDefault()): String =
+    NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(speed) + "×"
 
 /** Geschwindigkeit des laufenden Hörwerks, wird pro Werk gemerkt. */
 @Composable

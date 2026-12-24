@@ -92,6 +92,9 @@ abstract class PlayerWidget(private val layout: Int) : AppWidgetProvider() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
+        /** Zeichnet den letzten Stand neu, etwa in einer anderen Sprache. */
+        fun refresh(context: Context) = update(context, state)
+
         /** Ohne laufenden Dienst gibt es nichts zu steuern: Widget auf „Nichts wird gespielt“. */
         internal fun reset(context: Context) = update(context, WidgetState())
     }
@@ -104,6 +107,10 @@ abstract class PlayerWidget(private val layout: Int) : AppWidgetProvider() {
  */
 class WidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_LOCALE_CHANGED) {
+            PlayerWidget.refresh(context)
+            return
+        }
         val player = PlaybackService.player
         if (player == null) {
             PlayerWidget.reset(context)

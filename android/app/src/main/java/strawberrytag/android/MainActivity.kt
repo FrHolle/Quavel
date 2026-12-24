@@ -41,6 +41,7 @@ import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.ui.App
 import strawberrytag.android.ui.theme.StrawberryTheme
+import strawberrytag.android.widget.PlayerWidget
 
 class MainActivity : ComponentActivity() {
     private val app: AppModel by viewModels()
@@ -58,6 +59,8 @@ class MainActivity : ComponentActivity() {
             fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0,
         )
         app.player.connect()
+        // Nach dem Wechsel der App-Sprache entsteht die Activity neu; das Widget soll mitziehen.
+        PlayerWidget.refresh(this)
         setContent {
             var granted by remember { mutableStateOf(hasAudioPermission()) }
             val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->

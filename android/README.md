@@ -4,6 +4,11 @@ Moderner Musikplayer für die eigene Musiksammlung, mit den Tag-Werkzeugen des
 Desktop-Quavel. Kotlin, Jetpack Compose (Material 3), Media3/ExoPlayer,
 jaudiotagger. Mindestens Android 11.
 
+Die Oberfläche gibt es auf Englisch (Standard, `res/values/strings.xml`) und
+Deutsch (`res/values-de/strings.xml`). Sie folgt der Systemsprache; ab Android 13
+lässt sich die Sprache auch in den Systemeinstellungen nur für Quavel wählen.
+Klassen ohne Zugriff auf Ressourcen melden Texte als `UiText`.
+
 ## Leitidee
 
 Der Player steht im Vordergrund, Tagging ist immer einen Tipp entfernt.
