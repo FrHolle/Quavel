@@ -7041,10 +7041,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Entfernen</translation>
     </message>
     <message>
-      <source>Ctrl+Up</source>
-      <translation>Strg+Oben</translation>
-    </message>
-    <message>
       <source>Name</source>
       <translation type="unfinished">Name</translation>
     </message>
