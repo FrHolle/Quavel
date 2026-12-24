@@ -44,6 +44,9 @@ std::optional<LRCLines> ParseLRC(const QString &lrc);
 // Returns the filename of the LRC file next to the media file, the existing one if there is one, otherwise the one to create.
 QString LRCFilename(const QString &media_filename);
 
+// Returns whether the LRC file can be written, a link is only used when it points to an LRC file.
+bool CanWriteLRCFile(const QString &lrc_filename);
+
 // How large the file can be, transcripts (SRT and WebVTT) are larger than LRC files.
 qint64 MaxLRCFileSize(const QString &lrc_filename);
 

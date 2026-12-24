@@ -12292,6 +12292,10 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Could not rename %1 to %2</source>
       <translation>%1 konnte nicht in %2 umbenannt werden</translation>
     </message>
+    <message>
+      <source>the LRC file is not a regular file</source>
+      <translation>die LRC-Datei ist keine normale Datei</translation>
+    </message>
   </context>
   <context>
     <name>TagUndoJob</name>

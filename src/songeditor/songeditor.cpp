@@ -1303,6 +1303,11 @@ bool SongEditor::SaveSyncedLyricsToLrcFile(Song &song) {
     return false;
   }
 
+  if (!Utilities::CanWriteLRCFile(lrc_filename)) {
+    qLog(Error) << "Not writing LRC file" << lrc_filename << "which is not a regular file";
+    return false;
+  }
+
   QSaveFile file(lrc_filename);
   if (!file.open(QIODevice::WriteOnly)) {
     qLog(Error) << "Could not open LRC file" << lrc_filename << "for writing:" << file.errorString();

@@ -22,6 +22,7 @@
 #include <algorithm>
 #include <utility>
 
+#include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -64,6 +65,7 @@ QString WriteLrcFile(const QString &filename, const QString &lyrics) {
     QFile file(filename);
     return !file.exists() || file.remove() ? QString() : file.errorString();
   }
+  if (!Utilities::CanWriteLRCFile(filename)) return QCoreApplication::translate("TagSaveJob", "the LRC file is not a regular file");
   QSaveFile file(filename);
   const QByteArray data = lyrics.toUtf8();
   return file.open(QIODevice::WriteOnly) && file.write(data) == data.size() && file.commit() ? QString() : file.errorString();
@@ -735,7 +737,8 @@ void TagUndoJob::RenameBack() {
       restored_ = true;
       remaining_.new_url = item_.old_url;
       if (!item_.lrc_new_filename.isEmpty() && QFileInfo(item_.lrc_new_filename).isFile()) {
-        if (QFileInfo::exists(item_.lrc_old_filename) || !QFile::rename(item_.lrc_new_filename, item_.lrc_old_filename)) {
+        const QFileInfo lrc_old_fileinfo(item_.lrc_old_filename);
+        if (lrc_old_fileinfo.exists() || lrc_old_fileinfo.isSymLink() || !QFile::rename(item_.lrc_new_filename, item_.lrc_old_filename)) {
           errors_ << tr("Could not rename %1 to %2").arg(QFileInfo(item_.lrc_new_filename).fileName(), QFileInfo(item_.lrc_old_filename).fileName());
         }
       }

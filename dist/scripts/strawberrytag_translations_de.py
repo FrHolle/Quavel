@@ -587,6 +587,7 @@ DE.update({
   'Only songs in the collection have play statistics.': 'Nur Titel in der Sammlung haben eine Wiedergabestatistik.',
   "the file doesn't exist anymore": 'die Datei gibt es nicht mehr',
   "the LRC file can't be read": 'die LRC-Datei lässt sich nicht lesen',
+  'the LRC file is not a regular file': 'die LRC-Datei ist keine normale Datei',
   'Missing AcoustID API key': 'Der AcoustID-API-Schlüssel fehlt',
   'Enter your own key in the settings under AcoustID.': 'Einen eigenen Schlüssel in den Einstellungen unter „AcoustID“ eintragen.',
   'Found releases': 'Gefundene Veröffentlichungen',

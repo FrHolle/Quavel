@@ -168,6 +168,15 @@ QString LRCFilename(const QString &media_filename) {
 
 }
 
+bool CanWriteLRCFile(const QString &lrc_filename) {
+
+  const QFileInfo fileinfo(lrc_filename);
+  if (!fileinfo.isSymLink()) return !fileinfo.exists() || fileinfo.isFile();
+  // The canonical path is empty for a link to a file which doesn't exist.
+  return fileinfo.isFile() && QFileInfo(fileinfo.canonicalFilePath()).suffix().compare("lrc"_L1, Qt::CaseInsensitive) == 0;
+
+}
+
 qint64 MaxLRCFileSize(const QString &lrc_filename) {
   return IsTranscriptFilename(lrc_filename) ? kMaxTranscriptFileSize : kMaxLRCFileSize;
 }

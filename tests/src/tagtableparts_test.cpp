@@ -776,6 +776,52 @@ TEST_F(TagTablePartsTest, UnreadableLrcFileIsKept) {
 
 }
 
+#ifndef Q_OS_WIN32
+// Links are only used when they point to an LRC file.
+TEST_F(TagTablePartsTest, LrcFileLinks) {
+
+  const QString filename = CopyFile(u"flac"_s, u"a"_s);
+  const QString lrc_filename = dir_.filePath(u"a.lrc"_s);
+  const QString text_filename = dir_.filePath(u"text"_s);
+  const QString other_lrc_filename = dir_.filePath(u"other.lrc"_s);
+  WriteData(text_filename, "text");
+  WriteData(other_lrc_filename, "[00:01.00]Other");
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(filename)));
+  ChangeLyrics(&editor, 0, true, u"[00:01.00]New"_s, Song::StorageType::File);
+  ASSERT_TRUE(QFile::link(text_filename, lrc_filename));
+  {
+    MessageBoxAnswer answer(QMessageBox::Cancel);
+    Save(&editor);
+    EXPECT_EQ(1, answer.warnings());
+  }
+  EXPECT_TRUE(Access::Model(editor)->HasChanges());
+  EXPECT_EQ("text", FileData(text_filename));
+
+  ASSERT_TRUE(QFile::remove(lrc_filename));
+  ASSERT_TRUE(QFile::link(other_lrc_filename, lrc_filename));
+  Save(&editor);
+  EXPECT_FALSE(Access::Model(editor)->HasChanges());
+  EXPECT_EQ("[00:01.00]New", FileData(other_lrc_filename));
+
+  // A link which was created with the previous name since the file was renamed is kept.
+  ASSERT_TRUE(QFile::remove(lrc_filename));
+  WriteData(lrc_filename, "[00:01.00]New");
+  Change(&editor, 0, u"filename"_s, u"b"_s);
+  Save(&editor);
+  ASSERT_TRUE(QFile::exists(dir_.filePath(u"b.flac"_s)));
+  ASSERT_TRUE(QFile::exists(dir_.filePath(u"b.lrc"_s)));
+  const QString missing_filename = dir_.filePath(u"missing"_s);
+  ASSERT_TRUE(QFile::link(missing_filename, lrc_filename));
+  MessageBoxAnswer answer(QMessageBox::Cancel);
+  UndoLastSave(&editor);
+  EXPECT_EQ(1, answer.warnings());
+  EXPECT_TRUE(QFile::exists(dir_.filePath(u"b.lrc"_s)));
+  EXPECT_FALSE(QFile::exists(missing_filename));
+
+}
+#endif
+
 // Lyrics which were changed by something else since the saving are kept.
 TEST_F(TagTablePartsTest, LyricsChangedSinceAreKept) {
 
