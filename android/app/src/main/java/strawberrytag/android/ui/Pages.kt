@@ -23,6 +23,14 @@ fun groupTitle(kind: GroupKind, group: Group): UiText = when (kind) {
     GroupKind.Check -> checkTitle(group.name)?.let { UiText.Res(it) } ?: UiText.Raw(group.name)
 }
 
+/** Unter dem Titel einer Gruppe: bei Ordnern der Pfad darüber. Andere Namen können auch Schrägstriche haben, z. B. „AC/DC“. */
+fun groupSubtitle(kind: GroupKind, group: Group): String = if (kind == GroupKind.Folder) group.name.substringBeforeLast('/', "") else ""
+
+/** „Zurück“ auf einer Seite. Beim Überblenden ist sie noch antippbar, ein zweiter Tipp soll nicht die Seite darunter schließen. */
+fun MutableList<Page>.close(page: Page) {
+    if (lastOrNull()?.key == page.key) removeAt(lastIndex)
+}
+
 private const val KEY_ALBUM = "album"
 private const val KEY_GROUP = "group"
 private const val KEY_SERVER_ALBUM = "server_album"

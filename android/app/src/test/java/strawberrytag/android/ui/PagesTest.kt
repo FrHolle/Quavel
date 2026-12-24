@@ -74,6 +74,23 @@ class PagesTest {
         assertEquals(UiText.Res(R.string.check_no_album), groupTitle(GroupKind.Check, Group("no_album", emptyList())))
     }
 
+    @Test fun subtitles() {
+        assertEquals("Music/Band", groupSubtitle(GroupKind.Folder, folder))
+        assertEquals("", groupSubtitle(GroupKind.Folder, Group("Music", emptyList())))
+        assertEquals("", groupSubtitle(GroupKind.Artist, artist))
+        assertEquals("", groupSubtitle(GroupKind.Genre, genre))
+    }
+
+    @Test fun closingTwiceClosesOnePage() {
+        val stack = mutableListOf(libraryPages[0], libraryPages[1])
+        stack.close(libraryPages[1])
+        stack.close(libraryPages[1])
+        assertEquals(listOf(libraryPages[0]), stack)
+        stack.close(libraryPages[0])
+        stack.close(libraryPages[0])
+        assertEquals(emptyList<Page>(), stack)
+    }
+
     /** Titel ohne Genre stehen in einer Gruppe mit leerem Namen; auch ihre Seite kommt wieder. */
     @Test fun songsWithoutGenreAreRestored() {
         val page = Page.GroupPage(GroupKind.Genre, Group("", emptyList()))

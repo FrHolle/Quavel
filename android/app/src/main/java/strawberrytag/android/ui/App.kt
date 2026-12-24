@@ -86,6 +86,9 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     var albumSort by remember { mutableStateOf(app.prefs.albumSort) }
     val tagState by tagModel.state.collectAsState()
 
+    // Nach dem Beenden durch Android ist nur gemerkt, dass der Tag-Editor offen war, nicht womit; leer soll er nicht erscheinen.
+    LaunchedEffect(Unit) { if (editing && !tagState.loading && tagState.entries.isEmpty()) editing = false }
+
     // Nach dem Neustart der App: gespeicherte Seiten öffnen, sobald die Bibliothek geladen ist.
     LaunchedEffect(snapshot) {
         if (snapshot.loaded && stack.any { it is Page.Pending }) {
@@ -179,27 +182,27 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                     SongListScreen(
                                         album.title, listOf(album.artist, album.year.takeIf { it > 0 }?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
                                         album.songs, album.coverSong.uri, numbered = true, playerState.current?.mediaId, actions,
-                                        onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding, canTreatAs = true,
+                                        onBack = { stack.close(page) }, bottomPadding, canTreatAs = true,
                                     )
                                 }
                                 is Page.ServerPlaylistPage -> ServerPlaylistScreen(
                                     app.server, page.playlist, playerState.current?.mediaId, actions,
-                                    onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
+                                    onBack = { stack.close(page) }, bottomPadding,
                                 )
                                 is Page.ServerAlbumPage -> ServerAlbumScreen(
                                     app.server, page.album, playerState.current?.mediaId, actions,
-                                    onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
+                                    onBack = { stack.close(page) }, bottomPadding,
                                 )
                                 is Page.GroupPage -> {
                                     val ids = page.group.songs.map { it.id }.toSet()
                                     val songs = snapshot.songs.filter { it.id in ids }.ifEmpty { page.group.songs }
                                     SongListScreen(
-                                        groupTitle(page.kind, page.group).text(), page.group.name.substringBeforeLast('/', ""), songs, null, numbered = false,
-                                        playerState.current?.mediaId, actions, onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
+                                        groupTitle(page.kind, page.group).text(), groupSubtitle(page.kind, page.group), songs, null, numbered = false,
+                                        playerState.current?.mediaId, actions, onBack = { stack.close(page) }, bottomPadding,
                                         folder = page.group.name, canTreatAs = snapshot.folders.any { it.name == page.group.name && it.name.isNotBlank() },
                                     )
                                 }
-                                is Page.Pending -> LoadingPage(onBack = { stack.removeAt(stack.lastIndex) })
+                                is Page.Pending -> LoadingPage(onBack = { stack.close(page) })
                                 null -> tabStates.SaveableStateProvider(t) {
                                     when (t) {
                                         0 -> LibraryScreen(
@@ -305,7 +308,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
         }
 
         BackHandler(enabled = !editing && (covered || stack.isNotEmpty())) {
-            if (serverSettings) serverSettings = false else if (spokenSettings) spokenSettings = false else if (syncSettings) syncSettings = false else if (settings) settings = false else if (nowPlaying) nowPlaying = false else stack.removeAt(stack.lastIndex)
+            if (serverSettings) serverSettings = false else if (spokenSettings) spokenSettings = false else if (syncSettings) syncSettings = false else if (settings) settings = false else if (nowPlaying) nowPlaying = false else stack.removeLastOrNull()
         }
     }
 }

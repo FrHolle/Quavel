@@ -58,6 +58,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     private var controller: MediaController? = null
     private var ticker: Job? = null
+    private var connectJob: Job? = null
 
     /** „Öffnen mit“ vor dem Ende des Verbindens, wird gleich danach gespielt. */
     private var pendingUri: Uri? = null
@@ -67,8 +68,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     }
 
     fun connect() {
-        if (controller != null) return
-        scope.launch {
+        // Beim Drehen kurz nach dem Start läuft das Verbinden noch.
+        if (controller != null || connectJob?.isActive == true) return
+        connectJob = scope.launch {
             val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
             val c = MediaController.Builder(context, token).buildAsync().await()
             controller = c

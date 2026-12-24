@@ -220,6 +220,10 @@ object AppSync {
                 null
             } catch (e: SyncException) {
                 e.text
+            } catch (e: Exception) {
+                // Zum Beispiel, wenn der Zugriff auf den Ordner inzwischen entzogen wurde.
+                Log.w(TAG, "Entsperren fehlgeschlagen", e)
+                UiText.Res(R.string.sync_folder_unreadable, e.uiText())
             }
         }
     }
