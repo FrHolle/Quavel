@@ -202,6 +202,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       button_check_again_(new QToolButton(this)),
       button_show_all_(new QToolButton(this)),
       label_checks_(new QLabel(this)),
+      left_out_(0),
       restoring_selection_(false),
       button_more_fields_(new QToolButton(this)),
       panel_more_fields_(new QWidget(this)),
@@ -670,10 +671,8 @@ bool TagTableEditor::SetSongs(const SongList &songs, const std::function<void()>
   }
 
   folder_.clear();
+  left_out_ = left_out;
   ShowSongs(supported);
-  if (left_out > 0) {
-    label_status_->setText(label_status_->text() + u", "_s + tr("%n left out, only local files can be edited here, no streams and no tracks of a cue sheet", "", left_out));
-  }
   if (opened) opened();
 
   return true;
@@ -738,10 +737,10 @@ bool TagTableEditor::SetCompact(const bool compact) {
   for (QAction *action : std::as_const(table_actions_)) action->setVisible(!compact);
   button_previous_->setVisible(compact);
   button_next_->setVisible(compact);
+  panel_layout_->setDirection(compact ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
   // The fields get the width of the compact view, the cover keeps its size.
   panel_layout_->setStretch(0, compact ? 1 : 0);
   panel_layout_->setStretch(2, compact ? 0 : 1);
-  panel_layout_->setDirection(compact ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
   action_compact_->setText(compact ? tr("Table") : tr("Compact"));
   action_compact_->setToolTip(compact ? tr("Shows all open files in a table.") : tr("Shows only the fields and the cover of one file."));
 
@@ -888,6 +887,7 @@ bool TagTableEditor::OpenFolder(const QString &directory, const bool subdirector
   }
 
   folder_ = directory;
+  left_out_ = 0;
   ShowSongs(table_songs);
   Q_EMIT FolderOpened();
 
@@ -1365,6 +1365,7 @@ void TagTableEditor::UpdateStatus() {
   if (hidden_modified > 0) status += u", "_s + tr("%n of them not shown", "", hidden_modified);
   const int changed_in_file = model_->ChangedInFileCount();
   if (changed_in_file > 0) status += u", "_s + tr("%n of them changed in the file too", "", changed_in_file);
+  if (left_out_ > 0) status += u", "_s + tr("%n left out, only local files can be edited here, no streams and no tracks of a cue sheet", "", left_out_);
   label_status_->setText(status);
   action_save_->setEnabled((modified > 0 || !field_panel_dirty_.isEmpty()) && save_pending_ == 0);
   // The title shows the folder the files were opened from.
@@ -2780,6 +2781,7 @@ bool TagTableEditor::HasUnsavedChanges() const {
 
 void TagTableEditor::CloseWindow() {
 
+  left_out_ = 0;
   model_->SetSongs(SongList());
   // Also clears values which were typed in the field panel and discarded.
   SelectionChanged();

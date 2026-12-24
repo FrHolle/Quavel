@@ -317,6 +317,8 @@ class TagTableEditor : public QDialog {
   QMap<QString, QComboBox*> field_combos_;
   // The files the fields are shown for.
   QList<int> field_panel_rows_;
+  // The number of songs which were selected, but can't be edited in the table.
+  int left_out_;
   bool restoring_selection_;
   QToolButton *button_more_fields_;
   QWidget *panel_more_fields_;

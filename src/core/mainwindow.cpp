@@ -876,6 +876,9 @@ MainWindow::MainWindow(Application *app,
   playlist_undoredo_ = playlist_menu_->addSeparator();
   // The same names and order as in the context menu of the collection.
   playlist_edit_tag_table_ = playlist_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tags..."), this, &MainWindow::EditInTagTable);
+  playlist_edit_tag_table_->setObjectName(u"action_edit_tags"_s);
+  playlist_edit_tag_table_->setShortcut(Qt::CTRL | Qt::Key_E);
+  ui_->playlist->addAction(playlist_edit_tag_table_);
   playlist_tags_menu_ = playlist_menu_->addMenu(tr("Tags"));
   playlist_edit_lyrics_ = playlist_tags_menu_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &MainWindow::EditLyrics);
   playlist_tags_menu_->addAction(ui_->action_edit_value);
@@ -2280,6 +2283,9 @@ void MainWindow::PlaylistMenuHidden() {
   playlist_queue_->setVisible(true);
   playlist_queue_play_next_->setVisible(true);
   playlist_skip_->setVisible(true);
+  // The shortcut works for the current selection, not for the one the menu was opened for.
+  playlist_edit_tag_table_->setVisible(true);
+  playlist_edit_tag_table_->setEnabled(true);
 
 }
 
@@ -3580,7 +3586,14 @@ TagTableEditor *MainWindow::CreateTagTableEditor() {
 
 void MainWindow::EditInTagTable() {
 
-  OpenInTagTable(SelectedPlaylistSongs(), app_->playlist_manager()->current());
+  const SongList songs = SelectedPlaylistSongs();
+  if (std::any_of(songs.begin(), songs.end(), [](const Song &song) { return TagTableEditor::IsSupported(song); })) {
+    OpenInTagTable(songs, app_->playlist_manager()->current());
+  }
+  else {
+    // The tag table can't edit streams and tracks of a CUE sheet, the track details can.
+    EditTracks();
+  }
 
 }
 

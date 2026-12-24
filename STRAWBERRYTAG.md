@@ -5,7 +5,9 @@ mit Mp3tag-artigen Tag-Werkzeugen direkt in der Musikverwaltung.
 
 ## Tag-Tabelle
 
-Rechtsklick in der Bibliothek oder Playlist → **Tags bearbeiten …**
+Rechtsklick in der Bibliothek oder Playlist → **Tags bearbeiten …**, für die
+markierten Titel der Playlist auch Strg+E. Sind nur Streams oder Titel eines
+CUE-Sheets markiert, öffnet Strg+E die Titeldetails.
 
 **Ordner öffnen** (Strg+O, auch im Menü Werkzeuge) lädt die Audiodateien eines
 Ordners direkt in die Tabelle, ohne Bibliothek: Ordner wählen, Tags
@@ -27,6 +29,13 @@ nicht lesen lassen, bleiben weg.
 - **Save** (Strg+S) schreibt nur die geänderten Felder, alle anderen Tags
   bleiben unverändert. Rückgängig/Wiederherstellen (Strg+Z / Strg+Umschalt+Z)
   bis zum Speichern.
+- **Letztes Speichern zurücknehmen** schreibt die vorherigen Tags wieder in die
+  Dateien und gibt ihnen die vorherigen Namen, solange die Dateien geöffnet
+  sind. Inzwischen anderswo geänderte Tags bleiben stehen, keine vorhandene
+  Datei wird überschrieben. Cover und Songtexte gehören nicht dazu, bei WMA
+  (ASF) auch keine Tags.
+- Sortierfelder, Zusammenstellung und Bewertung stehen unter **Weitere Felder**
+  und als Spalten, die anfangs ausgeblendet sind.
 - Cover-Vorschau des eingebetteten Covers.
 - **Incomplete tags** über der Tabelle zeigt nur Dateien mit Lücken: ohne
   Titel, Interpret, Album, Titelnummer, Jahr, Genre oder eingebettetes Cover,
