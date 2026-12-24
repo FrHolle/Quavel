@@ -10,6 +10,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.resume.ResumeRecord
 import strawberrytag.android.resume.ResumeStore
 
@@ -128,7 +130,7 @@ class SyncTest {
             Age.decryptWithPassphrase(scrypt, "wrong")
             fail()
         } catch (e: SyncException) {
-            assertEquals("Die Passphrase ist falsch.", e.message)
+            assertEquals(UiText.Res(R.string.age_wrong_passphrase), e.text)
         }
     }
 
@@ -208,7 +210,7 @@ class SyncTest {
         File(root, "Strawberrytag-Sync/devices/$devB (Konflikt)").mkdirs()
         val others = opened.readOtherDevices("c".repeat(32), null)
         assertEquals(listOf(devA, devB), others.map { it.deviceId })
-        assertEquals("Die Datei des Geräts gehört zu einem anderen Gerät.", others[1].error)
+        assertEquals(UiText.Res(R.string.sync_device_file_foreign), others[1].error)
     }
 
     @Test fun positionsAreLimited() {
@@ -244,7 +246,7 @@ class SyncTest {
             joined.unlock("falsche Passphrase")
             fail()
         } catch (e: SyncException) {
-            assertEquals("Die Passphrase ist falsch.", e.message)
+            assertEquals(UiText.Res(R.string.age_wrong_passphrase), e.text)
         }
         val unlocked = joined.unlock("correct horse battery staple")
         assertArrayEquals(identity, unlocked)
@@ -277,7 +279,7 @@ class SyncTest {
             changed.checkEncryptionKept(identity)
             fail()
         } catch (e: SyncException) {
-            assertTrue(e.message!!.contains("unverschlüsselt"))
+            assertEquals(UiText.Res(R.string.sync_encryption_removed), e.text)
         }
         // Ein Gerät, das nie einen Schlüssel hatte, gleicht weiter ab.
         changed.checkEncryptionKept(null)
@@ -304,7 +306,7 @@ class SyncTest {
             swapped.writeOwnDevice(devA, listOf(record("work:b", 2000, SyncTimestamp(now, 1, devA))), identity, "test")
             fail()
         } catch (e: SyncException) {
-            assertTrue(e.message!!.contains("Passphrase"))
+            assertEquals(UiText.Res(R.string.sync_wrong_device_key), e.text)
         }
         assertArrayEquals(before, deviceFile.readBytes())
         // Ein neues Gerät hält den Schlüssel des Ordners nicht für den neuen öffentlichen Schlüssel.
@@ -323,7 +325,7 @@ class SyncTest {
             SyncFolder(FileSyncDir(root)).open()
             fail()
         } catch (e: SyncException) {
-            assertTrue(e.message!!.contains("neueren"))
+            assertEquals(UiText.Res(R.string.sync_too_new), e.text)
         }
     }
 

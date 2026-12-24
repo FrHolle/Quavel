@@ -36,11 +36,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.sync.AppSync
+import strawberrytag.android.text
 
 private const val MIN_PASSPHRASE = 10
 
@@ -56,7 +60,7 @@ fun SyncScreen(onClose: () -> Unit) {
     var passphrase by remember { mutableStateOf("") }
     var repeat by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<UiText?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -69,7 +73,7 @@ fun SyncScreen(onClose: () -> Unit) {
         }
     }
 
-    fun run(block: suspend () -> String?) {
+    fun run(block: suspend () -> UiText?) {
         busy = true
         error = null
         scope.launch {
@@ -86,76 +90,74 @@ fun SyncScreen(onClose: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
         Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
-            Text("Hörpositionen abgleichen", style = MaterialTheme.typography.headlineSmall)
+            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+            Text(stringResource(R.string.sync_title), style = MaterialTheme.typography.headlineSmall)
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                "Gleicht die Stellen in Hörbüchern, Hörspielen und Podcasts mit anderen Geräten ab, über einen Ordner, " +
-                    "den Syncthing, der Nextcloud- oder OpenCloud-Client oder eine NAS-Freigabe auf allen Geräten gleich hält. " +
-                    "Quavel liest und schreibt nur Dateien in diesem Ordner und spricht mit keinem Server.",
+                stringResource(R.string.sync_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
 
             if (state.status != AppSync.Status.OFF) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Ordner: ${state.folderName}" + if (state.encrypted) " (verschlüsselt)" else "", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(if (state.encrypted) R.string.sync_folder_encrypted else R.string.sync_folder, state.folderName), style = MaterialTheme.typography.titleSmall)
                         Text(statusText(state), style = MaterialTheme.typography.bodyMedium)
-                        if (state.message.isNotEmpty()) Text(state.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        state.message?.let { Text(it.text(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                         if (state.keyInMemoryOnly) {
-                            Text("Der Schlüssel ließ sich nicht sicher speichern; nach einem Neustart der App wird die Passphrase wieder gebraucht.", style = MaterialTheme.typography.bodySmall)
+                            Text(stringResource(R.string.sync_key_in_memory), style = MaterialTheme.typography.bodySmall)
                         }
                         if (state.status == AppSync.Status.NEEDS_PASSPHRASE) {
-                            PassphraseField("Passphrase", passphrase) { passphrase = it }
-                            Button(onClick = { run { AppSync.unlock(passphrase) } }, enabled = !busy && passphrase.isNotEmpty()) { Text("Entsperren") }
+                            PassphraseField(stringResource(R.string.passphrase), passphrase) { passphrase = it }
+                            Button(onClick = { run { AppSync.unlock(passphrase) } }, enabled = !busy && passphrase.isNotEmpty()) { Text(stringResource(R.string.sync_unlock)) }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { run { AppSync.syncNow(); null } }, enabled = !busy && state.status != AppSync.Status.SYNCING) { Text("Jetzt abgleichen") }
-                            OutlinedButton(onClick = { run { AppSync.disable(); null } }, enabled = !busy) { Text("Ausschalten") }
+                            Button(onClick = { run { AppSync.syncNow(); null } }, enabled = !busy && state.status != AppSync.Status.SYNCING) { Text(stringResource(R.string.sync_now)) }
+                            OutlinedButton(onClick = { run { AppSync.disable(); null } }, enabled = !busy) { Text(stringResource(R.string.turn_off)) }
                         }
                     }
                 }
             }
 
-            Text(if (state.status == AppSync.Status.OFF) "Einrichten" else "Anderen Ordner wählen", style = MaterialTheme.typography.titleMedium)
-            OutlinedButton(onClick = { picker.launch(null) }, enabled = !busy) { Text(if (picked == null) "Ordner wählen …" else "Anderen Ordner wählen …") }
+            Text(if (state.status == AppSync.Status.OFF) stringResource(R.string.sync_set_up_section) else stringResource(R.string.sync_other_folder), style = MaterialTheme.typography.titleMedium)
+            OutlinedButton(onClick = { picker.launch(null) }, enabled = !busy) { Text(if (picked == null) stringResource(R.string.sync_choose_folder) else stringResource(R.string.sync_choose_other_folder)) }
 
             val info = inspection
             if (picked != null && info != null && info.error == null) {
                 if (info.exists) {
                     Text(
-                        if (info.encrypted) "In diesem Ordner ist schon ein verschlüsselter Sync eingerichtet. Zum Beitreten die Passphrase eingeben."
-                        else "In diesem Ordner ist schon ein Sync eingerichtet.",
+                        if (info.encrypted) stringResource(R.string.sync_exists_encrypted)
+                        else stringResource(R.string.sync_exists),
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    if (info.encrypted) PassphraseField("Passphrase", passphrase) { passphrase = it }
+                    if (info.encrypted) PassphraseField(stringResource(R.string.passphrase), passphrase) { passphrase = it }
                     Button(
                         onClick = { run { AppSync.setup(context, picked!!, passphrase.takeIf { info.encrypted }) } },
                         enabled = !busy && (!info.encrypted || passphrase.isNotEmpty()),
-                    ) { Text("Diesem Sync-Ordner beitreten") }
+                    ) { Text(stringResource(R.string.sync_join)) }
                 } else {
-                    Text("In diesem Ordner wird der Unterordner „Strawberrytag-Sync“ angelegt.", style = MaterialTheme.typography.bodyMedium)
+                    Text(stringResource(R.string.sync_creates_folder), style = MaterialTheme.typography.bodyMedium)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(encrypt, { encrypt = it })
-                        Text("Ende-zu-Ende mit einer Passphrase verschlüsseln")
+                        Text(stringResource(R.string.sync_encrypt))
                     }
                     if (encrypt) {
-                        PassphraseField("Passphrase (mindestens $MIN_PASSPHRASE Zeichen)", passphrase) { passphrase = it }
-                        PassphraseField("Passphrase wiederholen", repeat) { repeat = it }
+                        PassphraseField(stringResource(R.string.passphrase_new, MIN_PASSPHRASE), passphrase) { passphrase = it }
+                        PassphraseField(stringResource(R.string.passphrase_repeat), repeat) { repeat = it }
                         Text(
-                            "Jedes Gerät braucht die Passphrase einmal beim Beitreten. Ohne Passphrase gibt es keine Wiederherstellung.",
+                            stringResource(R.string.passphrase_warning),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error,
                         )
                     }
                     val valid = !encrypt || (passphrase.length >= MIN_PASSPHRASE && passphrase == repeat)
                     Button(onClick = { run { AppSync.setup(context, picked!!, passphrase.takeIf { encrypt }) } }, enabled = !busy && valid) {
-                        Text("Sync-Ordner einrichten")
+                        Text(stringResource(R.string.sync_set_up))
                     }
                 }
             }
             if (busy) CircularProgressIndicator()
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
         }
     }
 }
@@ -169,10 +171,11 @@ private fun PassphraseField(label: String, value: String, onChange: (String) -> 
     )
 }
 
+@Composable
 private fun statusText(state: AppSync.State): String = when (state.status) {
-    AppSync.Status.OFF -> "Aus"
-    AppSync.Status.NEEDS_PASSPHRASE -> "Gesperrt"
-    AppSync.Status.SYNCING -> "Gleicht ab …"
-    AppSync.Status.ERROR -> "Fehler"
-    AppSync.Status.IDLE -> if (state.lastSyncMs > 0) "Zuletzt abgeglichen " + DateUtils.getRelativeTimeSpanString(state.lastSyncMs) else "Bereit"
+    AppSync.Status.OFF -> stringResource(R.string.off)
+    AppSync.Status.NEEDS_PASSPHRASE -> stringResource(R.string.sync_status_locked)
+    AppSync.Status.SYNCING -> stringResource(R.string.sync_status_syncing)
+    AppSync.Status.ERROR -> stringResource(R.string.error)
+    AppSync.Status.IDLE -> if (state.lastSyncMs > 0) stringResource(R.string.sync_status_last, DateUtils.getRelativeTimeSpanString(state.lastSyncMs)) else stringResource(R.string.sync_status_ready)
 }

@@ -28,11 +28,11 @@ import strawberrytag.android.tagging.TagActions
 import strawberrytag.android.tagging.TagFormat
 
 /** Einstellungen, nur auf dem Gerät (keine Cloud-Sicherung, siehe data_extraction_rules.xml). */
-class Prefs(context: Context) {
+class Prefs(private val context: Context) {
     private val sp = context.getSharedPreferences("strawberrytag", Context.MODE_PRIVATE)
 
     var actionGroups: List<TagActions.Group>
-        get() = sp.getString("action_groups", null)?.let(TagActions::groupsFromJson) ?: TagActions.defaultGroups()
+        get() = sp.getString("action_groups", null)?.let(TagActions::groupsFromJson) ?: TagActions.defaultGroups(context.resources::getString)
         set(value) = sp.edit { putString("action_groups", TagActions.groupsToJson(value)) }
 
     /** Ersatz für Zeichen, die in Dateinamen nicht erlaubt sind. */

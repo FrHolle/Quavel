@@ -1,8 +1,11 @@
 package strawberrytag.android.playback
 
+import strawberrytag.android.R
+import strawberrytag.android.UiText
+
 /** Eben eingereihte Titel. An der [id] sind ihre Einträge in der Warteschlange zu erkennen, auch wenn derselbe Titel schon vorher darin stand. */
 data class Enqueued(val id: String, val count: Int, val next: Boolean) {
-    val message: String get() = if (next) "$count Titel als Nächstes eingereiht" else "$count Titel angehängt"
+    val message: UiText get() = UiText.Count(if (next) R.plurals.enqueued_next else R.plurals.enqueued_end, count)
 
     /**
      * Zusammenhängende Bereiche, die „Rückgängig“ aus der Warteschlange entfernt, von hinten nach vorn,

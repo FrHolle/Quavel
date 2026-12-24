@@ -7,6 +7,8 @@ import java.util.zip.Inflater
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import strawberrytag.android.R
+import strawberrytag.android.uiText
 
 /**
  * Die Testdateien des age-Projekts (C2SP/CCTV, `tests/data/sync/cctv-age/`, ohne Armor und ML-KEM):
@@ -55,7 +57,7 @@ class CctvAgeTest {
                 last = e
             }
         }
-        throw last ?: SyncException("keine Identität")
+        throw last ?: SyncException(R.string.age_bad_key)
     }
 
     private fun sha256(data: ByteArray) = MessageDigest.getInstance("SHA-256").digest(data).joinToString("") { "%02x".format(it) }
@@ -77,7 +79,7 @@ class CctvAgeTest {
                 successes++
                 val plaintext = result.getOrNull()
                 when {
-                    plaintext == null -> wrong += "${v.name}: abgelehnt (${result.exceptionOrNull()?.message})"
+                    plaintext == null -> wrong += "${v.name}: abgelehnt (${result.exceptionOrNull()?.uiText()})"
                     sha256(plaintext) != v.first("payload") -> wrong += "${v.name}: falscher Inhalt"
                 }
             } else if (result.isSuccess) {

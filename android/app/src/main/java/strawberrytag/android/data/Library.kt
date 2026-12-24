@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import strawberrytag.android.R
 
 /** Ein Titel aus dem MediaStore. Felder wie in der Tag-Tabelle des Desktop-Quavel. */
 data class Song(
@@ -63,14 +64,12 @@ fun splitArtists(value: String): List<String> =
 fun titleIsFilename(title: String, displayName: String): Boolean =
     title.equals(displayName, ignoreCase = true) || title.equals(displayName.substringBeforeLast('.'), ignoreCase = true)
 
-/** Beschriftung der Gruppe von Titeln ohne Genre. */
-const val NO_GENRE = "Ohne Genre"
-
 /** Liest die Musik aus dem MediaStore. Nichts verlässt das Gerät. */
 class MediaStoreLibrary(private val context: Context) {
 
     suspend fun load(): LibrarySnapshot = withContext(Dispatchers.IO) {
         val songs = querySongs()
+        val noGenre = context.getString(R.string.no_genre)
         LibrarySnapshot(
             songs = songs.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title }),
             albums = songs.groupBy { it.albumId }.map { (id, list) ->
@@ -85,7 +84,7 @@ class MediaStoreLibrary(private val context: Context) {
             // Titel ohne Genre haben einen leeren Namen, einsortiert nach ihrer Beschriftung.
             genres = songs.groupBy { it.genre.ifBlank { "" } }
                 .map { (name, list) -> Group(name, list) }
-                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.ifBlank { NO_GENRE } }),
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.ifBlank { noGenre } }),
             folders = songs.groupBy { it.folder }
                 .map { (name, list) -> Group(name, list.sortedBy { it.displayName }) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }),

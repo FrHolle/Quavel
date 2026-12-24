@@ -7,6 +7,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 
 class SubsonicTest {
 
@@ -77,13 +79,13 @@ class SubsonicTest {
             fail()
         } catch (e: SubsonicException) {
             assertEquals(40, e.code)
-            assertTrue(e.message!!.contains("Passwort falsch"))
+            assertEquals(UiText.Res(R.string.server_wrong_login), e.text)
         }
         try {
             SubsonicClient.parseResponse("<html>Funkwhale</html>")
             fail()
         } catch (e: SubsonicException) {
-            assertTrue(e.message!!.contains("Keine Subsonic-Antwort"))
+            assertEquals(UiText.Res(R.string.server_bad_response), e.text)
         }
     }
 

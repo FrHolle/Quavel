@@ -7,9 +7,12 @@ import javax.crypto.Cipher
 import javax.crypto.Mac
 import javax.crypto.spec.IvParameterSpec
 import javax.crypto.spec.SecretKeySpec
+import androidx.annotation.StringRes
+import strawberrytag.android.R
+import strawberrytag.android.TextException
 
 /** Fehler des Sync mit einer Meldung für die Oberfläche. */
-class SyncException(message: String, cause: Throwable? = null) : Exception(message, cause)
+class SyncException(@StringRes id: Int, vararg args: Any) : TextException(id, *args)
 
 /**
  * Das age-Format, Version 1 (https://c2sp.org/age), mit X25519- und scrypt-Empfängern.
@@ -56,7 +59,7 @@ object Age {
         val fileKey = randomBytes(FILE_KEY_SIZE)
         val ephemeral = randomBytes(X25519.KEY_SIZE)
         val ephemeralPublic = X25519.publicKey(ephemeral)
-        val shared = X25519.sharedSecret(ephemeral, recipient) ?: throw SyncException("Der öffentliche Schlüssel des Sync-Ordners ist ungültig.")
+        val shared = X25519.sharedSecret(ephemeral, recipient) ?: throw SyncException(R.string.age_bad_recipient)
         val wrapKey = hkdf(shared, ephemeralPublic + recipient, X25519_LABEL)
         val stanza = Stanza(listOf("X25519", b64(ephemeralPublic)), seal(wrapKey, ByteArray(12), fileKey))
         return encryptWithStanzas(plaintext, fileKey, stanza)
@@ -73,9 +76,9 @@ object Age {
 
     fun decryptWithIdentity(ciphertext: ByteArray, identity: ByteArray): ByteArray {
         val header = parseHeader(ciphertext)
-        if (identity.size != X25519.KEY_SIZE) throw SyncException("Der Schlüssel ist ungültig.")
+        if (identity.size != X25519.KEY_SIZE) throw SyncException(R.string.age_bad_key)
         val ownPublic = X25519.publicKey(identity)
-        if (header.stanzas.any { it.args[0] == "scrypt" }) throw SyncException("Die Datei ist mit einer Passphrase verschlüsselt.")
+        if (header.stanzas.any { it.args[0] == "scrypt" }) throw SyncException(R.string.age_uses_passphrase)
         for (stanza in header.stanzas) {
             if (stanza.args[0] != "X25519") continue
             val ephemeralPublic = if (stanza.args.size == 2) unb64(stanza.args[1]) else null
@@ -85,20 +88,20 @@ object Age {
             val fileKey = open(wrapKey, ByteArray(12), stanza.body)
             if (fileKey != null && fileKey.size == FILE_KEY_SIZE) return decryptPayload(ciphertext, header, fileKey)
         }
-        throw SyncException("Die Datei ist mit einem anderen Schlüssel verschlüsselt.")
+        throw SyncException(R.string.age_other_key)
     }
 
     fun decryptWithPassphrase(ciphertext: ByteArray, passphrase: String): ByteArray {
         val header = parseHeader(ciphertext)
         val stanza = header.stanzas.singleOrNull()?.takeIf { it.args[0] == "scrypt" }
-            ?: throw SyncException("Die Datei ist nicht mit einer Passphrase verschlüsselt.")
+            ?: throw SyncException(R.string.age_no_passphrase)
         val salt = if (stanza.args.size == 3) unb64(stanza.args[1]) else null
         val logN = if (stanza.args.size == 3) stanza.args[2].toIntOrNull() else null
         if (salt == null || salt.size != SALT_SIZE || logN == null || logN.toString() != stanza.args[2] || stanza.body.size != FILE_KEY_SIZE + TAG_SIZE) throw damaged()
-        if (logN < 1 || logN > MAX_SCRYPT_LOG_N) throw SyncException("Die verschlüsselte Datei braucht zu viel Speicher zum Entschlüsseln.")
+        if (logN < 1 || logN > MAX_SCRYPT_LOG_N) throw SyncException(R.string.age_too_expensive)
         val wrapKey = scrypt(passphrase, salt, logN)
         val fileKey = open(wrapKey, ByteArray(12), stanza.body)
-        if (fileKey == null || fileKey.size != FILE_KEY_SIZE) throw SyncException("Die Passphrase ist falsch.")
+        if (fileKey == null || fileKey.size != FILE_KEY_SIZE) throw SyncException(R.string.age_wrong_passphrase)
         return decryptPayload(ciphertext, header, fileKey)
     }
 
@@ -108,7 +111,7 @@ object Age {
 
     private class Header(val stanzas: List<Stanza>, val mac: ByteArray, val macInput: ByteArray, val payloadOffset: Int)
 
-    private fun damaged() = SyncException("Die verschlüsselte Datei ist beschädigt.")
+    private fun damaged() = SyncException(R.string.age_damaged)
 
     private fun encodeStanza(stanza: Stanza): String {
         val text = StringBuilder("-> ").append(stanza.args.joinToString(" ")).append('\n')
@@ -133,11 +136,11 @@ object Age {
             return line
         }
 
-        if (nextLine() != VERSION_LINE) throw SyncException("Die Datei ist nicht mit age, Version 1, verschlüsselt.")
+        if (nextLine() != VERSION_LINE) throw SyncException(R.string.age_wrong_version)
         val stanzas = mutableListOf<Stanza>()
         while (true) {
             val lineStart = position
-            val line = nextLine() ?: throw SyncException("Die verschlüsselte Datei ist unvollständig.")
+            val line = nextLine() ?: throw SyncException(R.string.age_incomplete)
             if (line.startsWith("--- ")) {
                 val mac = unb64(line.substring(4))
                 if (mac == null || mac.size != 32) throw damaged()
@@ -183,8 +186,8 @@ object Age {
 
     private fun decryptPayload(data: ByteArray, header: Header, fileKey: ByteArray): ByteArray {
         val mac = hmac(hkdf(fileKey, ByteArray(0), "header"), header.macInput)
-        if (!constantTimeEquals(mac, header.mac)) throw SyncException("Die verschlüsselte Datei wurde verändert oder ist beschädigt.")
-        if (data.size < header.payloadOffset + NONCE_SIZE + TAG_SIZE) throw SyncException("Die verschlüsselte Datei ist unvollständig.")
+        if (!constantTimeEquals(mac, header.mac)) throw SyncException(R.string.age_modified)
+        if (data.size < header.payloadOffset + NONCE_SIZE + TAG_SIZE) throw SyncException(R.string.age_incomplete)
         val nonce = data.copyOfRange(header.payloadOffset, header.payloadOffset + NONCE_SIZE)
         val payloadKey = hkdf(fileKey, nonce, "payload")
         var position = header.payloadOffset + NONCE_SIZE
@@ -195,9 +198,9 @@ object Age {
             val size = minOf(CHUNK_SIZE + TAG_SIZE, remaining)
             val last = remaining <= CHUNK_SIZE + TAG_SIZE
             val chunk = (if (size < TAG_SIZE) null else open(payloadKey, chunkNonce(counter, last), data.copyOfRange(position, position + size)))
-                ?: throw SyncException("Die verschlüsselte Datei wurde verändert oder ist beschädigt.")
+                ?: throw SyncException(R.string.age_modified)
             // Nur eine leere Datei hat einen leeren letzten Block.
-            if (last && chunk.isEmpty() && counter > 0) throw SyncException("Die verschlüsselte Datei wurde verändert oder ist beschädigt.")
+            if (last && chunk.isEmpty() && counter > 0) throw SyncException(R.string.age_modified)
             out.write(chunk)
             position += size
             counter++
@@ -246,11 +249,11 @@ object Age {
     private fun scrypt(passphrase: String, salt: ByteArray, logN: Int): ByteArray {
         val runtime = Runtime.getRuntime()
         val free = runtime.maxMemory() - (runtime.totalMemory() - runtime.freeMemory())
-        if (Scrypt.memoryNeeded(logN) + (16L shl 20) > free) throw SyncException("Für diese Passphrase-Verschlüsselung hat das Gerät zu wenig Speicher.")
+        if (Scrypt.memoryNeeded(logN) + (16L shl 20) > free) throw SyncException(R.string.age_low_memory)
         return try {
             Scrypt.derive(passphrase.toByteArray(Charsets.UTF_8), SCRYPT_LABEL.toByteArray(Charsets.ISO_8859_1) + salt, logN)
         } catch (e: OutOfMemoryError) {
-            throw SyncException("Für diese Passphrase-Verschlüsselung hat das Gerät zu wenig Speicher.")
+            throw SyncException(R.string.age_low_memory)
         }
     }
 

@@ -5,6 +5,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import strawberrytag.android.BuildConfig
+import strawberrytag.android.HasUiText
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.data.ImageData
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -14,6 +17,7 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import strawberrytag.android.resume.WorkKey
+import androidx.annotation.StringRes
 
 /**
  * Zugangsdaten für einen Subsonic-kompatiblen Server (Funkwhale, Navidrome, Gonic, …).
@@ -63,7 +67,9 @@ data class ServerPlaylist(
 data class ServerSearch(val albums: List<ServerAlbum> = emptyList(), val tracks: List<ServerTrack> = emptyList())
 
 /** Fehler des Servers oder der Verbindung. Die Meldung enthält nie Adresse mit Anfrage oder Zugangsdaten. */
-class SubsonicException(message: String, val code: Int = -1) : IOException(message)
+class SubsonicException(override val text: UiText, val code: Int = -1) : IOException(), HasUiText {
+    constructor(@StringRes id: Int, code: Int = -1) : this(UiText.Res(id), code)
+}
 
 /**
  * Subsonic-API (https://www.subsonic.org/pages/api.jsp) mit Token-Anmeldung: Jede Anfrage bekommt ein neues zufälliges
@@ -161,7 +167,7 @@ class SubsonicClient(private val credentials: ServerCredentials) {
             val code = conn.responseCode
             if (code != 200) throw httpError(code)
             conn.inputStream.use { ImageData.readLimited(it, MAX_JSON) }?.toString(Charsets.UTF_8)
-                ?: throw SubsonicException("Antwort des Servers ist zu groß")
+                ?: throw SubsonicException(R.string.server_response_too_large)
         } finally {
             conn.disconnect()
         }
@@ -170,7 +176,7 @@ class SubsonicClient(private val credentials: ServerCredentials) {
 
     private fun open(url: String): HttpURLConnection {
         val u = URL(url)
-        if (u.protocol != "https") throw SubsonicException("Nur HTTPS ist erlaubt")
+        if (u.protocol != "https") throw SubsonicException(R.string.https_only)
         return (u.openConnection() as HttpURLConnection).apply {
             instanceFollowRedirects = false
             useCaches = false
@@ -233,31 +239,31 @@ class SubsonicClient(private val credentials: ServerCredentials) {
         }
 
         private fun httpError(code: Int) = when (code) {
-            401, 403 -> SubsonicException("Anmeldung abgelehnt (HTTP $code)", code)
-            404 -> SubsonicException("Keine Subsonic-Schnittstelle unter dieser Adresse gefunden", code)
+            401, 403 -> SubsonicException(UiText.Res(R.string.server_login_refused, code), code)
+            404 -> SubsonicException(R.string.server_no_api, code)
             // Funkwhale antwortet so, wenn die Subsonic-Schnittstelle auf dem Server ausgeschaltet ist.
-            405 -> SubsonicException("Die Subsonic-Schnittstelle ist auf diesem Server ausgeschaltet", code)
-            in 300..399 -> SubsonicException("Der Server leitet um; bitte die endgültige Adresse eintragen", code)
-            else -> SubsonicException("Server antwortet mit HTTP $code", code)
+            405 -> SubsonicException(R.string.server_api_off, code)
+            in 300..399 -> SubsonicException(R.string.server_redirects, code)
+            else -> SubsonicException(UiText.Res(R.string.server_http_error, code), code)
         }
 
         /** Prüft den Status der Antwort und liefert ihren Inhalt. */
         internal fun parseResponse(body: String): JSONObject {
             val root = runCatching { JSONObject(body) }.getOrNull()?.optJSONObject("subsonic-response")
-                ?: throw SubsonicException("Keine Subsonic-Antwort; stimmt die Adresse?")
+                ?: throw SubsonicException(R.string.server_bad_response)
             if (root.optString("status") != "ok") {
                 val error = root.optJSONObject("error")
                 val code = error?.optInt("code", -1) ?: -1
                 throw SubsonicException(
                     when (code) {
-                        10 -> "Anfrage unvollständig"
-                        20, 30 -> "Server und App passen in der Version nicht zusammen"
-                        40 -> "Benutzername oder Passwort falsch (bei Funkwhale das Subsonic-API-Passwort)"
-                        41 -> "Der Server erlaubt keine Token-Anmeldung"
-                        50 -> "Keine Berechtigung"
-                        70 -> "Nicht gefunden"
+                        10 -> UiText.Res(R.string.server_request_incomplete)
+                        20, 30 -> UiText.Res(R.string.server_version_mismatch)
+                        40 -> UiText.Res(R.string.server_wrong_login)
+                        41 -> UiText.Res(R.string.server_no_token_login)
+                        50 -> UiText.Res(R.string.server_no_permission)
+                        70 -> UiText.Res(R.string.server_not_available)
                         // Die Meldung des Servers kann Eingaben wiederholen, deshalb gekürzt und ohne Steuerzeichen.
-                        else -> "Fehler vom Server: " + error?.optString("message").orEmpty().filter { !it.isISOControl() }.take(200)
+                        else -> UiText.Res(R.string.server_error, error?.optString("message").orEmpty().filter { !it.isISOControl() }.take(200))
                     },
                     code,
                 )

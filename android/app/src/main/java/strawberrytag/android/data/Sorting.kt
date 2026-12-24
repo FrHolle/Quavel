@@ -1,8 +1,11 @@
 package strawberrytag.android.data
 
+import androidx.annotation.StringRes
+import strawberrytag.android.R
+
 /** Reihenfolge der Titelliste. Die Bibliothek liefert nach Name, das bleibt bei gleichen Werten erhalten. */
-enum class SongSort(val label: String) {
-    Name("Name"), Added("Zuletzt hinzugefügt"), Artist("Interpret");
+enum class SongSort(@get:StringRes val label: Int) {
+    Name(R.string.sort_name), Added(R.string.sort_added), Artist(R.string.sort_artist);
 
     fun sort(songs: List<Song>): List<Song> = when (this) {
         Name -> songs
@@ -12,8 +15,8 @@ enum class SongSort(val label: String) {
 }
 
 /** Reihenfolge der Alben; die Titel darin bleiben, wie sie sind. */
-enum class AlbumSort(val label: String) {
-    Name("Name"), Added("Zuletzt hinzugefügt"), Year("Jahr, neueste zuerst"), Artist("Interpret");
+enum class AlbumSort(@get:StringRes val label: Int) {
+    Name(R.string.sort_name), Added(R.string.sort_added), Year(R.string.sort_year), Artist(R.string.sort_artist);
 
     fun sort(albums: List<Album>): List<Album> = when (this) {
         Name -> albums

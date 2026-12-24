@@ -19,6 +19,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.guava.future
 import strawberrytag.android.BuildConfig
+import strawberrytag.android.R
+import strawberrytag.android.TextIOException
 import strawberrytag.android.data.AnimatedImage
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.ImageData
@@ -45,9 +47,9 @@ object ServerStreams {
     private object Resolver : ResolvingDataSource.Resolver {
         override fun resolveDataSpec(dataSpec: DataSpec): DataSpec {
             val id = ServerAccess.trackId(dataSpec.uri) ?: return dataSpec
-            val client = ServerAccess.client() ?: throw IOException("Die Server-Anbindung ist ausgeschaltet")
+            val client = ServerAccess.client() ?: throw TextIOException(R.string.server_disabled)
             val url = Uri.parse(client.streamUrl(id, if (ServerAccess.wantsOriginal(dataSpec.uri)) 0 else ServerAccess.currentMaxBitRate()))
-            if (url.scheme != "https") throw IOException("Nur HTTPS ist erlaubt")
+            if (url.scheme != "https") throw TextIOException(R.string.https_only)
             return dataSpec.withUri(url)
         }
 

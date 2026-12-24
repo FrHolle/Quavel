@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -77,6 +78,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -90,6 +94,8 @@ import kotlinx.coroutines.withContext
 import strawberrytag.android.data.ImageData
 import android.widget.Toast
 import strawberrytag.android.Prefs
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.data.formatDuration
 import strawberrytag.android.tagging.CoverChoice
 import strawberrytag.android.tagging.MbRelease
@@ -105,6 +111,8 @@ import strawberrytag.android.tagging.TagFormat
 import strawberrytag.android.tagging.TagEditorState
 import strawberrytag.android.tagging.TagFields
 import strawberrytag.android.tagging.isM4a
+import strawberrytag.android.text
+import strawberrytag.android.uiText
 
 private enum class Tool { FilenameToTag, TagToFilename, TagToTag, Actions, MusicBrainz }
 
@@ -112,6 +120,7 @@ private enum class Tool { FilenameToTag, TagToFilename, TagToTag, Actions, Music
 @Composable
 fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, onClose: () -> Unit) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     var tool by remember { mutableStateOf<Tool?>(null) }
     var confirmClose by remember { mutableStateOf(false) }
     val single = state.entries.size == 1
@@ -133,7 +142,7 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
                 }.getOrNull()
             }
             when {
-                choice == null -> Toast.makeText(context, "Bild nicht verwendbar (nur JPEG, PNG oder animierte Bilder bis 10 MB)", Toast.LENGTH_LONG).show()
+                choice == null -> Toast.makeText(context, resources.getString(R.string.image_unusable), Toast.LENGTH_LONG).show()
                 // Vor dem Verlust einer Animation fragen, wie am Desktop.
                 choice.lostInM4a && model.state.value.entries.any { it.song.isM4a } -> m4aQuestion = choice
                 else -> model.setCover(choice)
@@ -148,25 +157,25 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
         TopAppBar(
             title = {
                 Column {
-                    Text("Tags", maxLines = 1)
+                    Text(stringResource(R.string.tags), maxLines = 1)
                     Text(
-                        if (single) state.entries.firstOrNull()?.song?.displayName.orEmpty() else "${state.entries.size} Dateien",
+                        if (single) state.entries.firstOrNull()?.song?.displayName.orEmpty() else pluralStringResource(R.plurals.files_count, state.entries.size, state.entries.size),
                         style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             },
-            navigationIcon = { IconButton(onClick = ::close) { Icon(Icons.Rounded.Close, "Schließen") } },
+            navigationIcon = { IconButton(onClick = ::close) { Icon(Icons.Rounded.Close, stringResource(R.string.close)) } },
             actions = {
-                IconButton(onClick = model::undo, enabled = state.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, "Rückgängig") }
-                IconButton(onClick = model::redo, enabled = state.canRedo) { Icon(Icons.AutoMirrored.Rounded.Redo, "Wiederherstellen") }
+                IconButton(onClick = model::undo, enabled = state.canUndo) { Icon(Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo)) }
+                IconButton(onClick = model::redo, enabled = state.canRedo) { Icon(Icons.AutoMirrored.Rounded.Redo, stringResource(R.string.redo)) }
                 Button(
                     onClick = { model.writeRequest()?.let { writeLauncher.launch(IntentSenderRequest.Builder(it.intentSender).build()) } },
                     enabled = state.modifiedCount > 0 && !state.saving,
                     modifier = Modifier.padding(end = 8.dp),
                 ) {
                     if (state.saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text(if (state.modifiedCount > 0) "Speichern (${state.modifiedCount})" else "Speichern")
+                    else Text(if (state.modifiedCount > 0) stringResource(R.string.save_count, state.modifiedCount) else stringResource(R.string.save))
                 }
             },
         )
@@ -182,10 +191,10 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
                 Spacer(Modifier.height(12.dp))
                 // Werkzeuge wie im Konverter-Menü der Desktop-Tag-Tabelle.
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    AssistChip({ tool = Tool.FilenameToTag }, { Text("Dateiname → Tag") }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) })
-                    AssistChip({ tool = Tool.TagToFilename }, { Text("Tag → Dateiname") }, leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, null) })
-                    AssistChip({ tool = Tool.TagToTag }, { Text("Tag → Tag") }, leadingIcon = { Icon(Icons.Rounded.TextSnippet, null) })
-                    AssistChip({ tool = Tool.Actions }, { Text("Aktionen") }, leadingIcon = { Icon(Icons.Rounded.AutoFixHigh, null) })
+                    AssistChip({ tool = Tool.FilenameToTag }, { Text(stringResource(R.string.filename_to_tag)) }, leadingIcon = { Icon(Icons.Rounded.SwapHoriz, null) })
+                    AssistChip({ tool = Tool.TagToFilename }, { Text(stringResource(R.string.tag_to_filename)) }, leadingIcon = { Icon(Icons.Rounded.DriveFileRenameOutline, null) })
+                    AssistChip({ tool = Tool.TagToTag }, { Text(stringResource(R.string.tag_to_tag)) }, leadingIcon = { Icon(Icons.Rounded.TextSnippet, null) })
+                    AssistChip({ tool = Tool.Actions }, { Text(stringResource(R.string.actions)) }, leadingIcon = { Icon(Icons.Rounded.AutoFixHigh, null) })
                     AssistChip({ tool = Tool.MusicBrainz }, { Text("MusicBrainz") }, leadingIcon = { Icon(Icons.Rounded.CloudDownload, null) })
                 }
                 Spacer(Modifier.height(8.dp))
@@ -199,7 +208,7 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
             }
             if (!single) {
                 item {
-                    Text("Dateien", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
+                    Text(stringResource(R.string.files), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp, bottom = 4.dp))
                 }
                 items(state.entries, key = { it.song.id }) { e ->
                     Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -224,17 +233,17 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
         ) {
             when (t) {
                 Tool.FilenameToTag -> ConverterSheet(
-                    "Dateiname → Tag", "Muster", "filename_to_tag",
+                    stringResource(R.string.filename_to_tag), stringResource(R.string.pattern), "filename_to_tag",
                     listOf("%track% - %artist% - %title%", "%artist% - %title%", "%artist%/%album%/%track% %title%", "%track%. %title%"),
-                    "%dummy% überspringt Teile, / greift auf Ordner zu.", state, prefs,
+                    stringResource(R.string.filename_to_tag_hint), state, prefs,
                     onPreview = model::previewFilenameToTag, onApply = { model.applyFilenameToTag(it); tool = null },
                 )
                 Tool.TagToFilename -> {
                     var characters by remember { mutableStateOf(prefs.filenameCharacters) }
                     ConverterSheet(
-                        "Tag → Dateiname", "Format", "tag_to_filename",
+                        stringResource(R.string.tag_to_filename), stringResource(R.string.format), "tag_to_filename",
                         listOf("%track2% - %artist% - %title%", "%artist% - %title%", "%track2% %title%"),
-                        "%track2% und %disc2% sind zweistellig, %track3% drei- und %track4% vierstellig. Umbenannt wird beim Speichern, die Datei bleibt im Ordner.", state, prefs,
+                        stringResource(R.string.tag_to_filename_hint), state, prefs,
                         previewKey = characters,
                         options = { FilenameCharactersChoice(characters) { characters = it } },
                         onPreview = { model.previewTagToFilename(it, characters) },
@@ -255,12 +264,12 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
 
     state.message?.let { msg ->
         if (state.saveFailed) {
-            AlertDialog(onDismissRequest = model::consumeMessage, confirmButton = { TextButton(onClick = model::consumeMessage) { Text("OK") } }, text = { Text(msg) })
+            AlertDialog(onDismissRequest = model::consumeMessage, confirmButton = { TextButton(onClick = model::consumeMessage) { Text(stringResource(R.string.ok)) } }, text = { Text(msg.text()) })
         } else {
             LaunchedEffect(msg) { kotlinx.coroutines.delay(2500); model.consumeMessage() }
             Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.BottomCenter) {
                 Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface) {
-                    Text(msg, Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
+                    Text(msg.text(), Modifier.padding(horizontal = 20.dp, vertical = 14.dp))
                 }
             }
         }
@@ -274,7 +283,7 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
                 pickScope.launch {
                     val still = withContext(Dispatchers.Default) { runCatching { ImageData.stillJpeg(choice.data) }.getOrNull() }
                     if (still != null) model.setCover(choice.withStill(still))
-                    else Toast.makeText(context, "Standbild konnte nicht erstellt werden", Toast.LENGTH_LONG).show()
+                    else Toast.makeText(context, resources.getString(R.string.still_failed), Toast.LENGTH_LONG).show()
                 }
             },
             onSkip = { m4aQuestion = null; model.setCover(choice) },
@@ -284,10 +293,10 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
     if (confirmClose) {
         AlertDialog(
             onDismissRequest = { confirmClose = false },
-            title = { Text("Änderungen verwerfen?") },
-            text = { Text("${state.modifiedCount} Datei(en) haben ungespeicherte Änderungen.") },
-            confirmButton = { TextButton(onClick = { confirmClose = false; onClose() }) { Text("Verwerfen") } },
-            dismissButton = { TextButton(onClick = { confirmClose = false }) { Text("Weiter bearbeiten") } },
+            title = { Text(stringResource(R.string.discard_title)) },
+            text = { Text(pluralStringResource(R.plurals.discard_text, state.modifiedCount, state.modifiedCount)) },
+            confirmButton = { TextButton(onClick = { confirmClose = false; onClose() }) { Text(stringResource(R.string.discard)) } },
+            dismissButton = { TextButton(onClick = { confirmClose = false }) { Text(stringResource(R.string.keep_editing)) } },
         )
     }
 }
@@ -304,15 +313,15 @@ private fun CoverCard(state: TagEditorState, onPick: () -> Unit, onRemove: () ->
             Column(Modifier.weight(1f)) {
                 Text(
                     when {
-                        !same -> "Unterschiedliche Cover <keep>"
-                        covers.firstOrNull() == null -> "Kein eingebettetes Cover"
-                        else -> "Eingebettetes Cover"
+                        !same -> stringResource(R.string.covers_differ)
+                        covers.firstOrNull() == null -> stringResource(R.string.cover_none)
+                        else -> stringResource(R.string.cover_embedded)
                     } + if (modified) " *" else "",
                     fontWeight = FontWeight.SemiBold,
                     color = if (modified) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onPick) { Icon(Icons.Rounded.Image, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text("Bild") }
+                    OutlinedButton(onClick = onPick) { Icon(Icons.Rounded.Image, null, Modifier.size(18.dp)); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.image)) }
                     OutlinedButton(onClick = onRemove, enabled = covers.any { it != null }) { Icon(Icons.Rounded.DeleteOutline, null, Modifier.size(18.dp)) }
                 }
             }
@@ -329,7 +338,7 @@ private fun FieldEditor(field: String, shared: String, modified: Boolean, multi:
     OutlinedTextField(
         value = text,
         onValueChange = { text = it },
-        label = { Text(TagFields.label(field) + if (modified) " *" else "", fontWeight = if (modified) FontWeight.Bold else null) },
+        label = { Text(TagFields.label(field).text() + if (modified) " *" else "", fontWeight = if (modified) FontWeight.Bold else null) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 3.dp)
@@ -347,10 +356,10 @@ private fun FieldEditor(field: String, shared: String, modified: Boolean, multi:
         ),
         trailingIcon = if (multi) ({
             Box {
-                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Optionen") }
+                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.options)) }
                 DropdownMenu(menu, { menu = false }) {
-                    DropdownMenuItem(text = { Text("<keep> – Werte behalten") }, onClick = { text = shared; menu = false })
-                    DropdownMenuItem(text = { Text("<blank> – Feld leeren") }, onClick = { text = ""; onCommit(Multi.BLANK); menu = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.keep_values)) }, onClick = { text = shared; menu = false })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.blank_field)) }, onClick = { text = ""; onCommit(Multi.BLANK); menu = false })
                 }
             }
         }) else null,
@@ -383,7 +392,10 @@ private fun ConverterSheet(
             onClick = { prefs.remember(key, pattern, defaults); onApply(pattern) },
             enabled = state.preview.any { it.second.isNotEmpty() },
             modifier = Modifier.fillMaxWidth(),
-        ) { Text("Übernehmen (${state.preview.count { it.second.isNotEmpty() }} Dateien)") }
+        ) {
+            val count = state.preview.count { it.second.isNotEmpty() }
+            Text(pluralStringResource(R.plurals.apply_files, count, count))
+        }
     }
 }
 
@@ -391,32 +403,32 @@ private fun ConverterSheet(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FilenameCharactersChoice(selected: TagFormat.FilenameCharacters, onSelect: (TagFormat.FilenameCharacters) -> Unit) {
-    Text("Sonderzeichen ersetzen durch", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+    Text(stringResource(R.string.characters_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         TagFormat.FilenameCharacters.entries.forEach { c ->
             val label = when (c) {
-                TagFormat.FilenameCharacters.Similar -> "Ähnliche (\uA789 \uFF1F \u2215)"
-                TagFormat.FilenameCharacters.Ascii -> "Einfache (-)"
-                TagFormat.FilenameCharacters.Underscore -> "Unterstriche (_)"
+                TagFormat.FilenameCharacters.Similar -> stringResource(R.string.characters_similar)
+                TagFormat.FilenameCharacters.Ascii -> stringResource(R.string.characters_ascii)
+                TagFormat.FilenameCharacters.Underscore -> stringResource(R.string.characters_underscore)
             }
             FilterChip(selected = c == selected, onClick = { onSelect(c) }, label = { Text(label) })
         }
     }
     Text(
-        "Ältere Autoradios und einfache MP3-Player können die ähnlichen Zeichen evtl. nicht anzeigen, dafür gibt es die einfachen. Gilt auch für direkt bearbeitete Dateinamen und Aktionen.",
+        stringResource(R.string.characters_hint),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
 }
 
 @Composable
 private fun PreviewList(state: TagEditorState) {
-    Text("Vorschau", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+    Text(stringResource(R.string.preview), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
     LazyColumn(Modifier.heightIn(max = 280.dp)) {
         items(state.preview) { (file, changes) ->
             Column(Modifier.padding(vertical = 4.dp)) {
                 Text(file, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (changes.isEmpty()) "– passt nicht / keine Änderung" else changes.entries.joinToString("  ·  ") { "${TagFields.label(it.key)}: ${it.value}" },
+                    if (changes.isEmpty()) stringResource(R.string.preview_unchanged) else changes.entries.map { "${TagFields.label(it.key).text()}: ${it.value}" }.joinToString("  ·  "),
                     style = MaterialTheme.typography.bodySmall,
                     color = if (changes.isEmpty()) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
                 )
@@ -436,17 +448,17 @@ private fun TagToTagSheet(state: TagEditorState, prefs: Prefs, model: TagEditorM
     var format by remember { mutableStateOf(recent.first()) }
     LaunchedEffect(target, format) { model.previewTagToTag(target, format) }
     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-        Text("Tag → Tag", style = MaterialTheme.typography.titleLarge)
-        Text("Zielfeld", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
+        Text(stringResource(R.string.tag_to_tag), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.target_field), style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 8.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            TagFields.form.forEach { f -> FilterChip(selected = f == target, onClick = { target = f }, label = { Text(TagFields.label(f)) }) }
+            TagFields.form.forEach { f -> FilterChip(selected = f == target, onClick = { target = f }, label = { Text(TagFields.label(f).text()) }) }
         }
-        OutlinedTextField(format, { format = it }, Modifier.fillMaxWidth(), label = { Text("Format") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+        OutlinedTextField(format, { format = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.format)) }, singleLine = true, shape = RoundedCornerShape(14.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             recent.forEach { r -> FilterChip(selected = r == format, onClick = { format = r }, label = { Text(r) }) }
         }
         PreviewList(state)
-        Button(onClick = { prefs.remember("tag_to_tag", format, defaults); model.applyTagToTag(target, format); onDone() }, modifier = Modifier.fillMaxWidth()) { Text("Übernehmen") }
+        Button(onClick = { prefs.remember("tag_to_tag", format, defaults); model.applyTagToTag(target, format); onDone() }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.apply)) }
     }
 }
 
@@ -456,8 +468,8 @@ private fun ActionsSheet(state: TagEditorState, prefs: Prefs, model: TagEditorMo
     var selected by remember { mutableStateOf<TagActions.Group?>(null) }
     LaunchedEffect(selected) { selected?.let(model::previewGroup) ?: model.clearPreview() }
     Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 24.dp)) {
-        Text("Aktionen", style = MaterialTheme.typography.titleLarge)
-        Text("Gleiches Format wie die Aktionsgruppen am Desktop.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.actions), style = MaterialTheme.typography.titleLarge)
+        Text(stringResource(R.string.actions_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         groups.forEach { g ->
             Surface(
                 shape = RoundedCornerShape(16.dp),
@@ -466,20 +478,23 @@ private fun ActionsSheet(state: TagEditorState, prefs: Prefs, model: TagEditorMo
             ) {
                 Column(Modifier.padding(14.dp)) {
                     Text(g.name, fontWeight = FontWeight.SemiBold)
-                    g.actions.forEach { a -> Text("• " + a.description(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    g.actions.forEach { a -> Text("• " + a.description().text(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
         }
         if (selected != null) {
             PreviewList(state)
             Button(onClick = { selected?.let(model::runGroup); onDone() }, modifier = Modifier.fillMaxWidth(), enabled = state.preview.any { it.second.isNotEmpty() }) {
-                Text("Ausführen (${state.preview.count { it.second.isNotEmpty() }} Dateien)")
+                val count = state.preview.count { it.second.isNotEmpty() }
+                Text(pluralStringResource(R.plurals.run_files, count, count))
             }
         }
     }
 }
 
-private enum class MbMode(val label: String) { Album("Album"), Song("Lied"), Fingerprint("Fingerabdruck") }
+private enum class MbMode(@get:StringRes val label: Int) {
+    Album(R.string.mb_album), Song(R.string.mb_song), Fingerprint(R.string.mb_fingerprint)
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -495,7 +510,7 @@ private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEdit
     var apiKey by remember { mutableStateOf(prefs.acoustIdKey) }
     var showKey by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<UiText?>(null) }
     var releases by remember { mutableStateOf<List<MbRelease>>(emptyList()) }
     var recordings by remember { mutableStateOf<List<RecordingMatch>>(emptyList()) }
     var detail by remember { mutableStateOf<MbReleaseDetail?>(null) }
@@ -516,7 +531,7 @@ private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEdit
                     forced = track?.let { mapOf(0 to it) }.orEmpty()
                     detail = d
                 }
-                .onFailure { error = it.message }
+                .onFailure { error = it.uiText() }
             busy = false
         }
     }
@@ -526,82 +541,82 @@ private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEdit
         val d = detail
         if (d == null) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MbMode.entries.forEach { m -> FilterChip(selected = mode == m, onClick = { mode = m; error = null }, label = { Text(m.label) }) }
+                MbMode.entries.forEach { m -> FilterChip(selected = mode == m, onClick = { mode = m; error = null }, label = { Text(stringResource(m.label)) }) }
             }
             Text(
                 when (mode) {
-                    MbMode.Album -> "Ohne Anmeldung. Gesendet werden nur Interpret und Album."
-                    MbMode.Song -> "Ohne Anmeldung. Gesendet werden nur Titel und Interpret."
-                    MbMode.Fingerprint -> "Wie am Desktop: Der Fingerabdruck wird auf dem Gerät berechnet. An AcoustID gehen nur Fingerabdruck und Länge."
+                    MbMode.Album -> stringResource(R.string.mb_album_hint)
+                    MbMode.Song -> stringResource(R.string.mb_song_hint)
+                    MbMode.Fingerprint -> stringResource(R.string.mb_fingerprint_hint)
                 },
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             when (mode) {
                 MbMode.Album -> {
-                    OutlinedTextField(artist, { artist = it }, Modifier.fillMaxWidth(), label = { Text("Interpret") }, singleLine = true, shape = RoundedCornerShape(14.dp))
-                    OutlinedTextField(album, { album = it }, Modifier.fillMaxWidth(), label = { Text("Album") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    OutlinedTextField(artist, { artist = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.field_artist)) }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    OutlinedTextField(album, { album = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.field_album)) }, singleLine = true, shape = RoundedCornerShape(14.dp))
                     Button(
                         onClick = {
                             busy = true; error = null
                             scope.launch {
                                 runCatching { MusicBrainz.searchReleases(artist, album) }
-                                    .onSuccess { releases = it }.onFailure { error = it.message }
+                                    .onSuccess { releases = it }.onFailure { error = it.uiText() }
                                 busy = false
                             }
                         },
                         enabled = !busy, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    ) { Text("Album suchen") }
+                    ) { Text(stringResource(R.string.mb_search_album)) }
                 }
                 MbMode.Song -> {
-                    OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Titel") }, singleLine = true, shape = RoundedCornerShape(14.dp))
-                    OutlinedTextField(songArtist, { songArtist = it }, Modifier.fillMaxWidth(), label = { Text("Interpret (optional)") }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.field_title)) }, singleLine = true, shape = RoundedCornerShape(14.dp))
+                    OutlinedTextField(songArtist, { songArtist = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.mb_artist_optional)) }, singleLine = true, shape = RoundedCornerShape(14.dp))
                     Button(
                         onClick = {
                             busy = true; error = null
                             scope.launch {
                                 runCatching { MusicBrainz.searchRecordings(title, songArtist) }
-                                    .onSuccess { recordings = it; if (it.isEmpty()) error = "Nichts gefunden" }.onFailure { error = it.message }
+                                    .onSuccess { recordings = it; if (it.isEmpty()) error = UiText.Res(R.string.mb_nothing_found) }.onFailure { error = it.uiText() }
                                 busy = false
                             }
                         },
                         enabled = !busy && title.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                    ) { Text("Lied suchen") }
+                    ) { Text(stringResource(R.string.mb_search_song)) }
                 }
                 MbMode.Fingerprint -> {
                     OutlinedTextField(
-                        apiKey, { apiKey = it }, Modifier.fillMaxWidth(), label = { Text("AcoustID-API-Schlüssel") }, singleLine = true,
+                        apiKey, { apiKey = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.acoustid_key)) }, singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         visualTransformation = if (showKey) VisualTransformation.None else PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
                         trailingIcon = {
                             IconButton(onClick = { showKey = !showKey }) {
-                                Icon(if (showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (showKey) "Schlüssel verbergen" else "Schlüssel anzeigen")
+                                Icon(if (showKey) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (showKey) stringResource(R.string.acoustid_key_hide) else stringResource(R.string.acoustid_key_show))
                             }
                         },
-                        supportingText = { Text("Kostenlos unter acoustid.org/new-application. Wird verschlüsselt im Android-Keystore gespeichert und nicht auf andere Geräte übertragen.") },
+                        supportingText = { Text(stringResource(R.string.acoustid_key_hint)) },
                     )
                     val progress = state.identifying
                     if (progress == null) {
                         Button(
                             onClick = { prefs.acoustIdKey = apiKey; model.identify(apiKey.trim()) },
                             enabled = apiKey.isNotBlank(), modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-                        ) { Text(if (state.acoustId.isEmpty()) "${state.entries.size} Datei(en) erkennen" else "Erneut erkennen (fehlende)") }
+                        ) { Text(if (state.acoustId.isEmpty()) pluralStringResource(R.plurals.identify_files, state.entries.size, state.entries.size) else stringResource(R.string.identify_again)) }
                     } else {
-                        Text("Fingerabdruck ${progress.first} von ${progress.second} …", modifier = Modifier.padding(top = 8.dp))
+                        Text(stringResource(R.string.identify_progress, progress.first, progress.second), modifier = Modifier.padding(top = 8.dp))
                         LinearProgressIndicator(progress = { progress.first.toFloat() / progress.second.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
-                        TextButton(onClick = { model.cancelIdentify() }) { Text("Abbrechen") }
+                        TextButton(onClick = { model.cancelIdentify() }) { Text(stringResource(R.string.cancel)) }
                     }
-                    state.identifyError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                    state.identifyError?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
                 }
             }
             if (busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 when (mode) {
                     MbMode.Album -> items(releases, key = { it.id }) { r ->
                         ResultRow(
                             "${r.artist} – ${r.title}",
-                            listOf(r.date, r.country, r.format, "${r.trackCount} Titel", r.label).filter { it.isNotBlank() }.joinToString(" · "),
+                            listOf(r.date, r.country, r.format, pluralStringResource(R.plurals.tracks_count, r.trackCount, r.trackCount), r.label).filter { it.isNotBlank() }.joinToString(" · "),
                         ) { openRelease(r.id) }
                     }
                     MbMode.Song -> items(recordings) { m -> RecordingRow(m) { openRelease(m.releaseId, m) } }
@@ -614,12 +629,12 @@ private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEdit
                         } else {
                             val candidates = TrackMatcher.releaseCandidates(matches)
                             val unknown = state.entries.count { state.acoustId.containsKey(it.song.id) && state.acoustId[it.song.id].isNullOrEmpty() }
-                            if (unknown > 0) item { Text("$unknown Datei(en) ohne Treffer bei AcoustID.", style = MaterialTheme.typography.bodySmall) }
+                            if (unknown > 0) item { Text(pluralStringResource(R.plurals.identify_unknown, unknown, unknown), style = MaterialTheme.typography.bodySmall) }
                             items(candidates, key = { it.match.releaseId }) { c ->
                                 val m = c.match
                                 ResultRow(
                                     "${m.releaseArtist} – ${m.releaseTitle}",
-                                    listOf("erkannt: ${c.files} von ${state.entries.size}", m.date, m.country, "${m.trackCount} Titel").filter { it.isNotBlank() }.joinToString(" · "),
+                                    listOf(stringResource(R.string.identified_files, c.files, state.entries.size), m.date, m.country, pluralStringResource(R.plurals.tracks_count, m.trackCount, m.trackCount)).filter { it.isNotBlank() }.joinToString(" · "),
                                 ) { openRelease(m.releaseId) }
                             }
                         }
@@ -630,16 +645,16 @@ private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEdit
             val plan = remember(d, forced, state.acoustId) { model.planRelease(d, forced) }
             Text("${d.release.artist} – ${d.release.title}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp))
             Text(
-                "${plan.size} von ${state.entries.size} Dateien zugeordnet (Fingerabdruck, Länge, Titel, Titelnummer). Nicht zugeordnete bleiben unverändert.",
+                pluralStringResource(R.plurals.assigned_files, state.entries.size, plan.size, state.entries.size),
                 style = MaterialTheme.typography.bodySmall,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("title", "artist", "album", "albumartist", "track", "disc", "year").forEach { f ->
-                    FilterChip(selected = f in fields, onClick = { fields = if (f in fields) fields - f else fields + f }, label = { Text(TagFields.label(f)) })
+                    FilterChip(selected = f in fields, onClick = { fields = if (f in fields) fields - f else fields + f }, label = { Text(TagFields.label(f).text()) })
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(withCover, { withCover = it }); Text("Cover einbetten (Cover Art Archive)")
+                Checkbox(withCover, { withCover = it }); Text(stringResource(R.string.embed_cover_art))
             }
             LazyColumn(Modifier.heightIn(max = 260.dp)) {
                 items(state.entries.size) { i ->
@@ -652,13 +667,13 @@ private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEdit
                                 style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
                             )
                         } else {
-                            Text("→ keine sichere Zuordnung", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            Text(stringResource(R.string.no_safe_match), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
-                OutlinedButton(onClick = { detail = null; forced = emptyMap() }) { Text("Zurück") }
+                OutlinedButton(onClick = { detail = null; forced = emptyMap() }) { Text(stringResource(R.string.back)) }
                 Button(
                     onClick = {
                         busy = true
@@ -670,7 +685,7 @@ private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEdit
                         }
                     },
                     enabled = !busy && plan.isNotEmpty(), modifier = Modifier.weight(1f),
-                ) { Text(if (busy) "Lade Cover …" else "In die Tags übernehmen") }
+                ) { Text(if (busy) stringResource(R.string.loading_cover) else stringResource(R.string.apply_to_tags)) }
             }
         }
     }
@@ -690,7 +705,8 @@ private fun RecordingRow(m: RecordingMatch, onClick: () -> Unit) = ResultRow(
     "${m.title} – ${m.artist}",
     listOf(
         m.releaseTitle, m.date.take(4), m.country,
-        (if (m.discCount > 1 || m.disc > 1) "CD ${m.disc}, " else "") + "Titel ${m.position}" + (if (m.trackCount > 0) "/${m.trackCount}" else ""),
+        (if (m.discCount > 1 || m.disc > 1) stringResource(R.string.disc_number, m.disc) + ", " else "") +
+            if (m.trackCount > 0) stringResource(R.string.track_position_of, m.position, m.trackCount) else stringResource(R.string.track_position, m.position),
         if (m.lengthMs > 0) formatDuration(m.lengthMs) else "",
     ).filter { it.isNotBlank() }.joinToString(" · "),
     onClick,

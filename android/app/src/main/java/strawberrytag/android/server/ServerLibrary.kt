@@ -8,6 +8,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.data.Song
 
 /** Alben und Suche auf dem eigenen Server, nur im Speicher. Geladen wird erst, wenn man den Server-Bereich öffnet. */
@@ -17,7 +19,7 @@ class ServerLibrary(private val scope: CoroutineScope) {
         val loading: Boolean = false,
         val albums: List<ServerAlbum> = emptyList(),
         val loaded: Boolean = false,
-        val error: String? = null,
+        val error: UiText? = null,
         val query: String = "",
         val searching: Boolean = false,
         val search: ServerSearch? = null,
@@ -123,8 +125,8 @@ class ServerLibrary(private val scope: CoroutineScope) {
     }
 
     /** Favorit setzen oder entfernen; die Anzeige wechselt sofort und springt bei einem Fehler zurück. Liefert eine Meldung bei Fehlern. */
-    suspend fun setStarred(trackId: String, starred: Boolean): String? {
-        val client = ServerAccess.client() ?: return "Die Server-Anbindung ist ausgeschaltet"
+    suspend fun setStarred(trackId: String, starred: Boolean): UiText? {
+        val client = ServerAccess.client() ?: return UiText.Res(R.string.server_disabled)
         val before = _state.value.starredIds
         _state.update { it.copy(starredIds = if (starred) before + trackId else before - trackId) }
         return try {
@@ -140,12 +142,12 @@ class ServerLibrary(private val scope: CoroutineScope) {
     }
 
     /** Titel zu einer Playlist hinzufügen oder, ohne [playlist], eine neue mit [newName] anlegen. Liefert die Meldung für die Anzeige. */
-    suspend fun addToPlaylist(trackIds: List<String>, playlist: ServerPlaylist?, newName: String = ""): String {
-        val client = ServerAccess.client() ?: return "Die Server-Anbindung ist ausgeschaltet"
+    suspend fun addToPlaylist(trackIds: List<String>, playlist: ServerPlaylist?, newName: String = ""): UiText {
+        val client = ServerAccess.client() ?: return UiText.Res(R.string.server_disabled)
         return try {
             if (playlist != null) client.addToPlaylist(playlist.id, trackIds) else client.createPlaylist(newName.trim(), trackIds)
             loadPlaylists()
-            if (playlist != null) "Zu „${playlist.name}“ hinzugefügt" else "Playlist „${newName.trim()}“ angelegt"
+            if (playlist != null) UiText.Res(R.string.playlist_added, playlist.name) else UiText.Res(R.string.playlist_created, newName.trim())
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -154,24 +156,24 @@ class ServerLibrary(private val scope: CoroutineScope) {
     }
 
     suspend fun playlistSongs(playlist: ServerPlaylist): List<Song> {
-        val client = ServerAccess.client() ?: throw SubsonicException("Die Server-Anbindung ist ausgeschaltet")
+        val client = ServerAccess.client() ?: throw SubsonicException(R.string.server_disabled)
         return client.playlist(playlist.id).map(ServerAccess::toSong)
     }
 
     suspend fun albumSongs(album: ServerAlbum): List<Song> {
-        val client = ServerAccess.client() ?: throw SubsonicException("Die Server-Anbindung ist ausgeschaltet")
+        val client = ServerAccess.client() ?: throw SubsonicException(R.string.server_disabled)
         return client.album(album.id).map(ServerAccess::toSong)
     }
 
     companion object {
         /** Meldung für die Oberfläche; Netzwerkfehler ohne Adresse. */
-        fun message(e: Exception): String = when (e) {
-            is SubsonicException -> e.message.orEmpty()
-            is java.net.UnknownHostException -> "Server nicht gefunden"
-            is java.net.SocketTimeoutException -> "Zeitüberschreitung"
-            is javax.net.ssl.SSLException -> "Sichere Verbindung fehlgeschlagen (Zertifikat?)"
-            is java.io.IOException -> "Verbindung fehlgeschlagen"
-            else -> "Unerwarteter Fehler"
+        fun message(e: Exception): UiText = when (e) {
+            is SubsonicException -> e.text
+            is java.net.UnknownHostException -> UiText.Res(R.string.server_not_found)
+            is java.net.SocketTimeoutException -> UiText.Res(R.string.server_timeout)
+            is javax.net.ssl.SSLException -> UiText.Res(R.string.server_ssl_failed)
+            is java.io.IOException -> UiText.Res(R.string.server_connection_failed)
+            else -> UiText.Res(R.string.server_unexpected_error)
         }
     }
 }

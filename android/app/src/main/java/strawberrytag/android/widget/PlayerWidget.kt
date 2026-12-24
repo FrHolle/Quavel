@@ -18,7 +18,7 @@ import strawberrytag.android.playback.PlaybackService
 /** Was das Widget zeigt; `active` heißt, der Wiedergabedienst läuft und nimmt Knopfdrücke an. */
 data class WidgetState(
     val title: String = "Quavel",
-    val artist: String = "Nichts wird gespielt",
+    val artist: String = "",
     val playing: Boolean = false,
     val cover: Bitmap? = null,
     val active: Boolean = false,
@@ -59,16 +59,16 @@ abstract class PlayerWidget(private val layout: Int) : AppWidgetProvider() {
 
         private fun views(context: Context, layout: Int, s: WidgetState) = RemoteViews(context.packageName, layout).apply {
             setTextViewText(R.id.widget_title, s.title)
-            setTextViewText(R.id.widget_artist, s.artist)
+            setTextViewText(R.id.widget_artist, if (s.active) s.artist else context.getString(R.string.nothing_playing))
             setViewVisibility(R.id.widget_source, if (s.source.isNotEmpty()) View.VISIBLE else View.GONE)
-            setContentDescription(R.id.widget_source, "Vom Server (${s.source})")
+            setContentDescription(R.id.widget_source, context.getString(R.string.from_server_name, s.source))
             // Ein Cover füllt das Feld; das Noten-Symbol als Ersatz bekommt Rand.
             val pad = if (s.cover != null) 0 else (14 * context.resources.displayMetrics.density).toInt()
             setViewPadding(R.id.widget_cover, pad, pad, pad, pad)
             if (s.cover != null) setImageViewBitmap(R.id.widget_cover, s.cover)
             else setImageViewResource(R.id.widget_cover, R.drawable.widget_note)
             setImageViewResource(R.id.widget_play, if (s.playing) R.drawable.widget_pause else R.drawable.widget_play)
-            setContentDescription(R.id.widget_play, if (s.playing) "Pause" else "Abspielen")
+            setContentDescription(R.id.widget_play, context.getString(if (s.playing) R.string.pause else R.string.play))
 
             val open = PendingIntent.getActivity(
                 context, 0,

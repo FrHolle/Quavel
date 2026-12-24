@@ -1,11 +1,13 @@
 package strawberrytag.android.sync
 
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.resume.ResumeStore
 
 /** Ein Sync-Lauf und die Uhr des Lesezeichen-Speichers, ohne Android (siehe docs/sync-format-v1.md, „Sync run“). */
 object SyncRun {
 
-    class Result(val applied: Int, val wrote: Boolean, val errors: List<String>, val clockAhead: Boolean)
+    class Result(val applied: Int, val wrote: Boolean, val errors: List<UiText>, val clockAhead: Boolean)
 
     /** Ersetzt die Uhr des Speichers durch [clock], die nach dem neuesten plausiblen Zeitstempel weiterläuft. */
     fun attachClock(store: ResumeStore, clock: SyncClock) {
@@ -31,9 +33,9 @@ object SyncRun {
         val nowMs = clock.wallMs
         var applied = 0
         var ahead = false
-        val errors = mutableListOf<String>()
+        val errors = mutableListOf<UiText>()
         for (device in folder.readOtherDevices(store.deviceId, identity)) {
-            device.error?.let { errors += "${device.deviceId.take(8)}: $it" }
+            device.error?.let { errors += UiText.Res(R.string.sync_device_error, device.deviceId.take(8), it) }
             for (record in device.records) {
                 // Was der Speicher ohnehin gleich wieder wegwerfen würde, gar nicht erst übernehmen.
                 if (record.isDroppable(nowMs, ResumeStore.GRACE_DAYS)) continue

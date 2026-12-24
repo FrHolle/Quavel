@@ -28,6 +28,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import strawberrytag.android.BuildConfig
 import strawberrytag.android.MainActivity
+import strawberrytag.android.R
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.MediaStoreLibrary
 import strawberrytag.android.resume.AppResume
@@ -180,7 +181,7 @@ class PlaybackService : MediaSessionService() {
         fun push() = PlayerWidget.update(
             this,
             WidgetState(
-                title = meta.title?.toString().orEmpty().ifBlank { "Unbekannter Titel" },
+                title = meta.title?.toString().orEmpty().ifBlank { getString(R.string.unknown_song) },
                 artist = meta.artist?.toString().orEmpty(),
                 playing = player.playWhenReady,
                 cover = cover,

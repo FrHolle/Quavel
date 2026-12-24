@@ -1,5 +1,8 @@
 package strawberrytag.android.tagging
 
+import strawberrytag.android.R
+import strawberrytag.android.UiText
+
 /** Die bearbeitbaren Felder mit denselben Namen wie in den Formatstrings des Desktop-Quavel. */
 object TagFields {
     const val FILENAME = "filename"
@@ -17,22 +20,22 @@ object TagFields {
 
     val numeric = setOf("track", "disc", "year")
 
-    fun label(field: String) = when (field) {
-        "title" -> "Titel"
-        "artist" -> "Interpret"
-        "album" -> "Album"
-        "albumartist" -> "Album-Interpret"
-        "track" -> "Titel-Nr."
-        "disc" -> "CD-Nr."
-        "year" -> "Jahr"
-        "genre" -> "Genre"
-        "composer" -> "Komponist"
-        "performer" -> "Ausführender"
-        "grouping" -> "Gruppierung"
-        "comment" -> "Kommentar"
-        "lyrics" -> "Songtext"
-        FILENAME -> "Dateiname"
-        else -> field
+    fun label(field: String): UiText = when (field) {
+        "title" -> UiText.Res(R.string.field_title)
+        "artist" -> UiText.Res(R.string.field_artist)
+        "album" -> UiText.Res(R.string.field_album)
+        "albumartist" -> UiText.Res(R.string.field_albumartist)
+        "track" -> UiText.Res(R.string.field_track)
+        "disc" -> UiText.Res(R.string.field_disc)
+        "year" -> UiText.Res(R.string.field_year)
+        "genre" -> UiText.Res(R.string.field_genre)
+        "composer" -> UiText.Res(R.string.field_composer)
+        "performer" -> UiText.Res(R.string.field_performer)
+        "grouping" -> UiText.Res(R.string.field_grouping)
+        "comment" -> UiText.Res(R.string.field_comment)
+        "lyrics" -> UiText.Res(R.string.field_lyrics)
+        FILENAME -> UiText.Res(R.string.field_filename)
+        else -> UiText.Raw(field)
     }
 
     /** Zusätzliche Platzhalter für Formatstrings, z. B. `%track2%` zweistellig, `%track4%` vierstellig. */

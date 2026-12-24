@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.view.WindowManager
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +61,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +72,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.data.Song
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.server.ServerAlbum
@@ -77,6 +82,7 @@ import strawberrytag.android.data.formatDuration
 import strawberrytag.android.server.ServerCredentials
 import strawberrytag.android.server.ServerLibrary
 import strawberrytag.android.server.SubsonicClient
+import strawberrytag.android.text
 
 private tailrec fun Context.activity(): Activity? = when (this) {
     is Activity -> this
@@ -106,14 +112,14 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
     // Das gespeicherte Passwort wird nie angezeigt; leer lassen behält es.
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<UiText?>(null) }
     var error by remember { mutableStateOf(false) }
     val hasStoredPassword = stored.password.isNotEmpty()
 
     fun check() {
         val normalized = SubsonicClient.normalizeServerUrl(url)
         if (normalized == null) {
-            message = "Bitte eine HTTPS-Adresse eintragen, z. B. https://musik.example.org"
+            message = UiText.Res(R.string.server_enter_https)
             error = true
             return
         }
@@ -121,7 +127,7 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
         // Das gespeicherte Passwort gilt nur für denselben Server und Benutzer, sonst ginge es an einen anderen Server.
         val pw = password.ifEmpty { if (sameServer) stored.password else "" }
         if (user.isBlank() || pw.isEmpty()) {
-            message = "Benutzername und Passwort fehlen"
+            message = UiText.Res(R.string.server_login_missing)
             error = true
             return
         }
@@ -136,7 +142,7 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
                 password = ""
                 url = normalized
                 enabled = true
-                message = "Verbunden und gespeichert"
+                message = UiText.Res(R.string.server_connected_saved)
                 error = false
                 onChanged()
             } catch (e: Exception) {
@@ -150,28 +156,23 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
         Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
-            Text("Eigener Server", style = MaterialTheme.typography.headlineSmall)
+            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+            Text(stringResource(R.string.own_server), style = MaterialTheme.typography.headlineSmall)
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                "Musik von einem Server mit Subsonic-Schnittstelle streamen, z. B. Funkwhale, Navidrome oder Gonic. " +
-                    "Ist die Anbindung eingeschaltet, verbindet sich die App mit diesem Server, sobald du den Bereich „Server“ " +
-                    "öffnest oder einen Titel von dort abspielst. Sonst spricht sie nicht mit ihm.",
+                stringResource(R.string.server_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
             Card(Modifier.fillMaxWidth()) {
                 Text(
-                    "Funkwhale: Unter Einstellungen → „Subsonic API password“ ein eigenes Passwort anfordern und hier eintragen, " +
-                        "nicht das Kontopasswort. Es lässt sich dort jederzeit widerrufen.",
+                    stringResource(R.string.server_funkwhale),
                     Modifier.padding(16.dp),
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
             Text(
-                "Sicherheit: nur HTTPS. Gesendet wird nie das Passwort selbst, sondern bei jeder Anfrage ein neuer Einmal-Token. " +
-                    "Adresse, Benutzername und Passwort liegen verschlüsselt mit einem Schlüssel aus dem Android-Keystore auf dem Gerät, " +
-                    "werden nicht gesichert und nicht auf ein neues Gerät übertragen. Bildschirmfotos sind auf dieser Seite gesperrt.",
+                stringResource(R.string.server_security),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -179,38 +180,38 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
             OutlinedTextField(
                 url, { url = it; message = null },
                 Modifier.fillMaxWidth(),
-                label = { Text("Server-Adresse") },
-                placeholder = { Text("https://musik.example.org") },
+                label = { Text(stringResource(R.string.server_address)) },
+                placeholder = { Text(stringResource(R.string.server_address_example)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
             )
             OutlinedTextField(
                 user, { user = it; message = null },
                 Modifier.fillMaxWidth().semantics { contentType = ContentType.Username },
-                label = { Text("Benutzername") },
+                label = { Text(stringResource(R.string.server_user)) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
             )
             OutlinedTextField(
                 password, { password = it; message = null },
                 Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
-                label = { Text(if (hasStoredPassword) "Passwort (gespeichert, leer lassen zum Behalten)" else "Passwort") },
+                label = { Text(if (hasStoredPassword) stringResource(R.string.server_password_stored) else stringResource(R.string.server_password)) },
                 singleLine = true,
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             )
 
             message?.let {
-                Text(it, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
+                Text(it.text(), color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodyMedium)
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = ::check, enabled = !busy) { Text(if (enabled) "Prüfen und speichern" else "Prüfen und einschalten") }
+                Button(onClick = ::check, enabled = !busy) { Text(if (enabled) stringResource(R.string.server_check_save) else stringResource(R.string.server_check_enable)) }
                 if (busy) CircularProgressIndicator(Modifier.size(24.dp))
             }
             if (enabled) {
-                OutlinedButton(onClick = { ServerAccess.disable(); enabled = false; message = "Ausgeschaltet, Zugangsdaten bleiben gespeichert"; error = false; onChanged() }, enabled = !busy) {
-                    Text("Ausschalten")
+                OutlinedButton(onClick = { ServerAccess.disable(); enabled = false; message = UiText.Res(R.string.server_turned_off); error = false; onChanged() }, enabled = !busy) {
+                    Text(stringResource(R.string.turn_off))
                 }
             }
             if (stored.complete || enabled) {
@@ -219,11 +220,11 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
                         ServerAccess.forget()
                         stored = ServerCredentials("", "", "")
                         enabled = false; url = ""; user = ""; password = ""
-                        message = "Zugangsdaten vom Gerät gelöscht"; error = false
+                        message = UiText.Res(R.string.server_login_deleted); error = false
                         onChanged()
                     },
                     enabled = !busy,
-                ) { Text("Zugangsdaten löschen") }
+                ) { Text(stringResource(R.string.server_delete_login)) }
             }
         }
     }
@@ -256,8 +257,8 @@ fun ServerLibraryTab(
 
     if (!state.enabled) {
         Column(Modifier.fillMaxSize().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Kein Server eingerichtet.", style = MaterialTheme.typography.bodyLarge)
-            Button(onClick = onOpenSettings) { Text("Server einrichten") }
+            Text(stringResource(R.string.server_none), style = MaterialTheme.typography.bodyLarge)
+            Button(onClick = onOpenSettings) { Text(stringResource(R.string.server_set_up)) }
         }
         return
     }
@@ -282,12 +283,14 @@ fun ServerLibraryTab(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         when {
-                            showSearch && state.searching -> "Suche auf dem Server …"
-                            showSearch -> "${albums.size} Alben, ${songs.size} Titel auf dem Server"
-                            view == ServerView.Favorites -> if (state.starred == null) "Lade Favoriten …" else "${songs.size} Favoriten"
-                            view == ServerView.Playlists -> if (state.playlists == null) "Lade Playlists …" else "${playlists.size} Playlists"
-                            state.loading -> "Lade Alben … (${state.albums.size})"
-                            else -> "${state.albums.size} Alben auf dem Server"
+                            showSearch && state.searching -> stringResource(R.string.server_searching)
+                            showSearch -> stringResource(
+                                R.string.server_found, pluralStringResource(R.plurals.albums_count, albums.size, albums.size), pluralStringResource(R.plurals.songs_count, songs.size, songs.size),
+                            )
+                            view == ServerView.Favorites -> if (state.starred == null) stringResource(R.string.server_loading_favorites) else pluralStringResource(R.plurals.server_favorites_count, songs.size, songs.size)
+                            view == ServerView.Playlists -> if (state.playlists == null) stringResource(R.string.server_loading_playlists) else pluralStringResource(R.plurals.server_playlists_count, playlists.size, playlists.size)
+                            state.loading -> stringResource(R.string.server_loading_albums, state.albums.size)
+                            else -> pluralStringResource(R.plurals.server_albums_count, state.albums.size, state.albums.size)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -302,17 +305,17 @@ fun ServerLibraryTab(
                             }
                         },
                         enabled = !state.loading,
-                    ) { Icon(Icons.Rounded.Refresh, "Neu laden") }
+                    ) { Icon(Icons.Rounded.Refresh, stringResource(R.string.server_reload)) }
                 }
                 if (!showSearch) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         ServerView.entries.forEach { v ->
-                            FilterChip(selected = view == v, onClick = { view = v }, label = { Text(v.label) })
+                            FilterChip(selected = view == v, onClick = { view = v }, label = { Text(stringResource(v.label)) })
                         }
                     }
                 }
                 if (state.loading || state.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
-                state.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
+                state.error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             }
         }
         if (songs.isNotEmpty()) {
@@ -324,19 +327,19 @@ fun ServerLibraryTab(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { actions.play(songs, 0, shuffle = true) }) {
-                        Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Zufällig")
+                        Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.shuffle_play))
                     }
                     FilledTonalButton(onClick = { actions.play(songs) }) {
-                        Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("${songs.size} Titel")
+                        Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(pluralStringResource(R.plurals.songs_count, songs.size, songs.size))
                     }
                 }
             }
         }
         items(playlists, key = { "p" + it.id }, span = { GridItemSpan(maxLineSpan) }) { p ->
             ListItem(
-                headlineContent = { Text(p.name.ifBlank { "Ohne Namen" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                headlineContent = { Text(p.name.ifBlank { stringResource(R.string.unnamed) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 supportingContent = {
-                    Text(listOf("${p.songCount} Titel", formatDuration(p.durationMs), p.owner).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1)
+                    Text(listOf(pluralStringResource(R.plurals.songs_count, p.songCount, p.songCount), formatDuration(p.durationMs), p.owner).filter { it.isNotBlank() }.joinToString(" · "), maxLines = 1)
                 },
                 leadingContent = {
                     ArtworkImage(ServerAccess.coverUri(p.coverArt), Modifier.size(48.dp), RoundedCornerShape(10.dp), sizePx = 144)
@@ -348,14 +351,16 @@ fun ServerLibraryTab(
             Column(Modifier.padding(6.dp).combinedClickable(onClick = { onOpenAlbum(a) })) {
                 ArtworkImage(ServerAccess.coverUri(a.coverArt), Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(18.dp), sizePx = 400)
                 Spacer(Modifier.height(6.dp))
-                Text(a.name.ifBlank { "Unbekanntes Album" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                Text(a.name.ifBlank { stringResource(R.string.unknown_album) }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                 Text(a.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
-private enum class ServerView(val label: String) { Albums("Alben"), Favorites("Favoriten"), Playlists("Playlists") }
+private enum class ServerView(@get:StringRes val label: Int) {
+    Albums(R.string.tab_albums), Favorites(R.string.server_favorites), Playlists(R.string.server_playlists)
+}
 
 /** Playlist vom Server: Titel werden beim Öffnen geladen. */
 @Composable
@@ -368,7 +373,7 @@ fun ServerPlaylistScreen(
     bottomPadding: Dp,
 ) {
     var songs by remember(playlist.id) { mutableStateOf<List<Song>?>(null) }
-    var error by remember(playlist.id) { mutableStateOf<String?>(null) }
+    var error by remember(playlist.id) { mutableStateOf<UiText?>(null) }
     LaunchedEffect(playlist.id) {
         try {
             songs = library.playlistSongs(playlist)
@@ -381,14 +386,14 @@ fun ServerPlaylistScreen(
     val list = songs
     if (list == null) {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
             Text(playlist.name, style = MaterialTheme.typography.headlineSmall)
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) } ?: CircularProgressIndicator()
+            error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) } ?: CircularProgressIndicator()
         }
         return
     }
     SongListScreen(
-        playlist.name, "Playlist" + if (playlist.owner.isNotBlank()) " von ${playlist.owner}" else "",
+        playlist.name, if (playlist.owner.isNotBlank()) stringResource(R.string.playlist_by, playlist.owner) else stringResource(R.string.playlist),
         list, ServerAccess.coverUri(playlist.coverArt), numbered = false, currentMediaId, actions, onBack, bottomPadding,
         canEditTags = false,
     )
@@ -405,7 +410,7 @@ fun ServerAlbumScreen(
     bottomPadding: Dp,
 ) {
     var songs by remember(album.id) { mutableStateOf<List<Song>?>(null) }
-    var error by remember(album.id) { mutableStateOf<String?>(null) }
+    var error by remember(album.id) { mutableStateOf<UiText?>(null) }
     LaunchedEffect(album.id) {
         try {
             songs = library.albumSongs(album)
@@ -418,9 +423,9 @@ fun ServerAlbumScreen(
     val list = songs
     if (list == null) {
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
+            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
             Text(album.name, style = MaterialTheme.typography.headlineSmall)
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) } ?: CircularProgressIndicator()
+            error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) } ?: CircularProgressIndicator()
         }
         return
     }
@@ -441,25 +446,25 @@ fun AddToPlaylistDialog(playlists: List<ServerPlaylist>?, onPick: (ServerPlaylis
     var newName by remember { mutableStateOf("") }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Zur Playlist hinzufügen") },
+        title = { Text(stringResource(R.string.add_to_playlist)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 when {
                     playlists == null -> CircularProgressIndicator()
-                    playlists.isEmpty() -> Text("Noch keine Playlists auf dem Server.", style = MaterialTheme.typography.bodyMedium)
+                    playlists.isEmpty() -> Text(stringResource(R.string.playlists_empty), style = MaterialTheme.typography.bodyMedium)
                     else -> playlists.forEach { p ->
                         ListItem(
-                            headlineContent = { Text(p.name.ifBlank { "Ohne Namen" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text("${p.songCount} Titel") },
+                            headlineContent = { Text(p.name.ifBlank { stringResource(R.string.unnamed) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            supportingContent = { Text(pluralStringResource(R.plurals.songs_count, p.songCount, p.songCount)) },
                             modifier = Modifier.clickable { onPick(p, "") },
                         )
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                OutlinedTextField(newName, { newName = it }, Modifier.fillMaxWidth(), label = { Text("Neue Playlist") }, singleLine = true)
+                OutlinedTextField(newName, { newName = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.playlist_new)) }, singleLine = true)
             }
         },
-        confirmButton = { TextButton(onClick = { onPick(null, newName) }, enabled = newName.isNotBlank()) { Text("Anlegen") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+        confirmButton = { TextButton(onClick = { onPick(null, newName) }, enabled = newName.isNotBlank()) { Text(stringResource(R.string.playlist_create)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }

@@ -2,6 +2,8 @@ package strawberrytag.android.sync
 
 import java.io.File
 import java.io.IOException
+import strawberrytag.android.R
+import strawberrytag.android.TextIOException
 
 /**
  * Zugriff auf den Sync-Ordner, Pfade relativ zu ihm mit „/“ getrennt.
@@ -27,19 +29,19 @@ class FileSyncDir(private val root: File) : SyncDir {
     override fun read(path: String, maxSize: Int): ByteArray? {
         val f = file(path)
         if (!f.isFile) return null
-        if (f.length() > maxSize) throw IOException("$path ist zu groß.")
-        return f.readBytes().also { if (it.size > maxSize) throw IOException("$path ist zu groß.") }
+        if (f.length() > maxSize) throw TextIOException(R.string.sync_too_large, path)
+        return f.readBytes().also { if (it.size > maxSize) throw TextIOException(R.string.sync_too_large, path) }
     }
 
     override fun write(path: String, data: ByteArray) {
         val f = file(path)
         val parent = f.parentFile!!
-        if (!parent.isDirectory && !parent.mkdirs()) throw IOException("Ordner ${parent.path} lässt sich nicht anlegen.")
+        if (!parent.isDirectory && !parent.mkdirs()) throw TextIOException(R.string.sync_cannot_create, parent.path)
         val tmp = File(parent, ".${f.name}.tmp")
         tmp.writeBytes(data)
         if (!tmp.renameTo(f)) {
             tmp.delete()
-            throw IOException("$path lässt sich nicht schreiben.")
+            throw TextIOException(R.string.sync_cannot_write, path)
         }
     }
 

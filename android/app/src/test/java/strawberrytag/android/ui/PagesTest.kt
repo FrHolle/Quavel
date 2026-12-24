@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
@@ -66,10 +68,10 @@ class PagesTest {
     }
 
     @Test fun titles() {
-        assertEquals("Das Album", groupTitle(GroupKind.Folder, folder))
-        assertEquals("AC/DC", groupTitle(GroupKind.Artist, artist))
-        assertEquals("Ohne Genre", groupTitle(GroupKind.Genre, Group("", emptyList())))
-        assertEquals("Ohne Album", groupTitle(GroupKind.Check, Group("no_album", emptyList())))
+        assertEquals(UiText.Raw("Das Album"), groupTitle(GroupKind.Folder, folder))
+        assertEquals(UiText.Raw("AC/DC"), groupTitle(GroupKind.Artist, artist))
+        assertEquals(UiText.Res(R.string.no_genre), groupTitle(GroupKind.Genre, Group("", emptyList())))
+        assertEquals(UiText.Res(R.string.check_no_album), groupTitle(GroupKind.Check, Group("no_album", emptyList())))
     }
 
     /** Titel ohne Genre stehen in einer Gruppe mit leerem Namen; auch ihre Seite kommt wieder. */

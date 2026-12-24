@@ -30,8 +30,11 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import strawberrytag.android.BuildConfig
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.ResumeStore
+import strawberrytag.android.uiText
 
 /**
  * Abgleich der Hörpositionen über einen Sync-Ordner (docs/sync-format-v1.md), standardmäßig aus.
@@ -44,7 +47,7 @@ object AppSync {
 
     data class State(
         val status: Status = Status.OFF,
-        val message: String = "",
+        val message: UiText? = null,
         val folderName: String = "",
         val encrypted: Boolean = false,
         val lastSyncMs: Long = 0,
@@ -52,7 +55,7 @@ object AppSync {
     )
 
     /** Was im gewählten Ordner liegt, bevor man ihn einrichtet oder ihm beitritt. */
-    data class Inspection(val exists: Boolean, val encrypted: Boolean, val error: String? = null)
+    data class Inspection(val exists: Boolean, val encrypted: Boolean, val error: UiText? = null)
 
     private const val TAG = "AppSync"
     private const val PREFS = "resume_sync"
@@ -127,27 +130,27 @@ object AppSync {
     private fun runSync() {
         val uri = tree ?: return
         val base = _state.value.copy(folderName = folderName(uri), keyInMemoryOnly = _state.value.keyInMemoryOnly)
-        _state.value = base.copy(status = Status.SYNCING, message = "")
+        _state.value = base.copy(status = Status.SYNCING, message = null)
         try {
             val folder = folderFor(uri)
             folder.open()
             folder.checkEncryptionKept(identity)
             if (folder.encrypted && !folder.isKeyOfFolder(identity)) {
-                _state.value = base.copy(status = Status.NEEDS_PASSPHRASE, encrypted = true, message = "Bitte die Passphrase des Sync-Ordners eingeben.")
+                _state.value = base.copy(status = Status.NEEDS_PASSPHRASE, encrypted = true, message = UiText.Res(R.string.sync_enter_passphrase))
                 return
             }
             val result = SyncRun.run(store, clock, folder, identity, appName, ::toOrgJson)
             if (result.applied > 0) Log.i(TAG, "${result.applied} Hörpositionen übernommen")
             val notes = buildList {
                 addAll(result.errors)
-                if (result.clockAhead) add("Ein Gerät hat eine Uhr, die mehr als einen Tag vorgeht.")
+                if (result.clockAhead) add(UiText.Res(R.string.sync_clock_ahead))
             }
-            _state.value = base.copy(status = Status.IDLE, encrypted = folder.encrypted, lastSyncMs = System.currentTimeMillis(), message = notes.joinToString("\n"))
+            _state.value = base.copy(status = Status.IDLE, encrypted = folder.encrypted, lastSyncMs = System.currentTimeMillis(), message = if (notes.isEmpty()) null else UiText.Lines(notes))
         } catch (e: SyncException) {
-            _state.value = base.copy(status = Status.ERROR, message = e.message.orEmpty())
+            _state.value = base.copy(status = Status.ERROR, message = e.text)
         } catch (e: Exception) {
             Log.w(TAG, "Sync fehlgeschlagen", e)
-            _state.value = base.copy(status = Status.ERROR, message = "Sync fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}")
+            _state.value = base.copy(status = Status.ERROR, message = UiText.Res(R.string.sync_failed, e.uiText()))
         }
     }
 
@@ -161,9 +164,9 @@ object AppSync {
                 Inspection(exists = true, encrypted = folder.encrypted)
             }
         } catch (e: SyncException) {
-            Inspection(exists = true, encrypted = false, error = e.message)
+            Inspection(exists = true, encrypted = false, error = e.text)
         } catch (e: Exception) {
-            Inspection(exists = false, encrypted = false, error = "Der Ordner lässt sich nicht lesen: ${e.message}")
+            Inspection(exists = false, encrypted = false, error = UiText.Res(R.string.sync_folder_unreadable, e.uiText()))
         }
     }
 
@@ -171,7 +174,7 @@ object AppSync {
      * Richtet den Ordner ein (mit Passphrase verschlüsselt) oder tritt ihm bei, dann erster Abgleich.
      * Gibt eine Fehlermeldung zurück oder null.
      */
-    suspend fun setup(context: Context, uri: Uri, passphrase: String?): String? = withContext(Dispatchers.IO) {
+    suspend fun setup(context: Context, uri: Uri, passphrase: String?): UiText? = withContext(Dispatchers.IO) {
         start(context)
         mutex.withLock {
             try {
@@ -180,7 +183,7 @@ object AppSync {
                 val newIdentity = if (folder.exists()) {
                     folder.open()
                     if (folder.encrypted) {
-                        if (passphrase.isNullOrEmpty()) throw SyncException("Dieser Sync-Ordner ist verschlüsselt. Bitte die Passphrase eingeben.")
+                        if (passphrase.isNullOrEmpty()) throw SyncException(R.string.sync_encrypted_enter_passphrase)
                         folder.unlock(passphrase)
                     } else null
                 } else {
@@ -195,18 +198,18 @@ object AppSync {
                 runSync()
                 null
             } catch (e: SyncException) {
-                e.message
+                e.text
             } catch (e: Exception) {
                 Log.w(TAG, "Einrichten fehlgeschlagen", e)
-                "Einrichten fehlgeschlagen: ${e.message ?: e.javaClass.simpleName}"
+                UiText.Res(R.string.sync_setup_failed, e.uiText())
             }
         }
     }
 
     /** Schlüssel mit der Passphrase entsperren, wenn er auf diesem Gerät fehlt. */
-    suspend fun unlock(passphrase: String): String? = withContext(Dispatchers.IO) {
+    suspend fun unlock(passphrase: String): UiText? = withContext(Dispatchers.IO) {
         mutex.withLock {
-            val uri = tree ?: return@withLock "Kein Sync-Ordner gewählt."
+            val uri = tree ?: return@withLock UiText.Res(R.string.sync_no_folder)
             try {
                 val folder = folderFor(uri)
                 folder.open()
@@ -216,7 +219,7 @@ object AppSync {
                 runSync()
                 null
             } catch (e: SyncException) {
-                e.message
+                e.text
             }
         }
     }

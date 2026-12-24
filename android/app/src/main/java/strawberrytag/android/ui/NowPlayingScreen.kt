@@ -82,8 +82,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import kotlinx.coroutines.launch
+import strawberrytag.android.R
 import strawberrytag.android.data.Song
 import strawberrytag.android.data.formatDuration
 import strawberrytag.android.lyrics.LyricsPanel
@@ -145,30 +148,30 @@ fun NowPlayingScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onCollapse) { Icon(Icons.Rounded.ExpandMore, "Verkleinern") }
+                IconButton(onClick = onCollapse) { Icon(Icons.Rounded.ExpandMore, stringResource(R.string.collapse)) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("WIRD GESPIELT", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing * 2)
+                    Text(stringResource(R.string.now_playing_header), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing * 2)
                     Text(state.album, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box {
-                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, "Mehr") }
+                    IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem(
-                            text = { Text(if (spinningDisc) "Eckiges Cover" else "Rundes Cover, dreht sich wie eine CD") },
+                            text = { Text(if (spinningDisc) stringResource(R.string.square_cover) else stringResource(R.string.spinning_cover)) },
                             onClick = { onSpinningDiscChange(!spinningDisc); menu = false },
                         )
-                        DropdownMenuItem(text = { Text("Sleep-Timer …") }, onClick = { menu = false; sleepMenu = true })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.sleep_timer)) }, onClick = { menu = false; sleepMenu = true })
                         if (serverTrack != null) {
-                            DropdownMenuItem(text = { Text("Zur Playlist hinzufügen …") }, onClick = { menu = false; serverTrack.onAddToPlaylist() })
+                            DropdownMenuItem(text = { Text(stringResource(R.string.add_to_playlist_menu)) }, onClick = { menu = false; serverTrack.onAddToPlaylist() })
                         }
                     }
                     DropdownMenu(sleepMenu, { sleepMenu = false }) {
                         // Im Debug-Build zusätzlich 1 Minute, zum Testen.
                         val debug = (LocalContext.current.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
                         (if (debug) listOf(1, 15, 30, 45, 60, 90) else listOf(15, 30, 45, 60, 90)).forEach { m ->
-                            DropdownMenuItem(text = { Text(if (m == 1) "Nach 1 Minute anhalten" else "Nach $m Minuten anhalten") }, onClick = { player.sleepIn(m); sleepMenu = false })
+                            DropdownMenuItem(text = { Text(pluralStringResource(R.plurals.sleep_after, m, m)) }, onClick = { player.sleepIn(m); sleepMenu = false })
                         }
-                        DropdownMenuItem(text = { Text("Timer aus") }, onClick = { player.sleepIn(null); sleepMenu = false })
+                        DropdownMenuItem(text = { Text(stringResource(R.string.sleep_off)) }, onClick = { player.sleepIn(null); sleepMenu = false })
                     }
                 }
             }
@@ -201,7 +204,7 @@ fun NowPlayingScreen(
                     IconButton(onClick = serverTrack.onToggleFavorite) {
                         Icon(
                             if (serverTrack.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            if (serverTrack.favorite) "Aus den Favoriten entfernen" else "Zu den Favoriten",
+                            if (serverTrack.favorite) stringResource(R.string.favorite_remove) else stringResource(R.string.favorite_add),
                             tint = if (serverTrack.favorite) colors.primary else colors.onSurfaceVariant,
                         )
                     }
@@ -210,7 +213,7 @@ fun NowPlayingScreen(
                     FilledTonalButton(onClick = { onEditTags(currentSong) }) {
                         Icon(Icons.Rounded.Sell, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Tags")
+                        Text(stringResource(R.string.tags))
                     }
                 }
             }
@@ -227,14 +230,14 @@ fun NowPlayingScreen(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 // Hörwerke laufen immer in ihrer Reihenfolge.
                 IconButton(onClick = player::toggleShuffle, enabled = spokenWork == null) {
-                    Icon(Icons.Rounded.Shuffle, "Zufall", tint = if (spokenWork != null) colors.onSurfaceVariant.copy(alpha = 0.3f) else if (state.shuffle) colors.primary else colors.onSurfaceVariant)
+                    Icon(Icons.Rounded.Shuffle, stringResource(R.string.shuffle), tint = if (spokenWork != null) colors.onSurfaceVariant.copy(alpha = 0.3f) else if (state.shuffle) colors.primary else colors.onSurfaceVariant)
                 }
-                IconButton(onClick = player::previous, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, "Zurück", Modifier.size(36.dp)) }
+                IconButton(onClick = player::previous, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous), Modifier.size(36.dp)) }
                 PlayButton(state.isPlaying, player::togglePlay)
-                IconButton(onClick = player::next, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, "Weiter", Modifier.size(36.dp)) }
+                IconButton(onClick = player::next, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), Modifier.size(36.dp)) }
                 IconButton(onClick = player::cycleRepeat) {
                     Icon(
-                        if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, "Wiederholen",
+                        if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, stringResource(R.string.repeat),
                         tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) colors.primary else colors.onSurfaceVariant,
                     )
                 }
@@ -242,10 +245,10 @@ fun NowPlayingScreen(
 
             Spacer(Modifier.height(16.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                BottomAction(Icons.Rounded.Lyrics, "Songtext", panel == Panel.Lyrics) { panel = if (panel == Panel.Lyrics) Panel.Cover else Panel.Lyrics }
-                BottomAction(Icons.Rounded.QueueMusic, "Warteschlange", showQueue) { showQueue = true }
+                BottomAction(Icons.Rounded.Lyrics, stringResource(R.string.lyrics), panel == Panel.Lyrics) { panel = if (panel == Panel.Lyrics) Panel.Cover else Panel.Lyrics }
+                BottomAction(Icons.Rounded.QueueMusic, stringResource(R.string.queue), showQueue) { showQueue = true }
                 if (spokenWork != null) BottomAction(Icons.Rounded.Speed, formatSpeed(state.speed), state.speed != 1f) { speedDialog = true }
-                BottomAction(Icons.Rounded.Bedtime, "Timer", false) { sleepMenu = true }
+                BottomAction(Icons.Rounded.Bedtime, stringResource(R.string.timer), false) { sleepMenu = true }
             }
         }
     }
@@ -277,7 +280,7 @@ private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
     ) {
         Box(contentAlignment = Alignment.Center) {
             AnimatedContent(playing, label = "playIcon") { p ->
-                Icon(if (p) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (p) "Pause" else "Abspielen", Modifier.size(40.dp))
+                Icon(if (p) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (p) stringResource(R.string.pause) else stringResource(R.string.play), Modifier.size(40.dp))
             }
         }
     }

@@ -33,6 +33,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import strawberrytag.android.R
 import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.playback.PlayerState
 
@@ -71,9 +73,9 @@ fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Uni
                     TextWithSource(entry.artist, entry.uri, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 FilledIconButton(onClick = player::togglePlay, shape = RoundedCornerShape(if (state.isPlaying) 24.dp else 14.dp)) {
-                    Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.isPlaying) "Pause" else "Abspielen")
+                    Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.isPlaying) stringResource(R.string.pause) else stringResource(R.string.play))
                 }
-                IconButton(onClick = player::next) { Icon(Icons.Rounded.SkipNext, "Weiter") }
+                IconButton(onClick = player::next) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next)) }
             }
             Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp)) {
                 LinearProgressIndicator(

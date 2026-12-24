@@ -5,6 +5,8 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import strawberrytag.android.BuildConfig
+import strawberrytag.android.R
+import strawberrytag.android.TextException
 import strawberrytag.android.data.ImageData
 import java.net.HttpURLConnection
 import java.net.URL
@@ -47,7 +49,7 @@ object Lrclib {
     /** GET; gibt null bei 404 zurück. Nur HTTPS, keine Weiterleitungen, Antwort höchstens [MAX_JSON]. */
     private suspend fun get(url: String): String? = withContext(Dispatchers.IO) {
         val u = URL(url)
-        require(u.protocol == "https") { "Nur HTTPS erlaubt" }
+        if (u.protocol != "https") throw TextException(R.string.https_only)
         val conn = u.openConnection() as HttpURLConnection
         conn.instanceFollowRedirects = false
         conn.setRequestProperty("User-Agent", USER_AGENT)
@@ -57,9 +59,9 @@ object Lrclib {
         try {
             when (val code = conn.responseCode) {
                 200 -> conn.inputStream.use { ImageData.readLimited(it, MAX_JSON) }?.toString(Charsets.UTF_8)
-                    ?: error("Antwort von LRCLIB zu groß")
+                    ?: throw TextException(R.string.response_too_large, "LRCLIB")
                 404 -> null
-                else -> error("LRCLIB antwortet mit $code")
+                else -> throw TextException(R.string.http_status, "LRCLIB", code)
             }
         } finally {
             conn.disconnect()

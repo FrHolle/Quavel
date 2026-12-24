@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -144,14 +145,12 @@ private fun Welcome(onGrant: () -> Unit) {
                 )
                 Text("Quavel", style = MaterialTheme.typography.headlineMedium)
                 Text(
-                    "Player und Tag-Werkzeuge für deine eigene Musik. Alles bleibt auf dem Gerät: " +
-                        "kein Konto, keine Telemetrie. Ins Netz gehen nur Suchen bei MusicBrainz und LRCLIB sowie Fingerabdrücke an AcoustID, alles nur, wenn du es selbst startest, " +
-                        "und, falls du ihn einrichtest, dein eigener Musik-Server.",
+                    stringResource(R.string.welcome_text),
                     textAlign = TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 16.dp),
                 )
-                Button(onClick = onGrant) { Text("Zugriff auf Musik erlauben") }
+                Button(onClick = onGrant) { Text(stringResource(R.string.welcome_grant)) }
             }
         }
     }

@@ -51,6 +51,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -60,6 +62,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.launch
+import strawberrytag.android.R
 import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.playback.QueueEntry
 import strawberrytag.android.playback.QueueRows
@@ -82,6 +85,7 @@ fun QueueList(queue: List<QueueEntry>, currentIndex: Int, player: PlayerConnecti
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = (currentIndex - 2).coerceAtLeast(0))
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
     var confirmStop by remember { mutableStateOf(false) }
 
     // Reihenfolge wie im Player; während des Ziehens zeigt die Liste schon die neue, verschoben wird erst beim Loslassen.
@@ -103,7 +107,7 @@ fun QueueList(queue: List<QueueEntry>, currentIndex: Int, player: PlayerConnecti
     fun showRemoved(message: String, removed: RemovedEntries) {
         snackbar.currentSnackbarData?.dismiss()
         scope.launch {
-            val result = snackbar.showSnackbar(message, actionLabel = "Rückgängig", duration = SnackbarDuration.Long)
+            val result = snackbar.showSnackbar(message, actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
             if (result == SnackbarResult.ActionPerformed) player.restore(removed)
         }
     }
@@ -114,7 +118,7 @@ fun QueueList(queue: List<QueueEntry>, currentIndex: Int, player: PlayerConnecti
         val title = committed.rows[index].entry.title
         val removed = player.removeAt(index) ?: return false
         committed = committed.remove(index)
-        showRemoved("„$title“ entfernt", removed)
+        showRemoved(resources.getString(R.string.queue_removed_song, title), removed)
         return true
     }
 
@@ -166,13 +170,13 @@ fun QueueList(queue: List<QueueEntry>, currentIndex: Int, player: PlayerConnecti
     Box(Modifier.fillMaxWidth().height(560.dp)) {
         Column(Modifier.fillMaxSize()) {
             Row(Modifier.padding(start = 20.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Warteschlange · ${queue.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.queue_title, queue.size), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 TextButton(
                     onClick = {
                         val removed = if (drag == null) player.clearOthers() else null
-                        if (removed != null) showRemoved("${removed.items.size} Titel entfernt", removed) else if (queue.size == 1) confirmStop = true
+                        if (removed != null) showRemoved(resources.getQuantityString(R.plurals.queue_removed_songs, removed.items.size, removed.items.size), removed) else if (queue.size == 1) confirmStop = true
                     },
-                ) { Text("Leeren") }
+                ) { Text(stringResource(R.string.queue_clear)) }
             }
             LazyColumn(Modifier.weight(1f), state = listState) {
                 itemsIndexed(rows, key = { _, row -> row.key }) { i, row ->
@@ -183,9 +187,9 @@ fun QueueList(queue: List<QueueEntry>, currentIndex: Int, player: PlayerConnecti
                         onClick = { committed.indexOf(row.key).takeIf { it >= 0 }?.let(player::skipTo) },
                         onRemove = { remove(row.key) },
                         actions = buildList {
-                            if (i > 0) add(CustomAccessibilityAction("Nach oben") { move(row.key, -1) })
-                            if (i < rows.lastIndex) add(CustomAccessibilityAction("Nach unten") { move(row.key, 1) })
-                            if (!current) add(CustomAccessibilityAction("Entfernen") { remove(row.key) })
+                            if (i > 0) add(CustomAccessibilityAction(stringResource(R.string.move_up)) { move(row.key, -1) })
+                            if (i < rows.lastIndex) add(CustomAccessibilityAction(stringResource(R.string.move_down)) { move(row.key, 1) })
+                            if (!current) add(CustomAccessibilityAction(stringResource(R.string.remove)) { remove(row.key) })
                         },
                         handle = Modifier.pointerInput(row.key) {
                             // Der Griff verbraucht die Bewegung; Liste, Wischen und Blatt bekommen davon nichts.
@@ -224,10 +228,10 @@ fun QueueList(queue: List<QueueEntry>, currentIndex: Int, player: PlayerConnecti
     if (confirmStop) {
         AlertDialog(
             onDismissRequest = { confirmStop = false },
-            title = { Text("Wiedergabe beenden?") },
-            text = { Text("In der Warteschlange steht nur noch der laufende Titel.") },
-            confirmButton = { TextButton(onClick = { confirmStop = false; player.clear() }) { Text("Beenden") } },
-            dismissButton = { TextButton(onClick = { confirmStop = false }) { Text("Abbrechen") } },
+            title = { Text(stringResource(R.string.queue_stop_title)) },
+            text = { Text(stringResource(R.string.queue_stop_text)) },
+            confirmButton = { TextButton(onClick = { confirmStop = false; player.clear() }) { Text(stringResource(R.string.queue_stop)) } },
+            dismissButton = { TextButton(onClick = { confirmStop = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
 }
@@ -247,6 +251,7 @@ private fun QueueRowItem(
     val colors = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val swipe = rememberSwipeToDismissBoxState()
+    val nowPlaying = stringResource(R.string.now_playing)
     SwipeToDismissBox(
         swipe,
         backgroundContent = {
@@ -267,7 +272,7 @@ private fun QueueRowItem(
                 .clickable(onClick = onClick)
                 .semantics {
                     customActions = actions
-                    if (current) stateDescription = "Wird gespielt"
+                    if (current) stateDescription = nowPlaying
                 }
                 .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -278,7 +283,7 @@ private fun QueueRowItem(
                 Text(entry.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal, color = if (current) colors.primary else Color.Unspecified)
                 TextWithSource(entry.artist, entry.uri, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
-            if (!current) IconButton(onClick = { onRemove() }) { Icon(Icons.Rounded.Close, "Entfernen") }
+            if (!current) IconButton(onClick = { onRemove() }) { Icon(Icons.Rounded.Close, stringResource(R.string.remove)) }
             Box(handle.size(48.dp).clip(RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.DragHandle, null, tint = colors.onSurfaceVariant)
             }

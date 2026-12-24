@@ -4,10 +4,11 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.snapshots.SnapshotStateList
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
-import strawberrytag.android.data.NO_GENRE
 import strawberrytag.android.server.ServerAlbum
 import strawberrytag.android.server.ServerPlaylist
 
@@ -15,11 +16,11 @@ import strawberrytag.android.server.ServerPlaylist
 enum class GroupKind { Artist, Genre, Folder, Check }
 
 /** Beschriftung einer Gruppe. Ihr Name ist nur eine Kennung: leer für Titel ohne Genre, bei der Werkstatt die ID der Prüfung. */
-fun groupTitle(kind: GroupKind, group: Group): String = when (kind) {
-    GroupKind.Artist -> group.name
-    GroupKind.Genre -> group.name.ifBlank { NO_GENRE }
-    GroupKind.Folder -> group.name.substringAfterLast('/')
-    GroupKind.Check -> checkTitle(group.name)
+fun groupTitle(kind: GroupKind, group: Group): UiText = when (kind) {
+    GroupKind.Artist -> UiText.Raw(group.name)
+    GroupKind.Genre -> if (group.name.isBlank()) UiText.Res(R.string.no_genre) else UiText.Raw(group.name)
+    GroupKind.Folder -> UiText.Raw(group.name.substringAfterLast('/'))
+    GroupKind.Check -> checkTitle(group.name)?.let { UiText.Res(it) } ?: UiText.Raw(group.name)
 }
 
 private const val KEY_ALBUM = "album"
