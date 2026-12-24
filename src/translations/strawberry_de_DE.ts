@@ -9400,10 +9400,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>„%1“ kann für das Feld %2 nicht verwendet werden.</translation>
     </message>
     <message>
-      <source>Online tag sources...</source>
-      <translation>Online-Tag-Quellen...</translation>
-    </message>
-    <message>
       <source>Writing tags...</source>
       <translation>Tags werden geschrieben...</translation>
     </message>
@@ -9725,6 +9721,26 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>The number of stars, from 0.5 to 5.</source>
       <translation>Die Anzahl der Sterne, von 0,5 bis 5.</translation>
+    </message>
+    <message>
+      <source>Search online</source>
+      <translation>Online suchen</translation>
+    </message>
+    <message>
+      <source>Search album (MusicBrainz, Discogs)...</source>
+      <translation>Album suchen (MusicBrainz, Discogs)...</translation>
+    </message>
+    <message>
+      <source>Identify songs by their sound (fingerprint)...</source>
+      <translation>Titel am Klang erkennen (Fingerabdruck)...</translation>
+    </message>
+    <message>
+      <source>Identify songs</source>
+      <translation>Titel erkennen</translation>
+    </message>
+    <message>
+      <source>Sends a fingerprint and the length of each file to AcoustID, and gets the tags from MusicBrainz. The files themselves are not sent.</source>
+      <translation>Sendet einen Fingerabdruck und die Länge jeder Datei an AcoustID und holt die Tags von MusicBrainz. Die Dateien selbst werden nicht gesendet.</translation>
     </message>
 </context>
   <context>

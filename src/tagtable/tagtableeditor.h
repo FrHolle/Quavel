@@ -22,6 +22,7 @@
 
 #include <functional>
 #include <optional>
+#include <utility>
 
 #include <QDialog>
 #include <QList>
@@ -149,6 +150,8 @@ class TagTableEditor : public QDialog {
   void TagToTag();
   void ExtendedTags();
   void TagSources();
+  // Finds the tags of the files by how they sound, with their fingerprints. Does nothing when built without the tag fetcher.
+  void IdentifySongs();
   void Actions();
   void QuickAction();
   void RunActionGroup(const int index);
@@ -218,6 +221,8 @@ class TagTableEditor : public QDialog {
   void UndoSaveItemFinished(const TagSaveUndo::Item &item, const UndoSaveResult &result, const bool success, const QString &error);
   void UndoLastSaveFinished();
   void UpdateUndoLastSave();
+  // Adds the tags which were found for the files to the changes, as one step, the first song has the URL of the file, the second the tags.
+  void ApplyIdentifiedSongs(const QList<std::pair<Song, Song>> &identified_songs);
   static QString UndoLastSaveToolTip();
   // The value of a field in the field panel, nothing when the values of the files are kept.
   std::optional<QString> FieldPanelValue(const QString &field) const;

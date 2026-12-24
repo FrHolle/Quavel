@@ -103,6 +103,7 @@ class TagTableEditorTestAccess {
   static QString StatusText(const TagTableEditor &editor) { return editor.label_status_->text(); }
   static bool CanUndoLastSave(const TagTableEditor &editor) { return editor.action_undo_save_->isEnabled(); }
   static void UndoLastSave(TagTableEditor &editor) { editor.action_undo_save_->trigger(); }
+  static void ApplyIdentifiedSongs(TagTableEditor &editor, const QList<std::pair<Song, Song>> &songs) { editor.ApplyIdentifiedSongs(songs); }
   static bool IsSaving(const TagTableEditor &editor) { return editor.save_pending_ > 0; }
   // Opens the menu and clicks on the check, returns the text it had in the menu.
   static QString ToggleCheck(TagTableEditor &editor, const TagTableFilterModel::Check check) {
@@ -2032,6 +2033,46 @@ TEST_F(TagTableEditorTest, SaveRating) {
     EXPECT_EQ(u"Only title"_s, ReadSong(filename).title());
     EXPECT_TRUE(rated_files.isEmpty());
   }
+
+}
+
+// The tags which were found with the fingerprints are changes in the table, which can be undone in one step, the files are not written.
+TEST_F(TagTableEditorTest, IdentifiedSongs) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.m4a"_s, u"b.m4a"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b)));
+  TagTableModel *model = Model(&editor);
+  Change(&editor, 1, u"albumartist"_s, u"Own album artist"_s);
+  const QString old_title = model->Value(0, u"title"_s);
+  const QMap<QString, QStringList> old_properties = ReadProperties(file_a);
+
+  Song found;
+  found.set_title(u"Found title"_s);
+  found.set_artist(u"Found artist"_s);
+  found.set_artistsort(u"Artist, Found"_s);
+  found.set_track(4);
+  Song other(found);
+  other.set_url(QUrl::fromLocalFile(dir_.filePath(u"other.mp3"_s)));
+  TagTableEditorTestAccess::ApplyIdentifiedSongs(editor, QList<std::pair<Song, Song>>() << std::make_pair(model->entry(1).current, found) << std::make_pair(other, found) << std::make_pair(model->entry(0).current, found));
+  for (int row = 0; row < 2; ++row) {
+    EXPECT_EQ(u"Found title"_s, model->Value(row, u"title"_s));
+    EXPECT_EQ(u"Found artist"_s, model->Value(row, u"artist"_s));
+    EXPECT_EQ(u"4"_s, model->Value(row, u"track"_s));
+  }
+  EXPECT_EQ(u"Artist, Found"_s, model->Value(0, u"artistsort"_s));
+  // The tagger doesn't write the sort fields of this format.
+  EXPECT_EQ(QString(), model->Value(1, u"artistsort"_s));
+  // What was not found is kept.
+  EXPECT_EQ(u"Own album artist"_s, model->Value(1, u"albumartist"_s));
+  EXPECT_FALSE(model->IsFieldModified(0, u"album"_s));
+  EXPECT_EQ(old_properties, ReadProperties(file_a));
+
+  model->undo_stack()->undo();
+  EXPECT_EQ(old_title, model->Value(0, u"title"_s));
+  EXPECT_FALSE(model->IsModified(0));
+  EXPECT_EQ(u"Own album artist"_s, model->Value(1, u"albumartist"_s));
 
 }
 

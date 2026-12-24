@@ -98,9 +98,14 @@ TagLib die Werte ebenfalls mit Nullzeichen getrennt; der Standard sieht das
 erst ab ID3v2.4 vor, gängige Programme lesen es trotzdem. Die Bibliothek
 bekommt die Werte weiterhin mit Leerzeichen verbunden, wie TagLib sie liefert.
 
-## Online-Tag-Quellen (Alt+S)
+## Online suchen (Alt+S)
 
-Textsuche nach Interpret + Album bei **MusicBrainz** (ohne Anmeldung) oder
+**Titel am Klang erkennen (Fingerabdruck)** erkennt die markierten Dateien
+an ihrem Klang, auch ohne Tags (AcoustID und MusicBrainz). Gesendet werden nur
+ein Fingerabdruck und die Länge. Das gewählte Ergebnis landet als offene
+Änderung in der Tabelle, was nicht gefunden wurde, bleibt stehen.
+
+**Album suchen**: Textsuche nach Interpret + Album bei **MusicBrainz** (ohne Anmeldung) oder
 **Discogs** (persönlicher Token von discogs.com → Settings → Developers).
 
 - Release-Liste mit Jahr, Land, Format, Titelanzahl und Label.

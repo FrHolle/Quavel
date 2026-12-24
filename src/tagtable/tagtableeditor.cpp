@@ -17,6 +17,8 @@
  *
  */
 
+#include "config.h"
+
 #include "tagtableeditor.h"
 
 #include <memory>
@@ -105,6 +107,10 @@
 #include "core/mimedata.h"
 #include "core/networkaccessmanager.h"
 #include "tagger/savetagcoverdata.h"
+#ifdef HAVE_TAGFETCHER
+#  include "tagfetcher/tagfetcher.h"
+#  include "songeditor/trackselectiondialog.h"
+#endif
 
 using namespace Qt::Literals::StringLiterals;
 using std::make_shared;
@@ -310,8 +316,26 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   button_actions->setMenu(menu_actions);
   toolbar_->addWidget(button_actions);
 
-  QAction *action_sources = toolbar_->addAction(IconLoader::Load(u"search"_s), tr("Online tag sources..."), this, &TagTableEditor::TagSources);
+  QMenu *menu_sources = new QMenu(this);
+  menu_sources->setToolTipsVisible(true);
+  QAction *action_sources = menu_sources->addAction(tr("Search album (MusicBrainz, Discogs)..."), this, &TagTableEditor::TagSources);
+  action_sources->setObjectName(u"action_tag_sources"_s);
   action_sources->setShortcut(Qt::ALT | Qt::Key_S);
+  action_sources->setEnabled(network_ != nullptr);
+  addAction(action_sources);
+#ifdef HAVE_TAGFETCHER
+  QAction *action_identify = menu_sources->addAction(tr("Identify songs by their sound (fingerprint)..."), this, &TagTableEditor::IdentifySongs);
+  action_identify->setObjectName(u"action_identify"_s);
+  action_identify->setToolTip(tr("Sends a fingerprint and the length of each file to AcoustID, and gets the tags from MusicBrainz. The files themselves are not sent."));
+  action_identify->setEnabled(network_ != nullptr);
+#endif
+  QToolButton *button_sources = new QToolButton(this);
+  button_sources->setText(tr("Search online"));
+  button_sources->setIcon(IconLoader::Load(u"search"_s));
+  button_sources->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  button_sources->setPopupMode(QToolButton::InstantPopup);
+  button_sources->setMenu(menu_sources);
+  toolbar_->addWidget(button_sources);
   toolbar_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Lyrics..."), this, &TagTableEditor::EditLyrics);
   toolbar_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Cover and details..."), this, &TagTableEditor::EditCoverAndDetails);
   toolbar_->addSeparator();
@@ -1216,6 +1240,61 @@ void TagTableEditor::TagSources() {
   if (!changes.isEmpty()) {
     label_status_->setText(tr("The tags were applied to the tag table, press Save to write them to the files."));
   }
+
+}
+
+void TagTableEditor::IdentifySongs() {
+
+#ifdef HAVE_TAGFETCHER
+
+  const QList<int> rows = SelectedOrAllRows();
+  if (rows.isEmpty() || !network_ || save_pending_ > 0) return;
+  // The results are shown next to the values of the table.
+  if (!ApplyInput()) return;
+
+  SongList songs;
+  for (const int row : rows) songs << model_->entry(row).current;
+
+  QList<std::pair<Song, Song>> identified_songs;
+  TagFetcher tag_fetcher(network_, credentials_manager_);
+  TrackSelectionDialog dialog(tagger_client_, this);
+  QObject::connect(&tag_fetcher, &TagFetcher::ResultAvailable, &dialog, &TrackSelectionDialog::FetchTagFinished, Qt::QueuedConnection);
+  QObject::connect(&tag_fetcher, &TagFetcher::Progress, &dialog, &TrackSelectionDialog::FetchTagProgress);
+  QObject::connect(&dialog, &TrackSelectionDialog::finished, &tag_fetcher, &TagFetcher::Cancel);
+  QObject::connect(&dialog, &TrackSelectionDialog::SongChosen, this, [&identified_songs](const Song &original_song, const Song &new_metadata) { identified_songs << std::make_pair(original_song, new_metadata); });
+  dialog.Init(songs);
+  tag_fetcher.StartFetch(songs);
+  if (dialog.exec() != QDialog::Accepted) return;
+
+  ApplyIdentifiedSongs(identified_songs);
+
+#endif  // HAVE_TAGFETCHER
+
+}
+
+void TagTableEditor::ApplyIdentifiedSongs(const QList<std::pair<Song, Song>> &identified_songs) {
+
+  static const QStringList fields = QStringList() << u"title"_s << u"artist"_s << u"artistsort"_s << u"album"_s << u"albumartist"_s << u"albumartistsort"_s << u"track"_s << u"year"_s;
+
+  // The rows are found by the files, the table can have other rows since.
+  QHash<QUrl, int> rows;
+  for (int row = 0; row < model_->rowCount(); ++row) rows.insert(model_->entry(row).original.url(), row);
+
+  QList<TagTableModel::Change> changes;
+  for (const std::pair<Song, Song> &identified_song : identified_songs) {
+    const int row = rows.value(identified_song.first.url(), -1);
+    if (row == -1) continue;
+    for (const QString &field : fields) {
+      // What was not found keeps its value, also the album artist, which the result only has when it's different from the artist.
+      const QString value = TagTableModel::FieldValue(identified_song.second, field);
+      if (!value.isEmpty() && value != model_->Value(row, field)) changes << TagTableModel::Change{row, field, value};
+    }
+  }
+  if (changes.isEmpty()) return;
+
+  model_->ApplyChanges(changes, tr("Identify songs"));
+  SelectionChanged();
+  label_status_->setText(tr("The tags were applied to the tag table, press Save to write them to the files."));
 
 }
 
