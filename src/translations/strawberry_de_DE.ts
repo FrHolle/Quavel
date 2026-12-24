@@ -4563,6 +4563,26 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>File</source>
       <translation>Datei</translation>
     </message>
+    <message>
+      <source>Hide the window</source>
+      <translation>Fenster ausblenden</translation>
+    </message>
+    <message>
+      <source>Go to the search field</source>
+      <translation>Zum Suchfeld springen</translation>
+    </message>
+    <message>
+      <source>Keyboard shortcuts...</source>
+      <translation>Tastenkürzel …</translation>
+    </message>
+    <message>
+      <source>Main window</source>
+      <translation>Hauptfenster</translation>
+    </message>
+    <message>
+      <source>Global shortcuts</source>
+      <translation>Globale Tastenkürzel</translation>
+    </message>
 </context>
   <context>
     <name>MessageDialog</name>
@@ -11709,6 +11729,29 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Tag table</source>
       <translation>Tag-Tabelle</translation>
+    </message>
+</context>
+  <context>
+    <name>ShortcutsDialog</name>
+    <message>
+      <source>Keyboard shortcuts</source>
+      <translation>Tastenkürzel</translation>
+    </message>
+    <message>
+      <source>No shortcut matches the search.</source>
+      <translation>Kein Tastenkürzel passt zur Suche.</translation>
+    </message>
+    <message>
+      <source>Search for a command or a key</source>
+      <translation>Befehl oder Taste suchen</translation>
+    </message>
+    <message>
+      <source>Command</source>
+      <translation>Befehl</translation>
+    </message>
+    <message>
+      <source>Keys</source>
+      <translation>Tasten</translation>
     </message>
 </context>
 </TS>

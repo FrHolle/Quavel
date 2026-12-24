@@ -124,6 +124,7 @@
 #include "engine/enginebase.h"
 #include "dialogs/errordialog.h"
 #include "dialogs/aboutdialog.h"
+#include "dialogs/shortcutsdialog.h"
 #include "import/importdialog.h"
 #include "import/playerimporter.h"
 #include "dialogs/console.h"
@@ -654,6 +655,10 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(ui_->action_toggle_show_sidebar, &QAction::triggered, this, &MainWindow::ToggleSidebar);
   QObject::connect(ui_->action_about_strawberry, &QAction::triggered, this, &MainWindow::ShowAboutDialog);
   QObject::connect(ui_->action_about_qt, &QAction::triggered, qApp, &QApplication::aboutQt);
+  QAction *action_shortcuts = new QAction(IconLoader::Load(u"keyboard"_s), tr("Keyboard shortcuts..."), this);
+  ui_->menu_help->insertAction(ui_->action_about_strawberry, action_shortcuts);
+  ui_->menu_help->insertSeparator(ui_->action_about_strawberry);
+  QObject::connect(action_shortcuts, &QAction::triggered, this, &MainWindow::ShowShortcutsDialog);
   QObject::connect(ui_->action_shuffle, &QAction::triggered, &*app_->playlist_manager(), &PlaylistManager::ShuffleCurrent);
   QObject::connect(ui_->action_open_file, &QAction::triggered, this, &MainWindow::AddFile);
   QObject::connect(ui_->action_open_cd, &QAction::triggered, this, &MainWindow::AddCDTracks);
@@ -1187,12 +1192,14 @@ MainWindow::MainWindow(Application *app,
 
   QShortcut *close_window_shortcut = new QShortcut(this);
   close_window_shortcut->setKey(Qt::CTRL | Qt::SHIFT | Qt::Key_W);
+  close_window_shortcut->setWhatsThis(tr("Hide the window"));
   QObject::connect(close_window_shortcut, &QShortcut::activated, this, &MainWindow::ToggleHide);
 
   // Ctrl+W closes the current playlist tab, but falls back to hiding the window when there is only one tab left, matching the "close tab, or the window if it's the last one" convention used by tabbed browsers.
   QObject::connect(ui_->playlist, &PlaylistContainer::LastTabCloseRequested, this, &MainWindow::ToggleHide);
 
   QAction *action_focus_search = new QAction(this);
+  action_focus_search->setText(tr("Go to the search field"));
   action_focus_search->setShortcuts(QList<QKeySequence>() << QKeySequence(u"Ctrl+F"_s));
   addAction(action_focus_search);
   QObject::connect(action_focus_search, &QAction::triggered, this, &MainWindow::FocusSearchField);
@@ -3736,6 +3743,30 @@ void MainWindow::ShowAboutDialog() {
 
   about_dialog_->show();
   about_dialog_->raise();
+
+}
+
+void MainWindow::ShowShortcutsDialog() {
+
+  // Read again every time, the global shortcuts can be changed in the settings.
+  QList<const QObject*> excluded = QList<const QObject*>() << queue_view_;
+#ifdef HAVE_GLOBALSHORTCUTS
+  excluded << globalshortcuts_manager_;
+#endif
+  QList<ShortcutsDialog::Section> sections = ShortcutsDialog::SectionsForWidget(this, tr("Main window"), excluded);
+  sections << ShortcutsDialog::SectionsForWidget(queue_view_, tr("Queue"));
+  sections << ShortcutsDialog::SectionsForWidget(&*tag_table_editor_, tr("Edit tags"));
+#ifdef HAVE_GLOBALSHORTCUTS
+  QList<QAction*> global_actions;
+  const QList<GlobalShortcutsManager::Shortcut> global_shortcuts = globalshortcuts_manager_->shortcuts().values();
+  for (const GlobalShortcutsManager::Shortcut &shortcut : global_shortcuts) global_actions << shortcut.action;
+  sections << ShortcutsDialog::SectionForActions(global_actions, tr("Global shortcuts"));
+#endif
+
+  shortcuts_dialog_->SetSections(sections);
+  shortcuts_dialog_->show();
+  shortcuts_dialog_->raise();
+  shortcuts_dialog_->activateWindow();
 
 }
 

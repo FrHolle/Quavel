@@ -3,6 +3,12 @@
 Ein Fork von [Strawberry](https://github.com/strawberrymusicplayer/strawberry)
 mit Mp3tag-artigen Tag-Werkzeugen direkt in der Musikverwaltung.
 
+## Tastenkürzel
+
+**Hilfe → Tastenkürzel …** zeigt alle Kürzel des Hauptfensters, der
+Warteschlange, von „Tags bearbeiten“ und die globalen. Das Suchfeld findet
+Befehle und Tasten.
+
 ## Tag-Tabelle
 
 Rechtsklick in der Bibliothek oder Playlist → **Tags bearbeiten …**, für die

@@ -66,6 +66,7 @@ QueueView::QueueView(QWidget *parent)
   // The delete key only removes the songs from the queue when the queue has the focus, the shortcut of the button would be for the whole window, so it would also remove the songs selected in the queue instead of the songs in the playlist.
   QShortcut *remove_shortcut = new QShortcut(QKeySequence(QKeySequence::Delete), ui_->list);
   remove_shortcut->setContext(Qt::WidgetShortcut);
+  remove_shortcut->setWhatsThis(ui_->remove->toolTip());
   QObject::connect(remove_shortcut, &QShortcut::activated, ui_->remove, &QToolButton::click);
 
   // Button connections

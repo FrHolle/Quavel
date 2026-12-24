@@ -51,6 +51,8 @@ Changes are shown before saving and can be undone until you save.
 | **Portable mode** | Settings, database and cache in a `portable` folder next to the program | |
 | **Import** | Settings, library and covers from Strawberry or Clementine into a portable copy | Tools → *Import from Strawberry / Clementine...* |
 
+All keyboard shortcuts: *Help → Keyboard shortcuts...*, with a search field.
+
 Detailed usage (German): [STRAWBERRYTAG.md](STRAWBERRYTAG.md),
 feature scope with limits and history: [FEATURE-PAPIER.md](FEATURE-PAPIER.md).
 
@@ -154,6 +156,8 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 | **Analyzer** | Farben aus der Moodbar für alle Analyzer | Rechtsklick auf den Analyzer |
 | **Portable-Modus** | Einstellungen, Datenbank und Cache im Ordner `portable` neben dem Programm | |
 | **Import** | Einstellungen, Bibliothek und Cover aus Strawberry oder Clementine in eine portable Kopie | Werkzeuge → *Aus Strawberry / Clementine importieren …* |
+
+Alle Tastenkürzel: *Hilfe → Tastenkürzel …*, mit Suchfeld.
 
 Die ausführliche Bedienung steht in [STRAWBERRYTAG.md](STRAWBERRYTAG.md),
 der Funktionsumfang mit Grenzen und Historie im [FEATURE-PAPIER.md](FEATURE-PAPIER.md).
