@@ -195,7 +195,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void EditTagTableSongsInTagEditor(const SongList &songs);
   void ShowTagTable();
   void ShowTagTableFolder();
-  void TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs);
+  void TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files);
   void RenumberTracks();
   void SelectionSetValue();
   void EditValue();

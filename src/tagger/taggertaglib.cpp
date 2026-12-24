@@ -2033,7 +2033,7 @@ TaggerResult TaggerTagLib::WriteFile(const QString &filename, const Song &song, 
 
   // When only the play count and the rating are saved, like when they are saved to all the files in the collection, the file is only written when they are different, so the files are not changed when they already have them.
   // The file is read, not opened for writing, so files on GVFS mounts are not copied.
-  if ((save_playcount || save_rating) && !save_tags && !save_cover) {
+  if ((save_playcount || save_rating) && !save_tags && !save_cover && !update_properties) {
     Song file_song;
     if (ReadFile(filename, file_song).success() && (!save_playcount || file_song.playcount() == song.playcount()) && (!save_rating || IsSameRating(file_song.rating(), song.rating()))) {
       qLog(Debug) << "The file" << filename << "already has the play count and rating";

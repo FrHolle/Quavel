@@ -39,6 +39,7 @@ using namespace Qt::Literals::StringLiterals;
 namespace {
 
 constexpr double kMaxBpm = 999.0;
+constexpr double kMaxStars = 5.0;
 
 struct FieldChange {
   int row;
@@ -97,7 +98,35 @@ QStringList TagTableModel::EditableFields() {
                        << u"composer"_s
                        << u"performer"_s
                        << u"grouping"_s
-                       << u"comment"_s;
+                       << u"comment"_s
+                       << AdditionalFields();
+
+}
+
+QStringList TagTableModel::AdditionalFields() {
+
+  return QStringList() << u"titlesort"_s
+                       << u"artistsort"_s
+                       << u"albumsort"_s
+                       << u"albumartistsort"_s
+                       << u"composersort"_s
+                       << u"performersort"_s
+                       << u"compilation"_s
+                       << u"rating"_s;
+
+}
+
+bool TagTableModel::IsFieldSupported(const Song &song, const QString &field) {
+
+  if (field == "titlesort"_L1) return song.titlesort_supported();
+  if (field == "artistsort"_L1) return song.artistsort_supported();
+  if (field == "albumsort"_L1) return song.albumsort_supported();
+  if (field == "albumartistsort"_L1) return song.albumartistsort_supported();
+  if (field == "composersort"_L1) return song.composersort_supported();
+  if (field == "performersort"_L1) return song.performersort_supported();
+  if (field == "compilation"_L1) return song.compilation_supported();
+  if (field == "rating"_L1) return song.rating_supported();
+  return true;
 
 }
 
@@ -131,6 +160,14 @@ QString TagTableModel::FieldForColumn(const int column) {
     case Column_Filetype: return u"filetype"_s;
     case Column_Path: return u"path"_s;
     case Column_Bpm: return u"bpm"_s;
+    case Column_TitleSort: return u"titlesort"_s;
+    case Column_ArtistSort: return u"artistsort"_s;
+    case Column_AlbumSort: return u"albumsort"_s;
+    case Column_AlbumArtistSort: return u"albumartistsort"_s;
+    case Column_ComposerSort: return u"composersort"_s;
+    case Column_PerformerSort: return u"performersort"_s;
+    case Column_Compilation: return u"compilation"_s;
+    case Column_Rating: return u"rating"_s;
     default: return QString();
   }
 
@@ -169,6 +206,14 @@ QString TagTableModel::FieldTitle(const QString &field) {
   if (field == "path"_L1) return tr("Path");
   if (field == "extension"_L1) return tr("Extension");
   if (field == "bpm"_L1) return tr("BPM");
+  if (field == "titlesort"_L1) return tr("Title sort");
+  if (field == "artistsort"_L1) return tr("Artist sort");
+  if (field == "albumsort"_L1) return tr("Album sort");
+  if (field == "albumartistsort"_L1) return tr("Album artist sort");
+  if (field == "composersort"_L1) return tr("Composer sort");
+  if (field == "performersort"_L1) return tr("Performer sort");
+  if (field == "compilation"_L1) return tr("Compilation");
+  if (field == "rating"_L1) return tr("Rating");
   return field;
 
 }
@@ -191,6 +236,68 @@ double TagTableModel::ParseBpm(const QString &text) {
   bool ok = false;
   const double bpm = QString(text).replace(u',', u'.').trimmed().toDouble(&ok);
   return ok && std::isfinite(bpm) && bpm > 0.0 && bpm <= kMaxBpm ? bpm : -1.0;
+
+}
+
+QString TagTableModel::RatingText(const float rating) {
+
+  // BpmText() writes the number with at most two decimals.
+  return rating > 0.0F && rating <= 1.0F ? BpmText(static_cast<double>(rating) * kMaxStars) : QString();
+
+}
+
+float TagTableModel::ParseRating(const QString &text) {
+
+  const double stars = ParseBpm(text);
+  return stars > 0.0 && stars <= kMaxStars ? static_cast<float>(stars / kMaxStars) : -1.0F;
+
+}
+
+QString TagTableModel::DisplayText(const QString &field, const QString &value) {
+
+  if (field == "compilation"_L1) return value.isEmpty() ? tr("No") : tr("Yes");
+  if (field == "rating"_L1 && !value.isEmpty()) {
+    const int half_stars = qRound(static_cast<double>(ParseRating(value)) * kMaxStars * 2);
+    QString text(half_stars / 2, QChar(0x2605));
+    if (half_stars % 2 == 1) text += QChar(0x00BD);
+    return text;
+  }
+  return value;
+
+}
+
+std::optional<QString> TagTableModel::ValueFromText(const QString &field, const QString &text) {
+
+  if (text.isEmpty()) return QString();
+
+  if (field == "compilation"_L1) {
+    const QString trimmed = text.trimmed();
+    const auto is = [&trimmed](const QString &other) { return trimmed.compare(other, Qt::CaseInsensitive) == 0; };
+    if (is(u"1"_s) || is(u"yes"_s) || is(tr("Yes"))) return u"1"_s;
+    if (trimmed.isEmpty() || is(u"0"_s) || is(u"no"_s) || is(tr("No"))) return QString();
+    return std::nullopt;
+  }
+
+  if (field == "rating"_L1) {
+    // No stars are no rating.
+    bool ok = false;
+    if (text.trimmed().toDouble(&ok) == 0.0 && ok) return QString();
+    // Also the stars as they are shown.
+    if (text.contains(QChar(0x2605)) || text.contains(QChar(0x00BD))) {
+      const double stars = static_cast<double>(text.count(QChar(0x2605))) + (text.contains(QChar(0x00BD)) ? 0.5 : 0.0);
+      return stars <= kMaxStars ? std::optional<QString>(BpmText(stars)) : std::nullopt;
+    }
+    const QString rating = RatingText(ParseRating(text));
+    return rating.isEmpty() ? std::nullopt : std::optional<QString>(rating);
+  }
+
+  if (field == "track"_L1 || field == "disc"_L1 || field == "year"_L1 || field == "bpm"_L1) {
+    // A text which is not a number would leave the field empty.
+    Song song;
+    SetFieldValue(&song, field, text);
+    if (FieldValue(song, field).isEmpty()) return std::nullopt;
+  }
+  return text;
 
 }
 
@@ -227,6 +334,14 @@ QString TagTableModel::FieldValue(const Song &song, const QString &field) {
   if (field == "performer"_L1) return song.performer();
   if (field == "grouping"_L1) return song.grouping();
   if (field == "comment"_L1) return song.comment();
+  if (field == "titlesort"_L1) return song.titlesort();
+  if (field == "artistsort"_L1) return song.artistsort();
+  if (field == "albumsort"_L1) return song.albumsort();
+  if (field == "albumartistsort"_L1) return song.albumartistsort();
+  if (field == "composersort"_L1) return song.composersort();
+  if (field == "performersort"_L1) return song.performersort();
+  if (field == "compilation"_L1) return song.compilation() ? u"1"_s : QString();
+  if (field == "rating"_L1) return RatingText(song.rating());
   if (field == "length"_L1) return song.PrettyLength();
   if (field == "bitrate"_L1) return number(song.bitrate());
   if (field == "samplerate"_L1) return number(song.samplerate());
@@ -259,6 +374,14 @@ void TagTableModel::SetFieldValue(Song *song, const QString &field, const QStrin
   else if (field == "performer"_L1) song->set_performer(value);
   else if (field == "grouping"_L1) song->set_grouping(value);
   else if (field == "comment"_L1) song->set_comment(value);
+  else if (field == "titlesort"_L1) song->set_titlesort(value);
+  else if (field == "artistsort"_L1) song->set_artistsort(value);
+  else if (field == "albumsort"_L1) song->set_albumsort(value);
+  else if (field == "albumartistsort"_L1) song->set_albumartistsort(value);
+  else if (field == "composersort"_L1) song->set_composersort(value);
+  else if (field == "performersort"_L1) song->set_performersort(value);
+  else if (field == "compilation"_L1) song->set_compilation(!ValueFromText(field, value).value_or(QString()).isEmpty());
+  else if (field == "rating"_L1) song->set_rating(ParseRating(value));
 
 }
 
@@ -301,9 +424,13 @@ QVariant TagTableModel::data(const QModelIndex &idx, const int role) const {
       if (idx.column() == Column_Filename && role == Qt::DisplayRole) {
         return QString(Value(idx.row(), field) + u'.' + Extension(e.current));
       }
+      if (idx.column() == Column_Compilation || (idx.column() == Column_Rating && role == Qt::DisplayRole)) {
+        return IsFieldSupported(e.current, field) ? DisplayText(field, Value(idx.row(), field)) : QString();
+      }
       return Value(idx.row(), field);
     }
     case Qt::ToolTipRole:
+      if (!IsFieldSupported(e.current, field)) return tr("Files of this format don't have this field.");
       if (IsChangedInFile(idx.row(), field)) return Utilities::PlainTextForRichWidget(ChangedInFileText(FieldTitle(field), FieldValue(e.original, field)));
       if (idx.column() == Column_Lyrics && !e.current.lyrics().isEmpty()) return Utilities::PlainTextForRichWidget(e.current.lyrics().left(500));
       if (idx.column() == Column_Filename || idx.column() == Column_Path) return Utilities::PlainTextForRichWidget(e.current.url().toLocalFile());
@@ -352,7 +479,8 @@ QVariant TagTableModel::headerData(const int section, const Qt::Orientation orie
 Qt::ItemFlags TagTableModel::flags(const QModelIndex &idx) const {
 
   Qt::ItemFlags f = QAbstractTableModel::flags(idx);
-  if (idx.isValid() && EditableFields().contains(FieldForColumn(idx.column()))) {
+  const QString field = FieldForColumn(idx.column());
+  if (idx.isValid() && idx.row() < entries_.count() && EditableFields().contains(field) && IsFieldSupported(entries_.at(idx.row()).current, field)) {
     f |= Qt::ItemIsEditable;
   }
   return f;
@@ -364,8 +492,10 @@ bool TagTableModel::setData(const QModelIndex &idx, const QVariant &value, const
   if (role != Qt::EditRole || !idx.isValid()) return false;
   const QString field = FieldForColumn(idx.column());
   if (!EditableFields().contains(field)) return false;
-  if (Value(idx.row(), field) == value.toString()) return false;
-  ApplyChanges(QList<Change>() << Change{idx.row(), field, value.toString()}, tr("Edit %1").arg(FieldTitle(field)));
+  // A text which can't be used clears a field with a number.
+  const QString new_value = ValueFromText(field, value.toString()).value_or(QString());
+  if (Value(idx.row(), field) == new_value) return false;
+  ApplyChanges(QList<Change>() << Change{idx.row(), field, new_value}, tr("Edit %1").arg(FieldTitle(field)));
   return true;
 
 }
@@ -388,7 +518,10 @@ void TagTableModel::ApplyChanges(const QList<Change> &changes, const QString &de
   for (const Change &change : changes) {
     if (change.row < 0 || change.row >= entries_.count()) continue;
     if (!EditableFields().contains(change.field)) continue;
+    if (!IsFieldSupported(entries_.at(change.row).current, change.field)) continue;
     QString new_value = change.value;
+    // The compilation and the rating always have the same text for the same value.
+    if (change.field == "compilation"_L1 || change.field == "rating"_L1) new_value = ValueFromText(change.field, new_value).value_or(QString());
     if (change.field == "filename"_L1) {
       // The file is renamed within its directory when saving, so a name must not contain a path like "../x".
       new_value = TagFormatParser::SanitizeFilename(new_value, TagFormatParser::LoadFilenameCharacters());

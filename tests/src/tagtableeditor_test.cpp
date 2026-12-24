@@ -598,6 +598,55 @@ TEST_F(TagTableEditorTest, ColumnsFromOlderSettings) {
 
 }
 
+// The state which was saved before the table had the additional fields is used, their columns are hidden at first.
+TEST_F(TagTableEditorTest, AdditionalColumnsFromOlderSettings) {
+
+  const auto clear = []() {
+    Settings s;
+    s.beginGroup(u"TagTableEditor"_s);
+    s.remove(QString());
+  };
+  const QStringList fields = TagTableModel::AdditionalFields();
+  for (const bool old_state : { false, true }) {
+    clear();
+    if (old_state) {
+      QTableView old_table;
+      QStandardItemModel old_model(1, TagTableModel::Column_TitleSort);
+      old_table.setModel(&old_model);
+      QHeaderView *header = old_table.horizontalHeader();
+      header->setSectionsMovable(true);
+      header->resizeSection(TagTableModel::Column_Title, 234);
+      header->moveSection(TagTableModel::Column_Bpm, 0);
+      old_table.setColumnHidden(TagTableModel::Column_Comment, true);
+      Settings s;
+      s.beginGroup(u"TagTableEditor"_s);
+      s.setValue("columns_state", header->saveState());
+    }
+    for (int i = 0; i < 2; ++i) {
+      TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+      QTableView *table = editor.findChild<QTableView*>();
+      const QHeaderView *header = table->horizontalHeader();
+      ASSERT_EQ(header->count(), TagTableModel::ColumnCount);
+      for (const QString &field : fields) {
+        const int column = TagTableModel::ColumnForField(field);
+        // The rating is shown by the first editor and stays shown.
+        EXPECT_EQ(i == 0 || field != "rating"_L1, table->isColumnHidden(column)) << field.toStdString();
+        EXPECT_GE(column, static_cast<int>(TagTableModel::Column_TitleSort));
+      }
+      EXPECT_EQ(old_state, table->isColumnHidden(TagTableModel::Column_Comment));
+      EXPECT_EQ(old_state ? 0 : header->visualIndex(TagTableModel::Column_Genre) + 1, header->visualIndex(TagTableModel::Column_Bpm));
+      if (old_state) {
+        EXPECT_EQ(234, table->columnWidth(TagTableModel::Column_Title));
+      }
+      table->setColumnHidden(TagTableModel::Column_Rating, false);
+      EXPECT_GT(table->columnWidth(TagTableModel::Column_Rating), 10);
+      editor.close();
+    }
+  }
+  clear();
+
+}
+
 TEST(TagTableFilterModelTest, Checks) {
 
   Song complete;
@@ -1874,6 +1923,136 @@ TEST_F(TagTableEditorTest, UndoLastSaveRestoresTags) {
     for (qsizetype i = 0; i < filenames.count(); ++i) {
       EXPECT_EQ(original_properties.at(i), ReadProperties(filenames.at(i))) << filenames.at(i).toStdString();
     }
+  }
+
+}
+
+// The additional fields are written and taken back, a format without a field doesn't get a value for it.
+TEST_F(TagTableEditorTest, AdditionalFields) {
+
+  const QStringList formats = QStringList() << u"mp3"_s << u"flac"_s << u"ogg"_s << u"opus"_s << u"m4a"_s << u"wav"_s << u"wv"_s;
+  SongList songs;
+  QList<QMap<QString, QStringList>> original_properties;
+  for (const QString &format : formats) {
+    const QString filename = CopyResource(u":/audio/strawberry."_s + format, u"a."_s + format);
+    original_properties << ReadProperties(filename);
+    songs << ReadSong(filename);
+  }
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  TagTableModel *model = Model(&editor);
+  const QStringList fields = TagTableModel::AdditionalFields();
+  QStringList original_values;
+  for (int row = 0; row < model->rowCount(); ++row) {
+    for (const QString &field : fields) original_values << model->Value(row, field);
+  }
+
+  for (int row = 0; row < model->rowCount(); ++row) {
+    for (const QString &field : fields) {
+      Change(&editor, row, field, field == "compilation"_L1 ? u"1"_s : field == "rating"_L1 ? u"3.5"_s : u"Sort "_s + field);
+    }
+  }
+  SaveAndWait(&editor);
+  ASSERT_FALSE(model->HasChanges());
+  for (int row = 0; row < model->rowCount(); ++row) {
+    SCOPED_TRACE(formats.at(row).toStdString());
+    const Song song = ReadSong(songs.at(row).url().toLocalFile());
+    for (const QString &field : fields) {
+      const QString value = TagTableModel::IsFieldSupported(song, field) ? field == "compilation"_L1 ? u"1"_s : field == "rating"_L1 ? u"3.5"_s : u"Sort "_s + field : QString();
+      EXPECT_EQ(value, TagTableModel::FieldValue(song, field)) << field.toStdString();
+      EXPECT_EQ(value, model->Value(row, field)) << field.toStdString();
+    }
+    EXPECT_EQ(songs.at(row).title(), song.title());
+  }
+
+  MessageBoxAnswer answer(QMessageBox::Yes);
+  UndoLastSaveAndWait(&editor);
+  EXPECT_EQ(0, answer.warnings());
+  QStringList values;
+  for (int row = 0; row < model->rowCount(); ++row) {
+    for (const QString &field : fields) values << model->Value(row, field);
+    EXPECT_EQ(original_properties.at(row), ReadProperties(songs.at(row).url().toLocalFile())) << formats.at(row).toStdString();
+  }
+  EXPECT_EQ(original_values, values);
+  EXPECT_FALSE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+
+}
+
+// The rating can be changed, removed and taken back, also when only the rating is changed.
+TEST_F(TagTableEditorTest, SaveRating) {
+
+  const QStringList formats = QStringList() << u"mp3"_s << u"flac"_s << u"m4a"_s;
+  for (const QString &format : formats) {
+    SCOPED_TRACE(format.toStdString());
+    const QString filename = CopyResource(u":/audio/strawberry."_s + format, u"rating."_s + format);
+    TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+    ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(filename)));
+    TagTableModel *model = Model(&editor);
+    QSet<QUrl> rated_files;
+    float saved_rating = 0;
+    QObject::connect(&editor, &TagTableEditor::SongsSaved, &editor, [&rated_files, &saved_rating](const QList<QUrl>&, const SongList &s, const QSet<QUrl> &r) {
+      rated_files = r;
+      saved_rating = s.first().rating();
+    });
+
+    Change(&editor, 0, u"rating"_s, u"4"_s);
+    SaveAndWait(&editor);
+    EXPECT_FLOAT_EQ(0.8F, ReadSong(filename).rating());
+    EXPECT_FLOAT_EQ(0.8F, saved_rating);
+    EXPECT_EQ(QSet<QUrl>() << QUrl::fromLocalFile(filename), rated_files);
+
+    Change(&editor, 0, u"title"_s, u"Only title"_s);
+    SaveAndWait(&editor);
+    EXPECT_FLOAT_EQ(0.8F, ReadSong(filename).rating());
+    EXPECT_TRUE(rated_files.isEmpty());
+
+    Change(&editor, 0, u"rating"_s, QString());
+    SaveAndWait(&editor);
+    EXPECT_LE(ReadSong(filename).rating(), 0.0F);
+    EXPECT_LE(saved_rating, 0.0F);
+    EXPECT_EQ(1, rated_files.count());
+    EXPECT_EQ(QString(), model->Value(0, u"rating"_s));
+
+    UndoLastSaveAndWait(&editor);
+    EXPECT_FLOAT_EQ(0.8F, ReadSong(filename).rating());
+    EXPECT_FLOAT_EQ(0.8F, saved_rating);
+    EXPECT_EQ(1, rated_files.count());
+    EXPECT_EQ(u"4"_s, model->Value(0, u"rating"_s));
+    EXPECT_EQ(u"Only title"_s, ReadSong(filename).title());
+
+    // A rating which was changed by something else since is kept.
+    Change(&editor, 0, u"rating"_s, u"2"_s);
+    Change(&editor, 0, u"title"_s, u"New title"_s);
+    SaveAndWait(&editor);
+    ASSERT_TRUE(tagger_client_->SaveSongRatingBlocking(filename, 1.0F).success());
+    MessageBoxAnswer answer(QMessageBox::Yes);
+    UndoLastSaveAndWait(&editor);
+    EXPECT_EQ(1, answer.warnings());
+    EXPECT_FLOAT_EQ(1.0F, ReadSong(filename).rating());
+    EXPECT_EQ(u"Only title"_s, ReadSong(filename).title());
+    EXPECT_TRUE(rated_files.isEmpty());
+  }
+
+}
+
+TEST(TagTableModelTest, ValueFromText) {
+
+  EXPECT_EQ(u"1"_s, TagTableModel::ValueFromText(u"compilation"_s, u"Yes"_s).value_or(u"error"_s));
+  EXPECT_EQ(QString(), TagTableModel::ValueFromText(u"compilation"_s, u"no"_s).value_or(u"error"_s));
+  EXPECT_FALSE(TagTableModel::ValueFromText(u"compilation"_s, u"maybe"_s).has_value());
+  EXPECT_EQ(u"3.5"_s, TagTableModel::ValueFromText(u"rating"_s, u"3.5"_s).value_or(u"error"_s));
+  EXPECT_EQ(u"5"_s, TagTableModel::ValueFromText(u"rating"_s, u"5"_s).value_or(u"error"_s));
+  EXPECT_EQ(QString(), TagTableModel::ValueFromText(u"rating"_s, u"0"_s).value_or(u"error"_s));
+  EXPECT_FALSE(TagTableModel::ValueFromText(u"rating"_s, u"6"_s).has_value());
+  EXPECT_FALSE(TagTableModel::ValueFromText(u"rating"_s, u"good"_s).has_value());
+  EXPECT_FALSE(TagTableModel::ValueFromText(u"year"_s, u"abc"_s).has_value());
+  EXPECT_EQ(u"1999"_s, TagTableModel::ValueFromText(u"year"_s, u"1999"_s).value_or(u"error"_s));
+  EXPECT_EQ(QString(), TagTableModel::ValueFromText(u"year"_s, QString()).value_or(u"error"_s));
+  // Every shown rating can be typed again.
+  for (int half_stars = 1; half_stars <= 10; ++half_stars) {
+    const QString value = TagTableModel::RatingText(static_cast<float>(half_stars) / 10.0F);
+    EXPECT_EQ(value, TagTableModel::ValueFromText(u"rating"_s, value).value_or(u"error"_s));
+    EXPECT_EQ(value, TagTableModel::ValueFromText(u"rating"_s, TagTableModel::DisplayText(u"rating"_s, value)).value_or(u"error"_s));
   }
 
 }

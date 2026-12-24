@@ -112,7 +112,9 @@ using std::make_shared;
 namespace {
 
 constexpr char kSettingsGroup[] = "TagTableEditor";
-constexpr char kColumnsState[] = "columns_state";
+constexpr char kColumnsState[] = "columns_state_2";
+// The state from before the table had the additional fields, versions without them still use it.
+constexpr char kColumnsStateWithoutAdditional[] = "columns_state";
 // The state from before the table had the BPM. Versions without the BPM still use it, with a state with more columns they would show an empty column.
 constexpr char kOldColumnsState[] = "table_state";
 constexpr int kMaxComboValues = 50;
@@ -182,6 +184,8 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       button_check_again_(new QToolButton(this)),
       button_show_all_(new QToolButton(this)),
       label_checks_(new QLabel(this)),
+      button_more_fields_(new QToolButton(this)),
+      panel_more_fields_(new QWidget(this)),
       label_cover_(new QLabel(this)),
       label_cover_info_(new QLabel(this)),
       label_status_(new QLabel(this)),
@@ -354,6 +358,10 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   panel_layout->setContentsMargins(0, 0, 0, 0);
   QFormLayout *form = new QFormLayout;
   form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+  QFormLayout *form_more = new QFormLayout(panel_more_fields_);
+  form_more->setContentsMargins(0, 0, 0, 0);
+  form_more->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+  const QStringList additional_fields = TagTableModel::AdditionalFields();
   for (const QString &field : TagTableModel::EditableFields()) {
     QComboBox *combo = new QComboBox(panel);
     combo->setEditable(true);
@@ -361,7 +369,8 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
     combo->setMinimumWidth(200);
     combo->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
     combo->setMinimumContentsLength(16);
-    form->addRow(TagTableModel::FieldTitle(field) + u':', combo);
+    (additional_fields.contains(field) ? form_more : form)->addRow(TagTableModel::FieldTitle(field) + u':', combo);
+    if (field == "rating"_L1) combo->setToolTip(tr("The number of stars, from 0.5 to 5."));
     field_combos_.insert(field, combo);
     QObject::connect(combo, &QComboBox::editTextChanged, this, [this, field]() {
       if (updating_field_panel_) return;
@@ -370,6 +379,20 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
     QObject::connect(combo->lineEdit(), &QLineEdit::returnPressed, this, &TagTableEditor::ApplyFieldPanel);
   }
   panel_layout->addLayout(form);
+  button_more_fields_->setObjectName(u"button_more_fields"_s);
+  button_more_fields_->setText(tr("More fields"));
+  button_more_fields_->setToolTip(tr("Shows the fields for sorting, the compilation and the rating."));
+  button_more_fields_->setCheckable(true);
+  button_more_fields_->setAutoRaise(true);
+  button_more_fields_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  button_more_fields_->setArrowType(Qt::RightArrow);
+  panel_more_fields_->setVisible(false);
+  QObject::connect(button_more_fields_, &QToolButton::toggled, this, [this](const bool checked) {
+    button_more_fields_->setArrowType(checked ? Qt::DownArrow : Qt::RightArrow);
+    panel_more_fields_->setVisible(checked);
+  });
+  panel_layout->addWidget(button_more_fields_);
+  panel_layout->addWidget(panel_more_fields_);
   QPushButton *button_apply = new QPushButton(tr("Apply to selected files"), panel);
   button_apply->setToolTip(tr("Applies the fields which were changed above to all selected files, press Save to write them."));
   QObject::connect(button_apply, &QPushButton::clicked, this, &TagTableEditor::ApplyFieldPanel);
@@ -503,10 +526,18 @@ void TagTableEditor::LoadSettings() {
     header->restoreState(s.value(kColumnsState).toByteArray());
   }
   else {
-    if (s.contains(kOldColumnsState)) RestoreColumnsFromOldState(header, s.value(kOldColumnsState).toByteArray(), TagTableModel::Column_Bpm);
-    // The BPM are the last column of the model, but shown after the genre.
-    header->moveSection(header->visualIndex(TagTableModel::Column_Bpm), header->visualIndex(TagTableModel::Column_Genre) + 1);
+    if (s.contains(kColumnsStateWithoutAdditional)) {
+      RestoreColumnsFromOldState(header, s.value(kColumnsStateWithoutAdditional).toByteArray(), TagTableModel::Column_TitleSort);
+    }
+    else {
+      if (s.contains(kOldColumnsState)) RestoreColumnsFromOldState(header, s.value(kOldColumnsState).toByteArray(), TagTableModel::Column_Bpm);
+      // The BPM come after the first columns in the model, but are shown after the genre.
+      header->moveSection(header->visualIndex(TagTableModel::Column_Bpm), header->visualIndex(TagTableModel::Column_Genre) + 1);
+    }
+    const QStringList fields = TagTableModel::AdditionalFields();
+    for (const QString &field : fields) header->setSectionHidden(TagTableModel::ColumnForField(field), true);
   }
+  button_more_fields_->setChecked(s.value("more_fields", false).toBool());
   if (QSplitter *splitter = findChild<QSplitter*>(u"splitter"_s)) {
     if (s.contains("splitter_state")) splitter->restoreState(s.value("splitter_state").toByteArray());
   }
@@ -520,6 +551,7 @@ void TagTableEditor::SaveSettings() {
   s.beginGroup(QLatin1String(kSettingsGroup));
   s.setValue("geometry", saveGeometry());
   s.setValue(kColumnsState, table_->horizontalHeader()->saveState());
+  s.setValue("more_fields", button_more_fields_->isChecked());
   if (QSplitter *splitter = findChild<QSplitter*>(u"splitter"_s)) {
     s.setValue("splitter_state", splitter->saveState());
   }
@@ -849,11 +881,16 @@ void TagTableEditor::UpdateFieldPanel(const QList<int> &rows) {
     if (field_panel_dirty_.contains(field)) continue;
     QComboBox *combo = it.value();
     combo->clear();
-    combo->setEnabled(!rows.isEmpty());
-    if (rows.isEmpty()) continue;
+    // Only the files whose format has the field can get a value.
+    QList<int> field_rows;
+    for (const int row : rows) {
+      if (TagTableModel::IsFieldSupported(model_->entry(row).current, field)) field_rows << row;
+    }
+    combo->setEnabled(!field_rows.isEmpty());
+    if (field_rows.isEmpty()) continue;
 
     QStringList values;
-    for (const int row : rows) {
+    for (const int row : std::as_const(field_rows)) {
       const QString value = model_->Value(row, field);
       if (!values.contains(value)) values << value;
     }
@@ -863,10 +900,18 @@ void TagTableEditor::UpdateFieldPanel(const QList<int> &rows) {
     QStringList sorted_values = values;
     sorted_values.removeAll(QString());
     sorted_values.sort(Qt::CaseInsensitive);
+    if (field == "compilation"_L1) sorted_values = QStringList() << TagTableModel::DisplayText(field, u"1"_s) << TagTableModel::DisplayText(field, QString());
+    if (field == "rating"_L1) {
+      for (int stars = 1; stars <= 5; ++stars) {
+        const QString text = QString::number(stars);
+        if (!sorted_values.contains(text)) sorted_values << text;
+      }
+      sorted_values.sort();
+    }
     for (int i = 0; i < sorted_values.count() && i < kMaxComboValues; ++i) {
       combo->addItem(sorted_values.at(i));
     }
-    combo->setEditText(same ? values.first() : KeepText());
+    combo->setEditText(same ? field == "compilation"_L1 ? TagTableModel::DisplayText(field, values.first()) : values.first() : KeepText());
     QFont font = combo->font();
     font.setItalic(!same);
     combo->lineEdit()->setFont(font);
@@ -884,7 +929,8 @@ std::optional<QString> TagTableEditor::FieldPanelValue(const QString &field) con
     if (field == "filename"_L1) return std::nullopt;
     return QString();
   }
-  return value;
+  // A text which can't be used is found by FieldPanelError().
+  return TagTableModel::ValueFromText(field, value).value_or(value);
 
 }
 
@@ -911,28 +957,19 @@ QString TagTableEditor::FieldPanelError() const {
     const std::optional<QString> value = FieldPanelValue(field);
     if (!value.has_value() || value->isEmpty()) continue;
     if (field == "filename"_L1 && rows.count() > 1) return SameFilenameText();
-    const QString error = ValueError(rows.first(), field, value.value());
+    const QString error = ValueError(field, value.value());
     if (!error.isEmpty()) return error;
   }
   return QString();
 
 }
 
-QString TagTableEditor::ValueError(const int row, const QString &field, const QString &value) const {
+QString TagTableEditor::ValueError(const QString &field, const QString &value) const {
 
   // An empty value clears the field, but a file always has a name.
   if (value.isEmpty() && field != "filename"_L1) return QString();
 
-  bool valid = false;
-  if (field == "filename"_L1) {
-    valid = !TagFormatParser::SanitizeFilename(value, TagFormatParser::LoadFilenameCharacters()).isEmpty();
-  }
-  else {
-    // A text which is not a number would leave a field like the year empty.
-    Song song = model_->entry(row).current;
-    TagTableModel::SetFieldValue(&song, field, value);
-    valid = !TagTableModel::FieldValue(song, field).isEmpty();
-  }
+  const bool valid = field == "filename"_L1 ? !TagFormatParser::SanitizeFilename(value, TagFormatParser::LoadFilenameCharacters()).isEmpty() : TagTableModel::ValueFromText(field, value).has_value();
   return valid ? QString() : tr("\"%1\" can't be used for the field %2.").arg(value, TagTableModel::FieldTitle(field));
 
 }
@@ -950,7 +987,7 @@ bool TagTableEditor::CommitCellEditor() {
 
   const QString field = TagTableModel::FieldForColumn(idx.column());
   const QString value = editor->text();
-  const QString error = value == model_->Value(idx.row(), field) ? QString() : ValueError(idx.row(), field, value);
+  const QString error = value == model_->Value(idx.row(), field) ? QString() : ValueError(field, value);
   QAbstractItemDelegate *delegate = table_->itemDelegate();
   if (!error.isEmpty()) {
     // Closed before the warning is shown, the editor would write its text when it loses the focus.
@@ -1152,7 +1189,7 @@ void TagTableEditor::ExtendedTags() {
     if (song.is_local_collection_song()) collection_songs << song;
   }
   if (!collection_songs.isEmpty()) collection_backend_->AddOrUpdateSongsAsync(collection_songs);
-  Q_EMIT SongsSaved(urls, songs);
+  Q_EMIT SongsSaved(urls, songs, QSet<QUrl>());
 
 }
 
@@ -1946,6 +1983,7 @@ void TagTableEditor::Save() {
   saved_without_undo_ = 0;
   saved_old_urls_.clear();
   saved_songs_.clear();
+  saved_rated_files_.clear();
   saved_collection_songs_.clear();
 
   QStringList tag_fields = TagTableModel::EditableFields();
@@ -1994,7 +2032,8 @@ void TagTableEditor::Save() {
     const QString filename = e.original.url().toLocalFile();
 
     // Renames the file after the tags were written, and updates the row.
-    const auto finish = [this, row](const bool tags_success, const QString &error, TagSaveUndo::Item undo_item) {
+    const bool rating_changed = item.changed_fields.contains(u"rating"_s);
+    const auto finish = [this, row, rating_changed](const bool tags_success, const QString &error, TagSaveUndo::Item undo_item) {
       TagTableModel::Entry entry = model_->entry(row);
       const QUrl old_url = entry.original.url();
       Song song = entry.original;
@@ -2013,6 +2052,9 @@ void TagTableEditor::Save() {
             save_errors_ << tr("Could not rename %1 to %2").arg(fileinfo.fileName(), QFileInfo(new_path).fileName());
           }
         }
+        undo_item.rating_before = song.rating();
+        // The rating of the song from the collection is used before the one from the file.
+        if (rating_changed) song.set_rating(entry.current.rating());
         model_->ResetRow(row, ReloadTableSong(song, &song));
         undo_item.old_url = old_url;
         undo_item.new_url = song.url();
@@ -2020,6 +2062,7 @@ void TagTableEditor::Save() {
         undo_item.samplerate = song.samplerate();
         TagSaveUndo::SetFileState(&undo_item);
         if (!undo_item.empty()) saving_undo_items_ << undo_item;
+        if (rating_changed) saved_rated_files_ << old_url;
         saved_old_urls_ << old_url;
         saved_songs_ << song;
         if (song.is_local_collection_song()) saved_collection_songs_ << song;
@@ -2037,12 +2080,21 @@ void TagTableEditor::Save() {
     // Only the changed fields are written, the other tags are kept as they are in the file.
     const Song current = e.current;
     const QStringList changed_fields = item.changed_fields;
-    // The fields with several values are set as one text with the song, they are set as separate values again in the same write,
-    // with the values the file had before saving for the unchanged fields.
+    // The rating is not one of the tags for the tagger.
+    TaggerClient::SaveOptions save_tags_options;
+    if (rating_changed) save_tags_options |= TaggerClient::SaveOption::Rating;
+    if (changed_fields.count() > (rating_changed ? 1 : 0)) save_tags_options |= TaggerClient::SaveOption::Tags;
     // Set in the tagger thread before the reply is finished.
     SharedPtr<TagSaveUndo::Item> undo_item = make_shared<TagSaveUndo::Item>();
     SharedPtr<bool> undo_available = make_shared<bool>(false);
-    TaggerReplyPtr reply = tagger_client_->UpdateFileAsync(filename, [current, changed_fields](Song &song) {
+    // The fields with several values are set as one text with the song, they are set as separate values again in the same write,
+    // with the values the file had before saving for the unchanged fields.
+    TaggerReplyPtr reply = tagger_client_->UpdateFileAsync(filename, [current, changed_fields, undo_item](Song &song) {
+      if (changed_fields.contains(u"rating"_s)) {
+        undo_item->rating_changed = true;
+        undo_item->file_rating_before = song.rating();
+        undo_item->rating_after = current.rating();
+      }
       for (const QString &field : changed_fields) {
         TagTableModel::SetFieldValue(&song, field, TagTableModel::FieldValue(current, field));
       }
@@ -2058,11 +2110,11 @@ void TagTableEditor::Save() {
       undo_item->after = properties_after;
       TagSaveUndo::KeepChanged(&undo_item->before, &undo_item->after);
       *undo_available = true;
-    });
+    }, save_tags_options);
     SharedPtr<QMetaObject::Connection> connection = make_shared<QMetaObject::Connection>();
     *connection = QObject::connect(&*reply, &TaggerReply::Finished, this, [this, reply, finish, connection, undo_item, undo_available]() {
       if (reply->success() && !*undo_available) ++saved_without_undo_;
-      finish(reply->success(), reply->error(), *undo_item);
+      finish(reply->success(), reply->error(), *undo_available ? *undo_item : TagSaveUndo::Item());
       QObject::disconnect(*connection);
     }, Qt::QueuedConnection);
   }
@@ -2085,7 +2137,7 @@ void TagTableEditor::SaveFinished() {
     collection_backend_->AddOrUpdateSongsAsync(saved_collection_songs_);
   }
   if (!saved_songs_.isEmpty()) {
-    Q_EMIT SongsSaved(saved_old_urls_, saved_songs_);
+    Q_EMIT SongsSaved(saved_old_urls_, saved_songs_, saved_rated_files_);
   }
 
   // The rows which failed keep their changes, the undo history refers to the saved rows too, so it's cleared.
@@ -2109,6 +2161,7 @@ void TagTableEditor::SaveFinished() {
 
   saved_old_urls_.clear();
   saved_songs_.clear();
+  saved_rated_files_.clear();
   saved_collection_songs_.clear();
 
   SongsChanged();
@@ -2146,6 +2199,7 @@ void TagTableEditor::UndoLastSave() {
   saving_undo_items_.clear();
   saved_old_urls_.clear();
   saved_songs_.clear();
+  saved_rated_files_.clear();
   saved_collection_songs_.clear();
   undone_files_ = 0;
 
@@ -2185,13 +2239,33 @@ void TagTableEditor::UndoLastSave() {
     }
     // Set in the tagger thread before the reply is finished.
     SharedPtr<UndoSaveResult> result = make_shared<UndoSaveResult>();
-    TaggerReplyPtr reply = tagger_client_->UpdatePropertiesAsync(item.new_url.toLocalFile(), [item, result](const TagSaveUndo::Properties&, TagSaveUndo::Properties *properties) {
+    const TaggerClient::UpdateProperties update_properties = [item, result](const TagSaveUndo::Properties &properties_before, TagSaveUndo::Properties *properties) {
       result->restored = TagSaveUndo::Restore(item, properties, &result->skipped);
+      if (item.rating_changed) {
+        // The rating is written by the tagger, but the file can have had it only in another tag before.
+        const QString rating_tag = QLatin1String(TagSaveUndo::kRatingTag);
+        const TagSaveUndo::Properties &rating_properties = result->rating_restored ? item.before : properties_before;
+        properties->remove(rating_tag);
+        if (rating_properties.contains(rating_tag)) properties->insert(rating_tag, rating_properties.value(rating_tag));
+        return true;
+      }
       return !result->restored.isEmpty();
-    }, [result](const TagSaveUndo::Properties&, const TagSaveUndo::Properties &properties_after) {
+    };
+    const TaggerClient::PropertiesSaved properties_saved = [result](const TagSaveUndo::Properties&, const TagSaveUndo::Properties &properties_after) {
       result->properties = properties_after;
       result->written = true;
-    });
+    };
+    TaggerReplyPtr reply;
+    if (item.rating_changed) {
+      reply = tagger_client_->UpdateFileAsync(item.new_url.toLocalFile(), [item, result](Song &song) {
+        result->rating_restored = TagTableModel::RatingText(song.rating()) == TagTableModel::RatingText(item.rating_after);
+        if (result->rating_restored) song.set_rating(item.file_rating_before);
+        return true;
+      }, update_properties, properties_saved, TaggerClient::SaveOption::Rating);
+    }
+    else {
+      reply = tagger_client_->UpdatePropertiesAsync(item.new_url.toLocalFile(), update_properties, properties_saved);
+    }
     SharedPtr<QMetaObject::Connection> connection = make_shared<QMetaObject::Connection>();
     *connection = QObject::connect(&*reply, &TaggerReply::Finished, this, [this, item, result, reply, connection]() {
       UndoSaveItemFinished(item, *result, reply->success(), reply->error());
@@ -2227,9 +2301,17 @@ void TagTableEditor::UndoSaveItemFinished(const TagSaveUndo::Item &item, const U
       if (item.before.contains(key)) before.insert(key, item.before.value(key));
       if (result.properties.contains(key)) after.insert(key, result.properties.value(key));
     }
+    QStringList skipped = result.skipped;
+    if (item.rating_changed && !result.rating_restored) {
+      const QString rating_tag = QLatin1String(TagSaveUndo::kRatingTag);
+      if (item.before.contains(rating_tag)) before.insert(rating_tag, item.before.value(rating_tag));
+      if (item.after.contains(rating_tag)) after.insert(rating_tag, item.after.value(rating_tag));
+      skipped << TagTableModel::FieldTitle(u"rating"_s);
+    }
+    remaining.rating_changed = item.rating_changed && !result.rating_restored;
     remaining.before = before;
     remaining.after = after;
-    if (!result.skipped.isEmpty()) save_errors_ << tr("%1: these tags were changed by something else since and are kept: %2").arg(filename, result.skipped.join(u", "_s));
+    if (!skipped.isEmpty()) save_errors_ << tr("%1: these tags were changed by something else since and are kept: %2").arg(filename, skipped.join(u", "_s));
     if (!failed.isEmpty()) save_errors_ << tr("%1: these tags could not be taken back: %2").arg(filename, failed.join(u", "_s));
 
     bool renamed = false;
@@ -2244,12 +2326,15 @@ void TagTableEditor::UndoSaveItemFinished(const TagSaveUndo::Item &item, const U
       }
     }
 
-    if (renamed || !result.restored.isEmpty()) {
+    if (renamed || result.rating_restored || !result.restored.isEmpty()) {
       ++undone_files_;
       TagSaveUndo::SetFileState(&remaining);
       saved_old_urls_ << item.new_url;
+      if (result.rating_restored) saved_rated_files_ << item.new_url;
+      // Only the URL and the rating are used.
       Song song;
       song.set_url(remaining.new_url);
+      song.set_rating(item.rating_before);
       saved_songs_ << song;
     }
   }
@@ -2271,8 +2356,8 @@ void TagTableEditor::UndoLastSaveFinished() {
   std::swap(continue_action, after_save_);
 
   // The rows are read again from the files, changes which are not saved are kept.
-  QHash<QUrl, QUrl> new_urls;
-  for (qsizetype i = 0; i < saved_songs_.count(); ++i) new_urls.insert(saved_old_urls_.at(i), saved_songs_.at(i).url());
+  QHash<QUrl, Song> restored_songs;
+  for (qsizetype i = 0; i < saved_songs_.count(); ++i) restored_songs.insert(saved_old_urls_.at(i), saved_songs_.at(i));
   saved_old_urls_.clear();
   saved_songs_.clear();
   renamed_files_.clear();
@@ -2281,8 +2366,10 @@ void TagTableEditor::UndoLastSaveFinished() {
   for (int row = 0; row < model_->rowCount(); ++row) {
     Song song = model_->entry(row).original;
     const QUrl old_url = song.url();
-    if (!new_urls.contains(old_url)) continue;
-    const QUrl new_url = new_urls.value(old_url);
+    if (!restored_songs.contains(old_url)) continue;
+    const Song restored_song = restored_songs.value(old_url);
+    if (saved_rated_files_.contains(old_url)) song.set_rating(restored_song.rating());
+    const QUrl new_url = restored_song.url();
     if (new_url != old_url) {
       song.set_url(new_url);
       song.set_basefilename(QFileInfo(new_url.toLocalFile()).fileName());
@@ -2298,8 +2385,9 @@ void TagTableEditor::UndoLastSaveFinished() {
     if (song.is_local_collection_song()) saved_collection_songs_ << song;
   }
   if (!saved_collection_songs_.isEmpty()) collection_backend_->AddOrUpdateSongsAsync(saved_collection_songs_);
-  if (!songs.isEmpty()) Q_EMIT SongsSaved(saved_old_urls_, songs);
+  if (!songs.isEmpty()) Q_EMIT SongsSaved(saved_old_urls_, songs, saved_rated_files_);
   saved_old_urls_.clear();
+  saved_rated_files_.clear();
   saved_collection_songs_.clear();
 
   UpdateUndoLastSave();

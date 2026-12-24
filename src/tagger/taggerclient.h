@@ -90,7 +90,7 @@ class TaggerClient : public QObject {
   using UpdateProperties = std::function<bool(const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties)>;
   // properties_saved, when set, is called in the tagger thread after the file was written, with the text tags read from the file before and after writing it, without another write in between.
   using PropertiesSaved = std::function<void(const QMap<QString, QStringList> &properties_before, const QMap<QString, QStringList> &properties_after)>;
-  [[nodiscard]] TaggerReplyPtr UpdateFileAsync(const QString &filename, const std::function<bool(Song &song)> &update_song, const UpdateProperties &update_properties = UpdateProperties(), const PropertiesSaved &properties_saved = PropertiesSaved());
+  [[nodiscard]] TaggerReplyPtr UpdateFileAsync(const QString &filename, const std::function<bool(Song &song)> &update_song, const UpdateProperties &update_properties = UpdateProperties(), const PropertiesSaved &properties_saved = PropertiesSaved(), const SaveTagsOptions save_tags_options = SaveTagsOption::Tags);
   // Reads the text tags from the file, changes them with update_properties, and writes them, everything else in the file is kept.
   // update_properties gets the text tags of the file, also as the text tags to change, the file is not written when it returns false, this is not an error.
   [[nodiscard]] TaggerReplyPtr UpdatePropertiesAsync(const QString &filename, const UpdateProperties &update_properties, const PropertiesSaved &properties_saved = PropertiesSaved());

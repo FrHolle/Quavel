@@ -30,6 +30,8 @@
 
 namespace TagSaveUndo {
 
+const char kRatingTag[] = "FMPS_RATING";
+
 namespace {
 
 struct FileState {
@@ -71,6 +73,7 @@ QStringList Restore(const Item &item, Properties *properties, QStringList *skipp
   QSet<QString> keys;
   for (Properties::const_iterator it = item.before.constBegin(); it != item.before.constEnd(); ++it) keys << it.key();
   for (Properties::const_iterator it = item.after.constBegin(); it != item.after.constEnd(); ++it) keys << it.key();
+  if (item.rating_changed) keys.remove(QLatin1String(kRatingTag));
   QStringList sorted_keys = keys.values();
   sorted_keys.sort();
 

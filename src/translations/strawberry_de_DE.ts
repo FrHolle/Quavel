@@ -9714,6 +9714,18 @@ Möchten Sie wirklich fortfahren?</translation>
         <numerusform>Das letzte Speichern wurde für %n Dateien zurückgenommen.</numerusform>
       </translation>
     </message>
+    <message>
+      <source>More fields</source>
+      <translation>Weitere Felder</translation>
+    </message>
+    <message>
+      <source>Shows the fields for sorting, the compilation and the rating.</source>
+      <translation>Zeigt die Sortierfelder, die Zusammenstellung und die Bewertung.</translation>
+    </message>
+    <message>
+      <source>The number of stars, from 0.5 to 5.</source>
+      <translation>Die Anzahl der Sterne, von 0,5 bis 5.</translation>
+    </message>
 </context>
   <context>
     <name>TagTableModel</name>
@@ -9828,6 +9840,50 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>%1 was changed in the file too, it&apos;s &quot;%2&quot; there now. Saving writes the value from the table.</source>
       <translation>%1 wurde auch in der Datei geändert, dort steht jetzt „%2“. Beim Speichern wird der Wert aus der Tabelle geschrieben.</translation>
+    </message>
+    <message>
+      <source>Title sort</source>
+      <translation>Titel (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Artist sort</source>
+      <translation>Interpret (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Album sort</source>
+      <translation>Album (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Album artist sort</source>
+      <translation>Album-Interpret (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Composer sort</source>
+      <translation>Komponist (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Performer sort</source>
+      <translation>Besetzung (Sortierung)</translation>
+    </message>
+    <message>
+      <source>Compilation</source>
+      <translation>Zusammenstellung</translation>
+    </message>
+    <message>
+      <source>Rating</source>
+      <translation>Bewertung</translation>
+    </message>
+    <message>
+      <source>Yes</source>
+      <translation>Ja</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Nein</translation>
+    </message>
+    <message>
+      <source>Files of this format don&apos;t have this field.</source>
+      <translation>Dateien dieses Formats haben dieses Feld nicht.</translation>
     </message>
   </context>
   <context>

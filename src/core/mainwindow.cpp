@@ -3685,7 +3685,7 @@ void MainWindow::ShowTagTableFolder() {
 
 }
 
-void MainWindow::TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs) {
+void MainWindow::TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files) {
 
   // Update the items of the playlist the songs were opened from, also when a file was renamed.
   Playlist *playlist = tag_table_playlist_;
@@ -3697,8 +3697,8 @@ void MainWindow::TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList 
     const qsizetype i = old_urls.indexOf(item->OriginalUrl());
     if (i == -1) continue;
     Song song = songs.at(i);
-    // Keep the playlist specific data of the item, like the play count from the collection.
-    song.MergeUserSetData(item->OriginalMetadata(), true, true);
+    // Keep the playlist specific data of the item, like the play count from the collection, but not the previous rating when it was changed in the tag table, also when it was removed.
+    song.MergeUserSetData(item->OriginalMetadata(), true, !rated_files.contains(item->OriginalUrl()));
     playlist->UpdateItemMetadata(row, item, song, false);
   }
 

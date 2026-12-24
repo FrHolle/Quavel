@@ -39,6 +39,11 @@ struct Item {
   // Only the text tags which were changed, a tag the file didn't have is not in the map.
   Properties before;
   Properties after;
+  // The rating is not only in the text tags, and it's in the collection too, where it can be different from the file.
+  bool rating_changed = false;
+  float rating_before = -1.0F;
+  float rating_after = -1.0F;
+  float file_rating_before = -1.0F;
   // To find out whether it's still the same file, the size and the time change with every writing, the audio doesn't.
   qint64 size = 0;
   qint64 modified = 0;
@@ -46,7 +51,7 @@ struct Item {
   int samplerate = 0;
 
   bool renamed() const { return old_url != new_url; }
-  bool tags_changed() const { return before != after; }
+  bool tags_changed() const { return before != after || rating_changed; }
   bool empty() const { return !renamed() && !tags_changed(); }
 };
 
@@ -55,6 +60,9 @@ void KeepChanged(Properties *before, Properties *after);
 
 // Sets the size and the time of the file as it is now.
 void SetFileState(Item *item);
+
+// The text tag with the rating, which is only taken back with the rating.
+extern const char kRatingTag[];
 
 // Sets the previous values of the tags which still have the values which were written, returns their keys.
 // Tags which were changed by something else since are kept, their keys are added to skipped.

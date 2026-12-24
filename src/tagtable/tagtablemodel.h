@@ -20,6 +20,8 @@
 #ifndef TAGTABLEMODEL_H
 #define TAGTABLEMODEL_H
 
+#include <optional>
+
 #include <QObject>
 #include <QAbstractTableModel>
 #include <QList>
@@ -62,6 +64,15 @@ class TagTableModel : public QAbstractTableModel {
     Column_Path,
     // New columns are added at the end, the saved state of the table has the columns by their number.
     Column_Bpm,
+    // These are hidden until they are shown with the menu of the columns.
+    Column_TitleSort,
+    Column_ArtistSort,
+    Column_AlbumSort,
+    Column_AlbumArtistSort,
+    Column_ComposerSort,
+    Column_PerformerSort,
+    Column_Compilation,
+    Column_Rating,
     ColumnCount
   };
 
@@ -82,6 +93,10 @@ class TagTableModel : public QAbstractTableModel {
 
   // The field ids of the editable columns, used in the format strings like %artist%, "filename" is the file name without extension.
   static QStringList EditableFields();
+  // The editable fields which are used less often, their columns and their values in the field panel are not shown at first.
+  static QStringList AdditionalFields();
+  // Returns whether the file format has the field, this is only checked for the additional fields.
+  static bool IsFieldSupported(const Song &song, const QString &field);
   // The fields which can be used in format strings, the editable fields and read-only ones like %bitrate%.
   static QStringList FormatFields();
   static QString FieldForColumn(const int column);
@@ -94,6 +109,15 @@ class TagTableModel : public QAbstractTableModel {
   static QString BpmText(const double bpm);
   // Returns the tempo of a text, or -1 when it's not a valid tempo, the decimal separator can be a comma.
   static double ParseBpm(const QString &text);
+  // The value as it's shown, different for the compilation, which is 1 or empty, and is shown as Yes or No, and the rating, which is shown as stars.
+  static QString DisplayText(const QString &field, const QString &value);
+  // Returns the value of a field for a text the user typed, like 1 for a compilation from Yes, or nothing when the text can't be used for the field.
+  // An empty text is an empty value for all fields.
+  static std::optional<QString> ValueFromText(const QString &field, const QString &text);
+  // The rating as the number of stars, from 0.5 to 5, empty without a rating.
+  static QString RatingText(const float rating);
+  // Returns the rating for the number of stars, or -1 when it's not valid.
+  static float ParseRating(const QString &text);
   static QString BaseName(const Song &song);
   static QString Extension(const Song &song);
 

@@ -27,6 +27,7 @@
 #include <QList>
 #include <QMap>
 #include <QHash>
+#include <QSet>
 #include <QUrl>
 #include <QString>
 #include <QStringList>
@@ -120,7 +121,8 @@ class TagTableEditor : public QDialog {
  Q_SIGNALS:
   void Error(const QString &message);
   // Emitted after saving, with the URLs the songs had before saving and the saved songs, which can have a new URL when the file was renamed.
-  void SongsSaved(const QList<QUrl> &old_urls, const SongList &songs);
+  // rated_files are the URLs before saving of the files with a changed rating.
+  void SongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files);
   // Adds the files to a new playlist of Strawberry, the receiver deletes the mime data.
   void AddToPlaylist(QMimeData *mimedata);
   // Opens the songs in the tag editor instead of the tag table, the receiver closes the tag table. There are no unsaved changes when it's emitted.
@@ -211,6 +213,7 @@ class TagTableEditor : public QDialog {
     // The text tags of the file after writing it.
     TagSaveUndo::Properties properties;
     bool written = false;
+    bool rating_restored = false;
   };
   void UndoSaveItemFinished(const TagSaveUndo::Item &item, const UndoSaveResult &result, const bool success, const QString &error);
   void UndoLastSaveFinished();
@@ -223,7 +226,7 @@ class TagTableEditor : public QDialog {
   // Returns why a value typed in the field panel can't be applied, empty when all can be applied.
   QString FieldPanelError() const;
   // Returns why the value can't be used for the field, empty when it can be used.
-  QString ValueError(const int row, const QString &field, const QString &value) const;
+  QString ValueError(const QString &field, const QString &value) const;
   // Takes over the text of a cell which is still being edited, returns false after a warning when it can't be used, then the cell keeps its value.
   bool CommitCellEditor();
   bool HasUnsavedChanges() const;
@@ -270,6 +273,8 @@ class TagTableEditor : public QDialog {
   QToolButton *button_show_all_;
   QLabel *label_checks_;
   QMap<QString, QComboBox*> field_combos_;
+  QToolButton *button_more_fields_;
+  QWidget *panel_more_fields_;
   QStringList field_panel_dirty_;
   QLabel *label_cover_;
   QLabel *label_cover_info_;
@@ -294,6 +299,7 @@ class TagTableEditor : public QDialog {
   QStringList save_errors_;
   QList<QUrl> saved_old_urls_;
   SongList saved_songs_;
+  QSet<QUrl> saved_rated_files_;
   SongList saved_collection_songs_;
 
   // The last saving, to take it back.
