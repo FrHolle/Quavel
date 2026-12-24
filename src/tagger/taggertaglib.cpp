@@ -3913,6 +3913,17 @@ TagLib::PropertyMap TaggerTagLib::SetProperties(TagLib::File *file, const QMap<Q
     rejected = file->setProperties(map);
   }
 
+#ifdef HAVE_TAGLIB_DSDIFFFILE
+  // TagLib only sets the properties of the ID3v2 tag, the title and artist in the DIIN chunk would keep the previous values.
+  if (TagLib::DSDIFF::File *file_dsdiff = dynamic_cast<TagLib::DSDIFF::File*>(file)) {
+    if (TagLib::DSDIFF::DIIN::Tag *diin_tag = file_dsdiff->DIINTag()) {
+      const TagLib::ID3v2::Tag *id3v2_tag = file_dsdiff->ID3v2Tag(true);
+      diin_tag->setTitle(id3v2_tag->title());
+      diin_tag->setArtist(id3v2_tag->artist());
+    }
+  }
+#endif
+
   return rejected;
 
 }
