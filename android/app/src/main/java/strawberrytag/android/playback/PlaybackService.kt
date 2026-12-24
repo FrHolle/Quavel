@@ -256,6 +256,7 @@ class PlaybackService : MediaSessionService() {
      * (Abspielen, Pause, Springen) und den laufenden Titel sehen, aber weder die Warteschlange lesen
      * noch Titel hinzufügen oder ersetzen.
      */
+    @OptIn(UnstableApi::class)
     private object ForeignControllers : MediaSession.Callback {
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
             if (controller.packageName == BuildConfig.APPLICATION_ID || controller.isTrusted) {
