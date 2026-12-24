@@ -39,6 +39,7 @@
 #include <QSignalSpy>
 #include <QTableWidget>
 #include <QTabWidget>
+#include <QToolButton>
 #include <QTemporaryDir>
 #include <QThread>
 #include <QTimer>
@@ -741,6 +742,16 @@ TEST_F(TagTablePartsTest, LyricsStorages) {
   EXPECT_EQ(Song::StorageType::File, model->entry(0).original.synced_lyrics_storage_type());
   EXPECT_EQ(0, answer.warnings()) << answer.text();
   EXPECT_EQ(Song::StorageType::None, original_storage);
+
+}
+
+// The button of the toolbar for the actions which have no space is created by Qt.
+TEST_F(TagTablePartsTest, ToolbarExtensionHasAName) {
+
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  const QToolButton *button = editor.findChild<QToolButton*>(u"qt_toolbar_ext_button"_s);
+  ASSERT_TRUE(button);
+  EXPECT_FALSE(button->accessibleName().isEmpty());
 
 }
 

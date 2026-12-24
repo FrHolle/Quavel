@@ -87,7 +87,11 @@
     <name>AcoustidClient</name>
     <message>
       <source>Missing AcoustID API key</source>
-      <translation type="unfinished">Missing AcoustID API key</translation>
+      <translation>Der AcoustID-API-Schlüssel fehlt</translation>
+    </message>
+    <message>
+      <source>Enter your own key in the settings under AcoustID.</source>
+      <translation>Einen eigenen Schlüssel in den Einstellungen unter „AcoustID“ eintragen.</translation>
     </message>
     <message>
       <source>The AcoustID API key could not be read from the keyring: %1</source>
@@ -9171,6 +9175,10 @@ Möchten Sie wirklich fortfahren?</translation>
   <context>
     <name>TagTableEditor</name>
     <message>
+      <source>More buttons</source>
+      <translation>Weitere Knöpfe</translation>
+    </message>
+    <message>
       <source>%1 is not an image which can be read.</source>
       <translation>%1 ist kein lesbares Bild.</translation>
     </message>
@@ -9271,8 +9279,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Schließen</translation>
     </message>
     <message>
-      <source>The tag table has unsaved changes. Save them before opening other files?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Öffnen anderer Dateien speichern?</translation>
+      <source>&quot;Edit tags&quot; has unsaved changes. Save them before opening other files?</source>
+      <translation>„Tags bearbeiten“ hat ungespeicherte Änderungen. Vor dem Öffnen anderer Dateien speichern?</translation>
     </message>
     <message>
       <source>The same file name can&apos;t be set for several files, use the converter Tag - Filename instead.</source>
@@ -9323,8 +9331,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Datei %1 kann nicht in %2 umbenannt werden, die Datei existiert bereits.</translation>
     </message>
     <message>
-      <source>The tag table has unsaved changes. Save them before closing?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Schließen speichern?</translation>
+      <source>&quot;Edit tags&quot; has unsaved changes. Save them before closing?</source>
+      <translation>„Tags bearbeiten“ hat ungespeicherte Änderungen. Vor dem Schließen speichern?</translation>
     </message>
     <message>
       <source>&quot;%1&quot; can&apos;t be used for the field %2.</source>
@@ -9505,8 +9513,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Alle Dateien (*)</translation>
     </message>
     <message>
-      <source>The tag table has unsaved changes. Save them before creating the playlist?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Erstellen der Wiedergabeliste speichern?</translation>
+      <source>&quot;Edit tags&quot; has unsaved changes. Save them before creating the playlist?</source>
+      <translation>„Tags bearbeiten“ hat ungespeicherte Änderungen. Vor dem Erstellen der Wiedergabeliste speichern?</translation>
     </message>
     <message numerus="yes">
       <source>New playlist with %n file(s)</source>
@@ -10144,6 +10152,14 @@ Möchten Sie wirklich fortfahren?</translation>
   </context>
   <context>
     <name>TagSourceDialog</name>
+    <message>
+      <source>Found releases</source>
+      <translation>Gefundene Veröffentlichungen</translation>
+    </message>
+    <message>
+      <source>Assignment of the tracks to the files</source>
+      <translation>Zuordnung der Titel zu den Dateien</translation>
+    </message>
     <message>
       <source>Search</source>
       <translation>Suchen</translation>

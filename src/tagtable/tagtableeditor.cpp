@@ -432,6 +432,8 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   toolbar_layout->addWidget(toolbar_, 1);
   toolbar_layout->addWidget(button_compact);
   layout->addLayout(toolbar_layout);
+  // Created by Qt without a name.
+  if (QToolButton *button_extension = toolbar_->findChild<QToolButton*>(u"qt_toolbar_ext_button"_s)) button_extension->setAccessibleName(tr("More buttons"));
 
   // Field panel
   QWidget *panel = new QWidget(this);
@@ -700,7 +702,7 @@ bool TagTableEditor::IsSupported(const Song &song) {
 
 bool TagTableEditor::SetSongs(const SongList &songs, const std::function<void()> &opened) {
 
-  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening other files?"), [this, songs, opened]() { SetSongs(SongsWithNewUrls(songs), opened); })) return false;
+  if (!MaybeSave(tr("\"Edit tags\" has unsaved changes. Save them before opening other files?"), [this, songs, opened]() { SetSongs(SongsWithNewUrls(songs), opened); })) return false;
 
   SongList supported;
   QList<QMap<QString, QStringList>> properties;
@@ -906,7 +908,7 @@ void TagTableEditor::OpenFolder() {
 
 bool TagTableEditor::OpenFolder(const QString &directory, const bool subdirectories) {
 
-  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening other files?"), [this, directory, subdirectories]() { OpenFolder(directory, subdirectories); })) return false;
+  if (!MaybeSave(tr("\"Edit tags\" has unsaved changes. Save them before opening other files?"), [this, directory, subdirectories]() { OpenFolder(directory, subdirectories); })) return false;
 
   QStringList filenames = AudioFilesInFolder(directory, subdirectories, kMaxFolderFiles + 1);
   if (filenames.isEmpty()) {
@@ -923,7 +925,7 @@ bool TagTableEditor::OpenFolder(const QString &directory, const bool subdirector
 
 bool TagTableEditor::OpenFiles(const QStringList &paths, const std::function<void()> &opened) {
 
-  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening other files?"), [this, paths, opened]() { OpenFiles(paths, opened); })) return false;
+  if (!MaybeSave(tr("\"Edit tags\" has unsaved changes. Save them before opening other files?"), [this, paths, opened]() { OpenFiles(paths, opened); })) return false;
 
   QStringList filenames;
   for (const QString &path : paths) {
@@ -2444,7 +2446,7 @@ void TagTableEditor::CreatePlaylist() {
   if (rows.isEmpty()) return;
 
   // The files are read again by the playlist, unsaved changes are not in it.
-  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before creating the playlist?"), [this]() { CreatePlaylist(); })) return;
+  if (!MaybeSave(tr("\"Edit tags\" has unsaved changes. Save them before creating the playlist?"), [this]() { CreatePlaylist(); })) return;
 
   QList<QUrl> urls;
   for (const int row : rows) urls << model_->entry(row).original.url();
@@ -3074,7 +3076,7 @@ void TagTableEditor::reject() {
   if (save_pending_ > 0 || !CommitCellEditor()) return;
 
   if (HasUnsavedChanges()) {
-    const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Edit tags"), tr("The tag table has unsaved changes. Save them before closing?"), QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Edit tags"), tr("\"Edit tags\" has unsaved changes. Save them before closing?"), QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
     if (button == QMessageBox::Save) {
       SaveAndClose();
       return;

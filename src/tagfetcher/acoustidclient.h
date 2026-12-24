@@ -82,6 +82,8 @@ class AcoustidClient : public QObject {
 
  private:
   void LoadApiKey();
+  // Also says where the key is entered.
+  static QString MissingApiKeyError();
 
   SharedPtr<NetworkAccessManager> network_;
   const SharedPtr<CredentialsManager> credentials_manager_;

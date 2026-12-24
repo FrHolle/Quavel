@@ -213,6 +213,7 @@ TagSourceDialog::TagSourceDialog(QNetworkAccessManager *network, CredentialsMana
   layout->addLayout(search_layout);
 
   // Releases and tracks
+  tree_releases_->setAccessibleName(tr("Found releases"));
   tree_releases_->setRootIsDecorated(false);
   tree_releases_->setAlternatingRowColors(true);
   tree_releases_->setHeaderLabels(QStringList() << tr("Release") << tr("Artist") << tr("Year") << tr("Country") << tr("Format") << tr("Tracks") << tr("Label") << tr("Found track"));
@@ -224,6 +225,7 @@ TagSourceDialog::TagSourceDialog(QNetworkAccessManager *network, CredentialsMana
   QWidget *assignment_widget = new QWidget(this);
   QVBoxLayout *assignment_layout = new QVBoxLayout(assignment_widget);
   assignment_layout->setContentsMargins(0, 0, 0, 0);
+  tree_assignment_->setAccessibleName(tr("Assignment of the tracks to the files"));
   tree_assignment_->setRootIsDecorated(false);
   tree_assignment_->setAlternatingRowColors(true);
   tree_assignment_->setHeaderLabels(QStringList() << tr("File") << tr("Track") << tr("Title") << tr("Artist") << tr("Length"));

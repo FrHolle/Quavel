@@ -131,8 +131,8 @@ DE = {
   'Apply to selected files': 'Auf ausgewählte Dateien anwenden',
   'Applies the fields which were changed above to all selected files, press Save to write them.':
     'Überträgt die oben geänderten Felder auf alle ausgewählten Dateien, mit Speichern werden sie geschrieben.',
-  'The tag table has unsaved changes. Save them before opening other files?':
-    'Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Öffnen anderer Dateien speichern?',
+  '"Edit tags" has unsaved changes. Save them before opening other files?':
+    '„Tags bearbeiten“ hat ungespeicherte Änderungen. Vor dem Öffnen anderer Dateien speichern?',
   "The same file name can't be set for several files, use the converter Tag - Filename instead.":
     'Derselbe Dateiname kann nicht für mehrere Dateien gesetzt werden, bitte den Konverter Tag - Dateiname verwenden.',
   'No embedded cover': 'Kein eingebettetes Cover',
@@ -587,6 +587,11 @@ DE.update({
   'Only songs in the collection have play statistics.': 'Nur Titel in der Sammlung haben eine Wiedergabestatistik.',
   "the file doesn't exist anymore": 'die Datei gibt es nicht mehr',
   "the LRC file can't be read": 'die LRC-Datei lässt sich nicht lesen',
+  'Missing AcoustID API key': 'Der AcoustID-API-Schlüssel fehlt',
+  'Enter your own key in the settings under AcoustID.': 'Einen eigenen Schlüssel in den Einstellungen unter „AcoustID“ eintragen.',
+  'Found releases': 'Gefundene Veröffentlichungen',
+  'Assignment of the tracks to the files': 'Zuordnung der Titel zu den Dateien',
+  'More buttons': 'Weitere Knöpfe',
   'Could not remove the cover from %1: %2': 'Das Titelbild konnte nicht aus %1 entfernt werden: %2',
   'Could not save the synchronized lyrics of %1: %2': 'Die synchronisierten Songtexte von %1 konnten nicht gespeichert werden: %2',
   'Could not save the lyrics of %1: %2': 'Der Songtext von %1 konnte nicht gespeichert werden: %2',

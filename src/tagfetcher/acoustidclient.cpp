@@ -151,8 +151,12 @@ void AcoustidClient::LoadApiKey() {
     }
   }
 
-  if (api_key_.isEmpty()) api_key_error_ = tr("Missing AcoustID API key");
+  if (api_key_.isEmpty()) api_key_error_ = MissingApiKeyError();
 
+}
+
+QString AcoustidClient::MissingApiKeyError() {
+  return tr("Missing AcoustID API key") + u". "_s + tr("Enter your own key in the settings under AcoustID.");
 }
 
 void AcoustidClient::ApiKeyRead() {
@@ -165,7 +169,7 @@ void AcoustidClient::ApiKeyRead() {
   if (result.success()) api_key_ = result.password.trimmed();
 
   if (api_key_.isEmpty()) {
-    api_key_error_ = result.status == CredentialsResult::Status::Error ? tr("The AcoustID API key could not be read from the keyring: %1").arg(result.error) : tr("Missing AcoustID API key");
+    api_key_error_ = result.status == CredentialsResult::Status::Error ? tr("The AcoustID API key could not be read from the keyring: %1").arg(result.error) : MissingApiKeyError();
     qLog(Error) << api_key_error_;
     // The requests can be cancelled when one is finished.
     const QString error = api_key_error_;
