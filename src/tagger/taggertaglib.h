@@ -109,7 +109,7 @@ class TaggerTagLib : public TaggerBase {
   // The text tags of ASF files don't have everything, several artists are joined to one, so the tags as they are in the file can be read too, to write exactly the same tags again.
   // Their keys start with this and have the name of the attribute, the values are encoded, they are only for WriteProperties(), which replaces all tags except the pictures with them.
   static const char kRawTagPrefix[];
-  // Adds the tags as they are in the file to the properties, only for ASF files, the text tags of other files have everything.
+  // Adds the tags as they are in the file to the properties, at least the title, which can be empty, only for ASF files, the text tags of other files have everything.
   TaggerResult ReadRawTags(const QString &filename, QMap<QString, QStringList> *properties) const;
   // Replaces the text tags of the file with the given properties, a property not in the map is removed.
   // Embedded pictures and frames which can't be represented as text are kept.

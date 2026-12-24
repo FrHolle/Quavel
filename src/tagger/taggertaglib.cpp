@@ -4038,7 +4038,8 @@ void TaggerTagLib::ReadRawTags(const TagLib::ASF::Tag *tag, QMap<QString, QStrin
   const auto insert_text = [properties](const char *key, const TagLib::String &text) {
     if (!text.isEmpty()) properties->insert(QLatin1String(key), QStringList() << TagLibStringToQString(text));
   };
-  insert_text(kRawASFTitle, tag->title());
+  // Also without a title, so there is always a tag, which shows that these are the tags as they are in the file.
+  properties->insert(QLatin1String(kRawASFTitle), QStringList() << TagLibStringToQString(tag->title()));
   insert_text(kRawASFAuthor, tag->artist());
   insert_text(kRawASFCopyright, tag->copyright());
   insert_text(kRawASFDescription, tag->comment());

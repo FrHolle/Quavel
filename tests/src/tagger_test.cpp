@@ -3903,6 +3903,28 @@ TEST_F(TaggerTest, TestASFAudioFileRawTags) {
     EXPECT_EQ(raw_tags, restored_tags);
   }
 
+  // A file without any tags, everything which was added is removed again.
+  {
+    TagLib::ASF::File file(TagLibFileName(r.fileName()).data());
+    ASSERT_TRUE(file.isValid());
+    file.tag()->attributeListMap().clear();
+    file.tag()->setTitle("");
+    file.tag()->setArtist("");
+    file.tag()->setCopyright("");
+    ASSERT_TRUE(file.save());
+  }
+  QMap<QString, QStringList> no_tags;
+  ASSERT_TRUE(tagger.ReadRawTags(r.fileName(), &no_tags).success());
+  EXPECT_FALSE(no_tags.isEmpty());
+  ASSERT_TRUE(tagger.WriteProperties(r.fileName(), raw_tags).success());
+  // Text tags are ignored when there are raw tags.
+  QMap<QString, QStringList> no_tags_with_text = no_tags;
+  no_tags_with_text.insert(u"TITLE"_s, QStringList() << u"Text"_s);
+  ASSERT_TRUE(tagger.WriteProperties(r.fileName(), no_tags_with_text).success());
+  QMap<QString, QStringList> removed_tags;
+  ASSERT_TRUE(tagger.ReadRawTags(r.fileName(), &removed_tags).success());
+  EXPECT_EQ(no_tags, removed_tags);
+
   // Files of other types have only text tags.
   TemporaryResource flac(u":/audio/strawberry.flac"_s);
   QMap<QString, QStringList> flac_tags;
