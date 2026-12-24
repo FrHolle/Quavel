@@ -112,7 +112,8 @@ Code: `app/src/main/java/strawberrytag/android/server/`.
 
 - **„Tags“** im Vollbild-Player, in der Auswahlleiste der Bibliothek
   (lange tippen = auswählen), bei Alben und Gruppen; langes Tippen auf ein
-  Album bearbeitet das ganze Album.
+  Album, einen Interpreten, ein Genre oder einen Ordner öffnet ein Menü mit
+  „Abspielen“, „Als Nächstes“, „Anhängen“ und „Tags bearbeiten“.
 - **Feld-Panel** wie in der Tag-Tabelle: unterschiedliche Werte stehen als
   `<keep>`, `<blank>` leert ein Feld; geänderte Felder sind rot mit `*`.
 - **Dateiname → Tag**, **Tag → Dateiname**, **Tag → Tag** mit Vorschau,

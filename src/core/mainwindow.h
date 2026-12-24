@@ -64,6 +64,8 @@
 #include "covermanager/albumcoverloaderresult.h"
 #include "covermanager/albumcoverimageresult.h"
 
+class QToolButton;
+
 class AboutDialog;
 class Appearance;
 class Console;
@@ -411,6 +413,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   DeviceViewContainer *device_view_;
   PlaylistListContainer *playlist_list_;
   QueueView *queue_view_;
+  QToolButton *button_mini_player_;
 
   Lazy<SettingsDialog> settings_dialog_;
   Lazy<AlbumCoverManager> cover_manager_;

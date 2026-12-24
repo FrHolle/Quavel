@@ -5,7 +5,21 @@ Changelog
 Quavel 5.0.2 (unreleased):
 
   Bugfixes:
+    * The status of the tag table shows the right number of selected files
+    * Fixed a possible crash on exit with unsaved changes in the tag table
     * Fixed the position sometimes being wrong after seeking or changing the playback speed
+
+  Enhancements:
+    * The tag table offers to save unsaved changes when closing, including values typed in the field panel
+    * The settings can be searched (Ctrl+F)
+    * The mini player can be opened with a button next to the playback buttons
+
+  Android 0.5.2:
+    * Adding songs to the queue shows a message with undo
+    * The open album, artist, genre, folder or server page and the selection are kept when the screen is rotated
+    * A long press on albums, artists, genres and folders opens a menu to play, queue or edit tags
+    * A file opened from another app no longer starts again when the screen is rotated
+    * With shuffle on, songs added to play next really play right after the current one
 
 Quavel 5.0.1 (2026.12.23):
 

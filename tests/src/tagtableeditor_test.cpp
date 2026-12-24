@@ -29,6 +29,7 @@
 #include <QTemporaryDir>
 #include <QThread>
 #include <QEventLoop>
+#include <QElapsedTimer>
 #include <QTimer>
 #include <QTableView>
 #include <QHeaderView>
@@ -93,6 +94,9 @@ class TagTableEditorTestAccess {
   static TagTableFilterModel *Proxy(const TagTableEditor &editor) { return editor.proxy_; }
   static void ApplyChecks(TagTableEditor &editor) { editor.ApplyChecks(); }
   static void ShowAllFiles(TagTableEditor &editor) { editor.ShowAllFiles(); }
+  static QComboBox *FieldCombo(const TagTableEditor &editor, const QString &field) { return editor.field_combos_.value(field); }
+  static QString StatusText(const TagTableEditor &editor) { return editor.label_status_->text(); }
+  static bool IsSaving(const TagTableEditor &editor) { return editor.save_pending_ > 0; }
   // Opens the menu and clicks on the check, returns the text it had in the menu.
   static QString ToggleCheck(TagTableEditor &editor, const TagTableFilterModel::Check check) {
     editor.UpdateChecksMenu();
@@ -108,6 +112,36 @@ class TagTableEditorTestAccess {
 };
 
 namespace {
+
+// Answers the message boxes of the tag table: questions with the given button, warnings with OK.
+class MessageBoxAnswer {
+ public:
+  explicit MessageBoxAnswer(const QMessageBox::StandardButton answer) : questions_(0), warnings_(0) {
+    timer_.setInterval(10);
+    QObject::connect(&timer_, &QTimer::timeout, &timer_, [this, answer]() {
+      QMessageBox *message_box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+      if (!message_box) return;
+      if (message_box->icon() == QMessageBox::Question) {
+        ++questions_;
+        ASSERT_NE(message_box->button(answer), nullptr);
+        message_box->button(answer)->click();
+      }
+      else {
+        ++warnings_;
+        message_box->accept();
+      }
+    });
+    timer_.start();
+  }
+
+  int questions() const { return questions_; }
+  int warnings() const { return warnings_; }
+
+ private:
+  QTimer timer_;
+  int questions_;
+  int warnings_;
+};
 
 class TagTableEditorTest : public ::testing::Test {
  protected:
@@ -154,6 +188,17 @@ class TagTableEditorTest : public ::testing::Test {
       }
     }
     loop.exec();
+  }
+
+  // Closes the window like the user does, and waits until a saving started by it is finished.
+  static void CloseAndWait(TagTableEditor *editor) {
+    editor->close();
+    QElapsedTimer timer;
+    timer.start();
+    while (TagTableEditorTestAccess::IsSaving(*editor) && timer.elapsed() < 10000) {
+      QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+    ASSERT_FALSE(TagTableEditorTestAccess::IsSaving(*editor));
   }
 
   QTemporaryDir dir_;
@@ -934,6 +979,247 @@ TEST_F(TagTableEditorTest, AnimatedCoverAsksBeforeEmbeddingInMP4) {
 
 }
 #endif  // HAVE_JXL
+
+TEST_F(TagTableEditorTest, CloseWithoutChangesDoesNotAsk) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+
+  // A value typed in the field panel and changed back is not a change.
+  QComboBox *combo_title = TagTableEditorTestAccess::FieldCombo(editor, u"title"_s);
+  const QString title = combo_title->currentText();
+  combo_title->setEditText(u"Typed"_s);
+  combo_title->setEditText(title);
+
+  MessageBoxAnswer answer(QMessageBox::Cancel);
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 0);
+  EXPECT_FALSE(editor.isVisible());
+
+}
+
+TEST_F(TagTableEditorTest, CloseCancelKeepsTheChanges) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString old_title = ReadSong(file).title();
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  TagTableModel *model = Model(&editor);
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
+
+  MessageBoxAnswer answer(QMessageBox::Cancel);
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_TRUE(editor.isVisible());
+  EXPECT_EQ(model->Value(0, u"title"_s), u"New title"_s);
+  EXPECT_TRUE(model->HasChanges());
+  EXPECT_EQ(ReadSong(file).title(), old_title);
+
+}
+
+TEST_F(TagTableEditorTest, CloseDiscardDoesNotWriteTheFile) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString old_title = ReadSong(file).title();
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  TagTableModel *model = Model(&editor);
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
+
+  // Also a value which is only typed in the field panel is gone when the window is opened again.
+  TagTableEditorTestAccess::FieldCombo(editor, u"artist"_s)->setEditText(u"Typed artist"_s);
+
+  MessageBoxAnswer answer(QMessageBox::Discard);
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_FALSE(editor.isVisible());
+  EXPECT_EQ(ReadSong(file).title(), old_title);
+  EXPECT_NE(ReadSong(file).artist(), u"Typed artist"_s);
+  EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"artist"_s)->currentText(), QString());
+
+}
+
+TEST_F(TagTableEditorTest, CloseSaveWritesTheFileAndCloses) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString old_title = ReadSong(file).title();
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  TagTableModel *model = Model(&editor);
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
+
+  MessageBoxAnswer answer(QMessageBox::Save);
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_EQ(answer.warnings(), 0);
+  EXPECT_FALSE(editor.isVisible());
+  EXPECT_NE(ReadSong(file).title(), old_title);
+  EXPECT_EQ(ReadSong(file).title(), u"New title"_s);
+
+  // The window is used again for other files.
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  EXPECT_TRUE(editor.isEnabled());
+  EXPECT_EQ(model->rowCount(), 1);
+
+}
+
+// A rename without changed tags is finished before Save() returns.
+TEST_F(TagTableEditorTest, CloseSaveOnlyRenames) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  TagTableModel *model = Model(&editor);
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"filename"_s, u"b"_s}, u"test"_s);
+
+  MessageBoxAnswer answer(QMessageBox::Save);
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_FALSE(editor.isVisible());
+  EXPECT_FALSE(QFile::exists(file));
+  EXPECT_TRUE(QFile::exists(dir_.filePath(u"b.mp3"_s)));
+
+}
+
+TEST_F(TagTableEditorTest, CloseSavesTheFieldPanel) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  TagTableModel *model = Model(&editor);
+  TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->setEditText(u"Typed title"_s);
+  ASSERT_FALSE(model->HasChanges());
+
+  {
+    MessageBoxAnswer answer(QMessageBox::Cancel);
+    CloseAndWait(&editor);
+    EXPECT_EQ(answer.questions(), 1);
+    EXPECT_TRUE(editor.isVisible());
+    EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->currentText(), u"Typed title"_s);
+  }
+
+  MessageBoxAnswer answer(QMessageBox::Save);
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_FALSE(editor.isVisible());
+  EXPECT_EQ(ReadSong(file).title(), u"Typed title"_s);
+
+}
+
+TEST_F(TagTableEditorTest, CloseSaveKeepsInvalidFieldPanelValues) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString old_title = ReadSong(file).title();
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  TagTableModel *model = Model(&editor);
+  QComboBox *combo_year = TagTableEditorTestAccess::FieldCombo(editor, u"year"_s);
+  TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->setEditText(u"Typed title"_s);
+  combo_year->setEditText(u"no year"_s);
+
+  MessageBoxAnswer answer(QMessageBox::Save);
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_EQ(answer.warnings(), 1);
+  EXPECT_TRUE(editor.isVisible());
+  EXPECT_EQ(combo_year->currentText(), u"no year"_s);
+  EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->currentText(), u"Typed title"_s);
+  EXPECT_FALSE(model->HasChanges());
+  EXPECT_EQ(ReadSong(file).title(), old_title);
+
+}
+
+// The saving is not started when a file name exists already, a normal saving later must not close the window.
+TEST_F(TagTableEditorTest, CloseSaveWithExistingFilenameStaysOpen) {
+
+  CopyResource(u":/audio/strawberry.mp3"_s, u"b.mp3"_s);
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString old_title = ReadSong(file).title();
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  TagTableModel *model = Model(&editor);
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"filename"_s, u"b"_s}, u"test"_s);
+
+  MessageBoxAnswer answer(QMessageBox::Save);
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_EQ(answer.warnings(), 1);
+  EXPECT_TRUE(editor.isVisible());
+  EXPECT_TRUE(editor.isEnabled());
+  EXPECT_EQ(model->Value(0, u"title"_s), u"New title"_s);
+  EXPECT_EQ(ReadSong(file).title(), old_title);
+
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"filename"_s, u"c"_s}, u"test"_s);
+  SaveAndWait(&editor);
+  QCoreApplication::processEvents();
+  EXPECT_FALSE(model->HasChanges());
+  EXPECT_TRUE(editor.isVisible());
+  EXPECT_EQ(ReadSong(dir_.filePath(u"c.mp3"_s)).title(), u"New title"_s);
+
+}
+
+// One of two files can't be written: the window stays open with the changes of this file, a normal saving later must not close it.
+TEST_F(TagTableEditorTest, CloseSaveWithWriteErrorStaysOpen) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b)));
+  editor.show();
+  TagTableModel *model = Model(&editor);
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"Title A"_s}, u"test"_s);
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{1, u"title"_s, u"Title B"_s}, u"test"_s);
+
+  const QString moved = dir_.filePath(u"moved"_s);
+  ASSERT_TRUE(QFile::rename(file_b, moved));
+
+  MessageBoxAnswer answer(QMessageBox::Save);
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_EQ(answer.warnings(), 1);
+  EXPECT_TRUE(editor.isVisible());
+  EXPECT_TRUE(editor.isEnabled());
+  EXPECT_FALSE(model->IsModified(0));
+  EXPECT_TRUE(model->IsModified(1));
+  EXPECT_EQ(model->Value(1, u"title"_s), u"Title B"_s);
+  EXPECT_EQ(ReadSong(file_a).title(), u"Title A"_s);
+
+  ASSERT_TRUE(QFile::rename(moved, file_b));
+  SaveAndWait(&editor);
+  QCoreApplication::processEvents();
+  EXPECT_FALSE(model->HasChanges());
+  EXPECT_TRUE(editor.isVisible());
+  EXPECT_EQ(ReadSong(file_b).title(), u"Title B"_s);
+
+}
+
+TEST_F(TagTableEditorTest, StatusCountsTheSelectedFiles) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b)));
+  QTableView *table = editor.findChild<QTableView*>();
+
+  table->selectAll();
+  EXPECT_TRUE(TagTableEditorTestAccess::StatusText(editor).contains(u"2 selected"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
+  table->selectRow(1);
+  EXPECT_TRUE(TagTableEditorTestAccess::StatusText(editor).contains(u"1 selected"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
+  table->clearSelection();
+  EXPECT_FALSE(TagTableEditorTestAccess::StatusText(editor).contains(u"selected"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
+
+}
 
 }  // namespace
 

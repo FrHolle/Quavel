@@ -1,0 +1,85 @@
+package strawberrytag.android.ui
+
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import strawberrytag.android.data.Album
+import strawberrytag.android.data.Group
+import strawberrytag.android.data.LibrarySnapshot
+import strawberrytag.android.server.ServerAlbum
+import strawberrytag.android.server.ServerPlaylist
+
+/** Woher eine Gruppe stammt; der Name steht im gespeicherten Schlüssel. */
+enum class GroupKind { Artist, Genre, Folder, Check }
+
+private const val KEY_ALBUM = "album"
+private const val KEY_GROUP = "group"
+private const val KEY_SERVER_ALBUM = "server_album"
+private const val KEY_SERVER_PLAYLIST = "server_playlist"
+
+/**
+ * Seite über der Bibliothek. Gespeichert wird beim Neuaufbau der Oberfläche (z. B. beim Drehen) nur der kleine [key],
+ * keine Titelliste, denn Android begrenzt die Größe des gespeicherten Zustands.
+ */
+sealed interface Page {
+    val key: List<String>
+
+    data class AlbumPage(val album: Album) : Page {
+        override val key get() = arrayListOf(KEY_ALBUM, album.id.toString())
+    }
+
+    data class GroupPage(val kind: GroupKind, val group: Group) : Page {
+        override val key get() = arrayListOf(KEY_GROUP, kind.name, group.name)
+        val title: String get() = if (kind == GroupKind.Folder) group.name.substringAfterLast('/') else group.name
+    }
+
+    data class ServerAlbumPage(val album: ServerAlbum) : Page {
+        override val key get() = album.run { arrayListOf(KEY_SERVER_ALBUM, id, name, artist, year.toString(), coverArt, songCount.toString()) }
+    }
+
+    data class ServerPlaylistPage(val playlist: ServerPlaylist) : Page {
+        override val key get() = playlist.run { arrayListOf(KEY_SERVER_PLAYLIST, id, name, songCount.toString(), durationMs.toString(), coverArt, owner) }
+    }
+
+    /** Gespeicherte Seite, deren Inhalt erst feststeht, wenn die Bibliothek geladen ist. */
+    data class Pending(override val key: List<String>) : Page
+}
+
+/** Seite zu einem gespeicherten Schlüssel; [Page.Pending], solange die Bibliothek lädt, null, wenn es das Ziel nicht mehr gibt. */
+fun restorePage(key: List<String>, library: LibrarySnapshot, serverEnabled: Boolean): Page? {
+    fun text(i: Int) = key.getOrNull(i).orEmpty()
+    fun number(i: Int) = text(i).toLongOrNull() ?: 0
+    return when (text(0)) {
+        KEY_SERVER_ALBUM ->
+            if (serverEnabled) Page.ServerAlbumPage(ServerAlbum(text(1), text(2), text(3), number(4).toInt(), text(5), number(6).toInt())) else null
+        KEY_SERVER_PLAYLIST ->
+            if (serverEnabled) Page.ServerPlaylistPage(ServerPlaylist(text(1), text(2), number(3).toInt(), number(4), text(5), text(6))) else null
+        KEY_ALBUM -> {
+            if (!library.loaded) return Page.Pending(key)
+            library.albums.firstOrNull { it.id.toString() == text(1) }?.let(Page::AlbumPage)
+        }
+        KEY_GROUP -> {
+            if (!library.loaded) return Page.Pending(key)
+            val kind = GroupKind.entries.firstOrNull { it.name == text(1) } ?: return null
+            val group = when (kind) {
+                GroupKind.Artist -> library.artists.firstOrNull { it.name == text(2) }
+                GroupKind.Genre -> library.genres.firstOrNull { it.name == text(2) }
+                GroupKind.Folder -> library.folders.firstOrNull { it.name == text(2) }
+                GroupKind.Check -> workshopGroup(text(2), library.songs)
+            }
+            group?.let { Page.GroupPage(kind, it) }
+        }
+        else -> null
+    }
+}
+
+/** Löst wartende Seiten auf und lässt verschwundene weg; offene Seiten bleiben, wie sie sind. */
+fun resolvePages(pages: List<Page>, library: LibrarySnapshot, serverEnabled: Boolean): List<Page> =
+    pages.mapNotNull { if (it is Page.Pending) restorePage(it.key, library, serverEnabled) else it }
+
+/** Speichert vom Seitenstapel nur die Schlüssel. Ist die Bibliothek beim Wiederherstellen noch da, stehen die Seiten sofort wieder. */
+fun pageStackSaver(library: () -> LibrarySnapshot, serverEnabled: () -> Boolean): Saver<SnapshotStateList<Page>, Any> = listSaver(
+    save = { stack -> stack.map { ArrayList(it.key) } },
+    restore = { keys -> mutableStateListOf<Page>().apply { addAll(resolvePages(keys.map(Page::Pending), library(), serverEnabled())) } },
+)

@@ -26,12 +26,14 @@
 
 #include <QObject>
 #include <QDialog>
+#include <QList>
 #include <QMap>
 #include <QString>
 
 #include "includes/shared_ptr.h"
 #include "constants/notificationssettings.h"
 #include "osd/osdbase.h"
+#include "settingssearch.h"
 
 class QMainWindow;
 class QWidget;
@@ -40,6 +42,7 @@ class QComboBox;
 class QScrollArea;
 class QAbstractButton;
 class QShowEvent;
+class QKeyEvent;
 
 class Player;
 class AudioDeviceListers;
@@ -124,6 +127,7 @@ class SettingsDialog : public QDialog {
 
  protected:
   void showEvent(QShowEvent *e) override;
+  void keyPressEvent(QKeyEvent *e) override;
 
  private:
   struct PageData {
@@ -131,6 +135,7 @@ class SettingsDialog : public QDialog {
     QTreeWidgetItem *item_;
     QScrollArea *scroll_area_;
     SettingsPage *page_;
+    QList<SettingsSearch::Entry> search_entries_;
   };
 
   // QDialog
@@ -146,6 +151,9 @@ class SettingsDialog : public QDialog {
   void Apply();
   void Save();
 
+  // Scrolls to the first widget found on the current page and marks it.
+  void ShowSearchMatch();
+
  Q_SIGNALS:
   void ReloadSettings();
   void RestartRequested();
@@ -154,12 +162,14 @@ class SettingsDialog : public QDialog {
  private Q_SLOTS:
   void CurrentItemChanged(QTreeWidgetItem *item);
   void DialogButtonClicked(QAbstractButton *button);
+  void SearchTextChanged();
 
  private:
   QMainWindow *mainwindow_;
   Ui_SettingsDialog *ui_;
   bool loading_settings_;
   bool exiting_;
+  SettingsSearchHighlight *search_highlight_;
   QMap<Page, PageData> pages_;
 };
 

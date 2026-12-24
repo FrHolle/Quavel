@@ -50,6 +50,8 @@ data class LibrarySnapshot(
     val artists: List<Group> = emptyList(),
     val genres: List<Group> = emptyList(),
     val folders: List<Group> = emptyList(),
+    /** Aus, solange die Bibliothek noch nicht gelesen wurde; eine leere Bibliothek ist trotzdem geladen. */
+    val loaded: Boolean = false,
 )
 
 private val artistSeparators = Regex("""\s*(;|\s/\s|\s+feat\.?\s+|\s+ft\.?\s+|\s+featuring\s+)\s*""", RegexOption.IGNORE_CASE)
@@ -83,6 +85,7 @@ class MediaStoreLibrary(private val context: Context) {
             folders = songs.groupBy { it.folder }
                 .map { (name, list) -> Group(name, list.sortedBy { it.displayName }) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }),
+            loaded = true,
         )
     }
 

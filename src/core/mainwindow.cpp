@@ -347,6 +347,7 @@ MainWindow::MainWindow(Application *app,
       device_view_(new DeviceViewContainer(this)),
       playlist_list_(new PlaylistListContainer(this)),
       queue_view_(new QueueView(this)),
+      button_mini_player_(new QToolButton(this)),
       settings_dialog_(std::bind(&MainWindow::CreateSettingsDialog, this)),
       cover_manager_([this, app]() {
         AlbumCoverManager *cover_manager = new AlbumCoverManager(app->network(), app->collection_backend(), app->tagger_client(), app->albumcover_loader(), app->current_albumcover_loader(), app->cover_providers(), app->streaming_services(), this);
@@ -1041,6 +1042,12 @@ MainWindow::MainWindow(Application *app,
   action_mini_player->setShortcut(QKeySequence(u"Ctrl+Shift+M"_s));
   ui_->menu_tools->addAction(action_mini_player);
   QObject::connect(action_mini_player, &QAction::triggered, this, &MainWindow::ShowMiniPlayer);
+  // The same action as button in the player controls, the tooltip of an action doesn't show the shortcut on its own.
+  action_mini_player->setToolTip(tr("Mini player") + u" ("_s + action_mini_player->shortcut().toString(QKeySequence::NativeText) + u')');
+  button_mini_player_->setDefaultAction(action_mini_player);
+  button_mini_player_->setAutoRaise(true);
+  button_mini_player_->setAccessibleName(tr("Mini player"));
+  ui_->layout_player_controls->insertWidget(ui_->layout_player_controls->indexOf(ui_->line_buttons), button_mini_player_);
 
   // Load theme
   // We need to save the default/system palette now, before loading user preferred theme (which will override it), to be able to restore it later
@@ -1301,6 +1308,7 @@ void MainWindow::ReloadSettings() {
   ui_->stop_button->setIconSize(QSize(iconsize, iconsize));
   ui_->forward_button->setIconSize(QSize(iconsize, iconsize));
   ui_->button_love->setIconSize(QSize(iconsize, iconsize));
+  button_mini_player_->setIconSize(QSize(iconsize, iconsize));
 
   s.beginGroup(BackendSettings::kSettingsGroup);
   bool volume_control = s.value(BackendSettings::kVolumeControl, BackendSettings::kDefaultVolumeControl).toBool();
