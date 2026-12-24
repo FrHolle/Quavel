@@ -54,6 +54,9 @@
          <height>16777215</height>
         </size>
        </property>
+       <property name="accessibleName">
+        <string>Settings pages</string>
+       </property>
        <property name="horizontalScrollBarPolicy">
         <enum>Qt::ScrollBarAlwaysOff</enum>
        </property>
