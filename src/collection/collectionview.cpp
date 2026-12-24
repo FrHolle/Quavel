@@ -23,6 +23,7 @@
 
 #include <memory>
 
+#include <QCoreApplication>
 #include <QtGlobal>
 #include <QWidget>
 #include <QItemSelectionModel>
@@ -176,7 +177,8 @@ void CollectionView::AddContextMenuActions(QMenu *menu) {
   action_organize_ = file_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Organize files..."), this, &CollectionView::Organize);
   action_copy_to_device_ = file_menu_->addAction(IconLoader::Load(u"device"_s), tr("Copy to device..."), this, &CollectionView::CopyToDevice);
   file_menu_->addSeparator();
-  action_rescan_songs_ = file_menu_->addAction(IconLoader::Load(u"view-refresh"_s), tr("Rescan song(s)..."), this, &CollectionView::RescanSongs);
+  // The text of the playlist menu, with its translations.
+  action_rescan_songs_ = file_menu_->addAction(IconLoader::Load(u"view-refresh"_s), QCoreApplication::translate("MainWindow", "Rescan song(s)..."), this, &CollectionView::RescanSongs);
   file_menu_->addSeparator();
   action_delete_files_ = file_menu_->addAction(IconLoader::Load(u"edit-delete"_s), tr("Delete from disk..."), this, &CollectionView::Delete);
 

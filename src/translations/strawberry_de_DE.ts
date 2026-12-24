@@ -1570,10 +1570,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Songtexte bearbeiten …</translation>
     </message>
     <message>
-      <source>Rescan song(s)...</source>
-      <translation>Lieder erneut scannen...</translation>
-    </message>
-    <message>
       <source>File</source>
       <translation>Datei</translation>
     </message>
