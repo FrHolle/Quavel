@@ -188,7 +188,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       save_pending_(0),
       close_after_save_(false) {
 
-  setWindowTitle(tr("Tag table"));
+  setWindowTitle(tr("Edit tags"));
   setWindowFlags(windowFlags() | Qt::WindowMaximizeButtonHint | Qt::WindowMinimizeButtonHint);
   resize(1200, 720);
 
@@ -625,7 +625,7 @@ bool TagTableEditor::OpenFolder(const QString &directory, const bool subdirector
   }
   if (filenames.count() > kMaxFolderFiles) {
     filenames.erase(filenames.begin() + kMaxFolderFiles, filenames.end());
-    PlainTextMessageBox::Warning(this, tr("Tag table"), tr("The folder has more than %1 audio files, only the first %1 are opened.").arg(kMaxFolderFiles));
+    PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("The folder has more than %1 audio files, only the first %1 are opened.").arg(kMaxFolderFiles));
   }
 
   QProgressDialog progress(tr("Reading files..."), tr("Cancel"), 0, static_cast<int>(filenames.count()), this);
@@ -924,7 +924,7 @@ bool TagTableEditor::CommitCellEditor() {
   if (!error.isEmpty()) {
     // Closed before the warning is shown, the editor would write its text when it loses the focus.
     Q_EMIT delegate->closeEditor(editor, QAbstractItemDelegate::RevertModelCache);
-    PlainTextMessageBox::Warning(this, tr("Tag table"), error);
+    PlainTextMessageBox::Warning(this, tr("Edit tags"), error);
     return false;
   }
   Q_EMIT delegate->commitData(editor);
@@ -944,7 +944,7 @@ void TagTableEditor::ApplyFieldPanel() {
     if (!value.has_value()) continue;
     // The same name for several files in one directory would overwrite them when renaming.
     if (field == "filename"_L1 && rows.count() > 1) {
-      PlainTextMessageBox::Warning(this, tr("Tag table"), SameFilenameText());
+      PlainTextMessageBox::Warning(this, tr("Edit tags"), SameFilenameText());
       continue;
     }
     for (const int row : rows) {
@@ -1026,7 +1026,7 @@ void TagTableEditor::UpdateStatus() {
   label_status_->setText(status);
   action_save_->setEnabled(modified > 0 && save_pending_ == 0);
   // The title shows the folder the files were opened from.
-  const QString title = folder_.isEmpty() ? tr("Tag table") : tr("Tag table - %1").arg(QDir::toNativeSeparators(folder_));
+  const QString title = folder_.isEmpty() ? tr("Edit tags") : tr("Edit tags - %1").arg(QDir::toNativeSeparators(folder_));
   setWindowTitle(modified > 0 ? title + u" *"_s : title);
 
 }
@@ -1056,7 +1056,7 @@ bool TagTableEditor::ApplyInput() {
   if (!CommitCellEditor()) return false;
   const QString error = FieldPanelError();
   if (!error.isEmpty()) {
-    PlainTextMessageBox::Warning(this, tr("Tag table"), error);
+    PlainTextMessageBox::Warning(this, tr("Edit tags"), error);
     return false;
   }
   ApplyFieldPanel();
@@ -1075,7 +1075,7 @@ bool TagTableEditor::MaybeSave(const QString &question, const std::function<void
   if (!CommitCellEditor()) return false;
   if (!HasUnsavedChanges()) return true;
 
-  const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Tag table"), question, QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+  const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Edit tags"), question, QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
   if (button == QMessageBox::Cancel) return false;
   if (button == QMessageBox::Discard) {
     // Revert the changes, also values typed in the field panel, the files are not changed.
@@ -1659,7 +1659,7 @@ void TagTableEditor::Export(const bool html) {
 
   QFile file(filename);
   if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) || file.write(content.toUtf8()) == -1) {
-    PlainTextMessageBox::Warning(this, tr("Tag table"), tr("Could not write %1: %2").arg(filename, file.errorString()));
+    PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("Could not write %1: %2").arg(filename, file.errorString()));
     return;
   }
   file.close();
@@ -1698,7 +1698,7 @@ void TagTableEditor::ExportTemplate() {
   const QString content = TagExport::ToTemplate(model_, rows, export_template, tr("Tag table"));
   QSaveFile file(filename);
   if (!file.open(QIODevice::WriteOnly) || file.write(content.toUtf8()) == -1 || !file.commit()) {
-    PlainTextMessageBox::Warning(this, tr("Tag table"), tr("Could not write %1: %2").arg(filename, file.errorString()));
+    PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("Could not write %1: %2").arg(filename, file.errorString()));
     return;
   }
 
@@ -1755,7 +1755,7 @@ void TagTableEditor::SavePlaylistFile() {
 
   QSaveFile file(filename);
   if (!file.open(QIODevice::WriteOnly) || file.write(TagPlaylist::ToM3u8(entries, QFileInfo(filename).absolutePath()).toUtf8()) == -1 || !file.commit()) {
-    PlainTextMessageBox::Warning(this, tr("Tag table"), tr("Could not write %1: %2").arg(filename, file.errorString()));
+    PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("Could not write %1: %2").arg(filename, file.errorString()));
     return;
   }
 
@@ -1879,7 +1879,7 @@ void TagTableEditor::Reload() {
 
   if (!CommitCellEditor()) return;
   if (HasUnsavedChanges()) {
-    if (QMessageBox::question(this, tr("Tag table"), tr("Discard the unsaved changes and read the files again?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
+    if (QMessageBox::question(this, tr("Edit tags"), tr("Discard the unsaved changes and read the files again?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
   }
   QList<int> rows;
   for (int row = 0; row < model_->rowCount(); ++row) rows << row;
@@ -1914,11 +1914,11 @@ void TagTableEditor::Save() {
     const QString new_path = fileinfo.dir().filePath(e.new_basename + u'.' + fileinfo.suffix());
     // A file is only renamed within its directory.
     if (QFileInfo(new_path).absolutePath() != fileinfo.absolutePath()) {
-      PlainTextMessageBox::Warning(this, tr("Tag table"), tr("The file %1 can't be renamed to %2, the name is not valid.").arg(fileinfo.fileName(), e.new_basename));
+      PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("The file %1 can't be renamed to %2, the name is not valid.").arg(fileinfo.fileName(), e.new_basename));
       return;
     }
     if ((QFile::exists(new_path) && QFileInfo(new_path).canonicalFilePath() != fileinfo.canonicalFilePath()) || new_paths.contains(new_path)) {
-      PlainTextMessageBox::Warning(this, tr("Tag table"), tr("The file %1 can't be renamed to %2, the file exists already.").arg(fileinfo.fileName(), QFileInfo(new_path).fileName()));
+      PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("The file %1 can't be renamed to %2, the file exists already.").arg(fileinfo.fileName(), QFileInfo(new_path).fileName()));
       return;
     }
     new_paths << new_path;
@@ -2031,7 +2031,7 @@ void TagTableEditor::SaveFinished() {
   }
   else {
     model_->undo_stack()->setClean();
-    PlainTextMessageBox::Warning(this, tr("Tag table"), save_errors_.join(u"\n"_s));
+    PlainTextMessageBox::Warning(this, tr("Edit tags"), save_errors_.join(u"\n"_s));
   }
 
   renamed_files_.clear();
@@ -2071,7 +2071,7 @@ void TagTableEditor::reject() {
   if (save_pending_ > 0 || !CommitCellEditor()) return;
 
   if (HasUnsavedChanges()) {
-    const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Tag table"), tr("The tag table has unsaved changes. Save them before closing?"), QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+    const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Edit tags"), tr("The tag table has unsaved changes. Save them before closing?"), QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
     if (button == QMessageBox::Save) {
       SaveAndClose();
       return;
@@ -2087,7 +2087,7 @@ void TagTableEditor::SaveAndClose() {
   // Values which would be dropped when they are applied stay in the field panel, so they can be corrected.
   const QString error = FieldPanelError();
   if (!error.isEmpty()) {
-    PlainTextMessageBox::Warning(this, tr("Tag table"), error);
+    PlainTextMessageBox::Warning(this, tr("Edit tags"), error);
     return;
   }
 

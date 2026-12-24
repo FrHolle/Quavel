@@ -612,7 +612,7 @@
   </action>
   <action name="action_edit_track">
    <property name="text">
-    <string>Edit track information...</string>
+    <string>Edit track details...</string>
    </property>
    <property name="shortcut">
     <string>Ctrl+E</string>
@@ -722,7 +722,7 @@
   </action>
   <action name="action_tag_table">
    <property name="text">
-    <string>T&amp;ag table...</string>
+    <string>Edit t&amp;ags...</string>
    </property>
    <property name="toolTip">
     <string>Edit the tags of the selected songs in the playlist, or of all its songs when none are selected, in a table</string>
@@ -730,7 +730,7 @@
   </action>
   <action name="action_tag_table_folder">
    <property name="text">
-    <string>Open f&amp;older in tag table...</string>
+    <string>Edit tags of a f&amp;older...</string>
    </property>
    <property name="toolTip">
     <string>Edit the tags of the files in a folder in the tag table, without adding them to the collection</string>

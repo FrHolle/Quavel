@@ -5,7 +5,7 @@ mit Mp3tag-artigen Tag-Werkzeugen direkt in der Musikverwaltung.
 
 ## Tag-Tabelle
 
-Rechtsklick in der Bibliothek oder Playlist → **Edit in tag table...**
+Rechtsklick in der Bibliothek oder Playlist → **Tags bearbeiten …**
 
 **Ordner öffnen** (Strg+O, auch im Menü Werkzeuge) lädt die Audiodateien eines
 Ordners direkt in die Tabelle, ohne Bibliothek: Ordner wählen, Tags

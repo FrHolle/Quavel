@@ -1526,12 +1526,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Von der Festplatte löschen …</translation>
     </message>
     <message>
-      <source>Edit track information...</source>
-      <translation>Metadaten bearbeiten …</translation>
-    </message>
-    <message>
-      <source>Edit tracks information...</source>
-      <translation>Metadaten bearbeiten …</translation>
+      <source>Edit track details...</source>
+      <translation>Titeldetails bearbeiten …</translation>
     </message>
     <message>
       <source>Show in file browser...</source>
@@ -1566,8 +1562,16 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Keiner der gewählten Titel war zum Kopieren auf ein Gerät geeignet.</translation>
     </message>
     <message>
-      <source>Edit in tag table...</source>
-      <translation>In Tag-Tabelle bearbeiten …</translation>
+      <source>Edit tags...</source>
+      <translation>Tags bearbeiten …</translation>
+    </message>
+    <message>
+      <source>Tags</source>
+      <translation>Tags</translation>
+    </message>
+    <message>
+      <source>Edit lyrics...</source>
+      <translation>Songtexte bearbeiten …</translation>
     </message>
   </context>
   <context>
@@ -3952,8 +3956,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Hörwerke</translation>
     </message>
     <message>
-      <source>T&amp;ag table...</source>
-      <translation>T&amp;ag-Tabelle …</translation>
+      <source>Edit t&amp;ags...</source>
+      <translation>T&amp;ags bearbeiten …</translation>
     </message>
     <message>
       <source>Edit the tags of the selected songs in the playlist, or of all its songs when none are selected, in a table</source>
@@ -4048,8 +4052,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Strg+K</translation>
     </message>
     <message>
-      <source>Edit track information...</source>
-      <translation>Metadaten bearbeiten …</translation>
+      <source>Edit track details...</source>
+      <translation>Titeldetails bearbeiten …</translation>
     </message>
     <message>
       <source>Ctrl+E</source>
@@ -4065,7 +4069,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Edit tag...</source>
-      <translation>Schlagwort bearbeiten …</translation>
+      <translation>Tag bearbeiten …</translation>
     </message>
     <message>
       <source>&amp;Settings...</source>
@@ -4205,7 +4209,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Complete tags automatically...</source>
-      <translation>Schlagworte automatisch vervollständigen …</translation>
+      <translation>Tags automatisch vervollständigen …</translation>
     </message>
     <message>
       <source>Ctrl+T</source>
@@ -4425,7 +4429,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Edit tag &quot;%1&quot;...</source>
-      <translation>Schlagwort »%1« bearbeiten …</translation>
+      <translation>Tag »%1« bearbeiten …</translation>
     </message>
     <message>
       <source>Add to another playlist</source>
@@ -4492,8 +4496,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation type="unfinished">Ctrl+B</translation>
     </message>
     <message>
-      <source>Edit in tag table...</source>
-      <translation>In Tag-Tabelle bearbeiten …</translation>
+      <source>Edit tags...</source>
+      <translation>Tags bearbeiten …</translation>
     </message>
     <message>
       <source>&amp;Import from Strawberry / Clementine...</source>
@@ -4520,12 +4524,20 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Miniplayer</translation>
     </message>
       <message>
-      <source>Open f&amp;older in tag table...</source>
-      <translation>Ord&amp;ner in Tag-Tabelle öffnen …</translation>
+      <source>Edit tags of a f&amp;older...</source>
+      <translation>Tags eines Ord&amp;ners bearbeiten …</translation>
     </message>
     <message>
       <source>Edit the tags of the files in a folder in the tag table, without adding them to the collection</source>
       <translation>Die Tags der Dateien eines Ordners in der Tag-Tabelle bearbeiten, ohne sie zur Bibliothek hinzuzufügen</translation>
+    </message>
+    <message>
+      <source>Tags</source>
+      <translation>Tags</translation>
+    </message>
+    <message>
+      <source>Edit lyrics...</source>
+      <translation>Songtexte bearbeiten …</translation>
     </message>
 </context>
   <context>
@@ -9512,8 +9524,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Keine Audiodateien mit Tags in %1</translation>
     </message>
     <message>
-      <source>Tag table - %1</source>
-      <translation>Tag-Tabelle – %1</translation>
+      <source>Edit tags - %1</source>
+      <translation>Tags bearbeiten – %1</translation>
     </message>
     <message>
       <source>Export with template</source>
@@ -9586,6 +9598,10 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>The cover is removed from the files right away, other changes are only written when saving.</source>
       <translation>Das Cover wird sofort aus den Dateien entfernt, andere Änderungen werden erst beim Speichern geschrieben.</translation>
+    </message>
+    <message>
+      <source>Edit tags</source>
+      <translation>Tags bearbeiten</translation>
     </message>
 </context>
   <context>

@@ -403,6 +403,7 @@ MainWindow::MainWindow(Application *app,
       playlist_skip_(nullptr),
       playlist_edit_lyrics_(nullptr),
       playlist_edit_tag_table_(nullptr),
+      playlist_tags_menu_(nullptr),
       playlist_treat_as_(nullptr),
       playlist_add_to_another_menu_(nullptr),
       playlistitem_actions_separator_(nullptr),
@@ -871,22 +872,25 @@ MainWindow::MainWindow(Application *app,
   playlist_menu_->addSeparator();
   playlist_menu_->addAction(ui_->action_remove_from_playlist);
   playlist_undoredo_ = playlist_menu_->addSeparator();
-  playlist_menu_->addAction(ui_->action_edit_track);
-  playlist_edit_lyrics_ = playlist_menu_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &MainWindow::EditLyrics);
-  playlist_edit_tag_table_ = playlist_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit in tag table..."), this, &MainWindow::EditInTagTable);
+  // The same names and order as in the context menu of the collection.
+  playlist_edit_tag_table_ = playlist_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tags..."), this, &MainWindow::EditInTagTable);
+  playlist_tags_menu_ = playlist_menu_->addMenu(tr("Tags"));
+  playlist_edit_lyrics_ = playlist_tags_menu_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &MainWindow::EditLyrics);
+  playlist_tags_menu_->addAction(ui_->action_edit_value);
+  playlist_tags_menu_->addAction(ui_->action_selection_set_value);
+  playlist_tags_menu_->addAction(ui_->action_renumber_tracks);
+#ifdef HAVE_TAGFETCHER
+  playlist_tags_menu_->addAction(ui_->action_auto_complete_tags);
+#endif
   playlist_treat_as_ = new TreatAsMenu(app_->resume_manager(), [this]() {
     SongList songs;
     PlaylistItemPtrList items;
     GetSelectedPlaylistSongs(songs, items);
     return songs;
-  }, playlist_menu_);
-  playlist_menu_->addMenu(playlist_treat_as_);
-  playlist_menu_->addAction(ui_->action_edit_value);
-  playlist_menu_->addAction(ui_->action_renumber_tracks);
-  playlist_menu_->addAction(ui_->action_selection_set_value);
-#ifdef HAVE_TAGFETCHER
-  playlist_menu_->addAction(ui_->action_auto_complete_tags);
-#endif
+  }, playlist_tags_menu_);
+  playlist_tags_menu_->addMenu(playlist_treat_as_);
+  playlist_tags_menu_->addSeparator();
+  playlist_tags_menu_->addAction(ui_->action_edit_track);
   playlist_rescan_songs_ = playlist_menu_->addAction(IconLoader::Load(u"view-refresh"_s), tr("Rescan song(s)..."), this, &MainWindow::RescanSongs);
   playlist_menu_->addAction(playlist_rescan_songs_);
   playlist_fetch_metadata_ = playlist_menu_->addAction(IconLoader::Load(u"download"_s), tr("Fetch metadata from service"), this, &MainWindow::FetchStreamingMetadata);
@@ -910,6 +914,7 @@ MainWindow::MainWindow(Application *app,
 
   // We have to add the actions on the playlist menu to this QWidget otherwise their shortcut keys don't work
   addActions(playlist_menu_->actions());
+  addActions(playlist_tags_menu_->actions());
 
   QObject::connect(ui_->playlist, &PlaylistContainer::UndoRedoActionsChanged, this, &MainWindow::PlaylistUndoRedoChanged);
 
@@ -2319,6 +2324,7 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
   int not_in_skipped = 0;
   int local_songs = 0;
   int streaming_songs = 0;
+  int tag_table_songs = 0;
 
   for (const QModelIndex &idx : selection) {
 
@@ -2330,6 +2336,10 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
 
     if (item->EffectiveMetadata().url().isLocalFile()) {
       ++local_songs;
+    }
+
+    if (TagTableEditor::IsSupported(item->OriginalMetadata())) {
+      ++tag_table_songs;
     }
 
     if (item->EffectiveMetadata().is_stream_service()) {
@@ -2356,8 +2366,8 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
   ui_->action_edit_track->setVisible(local_songs > 0 && editable > 0);
   playlist_edit_lyrics_->setEnabled(local_songs > 0 && editable > 0);
   playlist_edit_lyrics_->setVisible(local_songs > 0 && editable > 0);
-  playlist_edit_tag_table_->setEnabled(local_songs > 0 && editable > 0);
-  playlist_edit_tag_table_->setVisible(local_songs > 0 && editable > 0);
+  playlist_edit_tag_table_->setEnabled(tag_table_songs > 0);
+  playlist_edit_tag_table_->setVisible(tag_table_songs > 0);
   playlist_treat_as_->menuAction()->setVisible(local_songs > 0 && editable > 0);
 #ifdef HAVE_TAGFETCHER
   ui_->action_auto_complete_tags->setEnabled(local_songs > 0 && editable > 0);
@@ -2472,6 +2482,9 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
     playlistitem_actions_separator_->setVisible(!playlistitem_actions_.isEmpty());
     playlist_menu_->insertActions(playlistitem_actions_separator_, playlistitem_actions_);
   }
+
+  const QList<QAction*> tags_actions = playlist_tags_menu_->actions();
+  playlist_tags_menu_->menuAction()->setVisible(std::any_of(tags_actions.begin(), tags_actions.end(), [](const QAction *action) { return !action->isSeparator() && action->isVisible(); }));
 
   // If it isn't the first time we right click, we need to remove the menu previously created.
   // Delete the whole menu, with the actions in it, deleting only its menu action leaves the menu and its actions.

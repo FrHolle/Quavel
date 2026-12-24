@@ -72,11 +72,11 @@ CollectionView::CollectionView(QWidget *parent)
       action_organize_(nullptr),
       action_copy_to_device_(nullptr),
       action_edit_track_(nullptr),
-      action_edit_tracks_(nullptr),
       action_edit_lyrics_(nullptr),
       action_edit_tag_table_(nullptr),
       action_rescan_songs_(nullptr),
       action_show_in_browser_(nullptr),
+      tags_menu_(nullptr),
       treat_as_menu_(nullptr),
       action_show_in_various_(nullptr),
       action_no_show_in_various_(nullptr),
@@ -162,20 +162,21 @@ void CollectionView::AddContextMenuActions(QMenu *menu) {
   action_delete_files_ = menu->addAction(IconLoader::Load(u"edit-delete"_s), tr("Delete from disk..."), this, &CollectionView::Delete);
 
   menu->addSeparator();
-  action_edit_track_ = menu->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit track information..."), this, &CollectionView::EditTracks);
-  action_edit_tracks_ = menu->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tracks information..."), this, &CollectionView::EditTracks);
-  action_edit_lyrics_ = menu->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &CollectionView::EditLyrics);
-  action_edit_tag_table_ = menu->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit in tag table..."), this, &CollectionView::EditInTagTable);
+  // The same names and order as in the context menu of the playlist.
+  action_edit_tag_table_ = menu->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tags..."), this, &CollectionView::EditInTagTable);
+  tags_menu_ = menu->addMenu(tr("Tags"));
+  action_edit_lyrics_ = tags_menu_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &CollectionView::EditLyrics);
+  if (resume_manager_) {
+    treat_as_menu_ = new TreatAsMenu(resume_manager_, [this]() { return GetSelectedSongs(); }, tags_menu_);
+    tags_menu_->addMenu(treat_as_menu_);
+  }
+  tags_menu_->addSeparator();
+  action_edit_track_ = tags_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit track details..."), this, &CollectionView::EditTracks);
   action_show_in_browser_ = menu->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &CollectionView::ShowInBrowser);
 
   menu->addSeparator();
 
   action_rescan_songs_ = menu->addAction(tr("Rescan song(s)"), this, &CollectionView::RescanSongs);
-
-  if (resume_manager_) {
-    treat_as_menu_ = new TreatAsMenu(resume_manager_, [this]() { return GetSelectedSongs(); }, menu);
-    menu->addMenu(treat_as_menu_);
-  }
 
   menu->addSeparator();
   action_show_in_various_ = menu->addAction(tr("Show in various artists"), this, &CollectionView::ShowInVarious);
@@ -203,11 +204,8 @@ void CollectionView::UpdateContextMenuActions(const bool has_selection) {
     }
   }
 
-  // If neither edit_track not edit_tracks are available, we show disabled edit_track element
-  action_edit_track_->setVisible(regular_editable == 1);
-  action_edit_track_->setEnabled(regular_editable == 1);
-  action_edit_tracks_->setVisible(regular_editable > 1);
-  action_edit_tracks_->setEnabled(regular_editable > 1);
+  action_edit_track_->setVisible(regular_editable > 0);
+  action_edit_track_->setEnabled(regular_editable > 0);
   action_edit_lyrics_->setVisible(regular_editable > 0);
   action_edit_lyrics_->setEnabled(regular_editable > 0);
   action_edit_tag_table_->setVisible(regular_editable > 0);
@@ -232,6 +230,7 @@ void CollectionView::UpdateContextMenuActions(const bool has_selection) {
   action_delete_files_->setEnabled(delete_files_ && has_selected_elements);
 
   if (treat_as_menu_) treat_as_menu_->menuAction()->setVisible(has_selected_elements);
+  tags_menu_->menuAction()->setVisible(regular_editable > 0 || (treat_as_menu_ && has_selected_elements));
 
   action_show_in_various_->setVisible(has_selection);
   action_no_show_in_various_->setVisible(has_selection);
