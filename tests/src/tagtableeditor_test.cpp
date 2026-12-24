@@ -210,13 +210,15 @@ class TagTableEditorTest : public ::testing::Test {
     loop.exec();
   }
 
-  static void WaitForSaving(const TagTableEditor &editor) {
+  // Processes events until the saving is finished, and the action which waited for it was continued.
+  static void WaitForSaving(TagTableEditor *editor) {
     QElapsedTimer timer;
     timer.start();
-    while (TagTableEditorTestAccess::IsSaving(editor) && timer.elapsed() < 10000) {
+    while (TagTableEditorTestAccess::IsSaving(*editor) && timer.elapsed() < 10000) {
       QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
     }
-    ASSERT_FALSE(TagTableEditorTestAccess::IsSaving(editor));
+    ASSERT_FALSE(TagTableEditorTestAccess::IsSaving(*editor));
+    for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
   }
 
   static void UndoLastSaveAndWait(TagTableEditor *editor) {
@@ -1221,7 +1223,7 @@ TEST_F(TagTableEditorTest, RenameDoesNotFollowALink) {
     TagTableEditorTestAccess::Save(editor);
     ASSERT_TRUE(TagTableEditorTestAccess::IsSaving(editor));
     ASSERT_TRUE(QFile::link(target, link));
-    WaitForSaving(editor);
+    WaitForSaving(&editor);
     EXPECT_EQ(answer.warnings(), 1);
   }
   EXPECT_EQ(u"New title"_s, ReadSong(file).title());
@@ -1244,7 +1246,7 @@ TEST_F(TagTableEditorTest, NoChangesWhileSaving) {
   ASSERT_TRUE(TagTableEditorTestAccess::IsSaving(editor));
   EXPECT_FALSE(TagTableEditorTestAccess::CanUndo(editor));
   EXPECT_FALSE(TagTableEditorTestAccess::ApplyInput(editor));
-  WaitForSaving(editor);
+  WaitForSaving(&editor);
   EXPECT_EQ(u"Second"_s, ReadSong(file).title());
   EXPECT_TRUE(TagTableEditorTestAccess::ApplyInput(editor));
 
@@ -1786,17 +1788,6 @@ TEST_F(TagTableEditorTest, OnlineSearchKeepsUnsavedChanges) {
   EXPECT_EQ(model->Value(0, u"album"_s), u"Typed album"_s);
   EXPECT_NE(ReadSong(file).title(), u"New title"_s);
 
-}
-
-// Processes events until the saving is finished, and the action which waited for it was continued.
-void WaitForSaving(TagTableEditor *editor) {
-  QElapsedTimer timer;
-  timer.start();
-  while (TagTableEditorTestAccess::IsSaving(*editor) && timer.elapsed() < 10000) {
-    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
-  }
-  ASSERT_FALSE(TagTableEditorTestAccess::IsSaving(*editor));
-  for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
 }
 
 // Answers the question with save, and closes the extended tags, which are counted.
