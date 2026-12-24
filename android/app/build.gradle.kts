@@ -12,8 +12,8 @@ android {
         // Android 11: Schreibzugriff auf fremde Musikdateien über MediaStore.createWriteRequest.
         minSdk = 30
         targetSdk = 37
-        versionCode = 10
-        versionName = "0.6.1"
+        versionCode = 11
+        versionName = "0.7.0"
     }
 
     buildTypes {
@@ -78,7 +78,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0")
 
-    // Tags lesen und schreiben (ID3v1/v2, Vorbis Comments, FLAC, MP4, WMA, WAV, AIFF, DSF).
+    // Tags lesen und schreiben (ID3v1/v2, Vorbis Comments, FLAC, MP4, WMA, WAV, AIFF, DSF); Opus schreibt die App selbst.
     implementation("net.jthink:jaudiotagger:3.0.1")
 
     // Cover in Formaten, die Android nicht selbst liest. AVIF: offizielle Anbindung von libavif (BSD-2-Clause).

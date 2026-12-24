@@ -2,6 +2,15 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel Android 0.7.0 (2026.12.24):
+
+  Bugfixes:
+    * Fixed the track and disc number, album artist, composer and cover not being saved in WAV files which only have the older INFO tags
+
+  Enhancements:
+    * Tags, lyrics and covers of Opus files can be edited, the audio is not changed
+    * The tags of WAV, AIFF, DSF and WMA files are read from the files too
+
 Quavel Android 0.6.1 (2026.12.24):
 
   Bugfixes:

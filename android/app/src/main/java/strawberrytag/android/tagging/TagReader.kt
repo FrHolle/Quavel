@@ -3,10 +3,11 @@ package strawberrytag.android.tagging
 import org.jaudiotagger.tag.reference.GenreTypes
 import java.io.EOFException
 import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.channels.SeekableByteChannel
 
 /**
- * Liest die Tags direkt aus der Datei: MP3 (ID3v2, ID3v1), Ogg (Opus, Vorbis, FLAC), FLAC und MP4.
+ * Liest die Tags direkt aus der Datei: MP3 (ID3v2, ID3v1), Ogg (Opus, Vorbis, FLAC), FLAC, MP4, WAV, AIFF, DSF und WMA.
  *
  * Android übergeht beim Einlesen einiges, etwa das Jahr in ID3v2.4 und Opus. Cover und Ton werden übersprungen,
  * deshalb geht es auch für eine ganze Bibliothek schnell. Die Werte entsprechen denen des Desktop-Quavel (TagLib).
@@ -29,11 +30,15 @@ object TagReader {
             head.startsWith("OggS") -> ogg(src)
             head.startsWith("fLaC") -> flac(src, 0)
             head.startsWith("ftyp", 4) -> mp4(src)
+            head.startsWith("RIFF") && head.startsWith("WAVE", 8) -> wav(src)
+            head.startsWith("FORM") && (head.startsWith("AIFF", 8) || head.startsWith("AIFC", 8)) -> aiff(src)
+            head.startsWith("DSD ") -> dsf(src)
+            src.size >= 30 && src.bytes(0, 16).contentEquals(ASF_HEADER) -> asf(src)
             head.startsWith("ID3") -> {
                 val end = 10L + syncsafe(head, 6) + if (head[5].toInt() and 0x10 != 0) 10 else 0
                 when {
                     end + 4 <= src.size && src.bytes(end, 4).startsWith("fLaC") -> flac(src, end)
-                    mp3 -> id3v1(src, id3v2(src, head))
+                    mp3 -> id3v1(src, id3v2(src))
                     else -> null
                 }
             }
@@ -58,17 +63,20 @@ object TagReader {
         "TCM" to "composer", "TRK" to "track", "TPA" to "disc", "TYE" to "TYER",
     )
 
-    private fun id3v2(file: Source, head: ByteArray): Map<String, String> {
+    private fun id3v2(file: Source, start: Long = 0): Map<String, String> {
+        if (start + 10 > file.size) return emptyMap()
+        val head = file.bytes(start, 10)
+        if (!head.startsWith("ID3")) return emptyMap()
         val version = head[3].toInt()
         if (version !in 2..4) return emptyMap()
         val flags = head[5].toInt()
         var src = file
-        var pos = 10L
-        var end = minOf(10L + syncsafe(head, 6), file.size)
+        var pos = start + 10
+        var end = minOf(pos + syncsafe(head, 6), file.size)
         // Vor ID3v2.4 gilt die Unsynchronisation für das ganze Tag, die Größen darin zählen ohne sie.
         if (version < 4 && flags and 0x80 != 0) {
-            if (end > MAX_TAG) return emptyMap()
-            src = Source(removeUnsync(file.bytes(10, (end - 10).toInt())))
+            if (end - pos > MAX_TAG) return emptyMap()
+            src = Source(removeUnsync(file.bytes(pos, (end - pos).toInt())))
             pos = 0
             end = src.size
         }
@@ -192,12 +200,106 @@ object TagReader {
         return old + tags.filterValues { it.isNotBlank() }
     }
 
+    // WAV, AIFF und DSF tragen ein ID3v2-Tag in einem eigenen Abschnitt
+
+    private class Chunk(val name: String, val start: Long, val size: Long)
+
+    private fun chunks(src: Source, from: Long, to: Long, bigEndian: Boolean): Sequence<Chunk> = sequence {
+        var pos = from
+        while (pos + 8 <= to) {
+            val h = src.bytes(pos, 8)
+            val size = if (bigEndian) int32(h, 4) else uint32le(h, 4)
+            yield(Chunk(String(h, 0, 4, Charsets.ISO_8859_1), pos + 8, size))
+            pos += 8 + size + (size and 1)
+        }
+    }
+
+    private val infoFields = mapOf(
+        "INAM" to "title", "IART" to "artist", "IPRD" to "album", "IGNR" to "genre", "ICRD" to "year", "IPRT" to "track", "ITRK" to "track",
+    )
+
+    /** Das ID3-Tag, ohne ein solches die älteren INFO-Angaben. */
+    private fun wav(src: Source): Map<String, String> {
+        val chunks = chunks(src, 12, src.size, bigEndian = false).toList()
+        chunks.firstOrNull { it.name.equals("id3 ", ignoreCase = true) }?.let { return id3v2(src, it.start) }
+        val info = HashMap<String, String>()
+        chunks.filter { it.name == "LIST" && it.size >= 4 && it.start + it.size <= src.size && src.bytes(it.start, 4).startsWith("INFO") }.forEach { list ->
+            for (c in chunks(src, list.start + 4, list.start + list.size, bigEndian = false)) {
+                val field = infoFields[c.name] ?: continue
+                if (c.size <= MAX_TEXT) info.putIfAbsent(field, String(src.bytes(c.start, c.size.toInt()), Charsets.UTF_8).substringBefore('\u0000').trim())
+            }
+        }
+        return info
+    }
+
+    private fun aiff(src: Source): Map<String, String> {
+        val chunks = chunks(src, 12, src.size, bigEndian = true).toList()
+        fun text(name: String) = chunks.firstOrNull { it.name == name && it.size <= MAX_TEXT && it.start + it.size <= src.size }
+            ?.let { String(src.bytes(it.start, it.size.toInt()), Charsets.ISO_8859_1).trim('\u0000', ' ') }.orEmpty()
+        val old = mapOf("title" to text("NAME"), "artist" to text("AUTH"))
+        val id3 = chunks.firstOrNull { it.name.equals("ID3 ", ignoreCase = true) }?.let { id3v2(src, it.start) }.orEmpty()
+        return old + id3.filterValues { it.isNotBlank() }
+    }
+
+    private fun dsf(src: Source): Map<String, String> {
+        val at = ByteBuffer.wrap(src.bytes(20, 8)).order(ByteOrder.LITTLE_ENDIAN).long
+        return if (at <= 0) emptyMap() else id3v2(src, at)
+    }
+
+    // WMA
+
+    private fun guid(hex: String) = ByteArray(16) { hex.substring(it * 2, it * 2 + 2).toInt(16).toByte() }
+    private val ASF_HEADER = guid("3026B2758E66CF11A6D900AA0062CE6C")
+    private val ASF_CONTENT = guid("3326B2758E66CF11A6D900AA0062CE6C")
+    private val ASF_EXTENDED = guid("40A4D0D207E3D21197F000A0C95EA850")
+    private val asfFields = mapOf(
+        "WM/ALBUMTITLE" to "album", "WM/ALBUMARTIST" to "albumartist", "WM/GENRE" to "genre", "WM/COMPOSER" to "composer",
+        "WM/TRACKNUMBER" to "track", "WM/PARTOFSET" to "disc", "WM/YEAR" to "year",
+    )
+
+    private fun asf(src: Source): Map<String, String> {
+        val end = minOf(uint64le(src.bytes(16, 8)), src.size)
+        val found = HashMap<String, MutableList<String>>()
+        fun text(at: Long, size: Int) = String(src.bytes(at, size), Charsets.UTF_16LE).trimEnd('\u0000').trim()
+        fun add(field: String, value: String) { if (value.isNotEmpty()) found.getOrPut(field) { ArrayList() } += value }
+        var pos = 30L
+        while (pos + 24 <= end) {
+            val id = src.bytes(pos, 16)
+            val size = uint64le(src.bytes(pos + 16, 8))
+            if (size < 24 || size > end - pos) break
+            if (id.contentEquals(ASF_CONTENT)) {
+                val sizes = src.bytes(pos + 24, 10)
+                val title = uint16le(sizes, 0)
+                add("title", text(pos + 34, title))
+                add("artist", text(pos + 34 + title, uint16le(sizes, 2)))
+            } else if (id.contentEquals(ASF_EXTENDED)) {
+                var at = pos + 26
+                repeat(uint16le(src.bytes(pos + 24, 2), 0)) {
+                    val nameSize = uint16le(src.bytes(at, 2), 0)
+                    val name = text(at + 2, nameSize)
+                    val h = src.bytes(at + 2 + nameSize, 4)
+                    val value = at + 6 + nameSize
+                    val valueSize = uint16le(h, 2)
+                    asfFields[name.uppercase()]?.let { field ->
+                        when (uint16le(h, 0)) {
+                            0 -> add(field, text(value, valueSize))
+                            3 -> if (valueSize >= 4) add(field, uint32le(src.bytes(value, 4), 0).toString())
+                        }
+                    }
+                    at = value + valueSize
+                }
+            }
+            pos += size
+        }
+        return found.mapValues { it.value.joinToString(SEPARATOR) }
+    }
+
     // Vorbis-Kommentare
 
     private val vorbisFields = mapOf(
         "TITLE" to "title", "ARTIST" to "artist", "ALBUM" to "album", "ALBUMARTIST" to "albumartist", "ALBUM ARTIST" to "albumartist",
         "GENRE" to "genre", "COMPOSER" to "composer", "TRACKNUMBER" to "track", "TRACKNUM" to "track", "DISCNUMBER" to "disc",
-        "DATE" to "year", "YEAR" to "YEAR", "PERFORMER" to "performer", "GROUPING" to "grouping", "COMMENT" to "comment",
+        "DATE" to "year", "YEAR" to "YEAR", "PERFORMER" to "performer", "GROUPING" to "grouping", "CONTENT GROUP" to "CONTENT GROUP", "COMMENT" to "comment",
         "DESCRIPTION" to "DESCRIPTION", "LYRICS" to "lyrics", "UNSYNCEDLYRICS" to "UNSYNCEDLYRICS",
     )
 
@@ -250,7 +352,7 @@ object TagReader {
         val single = setOf("track", "disc", "year", "YEAR", "lyrics", "UNSYNCEDLYRICS")
         val result = HashMap<String, String>()
         for ((field, values) in found) result[field] = if (field in single) values.first() else values.joinToString(SEPARATOR)
-        for ((other, field) in listOf("YEAR" to "year", "DESCRIPTION" to "comment", "UNSYNCEDLYRICS" to "lyrics")) {
+        for ((other, field) in listOf("YEAR" to "year", "CONTENT GROUP" to "grouping", "DESCRIPTION" to "comment", "UNSYNCEDLYRICS" to "lyrics")) {
             result.remove(other)?.let { result.putIfAbsent(field, it) }
         }
         return result
@@ -314,6 +416,12 @@ object TagReader {
 
     private fun int32(b: ByteArray, at: Int): Long =
         (b[at].u.toLong() shl 24) or (b[at + 1].u.toLong() shl 16) or (b[at + 2].u.toLong() shl 8) or b[at + 3].u.toLong()
+
+    private fun uint16le(b: ByteArray, at: Int): Int = b[at].u or (b[at + 1].u shl 8)
+
+    private fun uint32le(b: ByteArray, at: Int): Long = (0..3).sumOf { b[at + it].u.toLong() shl (8 * it) }
+
+    private fun uint64le(b: ByteArray): Long = ByteBuffer.wrap(b).order(ByteOrder.LITTLE_ENDIAN).long
 
     private fun syncsafe(b: ByteArray, at: Int): Long =
         (0..3).fold(0L) { value, i -> (value shl 7) or (b[at + i].toLong() and 0x7F) }

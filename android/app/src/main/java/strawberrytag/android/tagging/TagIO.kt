@@ -9,6 +9,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.audio.flac.metadatablock.MetadataBlockDataPicture
+import org.jaudiotagger.audio.wav.WavOptions
+import org.jaudiotagger.audio.wav.WavSaveOptions
 import org.jaudiotagger.tag.FieldKey
 import org.jaudiotagger.tag.Tag
 import org.jaudiotagger.tag.TagField
@@ -20,6 +22,7 @@ import org.jaudiotagger.tag.id3.framebody.FrameBodySYLT
 import org.jaudiotagger.tag.images.ArtworkFactory
 import org.jaudiotagger.tag.vorbiscomment.VorbisCommentFieldKey
 import org.jaudiotagger.tag.vorbiscomment.VorbisCommentTag
+import org.jaudiotagger.tag.wav.WavTag
 import strawberrytag.android.R
 import strawberrytag.android.TextException
 import strawberrytag.android.data.ImageData
@@ -41,7 +44,7 @@ data class FileTags(
 )
 
 /**
- * Lesen und Schreiben von Tags über jaudiotagger.
+ * Lesen und Schreiben von Tags über jaudiotagger, bei Opus über [OpusTags].
  *
  * Android gibt keinen direkten Dateizugriff auf fremde Musik; daher wird die Datei in den App-Cache kopiert,
  * dort bearbeitet und über den ContentResolver zurückgeschrieben. Nur geänderte Felder werden angefasst,
@@ -69,6 +72,9 @@ object TagIO {
 
     init {
         TagOptionSingleton.getInstance().isAndroid = true
+        // WAV: Das ID3-Tag kennt alle Felder, der ältere INFO-Block nicht; ein vorhandener wird mitgeführt.
+        TagOptionSingleton.getInstance().wavOptions = WavOptions.READ_ID3_ONLY_AND_SYNC
+        TagOptionSingleton.getInstance().wavSaveOptions = WavSaveOptions.SAVE_EXISTING_AND_ACTIVE_AND_SYNC
         Logger.getLogger("org.jaudiotagger").level = Level.WARNING
     }
 
@@ -91,21 +97,29 @@ object TagIO {
     suspend fun read(context: Context, song: Song): FileTags = withContext(Dispatchers.IO) {
         val file = copyToCache(context, song)
         try {
-            val audio = runCatching { AudioFileIO.read(file) }.getOrElse { error ->
-                // Opus kennt jaudiotagger nicht; anzeigen lassen sich die Tags trotzdem.
-                val tags = runCatching { file.inputStream().use { TagReader.read(it.channel, song.isMp3) } }.getOrNull() ?: throw error
-                return@withContext FileTags(keys.mapValues { tags[it.key].orEmpty() } + (TagFields.FILENAME to song.fileBaseName), null, null)
-            }
-            val tag = audio.tag
-            val values = LinkedHashMap<String, String>()
-            for ((name, key) in keys) values[name] = tag?.let { runCatching { it.getFirst(key) }.getOrNull() }.orEmpty()
-            values[TagFields.FILENAME] = song.fileBaseName
-            val art = tag?.firstArtwork
-            FileTags(values, art?.binaryData, art?.mimeType, tag?.let { runCatching { syncedLyrics(it) }.getOrNull() }.orEmpty())
+            val tags = readFile(file)
+            tags.copy(values = tags.values + (TagFields.FILENAME to song.fileBaseName))
         } finally {
             file.delete()
         }
     }
+
+    /** Die Tags der Arbeitskopie, ohne Dateinamen. */
+    internal fun readFile(file: File): FileTags {
+        if (OpusTags.isOpus(file)) {
+            val tags = file.inputStream().use { TagReader.read(it.channel, mp3 = false) }.orEmpty()
+            val cover = runCatching { OpusTags.cover(file) }.getOrNull()
+            return FileTags(keys.mapValues { tags[it.key].orEmpty() }, cover?.first, cover?.second)
+        }
+        val tag = AudioFileIO.read(file).tag
+        val info = if (tag is WavTag && !tag.isExistingId3Tag) readInfo(file) else emptyMap()
+        val values = keys.mapValues { (name, key) -> info[name] ?: tag?.let { runCatching { it.getFirst(key) }.getOrNull() }.orEmpty() }
+        val art = tag?.firstArtwork
+        return FileTags(values, art?.binaryData, art?.mimeType, tag?.let { runCatching { syncedLyrics(it) }.getOrNull() }.orEmpty())
+    }
+
+    /** Angaben einer WAV-Datei, die noch kein ID3-Tag hat. */
+    private fun readInfo(file: File) = file.inputStream().use { TagReader.read(it.channel, mp3 = false) }.orEmpty()
 
     /** Bei ID3 das Feld SYLT, nur mit Zeiten in Millisekunden. */
     private fun syncedLyrics(tag: Tag): String {
@@ -118,8 +132,12 @@ object TagIO {
 
     /** Ändert die Tags der Arbeitskopie. Bilddaten werden nie neu kodiert, weder vorhandene noch neue. */
     internal fun writeFile(file: File, tagChanges: Map<String, String>, cover: CoverChange) {
+        if (OpusTags.isOpus(file)) return OpusTags.write(file, tagChanges, cover)
         val audio = AudioFileIO.read(file)
         val tag = audio.tagOrCreateAndSetDefault
+        if (tag is WavTag && !tag.isExistingId3Tag) {
+            for ((field, value) in readInfo(file)) keys[field]?.let { tag.setField(it, value) }
+        }
         for ((field, value) in tagChanges) {
             val key = keys.getValue(field)
             if (value.isBlank()) tag.deleteField(key) else tag.setField(key, value)

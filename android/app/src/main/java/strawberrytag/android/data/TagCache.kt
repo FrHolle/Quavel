@@ -51,6 +51,6 @@ class TagCache(private val file: File) {
 
     private companion object {
         /** Erhöhen, wenn sich ändert, was gelesen wird. */
-        const val VERSION = 1
+        const val VERSION = 2
     }
 }
