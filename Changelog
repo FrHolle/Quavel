@@ -2,6 +2,13 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel Android 0.6.1 (2026.12.24):
+
+  Bugfixes:
+    * The tags of MP3, Ogg (Opus, Vorbis, FLAC), FLAC and MP4 files are read from the files instead of from the media index of Android, which misses the year of Opus files and of many MP3 files with ID3v2.4 tags
+    * Fixed wrong characters in some titles, caused by the media index of Android
+    * The tag editor shows all supported text tags of Opus files
+
 Quavel 5.1.0 (2026.12.24):
 
   This version also contains security and stability improvements.

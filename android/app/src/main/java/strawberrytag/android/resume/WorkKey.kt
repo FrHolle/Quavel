@@ -90,6 +90,11 @@ object WorkKey {
         return "meta:${normalizeKeyPart(input.effectiveAlbumArtist)}|${normalizeKeyPart(input.album)}|${input.disc.coerceAtLeast(0)}|${input.track.coerceAtLeast(0)}|${normalizeKeyPart(input.title)}|$rounded"
     }
 
+    private val chapter = Regex("""^(meta:.*?\|\d+\|[1-9]\d*)\|.*\|([1-9]\d*)$""", RegexOption.DOT_MATCHES_ALL)
+
+    /** Ein `meta:`-Schlüssel ohne den Titelnamen: Album, CD, Nummer und Länge; null ohne Nummer oder Länge. */
+    fun chapterOf(key: String): Pair<String, String>? = chapter.find(key)?.destructured?.let { (start, length) -> start to length }
+
     /** Werk-Schlüssel: Podcast-Folge und `.m4b` sind eigene Werke, sonst Album, ohne Album der Ordner. */
     fun forSong(input: WorkInput, kind: String): String {
         if (kind == ResumeRecord.KIND_PODCAST || isSingleFile(input)) return songKey(input)

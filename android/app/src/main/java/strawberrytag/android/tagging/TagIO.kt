@@ -91,7 +91,11 @@ object TagIO {
     suspend fun read(context: Context, song: Song): FileTags = withContext(Dispatchers.IO) {
         val file = copyToCache(context, song)
         try {
-            val audio = AudioFileIO.read(file)
+            val audio = runCatching { AudioFileIO.read(file) }.getOrElse { error ->
+                // Opus kennt jaudiotagger nicht; anzeigen lassen sich die Tags trotzdem.
+                val tags = runCatching { file.inputStream().use { TagReader.read(it.channel, song.isMp3) } }.getOrNull() ?: throw error
+                return@withContext FileTags(keys.mapValues { tags[it.key].orEmpty() } + (TagFields.FILENAME to song.fileBaseName), null, null)
+            }
             val tag = audio.tag
             val values = LinkedHashMap<String, String>()
             for ((name, key) in keys) values[name] = tag?.let { runCatching { it.getFirst(key) }.getOrNull() }.orEmpty()

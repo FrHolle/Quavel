@@ -27,7 +27,12 @@ data class ResumeRecord(
     /** Dasselbe Werk, auch wenn ein Gerät den Schlüssel aus den Tags und das andere aus der MusicBrainz-ID gebildet hat. */
     fun isSameWork(otherWork: String, otherAlt: String) = sameKey(work, workAlt, otherWork, otherAlt)
 
-    fun isTrack(otherTrack: String, otherAlt: String) = sameKey(track, trackAlt, otherTrack, otherAlt)
+    /**
+     * Derselbe Titel. Es genügt das gleiche Kapitel, wenn nur der Titelname abweicht: Ältere Stände der App
+     * hatten ihn vom MediaStore, der manche Sonderzeichen falsch liest.
+     */
+    fun isTrack(otherTrack: String, otherAlt: String) = sameKey(track, trackAlt, otherTrack, otherAlt) ||
+        listOf(track, trackAlt).mapNotNull(WorkKey::chapterOf).any { it == WorkKey.chapterOf(otherTrack) || it == WorkKey.chapterOf(otherAlt) }
 
     /** Nicht mehr in „Weiterhören“: fertig, zurückgesetzt, entfernt sofort; angeheftete laufen nie ab. */
     fun isExpired(nowMs: Long): Boolean {

@@ -47,6 +47,14 @@ class SpokenWorkTest {
         assertFalse(finished.inProgress)
     }
 
+    @Test fun findsTheChapterWhenOnlyItsTitleChanged() {
+        val work = works((1..3).map { song("Buch", "Hörbuch", it) }).single()
+        val old = WorkKey.songKey(work.inputs[1].copy(title = "KÃ¤se | â€œ2"))
+        assertEquals(1, work.indexOf(record(work, 0, 0).copy(track = old)))
+        assertEquals(-1, work.indexOf(record(work, 0, 0).copy(track = WorkKey.songKey(work.inputs[1].copy(title = "x", durationMs = 1000)))))
+        assertEquals(-1, work.indexOf(record(work, 0, 0).copy(track = WorkKey.songKey(work.inputs[1].copy(title = "x", album = "Anderes")))))
+    }
+
     @Test fun periodsCanBeChanged() {
         val work = works(listOf(song("Buch", "Hörbuch", 1))).single()
         assertFalse(work.status(listOf(record(work, 0, 60_000, 300)), now).expiresSoon(now))

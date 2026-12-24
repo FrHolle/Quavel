@@ -103,7 +103,8 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             _loading.value = true
             // Der MediaStore liest geschriebene Dateien kurz danach neu ein.
             if (afterSave.isNotEmpty()) delay(1200)
-            val snap = library.load()
+            // Vorab nur für die Anzeige: Die Schlüssel der Hörwerke brauchen die Tags aus den Dateien.
+            val snap = library.load(afterSave.map { it.id }.toSet()) { preview -> if (!_snapshot.value.loaded) _snapshot.value = preview }
             withContext(Dispatchers.Default) { AppWorks.setLibrary(getApplication(), snap.songs) }
             _snapshot.value = snap
             _loading.value = false
