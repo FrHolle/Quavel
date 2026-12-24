@@ -729,6 +729,7 @@ bool TagTableEditor::SetCompact(const bool compact) {
   QSplitter *splitter = findChild<QSplitter*>(u"splitter"_s);
   if (compact) {
     table_geometry_ = saveGeometry();
+    table_size_ = size();
     table_splitter_state_ = splitter->saveState();
     // Only one file is shown.
     if (proxy_->rowCount() > 0) ShowViewRow(qMax(CurrentViewRow(), 0));
@@ -757,7 +758,11 @@ bool TagTableEditor::SetCompact(const bool compact) {
     // The window stays where it is.
     const QPoint position = pos();
     restoreGeometry(table_geometry_);
-    if (!isMaximized()) move(position);
+    if (!isMaximized()) {
+      // Qt makes a window which is larger than the screen smaller when restoring it.
+      resize(table_size_);
+      move(position);
+    }
     splitter->restoreState(table_splitter_state_);
     table_->scrollTo(table_->currentIndex());
   }

@@ -307,6 +307,7 @@ class TagTableEditor : public QDialog {
   QSize compact_size_;
   // The table view, while the compact view is shown.
   QByteArray table_geometry_;
+  QSize table_size_;
   QByteArray table_splitter_state_;
   QToolButton *button_undo_save_;
   QMenu *menu_checks_;
