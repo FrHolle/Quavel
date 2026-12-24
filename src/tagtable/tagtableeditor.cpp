@@ -1408,6 +1408,9 @@ void TagTableEditor::TagToTag() { RunConverter(TagConverterDialog::Mode::TagToTa
 
 bool TagTableEditor::ApplyInput() {
 
+  // The rows are set again when their files are saved, changes made in the meantime would be lost.
+  if (save_pending_ > 0) return false;
+
   if (!CommitCellEditor()) return false;
   const QString error = FieldPanelError();
   if (!error.isEmpty()) {
@@ -1641,7 +1644,13 @@ QStringList TagTableEditor::WriteCover(const QList<int> &rows, const QByteArray 
     }
     if (!existing_filenames.isEmpty()) {
       std::sort(existing_filenames.begin(), existing_filenames.end());
-      const QString question = tr("These cover files exist already. Replace them with the new cover?") + u"\n\n"_s + existing_filenames.join(u"\n"_s);
+      QStringList names;
+      for (const QString &filename : std::as_const(existing_filenames)) {
+        // The file a link points to is the one which is replaced.
+        const QFileInfo fileinfo(filename);
+        names << (fileinfo.isSymLink() ? tr("%1 (a link to %2)").arg(filename, fileinfo.symLinkTarget()) : filename);
+      }
+      const QString question = tr("These cover files exist already. Replace them with the new cover?") + u"\n\n"_s + names.join(u"\n"_s);
       if (PlainTextMessageBox::Question(this, tr("Cover"), question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes) {
         filenames << existing_filenames;
       }
@@ -2344,7 +2353,7 @@ SongList TagTableEditor::RefreshRows(const QList<int> &rows, const SongList &bas
 
 void TagTableEditor::Reload() {
 
-  if (!CommitCellEditor()) return;
+  if (save_pending_ > 0 || !CommitCellEditor()) return;
   if (HasUnsavedChanges()) {
     if (QMessageBox::question(this, tr("Edit tags"), tr("Discard the unsaved changes and read the files again?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
   }
@@ -2385,7 +2394,9 @@ void TagTableEditor::Save() {
       PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("The file %1 can't be renamed to %2, the name is not valid.").arg(fileinfo.fileName(), e.new_basename));
       return;
     }
-    if ((QFile::exists(new_path) && QFileInfo(new_path).canonicalFilePath() != fileinfo.canonicalFilePath()) || new_paths.contains(new_path)) {
+    // A link to a file which doesn't exist is a file too, renaming to it would write to where it points to.
+    const QFileInfo new_fileinfo(new_path);
+    if (((new_fileinfo.exists() || new_fileinfo.isSymLink()) && new_fileinfo.canonicalFilePath() != fileinfo.canonicalFilePath()) || new_paths.contains(new_path)) {
       PlainTextMessageBox::Warning(this, tr("Edit tags"), tr("The file %1 can't be renamed to %2, the file exists already.").arg(fileinfo.fileName(), QFileInfo(new_path).fileName()));
       return;
     }
@@ -2409,6 +2420,7 @@ void TagTableEditor::Save() {
   table_->setEnabled(false);
   save_pending_ = static_cast<int>(items.count());
   UpdateStatus();
+  UpdateUndoLastSave();
 
   for (const SaveItem &item : std::as_const(items)) {
     const int row = item.row;
@@ -2417,18 +2429,20 @@ void TagTableEditor::Save() {
 
     // Renames the file after the tags were written, and updates the row.
     const bool rating_changed = item.changed_fields.contains(u"rating"_s);
-    const auto finish = [this, row, rating_changed](const bool tags_success, const QString &error, TagSaveUndo::Item undo_item) {
-      TagTableModel::Entry entry = model_->entry(row);
-      const QUrl old_url = entry.original.url();
-      Song song = entry.original;
+    const auto finish = [this, row, rating_changed, new_basename = e.new_basename, rating = e.current.rating()](const bool tags_success, const QString &error, TagSaveUndo::Item undo_item) {
+      Song song = model_->entry(row).original;
+      const QUrl old_url = song.url();
       if (!tags_success) {
         save_errors_ << tr("Could not write metadata to %1: %2").arg(old_url.toLocalFile(), error);
       }
       else {
-        if (!entry.new_basename.isEmpty()) {
+        if (!new_basename.isEmpty()) {
           const QFileInfo fileinfo(old_url.toLocalFile());
-          const QString new_path = fileinfo.dir().filePath(entry.new_basename + u'.' + fileinfo.suffix());
-          if (QFile::rename(fileinfo.filePath(), new_path)) {
+          const QString new_path = fileinfo.dir().filePath(new_basename + u'.' + fileinfo.suffix());
+          // QFile::rename() doesn't see a link to a file which doesn't exist, and copies the file through it.
+          const QFileInfo new_fileinfo(new_path);
+          const bool dead_link = new_fileinfo.isSymLink() && !new_fileinfo.exists();
+          if (!dead_link && QFile::rename(fileinfo.filePath(), new_path)) {
             song.set_url(QUrl::fromLocalFile(new_path));
             song.set_basefilename(QFileInfo(new_path).fileName());
           }
@@ -2438,7 +2452,7 @@ void TagTableEditor::Save() {
         }
         undo_item.rating_before = song.rating();
         // The rating of the song from the collection is used before the one from the file.
-        if (rating_changed) song.set_rating(entry.current.rating());
+        if (rating_changed) song.set_rating(rating);
         model_->ResetRow(row, ReloadTableSong(song, &song));
         undo_item.old_url = old_url;
         undo_item.new_url = song.url();
@@ -2572,6 +2586,9 @@ void TagTableEditor::UpdateUndoLastSave() {
 
   const bool available = !undo_save_items_.isEmpty();
   action_undo_save_->setEnabled(available && save_pending_ == 0);
+  // The changes which are being written can't be undone in the table.
+  action_undo_->setEnabled(save_pending_ == 0 && model_->undo_stack()->canUndo());
+  action_redo_->setEnabled(save_pending_ == 0 && model_->undo_stack()->canRedo());
   button_undo_save_->setVisible(available);
 
 }

@@ -9778,6 +9778,14 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Select all</source>
       <translation>Alle markieren</translation>
     </message>
+    <message>
+      <source>These cover files exist already. Replace them with the new cover?</source>
+      <translation>Diese Coverdateien gibt es schon. Durch das neue Titelbild ersetzen?</translation>
+    </message>
+    <message>
+      <source>%1 (a link to %2)</source>
+      <translation>%1 (eine Verknüpfung mit %2)</translation>
+    </message>
 </context>
   <context>
     <name>TagTableModel</name>

@@ -114,6 +114,9 @@ class TagTableEditorTestAccess {
   static void ShowSongs(TagTableEditor &editor, const SongList &songs) { editor.ShowSongs(songs); }
   static bool IsCompact(const TagTableEditor &editor) { return editor.compact_; }
   static bool IsSaving(const TagTableEditor &editor) { return editor.save_pending_ > 0; }
+  static void Save(TagTableEditor &editor) { editor.Save(); }
+  static bool ApplyInput(TagTableEditor &editor) { return editor.ApplyInput(); }
+  static bool CanUndo(const TagTableEditor &editor) { return editor.action_undo_->isEnabled(); }
   // Opens the menu and clicks on the check, returns the text it had in the menu.
   static QString ToggleCheck(TagTableEditor &editor, const TagTableFilterModel::Check check) {
     editor.UpdateChecksMenu();
@@ -205,6 +208,15 @@ class TagTableEditorTest : public ::testing::Test {
       }
     }
     loop.exec();
+  }
+
+  static void WaitForSaving(const TagTableEditor &editor) {
+    QElapsedTimer timer;
+    timer.start();
+    while (TagTableEditorTestAccess::IsSaving(editor) && timer.elapsed() < 10000) {
+      QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+    ASSERT_FALSE(TagTableEditorTestAccess::IsSaving(editor));
   }
 
   static void UndoLastSaveAndWait(TagTableEditor *editor) {
@@ -1175,6 +1187,70 @@ TEST_F(TagTableEditorTest, CloseSaveOnlyRenames) {
   EXPECT_FALSE(editor.isVisible());
   EXPECT_FALSE(QFile::exists(file));
   EXPECT_TRUE(QFile::exists(dir_.filePath(u"b.mp3"_s)));
+
+}
+
+#ifndef Q_OS_WIN
+// Regression test: the file was copied to where a link to a file which doesn't exist points to, and removed.
+TEST_F(TagTableEditorTest, RenameDoesNotFollowALink) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  ASSERT_TRUE(QDir(dir_.path()).mkpath(u"other"_s));
+  const QString target = dir_.filePath(u"other/target.mp3"_s);
+  const QString link = dir_.filePath(u"b.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+
+  // The link is there before saving.
+  ASSERT_TRUE(QFile::link(target, link));
+  Change(&editor, 0, u"filename"_s, u"b"_s);
+  {
+    MessageBoxAnswer answer(QMessageBox::Save);
+    TagTableEditorTestAccess::Save(editor);
+    EXPECT_EQ(answer.warnings(), 1);
+  }
+  EXPECT_FALSE(TagTableEditorTestAccess::IsSaving(editor));
+  EXPECT_TRUE(QFile::exists(file));
+  EXPECT_FALSE(QFile::exists(target));
+
+  // The link is created while the tags are written.
+  ASSERT_TRUE(QFile::remove(link));
+  Change(&editor, 0, u"title"_s, u"New title"_s);
+  {
+    MessageBoxAnswer answer(QMessageBox::Save);
+    TagTableEditorTestAccess::Save(editor);
+    ASSERT_TRUE(TagTableEditorTestAccess::IsSaving(editor));
+    ASSERT_TRUE(QFile::link(target, link));
+    WaitForSaving(editor);
+    EXPECT_EQ(answer.warnings(), 1);
+  }
+  EXPECT_EQ(u"New title"_s, ReadSong(file).title());
+  EXPECT_FALSE(QFile::exists(target));
+
+}
+#endif
+
+// Regression test: changes made while the files were written were lost, or written without the checks before saving.
+TEST_F(TagTableEditorTest, NoChangesWhileSaving) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  Change(&editor, 0, u"title"_s, u"First"_s);
+  Change(&editor, 0, u"title"_s, u"Second"_s);
+  EXPECT_TRUE(TagTableEditorTestAccess::CanUndo(editor));
+
+  TagTableEditorTestAccess::Save(editor);
+  ASSERT_TRUE(TagTableEditorTestAccess::IsSaving(editor));
+  EXPECT_FALSE(TagTableEditorTestAccess::CanUndo(editor));
+  EXPECT_FALSE(TagTableEditorTestAccess::ApplyInput(editor));
+  WaitForSaving(editor);
+  EXPECT_EQ(u"Second"_s, ReadSong(file).title());
+  EXPECT_TRUE(TagTableEditorTestAccess::ApplyInput(editor));
+
+  // It works again after saving.
+  Change(&editor, 0, u"title"_s, u"Third"_s);
+  EXPECT_TRUE(TagTableEditorTestAccess::CanUndo(editor));
 
 }
 
