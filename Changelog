@@ -8,6 +8,7 @@ Quavel 5.1.0 (2026.12.24):
 
   Bugfixes:
     * Fixed changes made in the tag table while files are saved getting lost
+    * Fixed the previous title and artist being kept in a part of DSDIFF files when writing extended tags or taking back the last save
     * Fixed "New playlist from files" doing nothing when the tag table was opened from the collection
     * Fixed losing the text of a cell which is still being edited when closing the tag table
     * Fixed building without the tag fetcher
