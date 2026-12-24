@@ -21,12 +21,37 @@ class PlayNextPlayer(private val player: ExoPlayer) : ForwardingPlayer(player) {
         val start = index.coerceAtMost(before)
         player.setShuffleOrder(player.shuffleOrder.withNext(player.currentMediaItemIndex, start until start + mediaItems.size))
     }
+
+    /** ExoPlayer lässt die Zufallsreihenfolge beim Verschieben an den Stellen statt an den Titeln; Titel kämen dann doppelt oder gar nicht. */
+    override fun moveMediaItem(currentIndex: Int, newIndex: Int) {
+        val order = player.shuffleOrder
+        super.moveMediaItem(currentIndex, newIndex)
+        val to = newIndex.coerceAtMost(player.mediaItemCount - 1)
+        if (currentIndex in 0 until player.mediaItemCount && currentIndex != to) player.setShuffleOrder(order.withMove(currentIndex, to))
+    }
+}
+
+@OptIn(UnstableApi::class)
+private fun ShuffleOrder.indices(): Sequence<Int> = generateSequence(firstIndex.takeIf { it >= 0 }) { i -> getNextIndex(i).takeIf { it >= 0 } }
+
+/** Dieselbe Zufallsreihenfolge der Titel, nachdem einer in der Warteschlange von [from] nach [to] gerückt ist. */
+@OptIn(UnstableApi::class)
+internal fun ShuffleOrder.withMove(from: Int, to: Int): ShuffleOrder {
+    val order = indices().map { i ->
+        when {
+            i == from -> to
+            i in (from + 1)..to -> i - 1
+            i in to until from -> i + 1
+            else -> i
+        }
+    }
+    return ShuffleOrder.DefaultShuffleOrder(order.toList().toIntArray(), Random.nextLong())
 }
 
 /** Dieselbe Zufallsreihenfolge, aber mit den Einträgen [added] der Reihe nach direkt hinter [current]. */
 @OptIn(UnstableApi::class)
 internal fun ShuffleOrder.withNext(current: Int, added: IntRange): ShuffleOrder {
-    val order = generateSequence(firstIndex.takeIf { it >= 0 }) { i -> getNextIndex(i).takeIf { it >= 0 } }.filterTo(ArrayList(length)) { it !in added }
+    val order = indices().filterTo(ArrayList(length)) { it !in added }
     order.addAll(order.indexOf(current) + 1, added.toList())
     return ShuffleOrder.DefaultShuffleOrder(order.toIntArray(), Random.nextLong())
 }

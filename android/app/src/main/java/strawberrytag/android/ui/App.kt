@@ -47,6 +47,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import strawberrytag.android.AppModel
+import strawberrytag.android.R
+import strawberrytag.android.text
 import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.Song
@@ -57,6 +59,8 @@ import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.launch
 import strawberrytag.android.server.isServer
 import strawberrytag.android.tagging.TagEditorModel
@@ -78,6 +82,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     var settings by rememberSaveable { mutableStateOf(false) }
     val serverState by app.server.state.collectAsState()
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
+    var songSort by remember { mutableStateOf(app.prefs.songSort) }
+    var albumSort by remember { mutableStateOf(app.prefs.albumSort) }
     val tagState by tagModel.state.collectAsState()
 
     // Nach dem Neustart der App: gespeicherte Seiten öffnen, sobald die Bibliothek geladen ist.
@@ -87,6 +93,11 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
             stack.clear()
             stack.addAll(pages)
         }
+    }
+
+    // Warteschlange ganz geleert: Der große Player soll sich beim nächsten Titel nicht von selbst öffnen.
+    LaunchedEffect(playerState.connected, playerState.hasMedia) {
+        if (playerState.connected && !playerState.hasMedia) nowPlaying = false
     }
 
     LaunchedEffect(Unit) {
@@ -101,6 +112,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
 
     // Titel vom eigenen Server: Favorit und Playlist im Player.
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var playlistDialogFor by remember { mutableStateOf<String?>(null) }
     val serverTrackId = playerState.current?.uri?.let(ServerAccess::trackId)?.takeIf { serverState.enabled }
@@ -111,7 +123,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
             favorite = id in serverState.starredIds,
             onToggleFavorite = {
                 scope.launch {
-                    app.server.setStarred(id, id !in serverState.starredIds)?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
+                    app.server.setStarred(id, id !in serverState.starredIds)?.let { Toast.makeText(context, it.resolve(resources), Toast.LENGTH_SHORT).show() }
                 }
             },
             onAddToPlaylist = { app.server.loadPlaylists(); playlistDialogFor = id },
@@ -127,7 +139,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
         keyboard?.hide()
         snackbar.currentSnackbarData?.dismiss()
         scope.launch {
-            val result = snackbar.showSnackbar(enqueued.message, actionLabel = "Rückgängig", duration = SnackbarDuration.Long)
+            val result = snackbar.showSnackbar(enqueued.message.resolve(resources), actionLabel = resources.getString(R.string.undo), duration = SnackbarDuration.Long)
             if (result == SnackbarResult.ActionPerformed) app.player.undo(enqueued)
         }
     }
@@ -182,7 +194,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                     val ids = page.group.songs.map { it.id }.toSet()
                                     val songs = snapshot.songs.filter { it.id in ids }.ifEmpty { page.group.songs }
                                     SongListScreen(
-                                        page.title, page.group.name.substringBeforeLast('/', ""), songs, null, numbered = false,
+                                        groupTitle(page.kind, page.group).text(), page.group.name.substringBeforeLast('/', ""), songs, null, numbered = false,
                                         playerState.current?.mediaId, actions, onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
                                         folder = page.group.name, canTreatAs = snapshot.folders.any { it.name == page.group.name && it.name.isNotBlank() },
                                     )
@@ -195,6 +207,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                             onOpenSync = { syncSettings = true },
                                             onOpenSettings = { settings = true },
                                             covered = covered,
+                                            songSort = songSort, onSongSort = { songSort = it; app.prefs.songSort = it },
+                                            albumSort = albumSort, onAlbumSort = { albumSort = it; app.prefs.albumSort = it },
                                             server = if (!serverState.enabled) null else { query, padding ->
                                                 ServerLibraryTab(
                                                     app.server, serverState, query, playerState.current?.mediaId, actions, padding,
@@ -216,8 +230,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                         }
                     }
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                        NavigationBarItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text("Bibliothek") })
-                        NavigationBarItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text("Tag-Werkstatt") })
+                        NavigationBarItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text(stringResource(R.string.library)) })
+                        NavigationBarItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text(stringResource(R.string.workshop)) })
                     }
                 }
 
@@ -284,7 +298,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                 serverState.playlists,
                 onPick = { playlist, name ->
                     playlistDialogFor = null
-                    scope.launch { Toast.makeText(context, app.server.addToPlaylist(listOf(id), playlist, name), Toast.LENGTH_SHORT).show() }
+                    scope.launch { Toast.makeText(context, app.server.addToPlaylist(listOf(id), playlist, name).resolve(resources), Toast.LENGTH_SHORT).show() }
                 },
                 onDismiss = { playlistDialogFor = null },
             )
@@ -300,7 +314,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
 @Composable
 private fun LoadingPage(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
-        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
         CircularProgressIndicator()
     }
 }

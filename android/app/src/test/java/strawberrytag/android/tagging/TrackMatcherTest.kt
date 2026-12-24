@@ -5,6 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 
 class TrackMatcherTest {
     private val release = MbRelease("rel1", "Album", "Band", "2001-05-02", "DE", "CD", 4, "")
@@ -68,7 +70,7 @@ class TrackMatcherTest {
 
     @Test fun acoustIdErrorIsReported() {
         val e = runCatching { AcoustId.parse(JSONObject("""{"status":"error","error":{"code":4,"message":"invalid API key"}}""")) }.exceptionOrNull()
-        assertTrue(e?.message.orEmpty().contains("API-Schlüssel"))
+        assertEquals(UiText.Res(R.string.acoustid_invalid_key), (e as AcoustIdException).text)
     }
 
     @Test fun parsesMusicBrainzRecordingSearch() {

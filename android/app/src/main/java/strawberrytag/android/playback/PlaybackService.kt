@@ -28,6 +28,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import strawberrytag.android.BuildConfig
 import strawberrytag.android.MainActivity
+import strawberrytag.android.R
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.MediaStoreLibrary
 import strawberrytag.android.resume.AppResume
@@ -180,7 +181,7 @@ class PlaybackService : MediaSessionService() {
         fun push() = PlayerWidget.update(
             this,
             WidgetState(
-                title = meta.title?.toString().orEmpty().ifBlank { "Unbekannter Titel" },
+                title = meta.title?.toString().orEmpty().ifBlank { getString(R.string.unknown_song) },
                 artist = meta.artist?.toString().orEmpty(),
                 playing = player.playWhenReady,
                 cover = cover,
@@ -255,6 +256,7 @@ class PlaybackService : MediaSessionService() {
      * (Abspielen, Pause, Springen) und den laufenden Titel sehen, aber weder die Warteschlange lesen
      * noch Titel hinzufügen oder ersetzen.
      */
+    @OptIn(UnstableApi::class)
     private object ForeignControllers : MediaSession.Callback {
         override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
             if (controller.packageName == BuildConfig.APPLICATION_ID || controller.isTrusted) {

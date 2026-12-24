@@ -3,7 +3,10 @@ package strawberrytag.android.sync
 import java.io.IOException
 import java.time.Instant
 import java.time.temporal.ChronoUnit
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.resume.ResumeRecord
+import strawberrytag.android.uiText
 
 /**
  * Der Sync-Ordner `Strawberrytag-Sync` nach docs/sync-format-v1.md: Manifest, Schlüsseldatei, eine Datei je Gerät.
@@ -17,7 +20,7 @@ class SyncFolder(private val dir: SyncDir) {
     var recipient: ByteArray? = null
         private set
 
-    class DeviceRecords(val deviceId: String, val records: List<ResumeRecord>, val error: String?)
+    class DeviceRecords(val deviceId: String, val records: List<ResumeRecord>, val error: UiText?)
 
     private fun deviceFile(id: String) = "$ROOT/devices/$id/" + if (encrypted) "resume.json.age" else "resume.json"
 
@@ -26,39 +29,39 @@ class SyncFolder(private val dir: SyncDir) {
     private fun read(path: String): ByteArray? = try {
         dir.read(path, MAX_FILE_SIZE)
     } catch (e: IOException) {
-        throw SyncException("$path lässt sich nicht lesen: ${e.message}", e)
+        throw SyncException(R.string.sync_read_failed, path, e.uiText())
     }
 
     private fun write(path: String, data: ByteArray) = try {
         dir.write(path, data)
     } catch (e: IOException) {
-        throw SyncException("$path lässt sich nicht schreiben: ${e.message}", e)
+        throw SyncException(R.string.sync_write_failed, path, e.uiText())
     } catch (e: SecurityException) {
-        throw SyncException("Kein Zugriff mehr auf den Sync-Ordner. Bitte den Ordner neu wählen.", e)
+        throw SyncException(R.string.sync_no_access)
     }
 
     /** Liest das Manifest; wirft [SyncException], wenn der Ordner kaputt oder zu neu ist. */
     fun open() {
-        val data = read(MANIFEST) ?: throw SyncException("Der Ordner ist nicht für den Sync eingerichtet.")
+        val data = read(MANIFEST) ?: throw SyncException(R.string.sync_not_set_up)
         val manifest = SyncJson.parseObject(String(data, Charsets.UTF_8))
-        if (manifest == null || manifest["format"] != MANIFEST_FORMAT) throw SyncException("Der Sync-Ordner ist beschädigt: $MANIFEST ist kein Quavel-Manifest.")
+        if (manifest == null || manifest["format"] != MANIFEST_FORMAT) throw SyncException(R.string.sync_bad_manifest, MANIFEST)
         if (((manifest["min_reader_version"] as? Number)?.toLong() ?: 1L) > FORMAT_VERSION) {
-            throw SyncException("Der Sync-Ordner wurde mit einer neueren Quavel-Version eingerichtet. Bitte Quavel aktualisieren.")
+            throw SyncException(R.string.sync_too_new)
         }
         when (manifest["encryption"]) {
             ENCRYPTION_NONE -> { encrypted = false; recipient = null }
             ENCRYPTION_AGE -> {
                 encrypted = true
                 recipient = (manifest["recipient"] as? String)?.let(Age::decodeRecipient)
-                    ?: throw SyncException("Der Sync-Ordner ist beschädigt: Der öffentliche Schlüssel in $MANIFEST ist ungültig.")
+                    ?: throw SyncException(R.string.sync_bad_public_key, MANIFEST)
             }
-            else -> throw SyncException("Der Sync-Ordner nutzt eine unbekannte Verschlüsselung.")
+            else -> throw SyncException(R.string.sync_unknown_encryption)
         }
     }
 
     /** Richtet den Ordner ein; mit Passphrase verschlüsselt. Gibt den Schlüssel (Identität) zurück, sonst null. */
     fun create(passphrase: String?, scryptLogN: Int = Age.DEFAULT_SCRYPT_LOG_N): ByteArray? {
-        if (exists()) throw SyncException("Der Ordner ist schon für den Sync eingerichtet.")
+        if (exists()) throw SyncException(R.string.sync_already_set_up)
         val manifest = linkedMapOf<String, Any?>(
             "format" to MANIFEST_FORMAT,
             "version" to FORMAT_VERSION,
@@ -88,14 +91,14 @@ class SyncFolder(private val dir: SyncDir) {
 
     /** Entschlüsselt den Schlüssel des Ordners mit der Passphrase. */
     fun unlock(passphrase: String): ByteArray {
-        val keyFile = read(KEY_FILE) ?: throw SyncException("Die Schlüsseldatei des Sync-Ordners fehlt.")
+        val keyFile = read(KEY_FILE) ?: throw SyncException(R.string.sync_key_file_missing)
         val keyText = String(Age.decryptWithPassphrase(keyFile, passphrase), Charsets.ISO_8859_1)
         for (line in keyText.split('\n')) {
             if (!line.startsWith("AGE-SECRET-KEY-1")) continue
             val identity = Age.decodeIdentity(line) ?: continue
             if (isKeyOfFolder(identity)) return identity
         }
-        throw SyncException("Der Schlüssel des Sync-Ordners passt nicht zu seinem öffentlichen Schlüssel.")
+        throw SyncException(R.string.sync_key_mismatch)
     }
 
     fun isKeyOfFolder(identity: ByteArray?): Boolean {
@@ -109,13 +112,13 @@ class SyncFolder(private val dir: SyncDir) {
      */
     fun checkEncryptionKept(identity: ByteArray?) {
         if (!encrypted && identity != null) {
-            throw SyncException("Der Sync-Ordner wurde verschlüsselt eingerichtet, ist jetzt aber unverschlüsselt. Es wird nichts abgeglichen; den Sync neu einrichten, wenn das gewollt ist.")
+            throw SyncException(R.string.sync_encryption_removed)
         }
     }
 
     fun readDevice(deviceId: String, identity: ByteArray?): List<ResumeRecord> {
         var data = read(deviceFile(deviceId)) ?: return emptyList()
-        if (encrypted) data = Age.decryptWithIdentity(data, identity ?: throw SyncException("Der Sync-Ordner ist gesperrt."))
+        if (encrypted) data = Age.decryptWithIdentity(data, identity ?: throw SyncException(R.string.sync_locked))
         return decodeRecords(data, deviceId)
     }
 
@@ -127,15 +130,15 @@ class SyncFolder(private val dir: SyncDir) {
                 try {
                     DeviceRecords(id, readDevice(id, identity), null)
                 } catch (e: SyncException) {
-                    DeviceRecords(id, emptyList(), e.message)
+                    DeviceRecords(id, emptyList(), e.text)
                 }
             }
 
     /** Schreibt die eigenen Einträge (Zeitstempel mit eigener Geräte-ID), nur wenn sie sich geändert haben; true, wenn geschrieben. */
     fun writeOwnDevice(ownDeviceId: String, records: List<ResumeRecord>, identity: ByteArray?, app: String): Boolean {
-        if (!SyncClock.isValidDeviceId(ownDeviceId)) throw SyncException("Die Geräte-ID ist ungültig.")
+        if (!SyncClock.isValidDeviceId(ownDeviceId)) throw SyncException(R.string.sync_bad_device_id)
         // Nur für den öffentlichen Schlüssel des eigenen Schlüssels verschlüsseln, auch wenn im Manifest ein anderer steht.
-        if (encrypted && !isKeyOfFolder(identity)) throw SyncException("Der Schlüssel dieses Geräts gehört nicht zum Sync-Ordner. Bitte die Passphrase erneut eingeben.")
+        if (encrypted && !isKeyOfFolder(identity)) throw SyncException(R.string.sync_wrong_device_key)
         val own = records.filter { SyncTimestamp.parse(it.t)?.device == ownDeviceId }
         val plaintext = encodeRecords(ownDeviceId, own, app)
         // Unverändert: nicht schreiben, damit die Sync-Programme die Datei nicht erneut übertragen.
@@ -175,8 +178,8 @@ class SyncFolder(private val dir: SyncDir) {
 
         fun decodeRecords(data: ByteArray, deviceId: String): List<ResumeRecord> {
             val obj = SyncJson.parseObject(String(data, Charsets.UTF_8))
-            if (obj == null || obj["format"] != RESUME_FORMAT) throw SyncException("Die Datei des Geräts ist beschädigt.")
-            if (obj["device"] != deviceId) throw SyncException("Die Datei des Geräts gehört zu einem anderen Gerät.")
+            if (obj == null || obj["format"] != RESUME_FORMAT) throw SyncException(R.string.sync_device_file_damaged)
+            if (obj["device"] != deviceId) throw SyncException(R.string.sync_device_file_foreign)
             val list = obj["records"] as? List<*> ?: return emptyList()
             return list.mapNotNull { item ->
                 @Suppress("UNCHECKED_CAST")

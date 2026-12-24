@@ -37,6 +37,11 @@ android {
         buildConfig = true
     }
 
+    androidResources {
+        // Nur die Sprachen der App, damit Texte aus Bibliotheken nicht in einer weiteren Sprache erscheinen.
+        localeFilters += listOf("en", "de")
+    }
+
     packaging {
         resources.excludes += setOf("META-INF/LICENSE*", "META-INF/NOTICE*")
         // Die Bilddecoder gepackt ablegen, das halbiert ihren Anteil am Download.

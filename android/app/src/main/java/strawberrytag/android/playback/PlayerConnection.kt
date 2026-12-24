@@ -48,6 +48,9 @@ data class PlayerState(
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
 }
 
+/** Aus der Warteschlange entfernte Einträge mit ihren Stellen, für „Rückgängig“. */
+class RemovedEntries(val items: List<Pair<Int, MediaItem>>)
+
 /** Verbindung der Oberfläche zum [PlaybackService] über einen MediaController. */
 class PlayerConnection(private val context: Context, private val scope: CoroutineScope) {
     private val _state = MutableStateFlow(PlayerState())
@@ -189,7 +192,36 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         }
     }
     fun setSpeed(speed: Float) = controller?.setPlaybackSpeed(speed)
-    fun removeAt(index: Int) = controller?.removeMediaItem(index)
+
+    /** Entfernt den Eintrag; null, wenn es ihn nicht gibt oder er gerade läuft. */
+    fun removeAt(index: Int): RemovedEntries? {
+        val p = controller ?: return null
+        if (index !in 0 until p.mediaItemCount || index == p.currentMediaItemIndex) return null
+        val removed = RemovedEntries(listOf(index to p.getMediaItemAt(index)))
+        p.removeMediaItem(index)
+        return removed
+    }
+
+    /** Leert die Warteschlange bis auf den laufenden Titel, der ohne Unterbrechung weiterspielt; null, wenn es nichts zu entfernen gibt. */
+    fun clearOthers(): RemovedEntries? {
+        val p = controller ?: return null
+        val current = p.currentMediaItemIndex
+        val items = (0 until p.mediaItemCount).filter { it != current }.map { it to p.getMediaItemAt(it) }
+        if (items.isEmpty()) return null
+        if (current + 1 < p.mediaItemCount) p.removeMediaItems(current + 1, p.mediaItemCount)
+        if (current > 0) p.removeMediaItems(0, current)
+        return RemovedEntries(items)
+    }
+
+    /** Setzt entfernte Einträge wieder an ihre Stelle. */
+    fun restore(removed: RemovedEntries) {
+        val p = controller ?: return
+        removed.items.runs().forEach { (index, items) -> p.addMediaItems(index.coerceAtMost(p.mediaItemCount), items.map { it.withoutPlayNext() }) }
+    }
+
+    /** Beendet die Wiedergabe und leert die Warteschlange ganz. */
+    fun clear() = controller?.clearMediaItems()
+
     fun move(from: Int, to: Int) = controller?.moveMediaItem(from, to)
 
     /** Nach dem Speichern von Tags: betroffene Einträge mit neuen Angaben ersetzen, ohne die Wiedergabe zu unterbrechen. */
@@ -221,6 +253,13 @@ internal const val EXTRA_ENQUEUED_ID = "enqueued_id"
 internal const val EXTRA_PLAY_NEXT = "play_next"
 
 internal val MediaItem.playNext: Boolean get() = mediaMetadata.extras?.getBoolean(EXTRA_PLAY_NEXT) == true
+
+/** Beim Zurücksetzen zählt die alte Stelle, nicht mehr „Als Nächstes“. */
+private fun MediaItem.withoutPlayNext(): MediaItem {
+    if (!playNext) return this
+    val extras = Bundle(mediaMetadata.extras).apply { remove(EXTRA_PLAY_NEXT) }
+    return buildUpon().setMediaMetadata(mediaMetadata.buildUpon().setExtras(extras).build()).build()
+}
 
 private val MediaItem.enqueuedId: String? get() = mediaMetadata.extras?.getString(EXTRA_ENQUEUED_ID)
 

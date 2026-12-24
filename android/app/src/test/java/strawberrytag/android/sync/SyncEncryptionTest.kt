@@ -9,6 +9,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.resume.ResumeRecord
 import strawberrytag.android.resume.ResumeStore
 
@@ -41,7 +43,7 @@ class SyncEncryptionTest {
             Age.decryptWithIdentity(data, identity)
             fail("nicht abgelehnt: ${data.size} Bytes")
         } catch (e: SyncException) {
-            assertFalse(e.message.isNullOrEmpty())
+            assertTrue(e.text is UiText.Res)
         }
     }
 
@@ -111,7 +113,7 @@ class SyncEncryptionTest {
             folder.readDevice(devB, identity)
             fail()
         } catch (e: SyncException) {
-            assertEquals("Die Datei des Geräts gehört zu einem anderen Gerät.", e.message)
+            assertEquals(UiText.Res(R.string.sync_device_file_foreign), e.text)
         }
     }
 
@@ -175,7 +177,10 @@ class SyncEncryptionTest {
             val result = SyncRun.run(storeB, clockB, folderB, identity, "b")
             assertEquals(0, result.applied)
             assertEquals(1, result.errors.size)
-            assertTrue(result.errors[0], result.errors[0].startsWith(devA.take(8) + ": Die "))
+            val error = result.errors[0] as UiText.Res
+            assertEquals(R.string.sync_device_error, error.id)
+            assertEquals(devA.take(8), error.args[0])
+            assertTrue(error.toString(), error.args[1] is UiText.Res)
             assertEquals(50000L, storeB.get(work)!!.posMs)
             // Die Datei des anderen Geräts bleibt, wie sie ist: nur dieses Gerät schreibt sie.
             assertArrayEquals(data, fileA.readBytes())

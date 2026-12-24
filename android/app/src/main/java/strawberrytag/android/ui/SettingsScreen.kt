@@ -34,7 +34,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import strawberrytag.android.R
 import strawberrytag.android.server.ServerAccess
 
 /** Einstellungen der App: eigener Server, Streaming-Qualität, Abgleich der Hörpositionen. */
@@ -49,75 +51,71 @@ fun SettingsScreen(
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
         Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
-            Text("Einstellungen", style = MaterialTheme.typography.headlineSmall)
+            IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+            Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall)
         }
 
-        Section("Eigener Server")
+        Section(stringResource(R.string.own_server))
         val host = remember(serverEnabled) {
             if (serverEnabled) runCatching { Uri.parse(ServerAccess.credentials().url).host }.getOrNull().orEmpty() else ""
         }
         ListItem(
-            headlineContent = { Text("Server einrichten") },
-            supportingContent = { Text(if (serverEnabled) "Verbunden mit $host" else "Aus") },
+            headlineContent = { Text(stringResource(R.string.server_set_up)) },
+            supportingContent = { Text(if (serverEnabled) stringResource(R.string.server_connected_to, host) else stringResource(R.string.off)) },
             leadingContent = { Icon(Icons.Rounded.Dns, null) },
             trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
             modifier = Modifier.clickable(onClick = onOpenServer),
         )
 
         SwitchRow(
-            "Gehörtes an den Server melden",
-            "Meldet Titel vom Server als gehört, wenn sie zur Hälfte oder 4 Minuten gelaufen sind (Scrobbeln). " +
-                "Dann stimmen dort „Zuletzt gehört“ und die Statistik.",
+            stringResource(R.string.scrobble),
+            stringResource(R.string.scrobble_hint),
             ServerAccess.scrobble,
         ) { ServerAccess.scrobble = it }
 
-        Section("Streaming-Qualität")
+        Section(stringResource(R.string.quality))
         Text(
-            "Höchste Bitrate beim Abspielen vom Server. Liegt eine Datei darüber, wandelt der Server sie um; " +
-                "das spart Datenvolumen, Springen im Titel kann dann aber länger dauern. „Original“ schickt die Datei unverändert.",
+            stringResource(R.string.quality_hint),
             Modifier.padding(horizontal = 20.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        QualityRow("WLAN", ServerAccess.qualityWifi) { ServerAccess.qualityWifi = it }
-        QualityRow("Mobile Daten", ServerAccess.qualityMobile) { ServerAccess.qualityMobile = it }
+        QualityRow(stringResource(R.string.quality_wifi), ServerAccess.qualityWifi) { ServerAccess.qualityWifi = it }
+        QualityRow(stringResource(R.string.quality_mobile), ServerAccess.qualityMobile) { ServerAccess.qualityMobile = it }
         Text(
-            "Berechtigung „Netzwerkstatus“: Nur dafür prüft die App vor jedem Titel vom Server, ob die Verbindung " +
-                "über WLAN oder über mobile Daten läuft (getaktete Netze wie ein Hotspot zählen als mobil). Sie liest " +
-                "dabei keine Netzwerknamen, Standorte oder anderen Daten. Android erteilt diese Berechtigung ohne Rückfrage.",
+            stringResource(R.string.quality_permission),
             Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
 
-        Section("Hörbücher, Hörspiele und Podcasts")
+        Section(stringResource(R.string.settings_spoken_section))
         ListItem(
-            headlineContent = { Text("Hörwerke") },
-            supportingContent = { Text("Erkennung nach Genre und Ordner, Rückfrage, Fristen") },
+            headlineContent = { Text(stringResource(R.string.spoken_word)) },
+            supportingContent = { Text(stringResource(R.string.settings_spoken_hint)) },
             leadingContent = { Icon(Icons.Rounded.Headphones, null) },
             trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
             modifier = Modifier.clickable(onClick = onOpenSpokenWorks),
         )
         ListItem(
-            headlineContent = { Text("Mit anderen Geräten abgleichen") },
-            supportingContent = { Text("Über einen Ordner, den Syncthing, Nextcloud oder OpenCloud abgleicht") },
+            headlineContent = { Text(stringResource(R.string.settings_sync)) },
+            supportingContent = { Text(stringResource(R.string.settings_sync_hint)) },
             leadingContent = { Icon(Icons.Rounded.Sync, null) },
             trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
             modifier = Modifier.clickable(onClick = onOpenSync),
         )
 
-        Section("Berechtigungen")
+        Section(stringResource(R.string.permissions))
         Text(
-            "Wofür die App die Berechtigungen von Android braucht:",
+            stringResource(R.string.permissions_hint),
             Modifier.padding(horizontal = 20.dp),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         PERMISSIONS.forEach { (name, purpose) ->
             ListItem(
-                headlineContent = { Text(name, style = MaterialTheme.typography.bodyMedium) },
-                supportingContent = { Text(purpose, style = MaterialTheme.typography.bodySmall) },
+                headlineContent = { Text(stringResource(name), style = MaterialTheme.typography.bodyMedium) },
+                supportingContent = { Text(stringResource(purpose), style = MaterialTheme.typography.bodySmall) },
             )
         }
     }
@@ -125,12 +123,11 @@ fun SettingsScreen(
 
 /** Alle Berechtigungen aus dem Manifest mit ihrem Zweck; bei neuen Berechtigungen hier ergänzen. */
 private val PERMISSIONS = listOf(
-    "Musik und Audio" to "Deine Musikdateien finden, abspielen und auf Wunsch ihre Tags bearbeiten.",
-    "Benachrichtigungen" to "Die Wiedergabe-Steuerung in der Benachrichtigung und auf dem Sperrbildschirm.",
-    "Wiedergabe im Hintergrund" to "Weiterspielen, wenn die App nicht im Vordergrund ist oder der Bildschirm aus ist.",
-    "Internet" to "Nur für Suchen bei MusicBrainz und LRCLIB, Fingerabdrücke an AcoustID (alles nur, wenn du es startest) " +
-        "und deinen eigenen Server, wenn du ihn eingerichtet hast.",
-    "Netzwerkstatus" to "Nur um WLAN und mobile Daten für die Streaming-Qualität zu unterscheiden.",
+    R.string.permission_audio to R.string.permission_audio_hint,
+    R.string.permission_notifications to R.string.permission_notifications_hint,
+    R.string.permission_background to R.string.permission_background_hint,
+    R.string.permission_internet to R.string.permission_internet_hint,
+    R.string.permission_network to R.string.permission_network_hint,
 )
 
 @Composable
@@ -152,7 +149,7 @@ private fun QualityRow(label: String, initial: Int, onChange: (Int) -> Unit) {
                 FilterChip(
                     selected = value == q,
                     onClick = { value = q; onChange(q) },
-                    label = { Text(if (q == 0) "Original" else "$q kbps") },
+                    label = { Text(if (q == 0) stringResource(R.string.quality_original) else stringResource(R.string.quality_kbps, q)) },
                 )
             }
         }

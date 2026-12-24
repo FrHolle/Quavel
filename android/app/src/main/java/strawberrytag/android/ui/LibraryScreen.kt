@@ -1,6 +1,7 @@
 package strawberrytag.android.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -26,6 +28,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Folder
@@ -65,13 +69,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import strawberrytag.android.R
+import strawberrytag.android.text
 import strawberrytag.android.data.Album
+import strawberrytag.android.data.AlbumSort
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
 import strawberrytag.android.data.Song
+import strawberrytag.android.data.SongSort
 import strawberrytag.android.data.formatDuration
 
 /** Aktionen, die die Bibliothek auslösen kann. */
@@ -86,7 +98,11 @@ interface LibraryActions {
     fun openGroup(kind: GroupKind, group: Group)
 }
 
-private val localTabs = listOf("Titel", "Hörwerke", "Alben", "Interpreten", "Genres", "Ordner")
+/** Reiter der Bibliothek in der Reihenfolge der Anzeige. */
+private enum class LibraryTab(@get:StringRes val label: Int) {
+    Songs(R.string.tab_songs), SpokenWorks(R.string.spoken_word), Albums(R.string.tab_albums), Artists(R.string.tab_artists),
+    Genres(R.string.tab_genres), Folders(R.string.tab_folders), Server(R.string.tab_server)
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -99,10 +115,14 @@ fun LibraryScreen(
     onOpenSettings: () -> Unit = {},
     /** Etwas anderes liegt darüber; „Zurück“ gehört dann nicht der Bibliothek. */
     covered: Boolean = false,
+    songSort: SongSort = SongSort.Name,
+    onSongSort: (SongSort) -> Unit = {},
+    albumSort: AlbumSort = AlbumSort.Name,
+    onAlbumSort: (AlbumSort) -> Unit = {},
     server: (@Composable (query: String, padding: PaddingValues) -> Unit)? = null,
 ) {
     // Der Bereich „Server“ erscheint nur, wenn die Anbindung eingeschaltet ist.
-    val tabs = if (server != null) localTabs + "Server" else localTabs
+    val tabs = if (server != null) LibraryTab.entries else LibraryTab.entries - LibraryTab.Server
     var tab by rememberSaveable { mutableStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -110,8 +130,10 @@ fun LibraryScreen(
     val q = query.trim()
     val works = rememberSpokenWorks(snapshot)
 
-    val songs = remember(snapshot, q) {
-        if (q.isEmpty()) snapshot.songs else snapshot.songs.filter {
+    val sortedSongs = remember(snapshot, songSort) { songSort.sort(snapshot.songs) }
+    val sortedAlbums = remember(snapshot, albumSort) { albumSort.sort(snapshot.albums) }
+    val songs = remember(sortedSongs, q) {
+        if (q.isEmpty()) sortedSongs else sortedSongs.filter {
             it.title.contains(q, true) || it.artist.contains(q, true) || it.album.contains(q, true) || it.displayName.contains(q, true)
         }
     }
@@ -123,7 +145,7 @@ fun LibraryScreen(
     BackHandler(enabled = selection.isNotEmpty() && !covered) { selection = emptySet() }
 
     Column(Modifier.fillMaxSize()) {
-        val selected = remember(snapshot, selection) { if (selection.isEmpty()) emptyList() else snapshot.songs.filter { it.id in selection } }
+        val selected = remember(sortedSongs, selection) { if (selection.isEmpty()) emptyList() else sortedSongs.filter { it.id in selection } }
         if (selected.isNotEmpty()) {
             SelectionBar(
                 count = selected.size,
@@ -135,11 +157,11 @@ fun LibraryScreen(
             )
         } else {
             Row(Modifier.statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Bibliothek", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-                IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, "Einstellungen") }
-                IconButton(onClick = onOpenSync) { Icon(Icons.Rounded.Sync, "Hörpositionen abgleichen") }
+                Text(stringResource(R.string.library), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
+                IconButton(onClick = onOpenSync) { Icon(Icons.Rounded.Sync, stringResource(R.string.sync_title)) }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
-                    Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, "Suchen")
+                    Icon(if (searching) Icons.Rounded.Close else Icons.Rounded.Search, stringResource(R.string.search))
                 }
             }
         }
@@ -150,27 +172,30 @@ fun LibraryScreen(
             OutlinedTextField(
                 query, { query = it },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(focus),
-                placeholder = { Text(if (tab == localTabs.size) "Auf dem Server suchen" else "Titel, Interpret, Album, Dateiname") },
+                placeholder = { Text(stringResource(if (tabs.getOrNull(tab) == LibraryTab.Server) R.string.search_server_hint else R.string.search_hint)) },
                 singleLine = true, shape = RoundedCornerShape(28.dp),
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
             )
         }
         LaunchedEffect(tabs.size) { if (tab >= tabs.size) tab = 0 }
         PrimaryScrollableTabRow(selectedTabIndex = tab.coerceAtMost(tabs.lastIndex), edgePadding = 16.dp, containerColor = Color.Transparent, divider = {}) {
-            tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) }) }
+            tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(t.label)) }) }
         }
         val contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = bottomPadding + 16.dp)
         when (tabs.getOrNull(tab)) {
-            "Titel" -> LazyColumn(contentPadding = contentPadding) {
+            LibraryTab.Songs -> LazyColumn(contentPadding = contentPadding) {
                 if (q.isEmpty()) item { ContinueRow(works.works, actions) }
                 item {
-                    Row(Modifier.padding(horizontal = 8.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { actions.play(songs, 0, shuffle = true) }, enabled = songs.isNotEmpty()) {
-                            Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Zufällig")
+                    Row(Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { actions.play(songs, 0, shuffle = true) }, enabled = songs.isNotEmpty()) {
+                                Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.shuffle_play), maxLines = 1)
+                            }
+                            FilledTonalButton(onClick = { actions.play(songs) }, enabled = songs.isNotEmpty()) {
+                                Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(pluralStringResource(R.plurals.songs_count, songs.size, songs.size), maxLines = 1)
+                            }
                         }
-                        FilledTonalButton(onClick = { actions.play(songs) }, enabled = songs.isNotEmpty()) {
-                            Icon(Icons.Rounded.PlayArrow, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("${songs.size} Titel")
-                        }
+                        SortButton(SongSort.entries, songSort, { stringResource(it.label) }, onSongSort)
                     }
                 }
                 items(songs, key = { it.id }) { s ->
@@ -186,12 +211,13 @@ fun LibraryScreen(
                     )
                 }
             }
-            "Hörwerke" -> SpokenWorksTab(works, q, contentPadding, actions)
-            "Alben" -> AlbumGrid(snapshot.albums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, contentPadding, actions)
-            "Interpreten" -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Artist, Icons.Rounded.Person, contentPadding, actions)
-            "Genres" -> GroupList(snapshot.genres.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Genre, Icons.Rounded.Style, contentPadding, actions)
-            "Server" -> server?.invoke(q, contentPadding)
-            "Ordner" -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Folder, Icons.Rounded.Folder, contentPadding, actions)
+            LibraryTab.SpokenWorks -> SpokenWorksTab(works, q, contentPadding, actions)
+            LibraryTab.Albums -> AlbumGrid(sortedAlbums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, albumSort, onAlbumSort, contentPadding, actions)
+            LibraryTab.Artists -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Artist, Icons.Rounded.Person, contentPadding, actions)
+            LibraryTab.Genres -> GroupList(snapshot.genres.filter { q.isEmpty() || groupTitle(GroupKind.Genre, it).text().contains(q, true) }, GroupKind.Genre, Icons.Rounded.Style, contentPadding, actions)
+            LibraryTab.Folders -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Folder, Icons.Rounded.Folder, contentPadding, actions)
+            LibraryTab.Server -> server?.invoke(q, contentPadding)
+            null -> Unit
         }
     }
 }
@@ -206,21 +232,38 @@ private fun Set<Long>.toggle(id: Long) = if (id in this) this - id else this + i
 private fun SelectionBar(count: Int, onClear: () -> Unit, onPlay: () -> Unit, onPlayNext: () -> Unit, onEnqueue: () -> Unit, onTags: () -> Unit) {
     TopAppBar(
         title = { Text("$count", maxLines = 1) },
-        navigationIcon = { IconButton(onClick = onClear) { Icon(Icons.Rounded.Close, "Auswahl aufheben") } },
+        navigationIcon = { IconButton(onClick = onClear) { Icon(Icons.Rounded.Close, stringResource(R.string.clear_selection)) } },
         actions = {
-            IconButton(onClick = onPlay) { Icon(Icons.Rounded.PlayArrow, "Abspielen") }
-            IconButton(onClick = onPlayNext) { Icon(Icons.Rounded.SkipNext, "Als Nächstes") }
-            IconButton(onClick = onEnqueue) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, "Anhängen") }
+            IconButton(onClick = onPlay) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.play)) }
+            IconButton(onClick = onPlayNext) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.play_next)) }
+            IconButton(onClick = onEnqueue) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.enqueue)) }
             FilledTonalButton(onClick = onTags, modifier = Modifier.padding(end = 8.dp)) {
-                Icon(Icons.Rounded.Sell, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Tags")
+                Icon(Icons.Rounded.Sell, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tags))
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
     )
 }
 
-/** Beschriftung des langen Drückens für Screenreader. */
-private const val MENU_LABEL = "Menü öffnen"
+/** Knopf mit Menü für die Reihenfolge; die gewählte ist angehakt. */
+@Composable
+private fun <T> SortButton(choices: List<T>, selected: T, label: @Composable (T) -> String, onPick: (T) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { menu = true }) { Icon(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort_current, label(selected))) }
+        DropdownMenu(menu, { menu = false }) {
+            choices.forEach { choice ->
+                val checked = choice == selected
+                DropdownMenuItem(
+                    text = { Text(label(choice)) },
+                    onClick = { menu = false; onPick(choice) },
+                    modifier = Modifier.semantics { this.selected = checked },
+                    trailingIcon = if (checked) { { Icon(Icons.Rounded.Check, null) } } else null,
+                )
+            }
+        }
+    }
+}
 
 /** Menü beim langen Drücken auf Alben und Gruppen. */
 @Composable
@@ -229,28 +272,34 @@ private fun SongsMenu(expanded: Boolean, songs: List<Song>, actions: LibraryActi
     fun entry(text: String, onClick: () -> Unit) = DropdownMenuItem(text = { Text(text) }, onClick = { onDismiss(); onClick() })
 
     DropdownMenu(expanded, onDismiss) {
-        entry("Abspielen") { actions.play(songs) }
-        entry("Als Nächstes") { actions.playNext(songs) }
-        entry("Anhängen") { actions.enqueue(songs) }
-        entry("Tags bearbeiten") { actions.editTags(songs) }
+        entry(stringResource(R.string.play)) { actions.play(songs) }
+        entry(stringResource(R.string.play_next)) { actions.playNext(songs) }
+        entry(stringResource(R.string.enqueue)) { actions.enqueue(songs) }
+        entry(stringResource(R.string.edit_tags)) { actions.editTags(songs) }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AlbumGrid(albums: List<Album>, padding: PaddingValues, actions: LibraryActions) {
+private fun AlbumGrid(albums: List<Album>, sort: AlbumSort, onSort: (AlbumSort) -> Unit, padding: PaddingValues, actions: LibraryActions) {
     LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(pluralStringResource(R.plurals.albums_count, albums.size, albums.size), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                SortButton(AlbumSort.entries, sort, { stringResource(it.label) }, onSort)
+            }
+        }
         items(albums, key = { it.id }) { a ->
             var menu by remember { mutableStateOf(false) }
             Box {
                 Column(
                     Modifier
                         .padding(6.dp)
-                        .combinedClickable(onClick = { actions.openAlbum(a) }, onLongClickLabel = MENU_LABEL, onLongClick = { menu = true }),
+                        .combinedClickable(onClick = { actions.openAlbum(a) }, onLongClickLabel = stringResource(R.string.open_menu), onLongClick = { menu = true }),
                 ) {
                     ArtworkImage(a.coverSong.uri, Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(18.dp), sizePx = 400)
                     Spacer(Modifier.height(6.dp))
-                    Text(a.title.ifBlank { "Unbekanntes Album" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
+                    Text(a.title.ifBlank { stringResource(R.string.unknown_album) }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                     Text(a.artist, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 SongsMenu(menu, a.songs, actions) { menu = false }
@@ -269,7 +318,7 @@ private fun GroupList(groups: List<Group>, kind: GroupKind, icon: androidx.compo
             Box {
                 Row(
                     Modifier.fillMaxWidth()
-                        .combinedClickable(onClick = { actions.openGroup(kind, g) }, onLongClickLabel = MENU_LABEL, onLongClick = { menu = true })
+                        .combinedClickable(onClick = { actions.openGroup(kind, g) }, onLongClickLabel = stringResource(R.string.open_menu), onLongClick = { menu = true })
                         .padding(horizontal = 12.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -279,11 +328,11 @@ private fun GroupList(groups: List<Group>, kind: GroupKind, icon: androidx.compo
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         // Bei Ordnern steht der Ordnername vorn, der übergeordnete Pfad darunter.
-                        val title = if (isPath) g.name.substringAfterLast('/') else g.name
+                        val title = groupTitle(kind, g).text()
                         val parent = if (isPath) g.name.substringBeforeLast('/', "") else ""
-                        Text(title.ifBlank { "Unbekannt" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
+                        Text(title.ifBlank { stringResource(R.string.unknown) }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                         Text(
-                            listOf(parent, "${g.songs.size} Titel").filter { it.isNotBlank() }.joinToString(" · "),
+                            listOf(parent, pluralStringResource(R.plurals.songs_count, g.songs.size, g.songs.size)).filter { it.isNotBlank() }.joinToString(" · "),
                             maxLines = 1, overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -317,20 +366,20 @@ fun SongListScreen(
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding + 16.dp)) {
         item {
             Column(Modifier.statusBarsPadding().padding(horizontal = 16.dp)) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
+                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
                 if (coverUri != null) {
                     ArtworkImage(coverUri, Modifier.padding(horizontal = 40.dp, vertical = 8.dp).fillMaxWidth().aspectRatio(1f), RoundedCornerShape(28.dp), sizePx = 800)
                 }
-                Text(title.ifBlank { "Unbekannt" }, style = MaterialTheme.typography.headlineSmall)
+                Text(title.ifBlank { stringResource(R.string.unknown) }, style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "$subtitle · ${songs.size} Titel · ${formatDuration(songs.sumOf { it.durationMs })}",
+                    "$subtitle · ${pluralStringResource(R.plurals.songs_count, songs.size, songs.size)} · ${formatDuration(songs.sumOf { it.durationMs })}",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { actions.play(songs) }) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(4.dp)); Text("Abspielen") }
+                    Button(onClick = { actions.play(songs) }) { Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.play)) }
                     FilledTonalButton(onClick = { actions.play(songs, shuffle = true) }) { Icon(Icons.Rounded.Shuffle, null) }
                     if (canEditTags) FilledTonalButton(onClick = { actions.editTags(songs) }) {
-                        Icon(Icons.Rounded.Sell, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Tags")
+                        Icon(Icons.Rounded.Sell, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tags))
                     }
                 }
                 if (canTreatAs && songs.isNotEmpty()) TreatAsButton(songs, folder)

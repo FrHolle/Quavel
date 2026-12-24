@@ -20,6 +20,8 @@ import org.jaudiotagger.tag.id3.framebody.FrameBodySYLT
 import org.jaudiotagger.tag.images.ArtworkFactory
 import org.jaudiotagger.tag.vorbiscomment.VorbisCommentFieldKey
 import org.jaudiotagger.tag.vorbiscomment.VorbisCommentTag
+import strawberrytag.android.R
+import strawberrytag.android.TextException
 import strawberrytag.android.data.ImageData
 import strawberrytag.android.data.Song
 import strawberrytag.android.lyrics.Lrc
@@ -80,7 +82,7 @@ object TagIO {
     private fun copyToCache(context: Context, song: Song): File {
         val file = workFile(context, song)
         context.contentResolver.openInputStream(song.uri).use { input ->
-            requireNotNull(input) { "Datei nicht lesbar: ${song.displayName}" }
+            if (input == null) throw TextException(R.string.file_unreadable, song.displayName)
             file.outputStream().use { input.copyTo(it) }
         }
         return file
@@ -164,7 +166,7 @@ object TagIO {
                 writeFile(file, tagChanges, cover)
                 // "wt": Datei kürzen und vollständig ersetzen.
                 context.contentResolver.openOutputStream(song.uri, "wt").use { out ->
-                    requireNotNull(out) { "Datei nicht schreibbar: ${song.displayName}" }
+                    if (out == null) throw TextException(R.string.file_not_writable, song.displayName)
                     file.inputStream().use { it.copyTo(out) }
                 }
             } finally {

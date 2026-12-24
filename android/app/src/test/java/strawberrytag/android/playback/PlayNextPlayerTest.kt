@@ -35,4 +35,13 @@ class PlayNextPlayerTest {
         val undone = Enqueued("neu", 3, next = true).rangesToRemove(ids, 1).fold(added) { o, r -> o.cloneAndRemove(r.first, r.last + 1) }
         assertEquals(before.toList(), undone.toList())
     }
+
+    @Test fun movingKeepsTheShuffledSongs() {
+        val titles = listOf("A", "B", "C", "D", "E")
+        val shuffled = order(3, 1, 0, 4, 2)
+        for (from in titles.indices) for (to in titles.indices) {
+            val moved = titles.toMutableList().apply { add(to, removeAt(from)) }
+            assertEquals("DBAEC", shuffled.withMove(from, to).toList().joinToString("") { moved[it] })
+        }
+    }
 }

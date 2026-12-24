@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
@@ -49,7 +51,7 @@ class PagesTest {
     @Test fun missingTargetsDisappear() {
         val empty = LibrarySnapshot(loaded = true)
         libraryPages.forEach { assertNull(restorePage(it.key, empty, serverEnabled = true)) }
-        assertNull(restorePage(Page.GroupPage(GroupKind.Check, Group("Ohne Album", emptyList())).key, empty, serverEnabled = true))
+        assertNull(restorePage(Page.GroupPage(GroupKind.Check, Group("no_album", emptyList())).key, empty, serverEnabled = true))
         serverPages.forEach { assertNull(restorePage(it.key, library, serverEnabled = false)) }
         assertEquals(emptyList<Page>(), resolvePages(listOf(Page.Pending(libraryPages[0].key)), empty, serverEnabled = true))
     }
@@ -66,7 +68,15 @@ class PagesTest {
     }
 
     @Test fun titles() {
-        assertEquals("Das Album", Page.GroupPage(GroupKind.Folder, folder).title)
-        assertEquals("AC/DC", Page.GroupPage(GroupKind.Artist, artist).title)
+        assertEquals(UiText.Raw("Das Album"), groupTitle(GroupKind.Folder, folder))
+        assertEquals(UiText.Raw("AC/DC"), groupTitle(GroupKind.Artist, artist))
+        assertEquals(UiText.Res(R.string.no_genre), groupTitle(GroupKind.Genre, Group("", emptyList())))
+        assertEquals(UiText.Res(R.string.check_no_album), groupTitle(GroupKind.Check, Group("no_album", emptyList())))
+    }
+
+    /** Titel ohne Genre stehen in einer Gruppe mit leerem Namen; auch ihre Seite kommt wieder. */
+    @Test fun songsWithoutGenreAreRestored() {
+        val page = Page.GroupPage(GroupKind.Genre, Group("", emptyList()))
+        assertEquals(page, restorePage(page.key, library.copy(genres = listOf(genre, page.group)), serverEnabled = false))
     }
 }

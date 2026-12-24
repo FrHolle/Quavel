@@ -59,10 +59,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import strawberrytag.android.R
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.ImageData
 import strawberrytag.android.data.Song
@@ -247,7 +249,7 @@ fun TextWithSource(
         if (fromServer) {
             val name = strawberrytag.android.server.ServerAccess.sourceName()
             Icon(
-                Icons.Rounded.Cloud, "Vom Server ($name)",
+                Icons.Rounded.Cloud, stringResource(R.string.from_server_name, name),
                 Modifier.size(13.dp), tint = color.copy(alpha = 0.7f),
             )
             Spacer(Modifier.width(4.dp))

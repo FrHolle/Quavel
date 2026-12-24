@@ -2,27 +2,24 @@ package strawberrytag.android.tagging
 
 import org.json.JSONArray
 import org.json.JSONObject
+import androidx.annotation.StringRes
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 
 /**
  * Aktionen wie im Desktop-Quavel (`src/tagtable/tagactions.cpp`): Ersetzen, Regex, Groß-/Kleinschreibung,
  * Formatieren, Feld leeren, Leerzeichen bereinigen. Das JSON-Format ist dasselbe, Gruppen lassen sich austauschen.
  */
 object TagActions {
-    enum class Type(val label: String) {
-        Replace("Ersetzen"),
-        ReplaceRegex("Ersetzen (regulärer Ausdruck)"),
-        Case("Groß-/Kleinschreibung"),
-        Format("Format-Zeichenkette"),
-        Clear("Feld leeren"),
-        Whitespace("Leerzeichen bereinigen"),
-    }
+    /** Die Reihenfolge ist Teil des JSON-Formats. */
+    enum class Type { Replace, ReplaceRegex, Case, Format, Clear, Whitespace }
 
-    enum class CaseMode(val label: String) {
-        Lower("klein"),
-        Upper("GROSS"),
-        FirstLetter("Erster Buchstabe groß"),
-        Sentence("Satzanfang groß"),
-        Title("Jedes Wort Groß"),
+    enum class CaseMode(@get:StringRes val label: Int) {
+        Lower(R.string.case_lower),
+        Upper(R.string.case_upper),
+        FirstLetter(R.string.case_first_letter),
+        Sentence(R.string.case_sentence),
+        Title(R.string.case_title),
     }
 
     data class Action(
@@ -39,15 +36,15 @@ object TagActions {
             .put("type", type.ordinal).put("field", field).put("search", search).put("replace", replace)
             .put("case_sensitive", caseSensitive).put("case_mode", caseMode.ordinal).put("format", format)
 
-        fun description(): String {
-            val f = if (field.isEmpty()) "allen Feldern" else TagFields.label(field)
+        fun description(): UiText {
+            val f = if (field.isEmpty()) UiText.Res(R.string.all_fields) else TagFields.label(field)
             return when (type) {
-                Type.Replace -> "„$search“ durch „$replace“ ersetzen in $f"
-                Type.ReplaceRegex -> "Regex „$search“ → „$replace“ in $f"
-                Type.Case -> "$f: ${caseMode.label}"
-                Type.Format -> "$f als „$format“"
-                Type.Clear -> "$f leeren"
-                Type.Whitespace -> "Leerzeichen bereinigen in $f"
+                Type.Replace -> UiText.Res(R.string.action_replace, search, replace, f)
+                Type.ReplaceRegex -> UiText.Res(R.string.action_regex, search, replace, f)
+                Type.Case -> UiText.Res(R.string.action_case, f, UiText.Res(caseMode.label))
+                Type.Format -> UiText.Res(R.string.action_format, f, format)
+                Type.Clear -> UiText.Res(R.string.action_clear, f)
+                Type.Whitespace -> UiText.Res(R.string.action_whitespace, f)
             }
         }
 
@@ -140,28 +137,30 @@ object TagActions {
         return current.filter { (k, v) -> values[k].orEmpty() != v }
     }
 
-    fun defaultGroups() = listOf(
+    /** Vorgegebene Gruppen; [name] liefert den Namen zu einer Text-Ressource. */
+    fun defaultGroups(name: (Int) -> String) = listOf(
         Group(
-            "Interpret: „feat.“ vereinheitlichen",
+            name(R.string.group_feat),
             listOf(
                 Action(Type.ReplaceRegex, "artist", "\\s+(featuring|feat|ft)\\.?\\s+", " feat. "),
                 Action(Type.ReplaceRegex, "title", "\\s+(featuring|feat|ft)\\.?\\s+", " feat. "),
             ),
         ),
         Group(
-            "Aufräumen: Leerzeichen und Groß-/Kleinschreibung",
+            name(R.string.group_clean_up),
             listOf(
                 Action(Type.Whitespace),
                 Action(Type.Case, "title", caseMode = CaseMode.Title),
                 Action(Type.Case, "album", caseMode = CaseMode.Title),
             ),
         ),
-        Group("Unterstriche zu Leerzeichen", listOf(Action(Type.Replace, search = "_", replace = " "))),
+        Group(name(R.string.group_underscores), listOf(Action(Type.Replace, search = "_", replace = " "))),
     )
 
     fun groupsToJson(groups: List<Group>): String = JSONArray(groups.map { it.toJson() }).toString()
-    fun groupsFromJson(json: String): List<Group> = runCatching {
+    /** null, wenn sich die Gruppen nicht lesen lassen. */
+    fun groupsFromJson(json: String): List<Group>? = runCatching {
         val a = JSONArray(json)
         (0 until a.length()).map { Group.fromJson(a.getJSONObject(it)) }
-    }.getOrDefault(defaultGroups())
+    }.getOrNull()
 }

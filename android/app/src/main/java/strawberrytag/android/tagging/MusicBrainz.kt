@@ -7,6 +7,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import strawberrytag.android.BuildConfig
+import strawberrytag.android.R
+import strawberrytag.android.TextException
 import strawberrytag.android.data.ImageData
 import java.net.HttpURLConnection
 import java.net.URL
@@ -64,12 +66,12 @@ object MusicBrainz {
                 last = System.currentTimeMillis()
             }
             if (body != null) return@withLock JSONObject(body)
-            if (code == 200) error("Antwort von MusicBrainz zu groß")
-            if (code != 503 || attempt >= 2) error("MusicBrainz antwortet mit $code")
+            if (code == 200) throw TextException(R.string.response_too_large, "MusicBrainz")
+            if (code != 503 || attempt >= 2) throw TextException(R.string.http_status, "MusicBrainz", code)
             attempt++
         }
         @Suppress("UNREACHABLE_CODE")
-        error("unerreichbar")
+        error("unreachable")
     }
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")

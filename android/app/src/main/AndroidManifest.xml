@@ -21,6 +21,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:label="Quavel"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:enableOnBackInvokedCallback="true"
         android:theme="@style/Theme.Quavel">
@@ -54,7 +55,7 @@
         <receiver
             android:name=".widget.OpaquePlayerWidget"
             android:exported="false"
-            android:label="Quavel (deckend)">
+            android:label="@string/widget_opaque">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -66,7 +67,7 @@
         <receiver
             android:name=".widget.TranslucentPlayerWidget"
             android:exported="false"
-            android:label="Quavel (halbtransparent)">
+            android:label="@string/widget_translucent">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -78,7 +79,7 @@
         <receiver
             android:name=".widget.TransparentPlayerWidget"
             android:exported="false"
-            android:label="Quavel (transparent)">
+            android:label="@string/widget_transparent">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -89,6 +90,11 @@
 
         <receiver
             android:name=".widget.WidgetActionReceiver"
-            android:exported="false" />
+            android:exported="false">
+            <!-- Kommt vom System: Das Widget soll nach einem Sprachwechsel nicht in der alten Sprache stehen bleiben. -->
+            <intent-filter>
+                <action android:name="android.intent.action.LOCALE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

@@ -1,0 +1,537 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Allgemein -->
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+    <string name="undo">Undo</string>
+    <string name="redo">Redo</string>
+    <string name="remove">Remove</string>
+    <string name="close">Close</string>
+    <string name="more">More</string>
+    <string name="done">Done</string>
+    <string name="ok">OK</string>
+    <string name="replace">Replace</string>
+    <string name="search">Search</string>
+    <string name="settings">Settings</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="next">Next</string>
+    <string name="previous">Previous</string>
+    <string name="play_next">Play next</string>
+    <string name="enqueue">Add to queue</string>
+    <string name="shuffle_play">Shuffle</string>
+    <string name="tags">Tags</string>
+    <string name="edit_tags">Edit tags</string>
+    <string name="lyrics">Lyrics</string>
+    <string name="queue">Queue</string>
+    <string name="unknown">Unknown</string>
+    <string name="unknown_album">Unknown album</string>
+    <string name="unknown_song">Unknown song</string>
+    <string name="nothing_playing">Nothing is playing</string>
+    <string name="now_playing">Now playing</string>
+    <string name="from_server">From the server</string>
+    <string name="from_server_name">From the server (%1$s)</string>
+    <string name="off">Off</string>
+    <string name="turn_off">Turn off</string>
+    <string name="file">File</string>
+    <plurals name="songs_count">
+        <item quantity="one">%1$d song</item>
+        <item quantity="other">%1$d songs</item>
+    </plurals>
+    <plurals name="albums_count">
+        <item quantity="one">%1$d album</item>
+        <item quantity="other">%1$d albums</item>
+    </plurals>
+    <plurals name="tracks_count">
+        <item quantity="one">%1$d track</item>
+        <item quantity="other">%1$d tracks</item>
+    </plurals>
+    <plurals name="files_count">
+        <item quantity="one">%1$d file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+
+    <!-- Start -->
+    <string name="welcome_text">Player and tag tools for your own music. Everything stays on the device: no account, no telemetry. The network is only used for searches on MusicBrainz and LRCLIB and for fingerprints sent to AcoustID, all only when you start it yourself, and for your own music server if you set one up.</string>
+    <string name="welcome_grant">Allow access to music</string>
+
+    <!-- Bibliothek -->
+    <string name="library">Library</string>
+    <string name="tab_songs">Songs</string>
+    <string name="tab_albums">Albums</string>
+    <string name="tab_artists">Artists</string>
+    <string name="tab_genres">Genres</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_server">Server</string>
+    <string name="no_genre">No genre</string>
+    <string name="search_hint">Title, artist, album, file name</string>
+    <string name="search_server_hint">Search on the server</string>
+    <string name="clear_selection">Clear selection</string>
+    <string name="open_menu">Open menu</string>
+    <string name="sort_current">Sort, currently: %1$s</string>
+    <string name="sort_name">Name</string>
+    <string name="sort_added">Recently added</string>
+    <string name="sort_artist">Artist</string>
+    <string name="sort_year">Year, newest first</string>
+    <plurals name="enqueued_next">
+        <item quantity="one">%1$d song will play next</item>
+        <item quantity="other">%1$d songs will play next</item>
+    </plurals>
+    <plurals name="enqueued_end">
+        <item quantity="one">%1$d song added to the queue</item>
+        <item quantity="other">%1$d songs added to the queue</item>
+    </plurals>
+
+    <!-- Player -->
+    <string name="collapse">Collapse</string>
+    <string name="now_playing_header">NOW PLAYING</string>
+    <string name="square_cover">Square cover</string>
+    <string name="spinning_cover">Round cover, spins like a CD</string>
+    <string name="sleep_timer">Sleep timer …</string>
+    <plurals name="sleep_after">
+        <item quantity="one">Stop after %1$d minute</item>
+        <item quantity="other">Stop after %1$d minutes</item>
+    </plurals>
+    <string name="sleep_off">Timer off</string>
+    <string name="timer">Timer</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="repeat">Repeat</string>
+    <string name="add_to_playlist_menu">Add to playlist …</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+
+    <!-- Warteschlange -->
+    <string name="queue_title">Queue · %1$d</string>
+    <string name="queue_clear">Clear</string>
+    <string name="queue_removed_song">“%1$s” removed</string>
+    <plurals name="queue_removed_songs">
+        <item quantity="one">%1$d song removed</item>
+        <item quantity="other">%1$d songs removed</item>
+    </plurals>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="queue_stop_title">Stop playback?</string>
+    <string name="queue_stop_text">Only the current song is left in the queue.</string>
+    <string name="queue_stop">Stop</string>
+
+    <!-- Songtext -->
+    <string name="lyrics_open">Open (SRT, WebVTT, LRC, text)</string>
+    <string name="lyrics_save_as">Save as %1$s</string>
+    <string name="lyrics_saved_as">Saved as %1$s</string>
+    <string name="lyrics_file_unreadable">the file can\'t be read</string>
+    <string name="lyrics_file_not_writable">the file can\'t be written</string>
+    <string name="lyrics_file_too_large">the file is too large</string>
+    <string name="lyrics_not_text">not a text file</string>
+    <string name="lyrics_file_empty">there is no text in the file</string>
+    <string name="lyrics_too_long">the text is too long for the tags</string>
+    <string name="lyrics_written">Lyrics written to the file</string>
+    <string name="lyrics_save_failed">Saving failed: %1$s</string>
+    <string name="lyrics_import_failed">Import failed: %1$s</string>
+    <string name="lyrics_export_failed">Export failed: %1$s</string>
+    <string name="lyrics_search_failed">Search on LRCLIB failed:\n%1$s</string>
+    <string name="lyrics_none_anywhere">No lyrics in the tags and none on LRCLIB.\nYou can add them with “Tags”.</string>
+    <string name="lyrics_none">No lyrics in the tags.</string>
+    <string name="lyrics_from_file">From the file %1$s, not saved yet</string>
+    <string name="lyrics_synced">synced</string>
+    <string name="lyrics_unsynced">without timestamps</string>
+    <string name="lyrics_from_tags">From the tags of the file</string>
+    <string name="lyrics_searching">searching LRCLIB …</string>
+    <string name="lyrics_nothing_found">nothing found on LRCLIB</string>
+    <string name="lyrics_ask_follow">Also search LRCLIB for the next songs without lyrics while the lyrics are open?</string>
+    <string name="lyrics_follow_no">No</string>
+    <string name="lyrics_follow_yes">Yes, keep searching</string>
+    <string name="lyrics_search_lrclib">Search LRCLIB</string>
+    <string name="lyrics_search_online">Search online</string>
+    <string name="lyrics_search_again">Search again</string>
+    <string name="lyrics_show_tags">Show tags</string>
+    <string name="lyrics_other_match">Other match</string>
+    <string name="lyrics_save_to_tags">Save to tags</string>
+    <string name="lyrics_replace_title">Replace lyrics?</string>
+    <string name="lyrics_replace_with_file">The file already has lyrics. Replace them with the text from %1$s?</string>
+    <string name="lyrics_replace_with_match">The file already has lyrics. Replace them with the match from LRCLIB?</string>
+
+    <!-- Netzwerk -->
+    <string name="https_only">Only HTTPS is allowed</string>
+    <string name="response_too_large">The response from %1$s is too large</string>
+    <string name="http_status">%1$s responded with %2$d</string>
+    <string name="acoustid_invalid_key">AcoustID: invalid API key</string>
+    <string name="acoustid_error">AcoustID: %1$s</string>
+    <string name="error">Error</string>
+
+    <!-- Hörwerke -->
+    <string name="spoken_word">Spoken word</string>
+    <string name="kind_audiobook">Audiobook</string>
+    <string name="kind_drama">Radio play</string>
+    <string name="kind_podcast">Podcast</string>
+    <string name="kind_music">Music</string>
+    <string name="audiobooks">Audiobooks</string>
+    <string name="dramas">Radio plays</string>
+    <string name="podcasts">Podcasts</string>
+    <string name="continue_listening">Continue listening</string>
+    <string name="chapter_of">Chapter %1$d of %2$d</string>
+    <plurals name="chapters_count">
+        <item quantity="one">%1$d chapter</item>
+        <item quantity="other">%1$d chapters</item>
+    </plurals>
+    <string name="time_left">%1$s left</string>
+    <string name="work_listened">listened</string>
+    <string name="work_kept">kept</string>
+    <string name="work_stale">not listened to for a long time</string>
+    <string name="works_nothing_found">Nothing found.</string>
+    <string name="works_empty">No audiobooks, radio plays or podcasts found. They are recognized by their genre. You can also assign an album by hand with “Treat as …” on its page.</string>
+    <string name="work_files_missing">The files of this title are missing on this device.</string>
+    <string name="chapter_at">Chapter %1$d at %2$s</string>
+    <string name="position_at">at %1$s</string>
+    <string name="not_on_device">not on this device</string>
+    <string name="mark_listened">Mark as listened</string>
+    <string name="delete_position">Delete position</string>
+    <string name="from_start">From the start</string>
+    <string name="back_to_chapter">Back to chapter %1$d at %2$s</string>
+    <string name="work_unkeep">Don\'t keep anymore</string>
+    <string name="work_keep">Keep, never expires</string>
+    <string name="treat_as_music">Treat as music</string>
+    <string name="treat_automatic">Automatic by genre</string>
+    <string name="treat_as">Treat as: %1$s</string>
+    <string name="treat_as_automatic">automatic</string>
+    <string name="continue_at">Continue at %1$s?</string>
+    <string name="continue_countdown">Continue (%1$d)</string>
+    <string name="speed_title">Speed %1$s</string>
+    <string name="speed_hint">Applies to this title and is remembered with its position.</string>
+    <string name="remember_positions">Remember positions</string>
+    <string name="remember_positions_hint">Continue audiobooks, radio plays and podcasts where you left off.</string>
+    <string name="ask_before_resume">Ask before continuing</string>
+    <string name="ask_before_resume_hint">Without an answer, playback continues at the remembered position after 5 seconds.</string>
+    <string name="music_normal_speed">Songs at normal speed</string>
+    <string name="music_normal_speed_hint">The speed set for an audiobook does not apply to the songs in it.</string>
+    <string name="genres_hint">An album counts as spoken word when songs with one of these genres make up more than half of its playing time. The other songs then belong to it. One genre per line, parts of a genre match too.</string>
+    <string name="genres_restore">Restore defaults</string>
+    <string name="folders_hint">Everything in these folders and their subfolders is treated this way, whatever the genre is.</string>
+    <string name="folder_add">Add folder …</string>
+    <string name="albums_hint">Albums assigned by hand. They take precedence over folders and genres.</string>
+    <string name="expiry_title">Remove positions after</string>
+    <string name="expiry_hint">Days without listening, 0 = never. “Keep” in “Spoken word” exempts a single title.</string>
+    <string name="expiry_days">%1$s (days)</string>
+    <string name="folder_as_audiobook">Treat folder as audiobook</string>
+
+    <!-- Einstellungen -->
+    <string name="own_server">Your own server</string>
+    <string name="server_set_up">Set up server</string>
+    <string name="server_connected_to">Connected to %1$s</string>
+    <string name="scrobble">Report plays to the server</string>
+    <string name="scrobble_hint">Reports songs from the server as played after half of the song or 4 minutes (scrobbling). This keeps “Recently played” and the statistics there correct.</string>
+    <string name="quality">Streaming quality</string>
+    <string name="quality_hint">Highest bitrate when playing from the server. If a file is above it, the server converts it; this saves data, but seeking in the song can take longer. “Original” sends the file unchanged.</string>
+    <string name="quality_wifi">Wi-Fi</string>
+    <string name="quality_mobile">Mobile data</string>
+    <string name="quality_original">Original</string>
+    <string name="quality_kbps">%1$d kbps</string>
+    <string name="quality_permission">“Network state” permission: only for this, the app checks before each song from the server whether the connection uses Wi-Fi or mobile data (metered networks such as a hotspot count as mobile). It reads no network names, locations or other data. Android grants this permission without asking.</string>
+    <string name="settings_spoken_section">Audiobooks, radio plays and podcasts</string>
+    <string name="settings_spoken_hint">Recognition by genre and folder, prompt, expiry</string>
+    <string name="settings_sync">Sync with other devices</string>
+    <string name="settings_sync_hint">Through a folder synced by Syncthing, Nextcloud or OpenCloud</string>
+    <string name="permissions">Permissions</string>
+    <string name="permissions_hint">What the app needs the Android permissions for:</string>
+    <string name="permission_audio">Music and audio</string>
+    <string name="permission_audio_hint">Find and play your music files and edit their tags if you want to.</string>
+    <string name="permission_notifications">Notifications</string>
+    <string name="permission_notifications_hint">The playback controls in the notification and on the lock screen.</string>
+    <string name="permission_background">Background playback</string>
+    <string name="permission_background_hint">Keep playing when the app is not in the foreground or the screen is off.</string>
+    <string name="permission_internet">Internet</string>
+    <string name="permission_internet_hint">Only for searches on MusicBrainz and LRCLIB, fingerprints sent to AcoustID (all only when you start it) and your own server if you have set one up.</string>
+    <string name="permission_network">Network state</string>
+    <string name="permission_network_hint">Only to tell Wi-Fi from mobile data for the streaming quality.</string>
+
+    <!-- Eigener Server -->
+    <string name="server_disabled">The server connection is turned off</string>
+    <string name="server_not_found">Server not found</string>
+    <string name="server_timeout">The connection timed out</string>
+    <string name="server_ssl_failed">Secure connection failed (certificate?)</string>
+    <string name="server_connection_failed">Connection failed</string>
+    <string name="server_unexpected_error">Unexpected error</string>
+    <string name="server_response_too_large">The response of the server is too large</string>
+    <string name="server_login_refused">Login refused (HTTP %1$d)</string>
+    <string name="server_no_api">No Subsonic API found at this address</string>
+    <string name="server_api_off">The Subsonic API is turned off on this server</string>
+    <string name="server_redirects">The server redirects; please enter the final address</string>
+    <string name="server_http_error">The server responded with HTTP %1$d</string>
+    <string name="server_bad_response">Not a Subsonic response; is the address correct?</string>
+    <string name="server_request_incomplete">Incomplete request</string>
+    <string name="server_version_mismatch">The versions of server and app don\'t match</string>
+    <string name="server_wrong_login">Wrong user name or password (for Funkwhale, use the Subsonic API password)</string>
+    <string name="server_no_token_login">The server does not allow token login</string>
+    <string name="server_no_permission">No permission</string>
+    <string name="server_not_available">Not found</string>
+    <string name="server_error">Error from the server: %1$s</string>
+    <string name="server_enter_https">Please enter an HTTPS address, e.g. https://music.example.org</string>
+    <string name="server_login_missing">User name and password are missing</string>
+    <string name="server_connected_saved">Connected and saved</string>
+    <string name="server_intro">Stream music from a server with a Subsonic API, e.g. Funkwhale, Navidrome or Gonic. When the connection is turned on, the app connects to this server as soon as you open the “Server” tab or play a song from it. Otherwise it does not talk to it.</string>
+    <string name="server_funkwhale">Funkwhale: request a separate password under Settings → “Subsonic API password” and enter it here, not the account password. You can revoke it there at any time.</string>
+    <string name="server_security">Security: HTTPS only. The password itself is never sent, each request uses a new one-time token. Address, user name and password are stored on the device, encrypted with a key from the Android Keystore; they are not backed up and not transferred to a new device. Screenshots are blocked on this page.</string>
+    <string name="server_address">Server address</string>
+    <string name="server_address_example">https://music.example.org</string>
+    <string name="server_user">User name</string>
+    <string name="server_password">Password</string>
+    <string name="server_password_stored">Password (saved, leave empty to keep it)</string>
+    <string name="server_check_save">Check and save</string>
+    <string name="server_check_enable">Check and turn on</string>
+    <string name="server_turned_off">Turned off, the login data stays saved</string>
+    <string name="server_login_deleted">Login data deleted from the device</string>
+    <string name="server_delete_login">Delete login data</string>
+    <string name="server_none">No server set up.</string>
+    <string name="server_searching">Searching the server …</string>
+    <string name="server_found">%1$s, %2$s on the server</string>
+    <string name="server_loading_favorites">Loading favorites …</string>
+    <plurals name="server_favorites_count">
+        <item quantity="one">%1$d favorite</item>
+        <item quantity="other">%1$d favorites</item>
+    </plurals>
+    <string name="server_loading_playlists">Loading playlists …</string>
+    <plurals name="server_playlists_count">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlists</item>
+    </plurals>
+    <string name="server_loading_albums">Loading albums … (%1$d)</string>
+    <plurals name="server_albums_count">
+        <item quantity="one">%1$d album on the server</item>
+        <item quantity="other">%1$d albums on the server</item>
+    </plurals>
+    <string name="server_reload">Reload</string>
+    <string name="server_favorites">Favorites</string>
+    <string name="server_playlists">Playlists</string>
+    <string name="unnamed">Unnamed</string>
+    <string name="playlist">Playlist</string>
+    <string name="playlist_by">Playlist by %1$s</string>
+    <string name="playlist_added">Added to “%1$s”</string>
+    <string name="playlist_created">Playlist “%1$s” created</string>
+    <string name="add_to_playlist">Add to playlist</string>
+    <string name="playlists_empty">No playlists on the server yet.</string>
+    <string name="playlist_new">New playlist</string>
+    <string name="playlist_create">Create</string>
+
+    <!-- Abgleich der Hörpositionen -->
+    <string name="sync_title">Sync positions</string>
+    <string name="sync_intro">Syncs the positions in audiobooks, radio plays and podcasts with other devices, through a folder that Syncthing, the Nextcloud or OpenCloud client or a NAS share keeps the same on all devices. Quavel only reads and writes files in this folder and does not talk to any server.</string>
+    <string name="sync_folder">Folder: %1$s</string>
+    <string name="sync_folder_encrypted">Folder: %1$s (encrypted)</string>
+    <string name="sync_key_in_memory">The key could not be stored securely; after restarting the app the passphrase is needed again.</string>
+    <string name="passphrase">Passphrase</string>
+    <string name="sync_unlock">Unlock</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_set_up_section">Set up</string>
+    <string name="sync_other_folder">Choose another folder</string>
+    <string name="sync_choose_folder">Choose folder …</string>
+    <string name="sync_choose_other_folder">Choose another folder …</string>
+    <string name="sync_exists_encrypted">An encrypted sync is already set up in this folder. Enter the passphrase to join.</string>
+    <string name="sync_exists">A sync is already set up in this folder.</string>
+    <string name="sync_join">Join this sync folder</string>
+    <string name="sync_creates_folder">The subfolder “Strawberrytag-Sync” will be created in this folder.</string>
+    <string name="sync_encrypt">Encrypt end-to-end with a passphrase</string>
+    <string name="passphrase_new">Passphrase (at least %1$d characters)</string>
+    <string name="passphrase_repeat">Repeat passphrase</string>
+    <string name="passphrase_warning">Each device needs the passphrase once when joining. Without the passphrase there is no recovery.</string>
+    <string name="sync_set_up">Set up the sync folder</string>
+    <string name="sync_status_locked">Locked</string>
+    <string name="sync_status_syncing">Syncing …</string>
+    <string name="sync_status_last">Last synced %1$s</string>
+    <string name="sync_status_ready">Ready</string>
+    <string name="sync_enter_passphrase">Please enter the passphrase of the sync folder.</string>
+    <string name="sync_clock_ahead">The clock of a device is more than one day ahead.</string>
+    <string name="sync_failed">Sync failed: %1$s</string>
+    <string name="sync_folder_unreadable">The folder can\'t be read: %1$s</string>
+    <string name="sync_encrypted_enter_passphrase">This sync folder is encrypted. Please enter the passphrase.</string>
+    <string name="sync_setup_failed">Setup failed: %1$s</string>
+    <string name="sync_no_folder">No sync folder selected.</string>
+    <string name="sync_device_error">%1$s: %2$s</string>
+    <string name="sync_cannot_create">%1$s can\'t be created.</string>
+    <string name="sync_created_as">The storage created %1$s as %2$s.</string>
+    <string name="sync_cannot_open">%1$s can\'t be opened.</string>
+    <string name="sync_too_large">%1$s is too large.</string>
+    <string name="sync_cannot_write">%1$s can\'t be written.</string>
+    <string name="sync_read_failed">%1$s can\'t be read: %2$s</string>
+    <string name="sync_write_failed">%1$s can\'t be written: %2$s</string>
+    <string name="sync_no_access">No access to the sync folder anymore. Please choose the folder again.</string>
+    <string name="sync_not_set_up">The folder is not set up for syncing.</string>
+    <string name="sync_bad_manifest">The sync folder is damaged: %1$s is not a Quavel sync manifest.</string>
+    <string name="sync_too_new">The sync folder was set up by a newer version of Quavel. Please update Quavel.</string>
+    <string name="sync_bad_public_key">The sync folder is damaged: the public key in %1$s is invalid.</string>
+    <string name="sync_unknown_encryption">The sync folder uses an unknown encryption.</string>
+    <string name="sync_already_set_up">The folder is already set up for syncing.</string>
+    <string name="sync_key_file_missing">The key file of the sync folder is missing.</string>
+    <string name="sync_key_mismatch">The key of the sync folder doesn\'t match its public key.</string>
+    <string name="sync_encryption_removed">The sync folder was set up with encryption, but is not encrypted anymore. Nothing is synced; set up the sync again if this is intended.</string>
+    <string name="sync_locked">The sync folder is locked.</string>
+    <string name="sync_bad_device_id">The device ID is invalid.</string>
+    <string name="sync_wrong_device_key">The key of this device doesn\'t belong to the sync folder. Please enter the passphrase again.</string>
+    <string name="sync_device_file_damaged">The file of the device is damaged.</string>
+    <string name="sync_device_file_foreign">The file of the device belongs to another device.</string>
+    <string name="age_bad_recipient">The public key of the sync folder is invalid.</string>
+    <string name="age_bad_key">The key is invalid.</string>
+    <string name="age_uses_passphrase">The file is encrypted with a passphrase.</string>
+    <string name="age_other_key">The file is encrypted with another key.</string>
+    <string name="age_no_passphrase">The file is not encrypted with a passphrase.</string>
+    <string name="age_too_expensive">The encrypted file needs too much memory to decrypt.</string>
+    <string name="age_wrong_passphrase">The passphrase is wrong.</string>
+    <string name="age_damaged">The encrypted file is damaged.</string>
+    <string name="age_wrong_version">The file is not encrypted with age version 1.</string>
+    <string name="age_incomplete">The encrypted file is incomplete.</string>
+    <string name="age_modified">The encrypted file was modified or is damaged.</string>
+    <string name="age_low_memory">The device has too little memory for this passphrase encryption.</string>
+
+    <!-- Tag-Werkstatt -->
+    <string name="workshop">Tag workshop</string>
+    <plurals name="workshop_intro">
+        <item quantity="one">%1$d song checked. Editing works like on the desktop: field panel with &lt;keep&gt;, file name ↔ tag, actions and MusicBrainz.</item>
+        <item quantity="other">%1$d songs checked. Editing works like on the desktop: field panel with &lt;keep&gt;, file name ↔ tag, actions and MusicBrainz.</item>
+    </plurals>
+    <string name="check_no_artist">Without artist</string>
+    <string name="check_no_artist_hint">The artist is missing</string>
+    <string name="check_no_album">Without album</string>
+    <string name="check_no_album_hint">The album is missing</string>
+    <string name="check_no_track">Without track number</string>
+    <string name="check_no_track_hint">Important for the order in the album</string>
+    <string name="check_no_year">Without year</string>
+    <string name="check_no_year_hint">The release year is missing</string>
+    <string name="check_no_genre">Without genre</string>
+    <string name="check_no_genre_hint">The genre is missing</string>
+    <string name="check_title_is_filename">Title = file name</string>
+    <string name="check_title_is_filename_hint">No title tag, only the file name</string>
+    <string name="check_underscores">Underscores in the title</string>
+    <string name="check_underscores_hint">e.g. from old downloads</string>
+
+    <!-- Tag-Editor -->
+    <string name="field_title">Title</string>
+    <string name="field_artist">Artist</string>
+    <string name="field_album">Album</string>
+    <string name="field_albumartist">Album artist</string>
+    <string name="field_track">Track no.</string>
+    <string name="field_disc">Disc no.</string>
+    <string name="field_year">Year</string>
+    <string name="field_genre">Genre</string>
+    <string name="field_composer">Composer</string>
+    <string name="field_performer">Performer</string>
+    <string name="field_grouping">Grouping</string>
+    <string name="field_comment">Comment</string>
+    <string name="field_lyrics">Lyrics</string>
+    <string name="field_filename">File name</string>
+    <string name="image_unusable">Image can\'t be used (only JPEG, PNG or animated images up to 10 MB)</string>
+    <string name="still_failed">The still image could not be created</string>
+    <string name="save">Save</string>
+    <string name="save_count">Save (%1$d)</string>
+    <string name="files">Files</string>
+    <plurals name="files_saved">
+        <item quantity="one">%1$d file saved</item>
+        <item quantity="other">%1$d files saved</item>
+    </plurals>
+    <string name="save_errors">Errors:</string>
+    <string name="file_error">%1$s: %2$s</string>
+    <string name="file_unreadable">File can\'t be read: %1$s</string>
+    <string name="file_not_writable">File can\'t be written: %1$s</string>
+    <string name="filename_to_tag">File name → tag</string>
+    <string name="tag_to_filename">Tag → file name</string>
+    <string name="tag_to_tag">Tag → tag</string>
+    <string name="actions">Actions</string>
+    <string name="pattern">Pattern</string>
+    <string name="format">Format</string>
+    <string name="filename_to_tag_hint" formatted="false">%dummy% skips parts, / accesses folders.</string>
+    <string name="tag_to_filename_hint" formatted="false">%track2% and %disc2% have two digits, %track3% three and %track4% four. Files are renamed when saving and stay in their folder.</string>
+    <string name="discard_title">Discard changes?</string>
+    <plurals name="discard_text">
+        <item quantity="one">%1$d file has unsaved changes.</item>
+        <item quantity="other">%1$d files have unsaved changes.</item>
+    </plurals>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
+    <string name="covers_differ">Different covers &lt;keep&gt;</string>
+    <string name="cover_none">No embedded cover</string>
+    <string name="cover_embedded">Embedded cover</string>
+    <string name="cover">Cover</string>
+    <string name="image">Image</string>
+    <string name="options">Options</string>
+    <string name="keep_values">&lt;keep&gt; – keep the values</string>
+    <string name="blank_field">&lt;blank&gt; – clear the field</string>
+    <string name="apply">Apply</string>
+    <plurals name="apply_files">
+        <item quantity="one">Apply (%1$d file)</item>
+        <item quantity="other">Apply (%1$d files)</item>
+    </plurals>
+    <plurals name="run_files">
+        <item quantity="one">Run (%1$d file)</item>
+        <item quantity="other">Run (%1$d files)</item>
+    </plurals>
+    <string name="characters_title">Replace special characters with</string>
+    <string name="characters_similar">Similar (꞉ ？ ∕)</string>
+    <string name="characters_ascii">Simple (-)</string>
+    <string name="characters_underscore">Underscores (_)</string>
+    <string name="characters_hint">Older car radios and basic MP3 players may not be able to show the similar characters, use the simple ones for them. Also applies to file names edited directly and to actions.</string>
+    <string name="preview">Preview</string>
+    <string name="preview_unchanged">– does not match / no change</string>
+    <string name="target_field">Target field</string>
+    <string name="actions_hint">Same format as the action groups on the desktop.</string>
+    <string name="animated_cover">Animated cover</string>
+    <string name="animated_cover_text">M4A files only support GIF and PNG as animated cover. This image can only be embedded there as a still image (JPEG).</string>
+    <string name="embed_still">Embed as still image</string>
+    <string name="skip_m4a">Skip M4A files</string>
+
+    <!-- Aktionen -->
+    <string name="all_fields">all fields</string>
+    <string name="action_replace">Replace “%1$s” with “%2$s” in %3$s</string>
+    <string name="action_regex">Regex “%1$s” → “%2$s” in %3$s</string>
+    <string name="action_case">%1$s: %2$s</string>
+    <string name="action_format">%1$s as “%2$s”</string>
+    <string name="action_clear">Clear %1$s</string>
+    <string name="action_whitespace">Remove extra whitespace in %1$s</string>
+    <string name="case_lower">lower case</string>
+    <string name="case_upper">UPPER CASE</string>
+    <string name="case_first_letter">First letter upper case</string>
+    <string name="case_sentence">Sentence case</string>
+    <string name="case_title">Title Case (Each Word)</string>
+    <string name="group_feat">Artist: consistent “feat.”</string>
+    <string name="group_clean_up">Clean up: whitespace and title case</string>
+    <string name="group_underscores">Underscores to spaces</string>
+
+    <!-- MusicBrainz und Fingerabdruck -->
+    <string name="mb_album">Album</string>
+    <string name="mb_song">Song</string>
+    <string name="mb_fingerprint">Fingerprint</string>
+    <string name="mb_album_hint">No login. Only artist and album are sent.</string>
+    <string name="mb_song_hint">No login. Only title and artist are sent.</string>
+    <string name="mb_fingerprint_hint">Like on the desktop: the fingerprint is calculated on the device. Only fingerprint and length are sent to AcoustID.</string>
+    <string name="mb_search_album">Search album</string>
+    <string name="mb_search_song">Search song</string>
+    <string name="mb_artist_optional">Artist (optional)</string>
+    <string name="mb_nothing_found">Nothing found</string>
+    <string name="acoustid_key">AcoustID API key</string>
+    <string name="acoustid_key_hide">Hide key</string>
+    <string name="acoustid_key_show">Show key</string>
+    <string name="acoustid_key_hint">Free at acoustid.org/new-application. Stored encrypted with the Android Keystore and not transferred to other devices.</string>
+    <plurals name="identify_files">
+        <item quantity="one">Identify %1$d file</item>
+        <item quantity="other">Identify %1$d files</item>
+    </plurals>
+    <string name="identify_again">Identify again (missing ones)</string>
+    <string name="identify_progress">Fingerprint %1$d of %2$d …</string>
+    <plurals name="identify_unknown">
+        <item quantity="one">%1$d file without a match on AcoustID.</item>
+        <item quantity="other">%1$d files without a match on AcoustID.</item>
+    </plurals>
+    <string name="identified_files">identified: %1$d of %2$d</string>
+    <plurals name="assigned_files">
+        <item quantity="one">%1$d of %2$d file assigned (fingerprint, length, title, track number). Files without a match stay unchanged.</item>
+        <item quantity="other">%1$d of %2$d files assigned (fingerprint, length, title, track number). Files without a match stay unchanged.</item>
+    </plurals>
+    <string name="embed_cover_art">Embed cover (Cover Art Archive)</string>
+    <string name="no_safe_match">→ no reliable match</string>
+    <string name="loading_cover">Loading cover …</string>
+    <string name="apply_to_tags">Apply to the tags</string>
+    <string name="disc_number">CD %1$d</string>
+    <string name="track_position">Track %1$d</string>
+    <string name="track_position_of">Track %1$d/%2$d</string>
+
+    <!-- Widget -->
+    <string name="widget_opaque">Quavel (opaque)</string>
+    <string name="widget_translucent">Quavel (translucent)</string>
+    <string name="widget_transparent">Quavel (transparent)</string>
+</resources>

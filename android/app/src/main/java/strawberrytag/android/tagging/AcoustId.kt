@@ -8,10 +8,14 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import strawberrytag.android.BuildConfig
+import strawberrytag.android.R
+import strawberrytag.android.TextException
+import strawberrytag.android.UiText
 import strawberrytag.android.data.ImageData
 import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
+import androidx.annotation.StringRes
 
 /** Ein Treffer: Aufnahme auf einer bestimmten Release mit CD- und Titelnummer. */
 data class RecordingMatch(
@@ -31,6 +35,9 @@ data class RecordingMatch(
     /** Sicherheit 0..1 (AcoustID-Score), bei der Textsuche der MusicBrainz-Score / 100. */
     val score: Double,
 )
+
+/** AcoustID hat die Anfrage abgelehnt; das trifft alle weiteren Dateien genauso. */
+class AcoustIdException(@StringRes id: Int, vararg args: Any) : TextException(id, *args)
 
 /**
  * AcoustID wie am Desktop: Fingerabdruck + Länge gegen die Datenbank, Antwort mit den
@@ -65,7 +72,7 @@ object AcoustId {
                     val code = conn.responseCode
                     val stream = if (code == 200) conn.inputStream else conn.errorStream
                     stream?.use { ImageData.readLimited(it, 4 * 1024 * 1024) }?.toString(Charsets.UTF_8)
-                        ?: error("AcoustID antwortet mit $code")
+                        ?: throw AcoustIdException(R.string.http_status, "AcoustID", code)
                 } finally {
                     conn.disconnect()
                 }
@@ -79,7 +86,8 @@ object AcoustId {
     internal fun parse(json: JSONObject): List<RecordingMatch> {
         if (json.optString("status") != "ok") {
             val msg = json.optJSONObject("error")?.optString("message").orEmpty()
-            error(if (msg.contains("invalid API key", ignoreCase = true)) "AcoustID: ungültiger API-Schlüssel" else "AcoustID: ${msg.ifBlank { "Fehler" }}")
+            throw if (msg.contains("invalid API key", ignoreCase = true)) AcoustIdException(R.string.acoustid_invalid_key)
+            else AcoustIdException(R.string.acoustid_error, if (msg.isBlank()) UiText.Res(R.string.error) else msg)
         }
         val out = ArrayList<RecordingMatch>()
         json.optJSONArray("results").forEachObject { result ->

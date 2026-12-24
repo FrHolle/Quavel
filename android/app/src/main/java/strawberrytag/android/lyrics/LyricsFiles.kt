@@ -3,6 +3,7 @@ package strawberrytag.android.lyrics
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -14,8 +15,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import strawberrytag.android.R
+import strawberrytag.android.TextException
 
 /**
  * Songtexte und Transkripte als Datei. Zugegriffen wird nur auf die eine Datei, die in der Auswahl des Systems
@@ -36,11 +40,11 @@ object LyricsFiles {
         }
     }
 
-    class ImportError(message: String) : Exception(message)
+    class ImportError(@StringRes id: Int) : TextException(id)
 
     internal suspend fun read(context: Context, uri: Uri): Search.Imported = withContext(Dispatchers.IO) {
         val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Datei"
+            ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: context.getString(R.string.file)
         // Ein Byte mehr als erlaubt lesen, damit zu große Dateien auffallen, ohne ganz im Speicher zu landen.
         val data = context.contentResolver.openInputStream(uri)?.use { input ->
             val out = java.io.ByteArrayOutputStream()
@@ -51,22 +55,22 @@ object LyricsFiles {
                 out.write(buffer, 0, n)
             }
             out.toByteArray()
-        } ?: throw ImportError("Datei nicht lesbar")
+        } ?: throw ImportError(R.string.lyrics_file_unreadable)
         Search.Imported(name, check(data))
     }
 
     /** Songtext aus dem Inhalt einer Datei, mit einer verständlichen Meldung, wenn er sich nicht verwenden lässt. */
     fun check(data: ByteArray): String {
-        if (data.size > Transcript.MAX_BYTES) throw ImportError("Datei ist zu groß")
-        val text = Transcript.import(Transcript.decode(data) ?: throw ImportError("keine Textdatei"))
-        if (text.isBlank()) throw ImportError("kein Text in der Datei")
-        if (text.length > LyricsText.MAX_CHARS) throw ImportError("Text ist zu lang für die Tags")
+        if (data.size > Transcript.MAX_BYTES) throw ImportError(R.string.lyrics_file_too_large)
+        val text = Transcript.import(Transcript.decode(data) ?: throw ImportError(R.string.lyrics_not_text))
+        if (text.isBlank()) throw ImportError(R.string.lyrics_file_empty)
+        if (text.length > LyricsText.MAX_CHARS) throw ImportError(R.string.lyrics_too_long)
         return text
     }
 
     suspend fun write(context: Context, uri: Uri, text: String) = withContext(Dispatchers.IO) {
         context.contentResolver.openOutputStream(uri, "wt").use { out ->
-            (out ?: throw ImportError("Datei nicht schreibbar")).write(text.toByteArray())
+            (out ?: throw ImportError(R.string.lyrics_file_not_writable)).write(text.toByteArray())
         }
     }
 }
@@ -77,14 +81,14 @@ internal fun LyricsFileMenu(lyrics: String, onImport: () -> Unit, onExport: (Lyr
     var open by remember { mutableStateOf(false) }
     val synced = remember(lyrics) { Lrc.isSynced(lyrics) }
     Box {
-        TextButton(onClick = { open = true }) { Text("Datei") }
+        TextButton(onClick = { open = true }) { Text(stringResource(R.string.file)) }
         DropdownMenu(open, onDismissRequest = { open = false }) {
-            DropdownMenuItem(text = { Text("Öffnen (SRT, WebVTT, LRC, Text)") }, onClick = { open = false; onImport() })
+            DropdownMenuItem(text = { Text(stringResource(R.string.lyrics_open)) }, onClick = { open = false; onImport() })
             if (lyrics.isNotBlank()) {
                 HorizontalDivider()
                 for (format in LyricsFiles.Format.entries) {
                     if (format.synced && !synced) continue
-                    DropdownMenuItem(text = { Text("Als ${format.label} speichern") }, onClick = { open = false; onExport(format) })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.lyrics_save_as, format.label)) }, onClick = { open = false; onExport(format) })
                 }
             }
         }

@@ -4,6 +4,11 @@ Moderner Musikplayer für die eigene Musiksammlung, mit den Tag-Werkzeugen des
 Desktop-Quavel. Kotlin, Jetpack Compose (Material 3), Media3/ExoPlayer,
 jaudiotagger. Mindestens Android 11.
 
+Die Oberfläche gibt es auf Englisch (Standard, `res/values/strings.xml`) und
+Deutsch (`res/values-de/strings.xml`). Sie folgt der Systemsprache; ab Android 13
+lässt sich die Sprache auch in den Systemeinstellungen nur für Quavel wählen.
+Klassen ohne Zugriff auf Ressourcen melden Texte als `UiText`.
+
 ## Leitidee
 
 Der Player steht im Vordergrund, Tagging ist immer einen Tipp entfernt.
@@ -16,7 +21,7 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 | großes Cover, wischen für Weiter/Zurück | Cover im Vollbild-Player, mit Wischgeste |
 | wellige Fortschrittsleiste (Material 3 Expressive) | `WavySeekBar`, schwingt nur während der Wiedergabe |
 | Mehrfachwerte bei Interpreten (`;`, `feat.`) | Interpreten-Liste teilt Mehrfachwerte auf |
-| Warteschlange als eigenes Blatt | Warteschlange: springen, nach oben schieben, entfernen |
+| Warteschlange als eigenes Blatt | Warteschlange: springen, am Griff verschieben, zum Entfernen wischen, leeren, mit „Rückgängig“ |
 | synchronisierte Songtexte | LRC aus den Tags (auch ID3 `SYLT`), einer Datei oder von LRCLIB, aktuelle Zeile hervorgehoben, Antippen springt |
 | kein Internet nötig | Netz nur für MusicBrainz, AcoustID und LRCLIB, nur auf Knopfdruck oder nach Rückfrage, und für den eigenen Server, wenn eingeschaltet |
 
@@ -40,6 +45,15 @@ auf Android 11). Sie enthalten nativen Code für alle vier Architekturen und
 vergrößern die APK um etwa 10 MB.
 Code: `data/AnimatedImage.kt` (Erkennung), `data/FrameSources.kt`,
 `data/CoverAnimation.kt`, `data/ExtraFormats.kt`, `ui/PlayerArtwork.kt`.
+
+**Sortierung:** Titel nach Name, zuletzt hinzugefügt oder Interpret, Alben auch
+nach Jahr; die Wahl bleibt gespeichert. Fehlende Angaben stehen am Ende.
+Abgespielt wird in der sichtbaren Reihenfolge (`data/Sorting.kt`).
+
+**Warteschlange:** Der laufende Titel lässt sich verschieben, aber nicht
+entfernen; „Leeren“ lässt ihn stehen und spielt ihn weiter. Ist er der letzte,
+beendet „Leeren“ nach Rückfrage die Wiedergabe. Verschieben und Entfernen gibt es
+auch als Aktionen für Screenreader (`ui/QueueList.kt`, `playback/QueueRows.kt`).
 
 **Widget** für den Startbildschirm in drei Varianten: deckend, halbtransparent
 und transparent (weiße Schrift mit Schatten, auch auf hellen Hintergründen

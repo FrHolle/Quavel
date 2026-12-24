@@ -6,6 +6,8 @@ import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import java.io.FileNotFoundException
 import java.io.IOException
+import strawberrytag.android.R
+import strawberrytag.android.TextIOException
 
 /**
  * Sync-Ordner über das Storage Access Framework: ein mit ACTION_OPEN_DOCUMENT_TREE gewählter Ordner,
@@ -47,13 +49,13 @@ class SafSyncDir(private val resolver: ContentResolver, private val tree: Uri) :
 
     private fun createDocument(parentId: String, mime: String, name: String): String {
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, parentId)
-        val uri = DocumentsContract.createDocument(resolver, parent, mime, name) ?: throw IOException("$name lässt sich nicht anlegen.")
+        val uri = DocumentsContract.createDocument(resolver, parent, mime, name) ?: throw TextIOException(R.string.sync_cannot_create, name)
         val id = DocumentsContract.getDocumentId(uri)
         // Manche Anbieter hängen eine Endung oder „(1)“ an; dann wäre die Datei für die anderen Geräte unsichtbar.
         val actual = children(parentId).firstOrNull { it.id == id }?.name
         if (actual != null && actual != name) {
             DocumentsContract.deleteDocument(resolver, uri)
-            throw IOException("Der Speicher hat $name als $actual angelegt.")
+            throw TextIOException(R.string.sync_created_as, name, actual)
         }
         return id
     }
@@ -69,7 +71,7 @@ class SafSyncDir(private val resolver: ContentResolver, private val tree: Uri) :
     override fun read(path: String, maxSize: Int): ByteArray? {
         val child = find(path)?.takeIf { !it.isDir } ?: return null
         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, child.id)
-        val input = resolver.openInputStream(uri) ?: throw IOException("$path lässt sich nicht öffnen.")
+        val input = resolver.openInputStream(uri) ?: throw TextIOException(R.string.sync_cannot_open, path)
         return input.use {
             val out = java.io.ByteArrayOutputStream()
             val buffer = ByteArray(64 * 1024)
@@ -77,7 +79,7 @@ class SafSyncDir(private val resolver: ContentResolver, private val tree: Uri) :
                 val n = it.read(buffer)
                 if (n < 0) break
                 out.write(buffer, 0, n)
-                if (out.size() > maxSize) throw IOException("$path ist zu groß.")
+                if (out.size() > maxSize) throw TextIOException(R.string.sync_too_large, path)
             }
             out.toByteArray()
         }
@@ -91,7 +93,7 @@ class SafSyncDir(private val resolver: ContentResolver, private val tree: Uri) :
             ?: createDocument(parentId, "application/octet-stream", name)
         val uri = DocumentsContract.buildDocumentUriUsingTree(tree, id)
         // „wt“ kürzt die Datei; ein Ersetzen über Umbenennen bieten nicht alle Anbieter an.
-        val output = resolver.openOutputStream(uri, "wt") ?: throw IOException("$path lässt sich nicht schreiben.")
+        val output = resolver.openOutputStream(uri, "wt") ?: throw TextIOException(R.string.sync_cannot_write, path)
         output.use { it.write(data) }
     }
 

@@ -12,8 +12,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.Song
+import strawberrytag.android.uiText
 
 /** Eine Datei im Editor: gelesene Werte und die noch nicht gespeicherten Änderungen. */
 data class EditEntry(
@@ -35,14 +38,16 @@ data class TagEditorState(
     val canUndo: Boolean = false,
     val canRedo: Boolean = false,
     val saving: Boolean = false,
-    val message: String? = null,
+    val message: UiText? = null,
+    /** Die [message] meldet Dateien, die sich nicht speichern ließen, und bleibt bis zur Bestätigung stehen. */
+    val saveFailed: Boolean = false,
     /** Vorschau eines Konverters: Datei → geänderte Felder. */
     val preview: List<Pair<String, Map<String, String>>> = emptyList(),
     /** AcoustID-Treffer je Datei (Song-ID), nach einer Erkennung per Fingerabdruck. */
     val acoustId: Map<Long, List<RecordingMatch>> = emptyMap(),
     /** Fortschritt der Erkennung: fertig / gesamt, null wenn keine läuft. */
     val identifying: Pair<Int, Int>? = null,
-    val identifyError: String? = null,
+    val identifyError: UiText? = null,
 ) {
     val modifiedCount: Int get() = entries.count { it.isModified }
 
@@ -188,7 +193,7 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(identifying = 0 to entries.size, identifyError = null) }
         identifyJob = viewModelScope.launch {
             val found = HashMap(_state.value.acoustId)
-            var error: String? = null
+            var error: UiText? = null
             for ((i, e) in entries.withIndex()) {
                 if (!found.containsKey(e.song.id)) {
                     try {
@@ -197,11 +202,10 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
                     } catch (c: CancellationException) {
                         throw c
                     } catch (t: Throwable) {
-                        val msg = t.message ?: t.javaClass.simpleName
-                        error = msg
+                        error = t.uiText()
                         // Ein falscher Schlüssel oder fehlendes Netz trifft alle weiteren Dateien genauso;
                         // eine Datei, die sich nicht dekodieren lässt, nur sich selbst.
-                        if (t is java.io.IOException || msg.startsWith("AcoustID")) break
+                        if (t is java.io.IOException || t is AcoustIdException) break
                     }
                 }
                 _state.update { it.copy(acoustId = HashMap(found), identifying = (i + 1) to entries.size) }
@@ -273,12 +277,12 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
         if (modified.isEmpty()) return
         _state.update { it.copy(saving = true) }
         viewModelScope.launch {
-            val failed = ArrayList<String>()
+            val failed = ArrayList<UiText>()
             val saved = ArrayList<Song>()
             for (e in modified) {
                 runCatching { TagIO.write(getApplication(), e.song, e.changes, e.coverChange, filenameCharacters) }
                     .onSuccess { saved += e.song; Artwork.invalidate(e.song.uri) }
-                    .onFailure { failed += "${e.song.displayName}: ${it.message}" }
+                    .onFailure { failed += UiText.Res(R.string.file_error, e.song.displayName, it.uiText()) }
             }
             _state.update { s ->
                 s.copy(
@@ -287,7 +291,8 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
                         if (saved.any { it.id == e.song.id }) e.copy(original = e.values, edited = emptyMap(), coverChange = CoverChange.Keep) else e
                     },
                     canUndo = false, canRedo = false,
-                    message = if (failed.isEmpty()) "${saved.size} Datei(en) gespeichert" else "Fehler:\n" + failed.joinToString("\n"),
+                    saveFailed = failed.isNotEmpty(),
+                    message = if (failed.isEmpty()) UiText.Count(R.plurals.files_saved, saved.size) else UiText.Lines(listOf(UiText.Res(R.string.save_errors)) + failed),
                 )
             }
             undo.clear(); redo.clear()

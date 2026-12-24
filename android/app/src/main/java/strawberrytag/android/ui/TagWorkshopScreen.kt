@@ -1,5 +1,6 @@
 package strawberrytag.android.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,31 +34,39 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import strawberrytag.android.R
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
 import strawberrytag.android.data.Song
 import strawberrytag.android.data.titleIsFilename
 
-private data class Check(val title: String, val hint: String, val icon: ImageVector, val match: (Song) -> Boolean)
+/** Prüfung der Werkstatt; die [id] steht in gespeicherten Seiten. */
+private data class Check(val id: String, @get:StringRes val title: Int, @get:StringRes val hint: Int, val icon: ImageVector, val match: (Song) -> Boolean)
 
 private val checks = listOf(
-    Check("Ohne Interpret", "Interpret fehlt", Icons.Rounded.Person) { it.artist.isBlank() },
-    Check("Ohne Album", "Album fehlt", Icons.Rounded.Album) { it.album.isBlank() },
-    Check("Ohne Titelnummer", "Wichtig für die Reihenfolge im Album", Icons.Rounded.Numbers) { it.track <= 0 },
-    Check("Ohne Jahr", "Erscheinungsjahr fehlt", Icons.Rounded.CalendarMonth) { it.year <= 0 },
-    Check("Ohne Genre", "Genre fehlt", Icons.Rounded.Style) { it.genre.isBlank() },
-    Check("Titel = Dateiname", "Kein Titel-Tag, nur der Dateiname", Icons.Rounded.Title) {
+    Check("no_artist", R.string.check_no_artist, R.string.check_no_artist_hint, Icons.Rounded.Person) { it.artist.isBlank() },
+    Check("no_album", R.string.check_no_album, R.string.check_no_album_hint, Icons.Rounded.Album) { it.album.isBlank() },
+    Check("no_track", R.string.check_no_track, R.string.check_no_track_hint, Icons.Rounded.Numbers) { it.track <= 0 },
+    Check("no_year", R.string.check_no_year, R.string.check_no_year_hint, Icons.Rounded.CalendarMonth) { it.year <= 0 },
+    Check("no_genre", R.string.check_no_genre, R.string.check_no_genre_hint, Icons.Rounded.Style) { it.genre.isBlank() },
+    Check("title_is_filename", R.string.check_title_is_filename, R.string.check_title_is_filename_hint, Icons.Rounded.Title) {
         titleIsFilename(it.title, it.displayName)
     },
-    Check("Unterstriche im Titel", "z. B. aus alten Downloads", Icons.Rounded.TextFields) { '_' in it.title || '_' in it.artist },
+    Check("underscores", R.string.check_underscores, R.string.check_underscores_hint, Icons.Rounded.TextFields) { '_' in it.title || '_' in it.artist },
 )
 
 /** Titel zu einer Prüfung der Werkstatt; null, wenn es nichts mehr zu tun gibt. */
-fun workshopGroup(title: String, songs: List<Song>): Group? =
-    checks.firstOrNull { it.title == title }?.let { c -> songs.filter(c.match).takeIf { it.isNotEmpty() }?.let { Group(title, it) } }
+fun workshopGroup(id: String, songs: List<Song>): Group? =
+    checks.firstOrNull { it.id == id }?.let { c -> songs.filter(c.match).takeIf { it.isNotEmpty() }?.let { Group(id, it) } }
+
+/** Text-Ressource mit dem Titel einer Prüfung. */
+@StringRes
+fun checkTitle(id: String): Int? = checks.firstOrNull { it.id == id }?.title
 
 /** Tag-Werkstatt: findet Titel mit lückenhaften Tags; ein Tipp öffnet die Liste, „Tags“ bearbeitet alle auf einmal. */
 @Composable
@@ -66,15 +75,14 @@ fun TagWorkshopScreen(snapshot: LibrarySnapshot, onOpen: (Group) -> Unit, bottom
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottomPadding + 16.dp)) {
         item {
             Column(Modifier.statusBarsPadding().padding(start = 8.dp, top = 12.dp, bottom = 12.dp)) {
-                Text("Tag-Werkstatt", style = MaterialTheme.typography.headlineSmall)
+                Text(stringResource(R.string.workshop), style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "${snapshot.songs.size} Titel geprüft. Bearbeitet wird wie am Desktop: Feld-Panel mit <keep>, " +
-                        "Dateiname ↔ Tag, Aktionen und MusicBrainz.",
+                    pluralStringResource(R.plurals.workshop_intro, snapshot.songs.size, snapshot.songs.size),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
-        items(results, key = { it.first.title }) { (check, songs) ->
+        items(results, key = { it.first.id }) { (check, songs) ->
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -82,7 +90,7 @@ fun TagWorkshopScreen(snapshot: LibrarySnapshot, onOpen: (Group) -> Unit, bottom
             ) {
                 Row(
                     Modifier
-                        .clickable(enabled = songs.isNotEmpty()) { onOpen(Group(check.title, songs)) }
+                        .clickable(enabled = songs.isNotEmpty()) { onOpen(Group(check.id, songs)) }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -93,8 +101,8 @@ fun TagWorkshopScreen(snapshot: LibrarySnapshot, onOpen: (Group) -> Unit, bottom
                     ) { Box(contentAlignment = Alignment.Center) { Icon(check.icon, null) } }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(check.title, fontWeight = FontWeight.SemiBold)
-                        Text(check.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(stringResource(check.title), fontWeight = FontWeight.SemiBold)
+                        Text(stringResource(check.hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Text(
                         if (songs.isEmpty()) "✓" else songs.size.toString(),

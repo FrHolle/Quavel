@@ -2,6 +2,8 @@ package strawberrytag.android.playback
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import strawberrytag.android.R
+import strawberrytag.android.UiText
 
 class EnqueuedTest {
     private data class Entry(val title: String, val id: String? = null)
@@ -51,7 +53,7 @@ class EnqueuedTest {
     }
 
     @Test fun messages() {
-        assertEquals("3 Titel als Nächstes eingereiht", Enqueued("x", 3, next = true).message)
-        assertEquals("1 Titel angehängt", Enqueued("x", 1, next = false).message)
+        assertEquals(UiText.Count(R.plurals.enqueued_next, 3), Enqueued("x", 3, next = true).message)
+        assertEquals(UiText.Count(R.plurals.enqueued_end, 1), Enqueued("x", 1, next = false).message)
     }
 }
