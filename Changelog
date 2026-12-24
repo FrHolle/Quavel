@@ -2,6 +2,21 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel 5.1.0 (unreleased):
+
+  Bugfixes:
+    * Fixed "New playlist from files" doing nothing when the tag table was opened from the collection
+    * Fixed losing the text of a cell which is still being edited when closing the tag table
+    * Fixed building without the tag fetcher
+
+  Enhancements:
+    * The tag table is now called "Edit tags", the editor with the cover and the statistics "Edit track details"
+    * The context menus of the playlist and the collection have a submenu "Tags" with the same names and order
+    * Added buttons to switch between both tag editors with the same songs
+    * Searching tags online and editing covers and lyrics no longer require saving the tag table first
+    * Where saving is still required, the action continues by itself afterwards
+    * The tag table keeps unsaved changes when files are read again, and marks values which were changed in the file too
+
 Quavel 5.0.2 (unreleased):
 
   Bugfixes:
