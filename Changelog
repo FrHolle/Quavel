@@ -15,6 +15,7 @@ Quavel 5.2.0 (2026.12.24):
     * Added a button for "Edit tags" to the playlist toolbar, between "Clear playlist" and "Undo"
     * Added names for screen readers to the lists of the tag sources and the button for hidden toolbar actions in "Edit tags"
     * The message about a missing AcoustID API key says where to enter it
+    * (AppImage) The standard buttons of dialogs are translated
 
 Quavel Android 0.7.1 (2026.12.24):
 

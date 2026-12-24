@@ -61,6 +61,19 @@ bool Translations::LoadTranslation(const QString &prefix, const QString &path, c
 
 }
 
+bool Translations::LoadQtTranslation(const QStringList &paths, const QString &language) {
+
+  const QStringList prefixes = QStringList() << u"qt"_s << u"qtbase"_s;
+  for (const QString &prefix : prefixes) {
+    for (const QString &path : paths) {
+      if (LoadTranslation(prefix, path, language)) return true;
+    }
+  }
+
+  return false;
+
+}
+
 QStringList Translations::AvailableLanguages(const QStringList &paths) {
 
   static const QString kPrefix = u"strawberry_"_s;

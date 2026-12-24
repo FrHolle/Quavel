@@ -527,11 +527,7 @@ int main(int argc, char *argv[]) {
       QStringList qt_translation_paths = QStringList() << QLibraryInfo::path(QLibraryInfo::TranslationsPath);
 #  endif
       qt_translation_paths.removeDuplicates();
-      for (const QString &translation_path : as_const(qt_translation_paths)) {
-        if (translations->LoadTranslation(u"qt"_s, translation_path, language)) {
-          break;
-        }
-      }
+      translations->LoadQtTranslation(qt_translation_paths, language);
 #  ifdef HAVE_QTSPARKLE
       qtsparkle::LoadTranslations(language);
 #  endif

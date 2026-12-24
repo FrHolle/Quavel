@@ -86,6 +86,24 @@ TEST(TranslationsTest, FindLanguageUsesTheFirstLanguageWithATranslation) {
 
 }
 
+TEST(TranslationsTest, LoadQtTranslationUsesTheBaseModule) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  Translations translations;
+  EXPECT_FALSE(translations.LoadQtTranslation(QStringList() << dir.path(), u"de_DE"_s));
+
+  // A translation file without texts, only with the header.
+  QFile file(dir.filePath(u"qtbase_de.qm"_s));
+  ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+  file.write(QByteArray::fromHex("3cb86418caef9c95cd211cbf60a1bddd"));
+  // The language block is read, but not needed.
+  file.write(QByteArray::fromHex("a7000000056465") + QByteArray::fromHex("5f4445"));
+  file.close();
+  EXPECT_TRUE(translations.LoadQtTranslation(QStringList() << dir.filePath(u"missing"_s) << dir.path(), u"de_DE"_s));
+
+}
+
 TEST(TranslationsTest, AvailableLanguagesListsTheStrawberryTranslations) {
 
   QTemporaryDir dir1;

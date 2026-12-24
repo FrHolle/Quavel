@@ -34,6 +34,10 @@ class Translations {
   ~Translations();
   bool LoadTranslation(const QString &prefix, const QString &path, const QString &language);
 
+  // Loads the translation of Qt from the first path that has one.
+  // Packages can contain only the translation of the base module, which has the texts of the standard buttons and dialogs.
+  bool LoadQtTranslation(const QStringList &paths, const QString &language);
+
   // Returns the languages of the Strawberry translations in the paths, like de_DE for strawberry_de_DE.qm.
   static QStringList AvailableLanguages(const QStringList &paths);
 
