@@ -15,13 +15,21 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Sell
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +40,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,12 +50,12 @@ import strawberrytag.android.AppModel
 import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.Song
-import strawberrytag.android.server.ServerAlbum
+import strawberrytag.android.playback.Enqueued
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.server.ServerAccess
-import strawberrytag.android.server.ServerPlaylist
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import strawberrytag.android.server.isServer
@@ -54,19 +63,12 @@ import strawberrytag.android.tagging.TagEditorModel
 import strawberrytag.android.ui.theme.StrawberryTheme
 import strawberrytag.android.ui.theme.seedFromCover
 
-private sealed interface Page {
-    data class AlbumPage(val album: Album) : Page
-    data class GroupPage(val title: String, val group: Group) : Page
-    data class ServerAlbumPage(val album: ServerAlbum) : Page
-    data class ServerPlaylistPage(val playlist: ServerPlaylist) : Page
-}
-
 @Composable
 fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     val snapshot by app.snapshot.collectAsState()
     val playerState by app.player.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
-    val stack = remember { mutableStateListOf<Page>() }
+    val stack = rememberSaveable(saver = pageStackSaver({ app.snapshot.value }, { app.server.state.value.enabled })) { mutableStateListOf<Page>() }
     var nowPlaying by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var syncSettings by rememberSaveable { mutableStateOf(false) }
@@ -77,6 +79,15 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     val serverState by app.server.state.collectAsState()
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
     val tagState by tagModel.state.collectAsState()
+
+    // Nach dem Neustart der App: gespeicherte Seiten öffnen, sobald die Bibliothek geladen ist.
+    LaunchedEffect(snapshot) {
+        if (snapshot.loaded && stack.any { it is Page.Pending }) {
+            val pages = resolvePages(stack, snapshot, serverState.enabled)
+            stack.clear()
+            stack.addAll(pages)
+        }
+    }
 
     LaunchedEffect(Unit) {
         tagModel.onSaved = { saved -> app.reload(saved) }
@@ -107,29 +118,48 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
         )
     }
 
-    val actions = remember(app) {
+    // Meldung nach dem Einreihen, mit „Rückgängig“.
+    val snackbar = remember { SnackbarHostState() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun showEnqueued(enqueued: Enqueued?) {
+        if (enqueued == null) return
+        // Die Tastatur der Suche würde die Meldung verdecken.
+        keyboard?.hide()
+        snackbar.currentSnackbarData?.dismiss()
+        scope.launch {
+            val result = snackbar.showSnackbar(enqueued.message, actionLabel = "Rückgängig", duration = SnackbarDuration.Long)
+            if (result == SnackbarResult.ActionPerformed) app.player.undo(enqueued)
+        }
+    }
+
+    val actions = remember(app, keyboard) {
         object : LibraryActions {
             override fun play(songs: List<Song>, index: Int, shuffle: Boolean) = app.player.play(songs, index, shuffle)
             override fun playWork(songs: List<Song>, index: Int, positionMs: Long) = app.player.playWork(songs, index, positionMs)
-            override fun playNext(songs: List<Song>) = app.player.playNext(songs)
-            override fun enqueue(songs: List<Song>) = app.player.enqueue(songs)
+            override fun playNext(songs: List<Song>) = showEnqueued(app.player.playNext(songs))
+            override fun enqueue(songs: List<Song>) = showEnqueued(app.player.enqueue(songs))
             override fun editTags(songs: List<Song>) {
                 // Titel vom Server lassen sich nicht bearbeiten, nur Dateien auf dem Gerät.
                 val local = songs.filterNot { it.isServer }
                 if (local.isNotEmpty()) { tagModel.open(local); editing = true }
             }
             override fun openAlbum(album: Album) { stack.add(Page.AlbumPage(album)) }
-            override fun openGroup(title: String, group: Group) { stack.add(Page.GroupPage(title, group)) }
+            override fun openGroup(kind: GroupKind, group: Group) { stack.add(Page.GroupPage(kind, group)) }
         }
     }
 
+    // Etwas liegt über der Bibliothek und ihren Seiten; „Zurück“ gilt dann dafür.
+    val covered = editing || serverSettings || spokenSettings || syncSettings || settings || nowPlaying
+
     StrawberryTheme(seed) {
+        // Reiter, Suche und Scrollstelle der Bibliothek behalten, während eine Seite darüber offen ist.
+        val tabStates = rememberSaveableStateHolder()
         val bottomPadding = if (playerState.hasMedia) 88.dp else 0.dp
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize()) {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) {
-                        AnimatedContent(stack.lastOrNull() to tab, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) }, label = "page") { (page, t) ->
+                        AnimatedContent(stack.lastOrNull() to tab, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) }, label = "page", contentKey = { (page, t) -> page?.key to t }) { (page, t) ->
                             when (page) {
                                 is Page.AlbumPage -> {
                                     // Nach dem Speichern die frischen Daten des Albums zeigen.
@@ -157,25 +187,33 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                         folder = page.group.name, canTreatAs = snapshot.folders.any { it.name == page.group.name && it.name.isNotBlank() },
                                     )
                                 }
-                                null -> when (t) {
-                                    0 -> LibraryScreen(
-                                        snapshot, playerState.current?.mediaId, actions, bottomPadding,
-                                        onOpenSync = { syncSettings = true },
-                                        onOpenSettings = { settings = true },
-                                        server = if (!serverState.enabled) null else { query, padding ->
-                                            ServerLibraryTab(
-                                                app.server, serverState, query, playerState.current?.mediaId, actions, padding,
-                                                onOpenAlbum = { stack.add(Page.ServerAlbumPage(it)) },
-                                                onOpenPlaylist = { stack.add(Page.ServerPlaylistPage(it)) },
-                                                onOpenSettings = { serverSettings = true },
-                                            )
-                                        },
-                                    )
-                                    else -> TagWorkshopScreen(snapshot, onOpen = { title, g -> stack.add(Page.GroupPage(title, g)) }, bottomPadding)
+                                is Page.Pending -> LoadingPage(onBack = { stack.removeAt(stack.lastIndex) })
+                                null -> tabStates.SaveableStateProvider(t) {
+                                    when (t) {
+                                        0 -> LibraryScreen(
+                                            snapshot, playerState.current?.mediaId, actions, bottomPadding,
+                                            onOpenSync = { syncSettings = true },
+                                            onOpenSettings = { settings = true },
+                                            covered = covered,
+                                            server = if (!serverState.enabled) null else { query, padding ->
+                                                ServerLibraryTab(
+                                                    app.server, serverState, query, playerState.current?.mediaId, actions, padding,
+                                                    onOpenAlbum = { stack.add(Page.ServerAlbumPage(it)) },
+                                                    onOpenPlaylist = { stack.add(Page.ServerPlaylistPage(it)) },
+                                                    onOpenSettings = { serverSettings = true },
+                                                )
+                                            },
+                                        )
+                                        else -> TagWorkshopScreen(snapshot, onOpen = { stack.add(Page.GroupPage(GroupKind.Check, it)) }, bottomPadding)
+                                    }
                                 }
                             }
                         }
-                        MiniPlayer(playerState, app.player, onExpand = { nowPlaying = true }, Modifier.align(Alignment.BottomCenter))
+                        // Die Meldung steht über dem Miniplayer und verdeckt ihn nie.
+                        Column(Modifier.align(Alignment.BottomCenter)) {
+                            SnackbarHost(snackbar)
+                            MiniPlayer(playerState, app.player, onExpand = { nowPlaying = true })
+                        }
                     }
                     NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                         NavigationBarItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text("Bibliothek") })
@@ -252,8 +290,17 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
             )
         }
 
-        BackHandler(enabled = !editing && (serverSettings || spokenSettings || syncSettings || settings || nowPlaying || stack.isNotEmpty())) {
+        BackHandler(enabled = !editing && (covered || stack.isNotEmpty())) {
             if (serverSettings) serverSettings = false else if (spokenSettings) spokenSettings = false else if (syncSettings) syncSettings = false else if (settings) settings = false else if (nowPlaying) nowPlaying = false else stack.removeAt(stack.lastIndex)
         }
+    }
+}
+
+/** Steht nach dem Neustart kurz da, bis die Bibliothek geladen und die gespeicherte Seite gefunden ist. */
+@Composable
+private fun LoadingPage(onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
+        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") }
+        CircularProgressIndicator()
     }
 }

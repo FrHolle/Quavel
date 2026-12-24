@@ -55,9 +55,13 @@ private val checks = listOf(
     Check("Unterstriche im Titel", "z. B. aus alten Downloads", Icons.Rounded.TextFields) { '_' in it.title || '_' in it.artist },
 )
 
+/** Titel zu einer Prüfung der Werkstatt; null, wenn es nichts mehr zu tun gibt. */
+fun workshopGroup(title: String, songs: List<Song>): Group? =
+    checks.firstOrNull { it.title == title }?.let { c -> songs.filter(c.match).takeIf { it.isNotEmpty() }?.let { Group(title, it) } }
+
 /** Tag-Werkstatt: findet Titel mit lückenhaften Tags; ein Tipp öffnet die Liste, „Tags“ bearbeitet alle auf einmal. */
 @Composable
-fun TagWorkshopScreen(snapshot: LibrarySnapshot, onOpen: (String, Group) -> Unit, bottomPadding: Dp) {
+fun TagWorkshopScreen(snapshot: LibrarySnapshot, onOpen: (Group) -> Unit, bottomPadding: Dp) {
     val results = remember(snapshot) { checks.map { c -> c to snapshot.songs.filter(c.match) } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = bottomPadding + 16.dp)) {
         item {
@@ -78,7 +82,7 @@ fun TagWorkshopScreen(snapshot: LibrarySnapshot, onOpen: (String, Group) -> Unit
             ) {
                 Row(
                     Modifier
-                        .clickable(enabled = songs.isNotEmpty()) { onOpen(check.title, Group(check.title, songs)) }
+                        .clickable(enabled = songs.isNotEmpty()) { onOpen(Group(check.title, songs)) }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

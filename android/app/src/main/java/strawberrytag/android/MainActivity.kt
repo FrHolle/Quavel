@@ -43,6 +43,7 @@ import strawberrytag.android.ui.theme.StrawberryTheme
 
 class MainActivity : ComponentActivity() {
     private val app: AppModel by viewModels()
+    private lateinit var openOnce: OpenOnce
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Helle Symbole in Status- und Navigationsleiste, die App ist immer dunkel.
@@ -51,6 +52,10 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
         super.onCreate(savedInstanceState)
+        openOnce = OpenOnce(
+            savedInstanceState?.getBoolean(STATE_OPENED),
+            fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0,
+        )
         app.player.connect()
         setContent {
             var granted by remember { mutableStateOf(hasAudioPermission()) }
@@ -60,7 +65,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(granted) {
                 if (granted) {
                     app.reload()
-                    handleViewIntent(intent)
+                    if (openOnce.takeStart()) handleViewIntent(intent)
                 }
             }
             if (granted) App(app) else Welcome {
@@ -93,18 +98,24 @@ class MainActivity : ComponentActivity() {
         super.onDestroy()
     }
 
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        handleViewIntent(intent)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(STATE_OPENED, openOnce.done)
     }
 
-    /** „Öffnen mit Quavel“ aus einer Dateiverwaltung. */
-    private fun handleViewIntent(intent: Intent?) {
-        if (intent?.action != Intent.ACTION_VIEW) return
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (handleViewIntent(intent)) openOnce.replaced()
+    }
+
+    /** „Öffnen mit Quavel“ aus einer Dateiverwaltung; false, wenn der Intent etwas anderes ist. */
+    private fun handleViewIntent(intent: Intent?): Boolean {
+        if (intent?.action != Intent.ACTION_VIEW) return false
         // Nur content://-Adressen: Ein explizites Intent umgeht den Filter im Manifest und könnte sonst
         // die App dazu bringen, http://- oder file://-Adressen zu öffnen.
-        val uri = intent.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT } ?: return
+        val uri = intent.data?.takeIf { it.scheme == ContentResolver.SCHEME_CONTENT } ?: return false
         app.player.playUri(uri)
+        return true
     }
 
     private val audioPermission =
@@ -112,6 +123,10 @@ class MainActivity : ComponentActivity() {
 
     private fun hasAudioPermission() =
         ContextCompat.checkSelfPermission(this, audioPermission) == PackageManager.PERMISSION_GRANTED
+
+    private companion object {
+        const val STATE_OPENED = "opened"
+    }
 }
 
 @Composable

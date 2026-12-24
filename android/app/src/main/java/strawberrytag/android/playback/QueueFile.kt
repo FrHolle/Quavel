@@ -136,6 +136,7 @@ class QueueFile(context: Context) {
             m.extras?.let { extras ->
                 val e = JSONObject()
                 for (key in extras.keySet()) {
+                    if (key == EXTRA_ENQUEUED_ID || key == EXTRA_PLAY_NEXT) continue
                     @Suppress("DEPRECATION")
                     when (val v = extras.get(key)) {
                         is String, is Boolean, is Int, is Long -> e.put(key, JSONObject().put("type", typeOf(v)).put("value", v))
