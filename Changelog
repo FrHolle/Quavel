@@ -2,12 +2,14 @@ Strawberry Music Player
 =======================
 Changelog
 
-Quavel 5.1.0 (unreleased):
+Quavel 5.1.0 (2026.12.24):
 
   Bugfixes:
     * Fixed "New playlist from files" doing nothing when the tag table was opened from the collection
     * Fixed losing the text of a cell which is still being edited when closing the tag table
     * Fixed building without the tag fetcher
+    * Fixed Ctrl+Up and Ctrl+Down being swapped in the queue, and missing in some languages
+    * Ctrl+K clears the queue when it has the focus, otherwise the playlist, it did nothing before when the queue had songs
     * Fixed changing, discarding and saving tags taking minutes with thousands of files in the tag table
 
   Enhancements:
@@ -26,9 +28,9 @@ Quavel 5.1.0 (unreleased):
     * Moved the rarely used file commands in the context menus of the playlist and the collection to a submenu "File"
     * Added an overview of the keyboard shortcuts with a search field (Help - Keyboard shortcuts)
     * Added a short welcome page at the first start with an empty profile
-    * Added names for screen readers to icon buttons, lists and search fields
+    * Added names for screen readers to icon buttons, menu buttons, lists and search fields
 
-  Android:
+  Android 0.6.0:
     * The app is available in English and German, it follows the language of the system, from Android 13 on it can also be set for Quavel alone
     * Songs and albums can be sorted by name, date added or artist, albums also by year
     * Songs in the queue can be dragged to reorder and swiped to remove, and the queue can be cleared, with undo

@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.0.2 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.1.0 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -23,7 +23,7 @@ Lyrics erhalten, auch synchronisierte; Strawberry selbst übernimmt dabei nur ei
 ## 3. Funktionen
 
 Umsetzung: `src/tagtable/`. Aufruf: Rechtsklick in Bibliothek oder Playlist →
-**Edit in tag table...**, außerdem über das Werkzeuge-Menü.
+**Edit tags...**, außerdem über das Werkzeuge-Menü.
 
 ### 3.1 Tag-Tabelle
 - Eine Zeile pro Datei, Zellen direkt editierbar (Doppelklick/F2), Spalten sortierbar,
@@ -399,6 +399,18 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.1.0
+
+Release-Notes: `releases/release-notes-5.1.0.md`. Die Tag-Tabelle heißt „Tags bearbeiten“ (Strg+E), das letzte Speichern
+lässt sich zurücknehmen (`src/tagtable/tagsaveundo.cpp`), Online-Suche, Cover und Lyrics gehen ohne vorheriges Speichern.
+Neue Spalten, Klang-Erkennung und kompakte Ansicht. Untermenüs „Tags“ und „Datei“, Übersicht der Tastenkürzel, Startseite
+bei leerem Profil, Namen für Screenreader.
+
+### Android 0.6.0
+
+Tag `android-v0.6.0`. Oberfläche auf Englisch und Deutsch, Titel und Alben sortieren, Warteschlange ordnen, Titel daraus
+entfernen und sie leeren.
 
 ### Quavel 5.0.2
 
