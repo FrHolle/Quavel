@@ -27,7 +27,7 @@
 
 #include "resume/resumerecord.h"
 
-// The sync folder of the resume positions, docs/sync-format-v1.md: a folder that Syncthing, a Nextcloud or OpenCloud client or a NAS share keeps
+// The sync folder of the resume positions, docs/sync-format-v1.md: a folder that a sync program or a NAS share keeps
 // the same on all devices. Every device writes only its own file, so the folder never has conflicting changes:
 //
 //   <folder>/Strawberrytag-Sync/manifest.json                     format version, encryption, public key

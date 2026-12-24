@@ -66,7 +66,7 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
 
   QVBoxLayout *layout = new QVBoxLayout(this);
 
-  QLabel *intro = new QLabel(tr("Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that Syncthing, a Nextcloud or OpenCloud client or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them."), this);
+  QLabel *intro = new QLabel(tr("Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them."), this);
   intro->setWordWrap(true);
   layout->addWidget(intro);
 
