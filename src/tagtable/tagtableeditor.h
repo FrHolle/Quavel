@@ -190,6 +190,10 @@ class TagTableEditor : public QDialog {
   bool FieldPanelHasChanges() const;
   // Returns why a value typed in the field panel can't be applied, empty when all can be applied.
   QString FieldPanelError() const;
+  // Returns why the value can't be used for the field, empty when it can be used.
+  QString ValueError(const int row, const QString &field, const QString &value) const;
+  // Takes over the text of a cell which is still being edited, returns false after a warning when it can't be used, then the cell keeps its value.
+  bool CommitCellEditor();
   bool HasUnsavedChanges() const;
   void SaveAndClose();
   void CloseWindow();

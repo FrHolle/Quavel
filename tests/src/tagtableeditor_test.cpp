@@ -42,6 +42,7 @@
 #include <QItemSelectionModel>
 #include <QUrl>
 #include <QLabel>
+#include <QLineEdit>
 #include <QImage>
 #include <QMimeData>
 #include <QDragEnterEvent>
@@ -1297,6 +1298,108 @@ TEST_F(TagTableEditorTest, DiscardAfterFailedSaveKeepsSavedValues) {
   EXPECT_FALSE(model.HasChanges());
   EXPECT_EQ(model.Value(0, u"title"_s), u"Saved"_s);
   EXPECT_EQ(model.Value(1, u"title"_s), ReadSong(file).title());
+
+}
+
+// Starts editing the cell and types the text, without confirming it.
+void TypeInCell(TagTableEditor *editor, const TagTableModel::Column column, const QString &text) {
+  QTableView *table = editor->findChild<QTableView*>();
+  const QModelIndex idx = table->model()->index(0, column);
+  table->setCurrentIndex(idx);
+  table->edit(idx);
+  QLineEdit *line_edit = nullptr;
+  for (QLineEdit *e : table->viewport()->findChildren<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly)) {
+    // A closed editor is hidden until it's deleted.
+    if (!e->isHidden()) line_edit = e;
+  }
+  ASSERT_NE(line_edit, nullptr);
+  line_edit->setText(text);
+}
+
+TEST_F(TagTableEditorTest, CloseAsksForTheTextOfAnEditedCell) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString old_title = ReadSong(file).title();
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableModel *model = Model(&editor);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+
+  // Without another text there is nothing to ask for.
+  {
+    TypeInCell(&editor, TagTableModel::Column_Title, old_title);
+    MessageBoxAnswer answer(QMessageBox::Cancel);
+    CloseAndWait(&editor);
+    EXPECT_EQ(answer.questions(), 0);
+    EXPECT_FALSE(editor.isVisible());
+  }
+
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  {
+    TypeInCell(&editor, TagTableModel::Column_Title, u"Cell title"_s);
+    ASSERT_FALSE(model->HasChanges());
+    MessageBoxAnswer answer(QMessageBox::Cancel);
+    CloseAndWait(&editor);
+    EXPECT_EQ(answer.questions(), 1);
+    EXPECT_TRUE(editor.isVisible());
+    EXPECT_EQ(model->Value(0, u"title"_s), u"Cell title"_s);
+  }
+  {
+    TypeInCell(&editor, TagTableModel::Column_Title, u"Other title"_s);
+    MessageBoxAnswer answer(QMessageBox::Save);
+    CloseAndWait(&editor);
+    EXPECT_EQ(answer.questions(), 1);
+    EXPECT_FALSE(editor.isVisible());
+    EXPECT_EQ(ReadSong(file).title(), u"Other title"_s);
+  }
+
+}
+
+TEST_F(TagTableEditorTest, CloseWarnsAboutAnInvalidTextOfAnEditedCell) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableModel *model = Model(&editor);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  const QString old_year = model->Value(0, u"year"_s);
+
+  TypeInCell(&editor, TagTableModel::Column_Year, u"no year"_s);
+  MessageBoxAnswer answer(QMessageBox::Save);
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 0);
+  EXPECT_EQ(answer.warnings(), 1);
+  EXPECT_TRUE(editor.isVisible());
+  EXPECT_EQ(model->Value(0, u"year"_s), old_year);
+  EXPECT_FALSE(model->HasChanges());
+
+  CloseAndWait(&editor);
+  EXPECT_EQ(answer.questions(), 0);
+  EXPECT_EQ(answer.warnings(), 1);
+  EXPECT_FALSE(editor.isVisible());
+
+}
+
+// Saving and opening other files take over the text of the edited cell too.
+TEST_F(TagTableEditorTest, SaveIncludesTheTextOfAnEditedCell) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableModel *model = Model(&editor);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"artist"_s, u"New artist"_s}, u"test"_s);
+  TypeInCell(&editor, TagTableModel::Column_Title, u"Cell title"_s);
+  SaveAndWait(&editor);
+  EXPECT_EQ(ReadSong(file).artist(), u"New artist"_s);
+  EXPECT_EQ(ReadSong(file).title(), u"Cell title"_s);
+
+  TypeInCell(&editor, TagTableModel::Column_Title, u"Other title"_s);
+  MessageBoxAnswer answer(QMessageBox::Cancel);
+  EXPECT_FALSE(editor.SetSongs(SongList() << ReadSong(file)));
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_EQ(model->Value(0, u"title"_s), u"Other title"_s);
 
 }
 

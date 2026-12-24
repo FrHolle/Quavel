@@ -35,6 +35,7 @@
 #include <QItemSelection>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QAbstractItemDelegate>
 #include <QLabel>
 #include <QPushButton>
 #include <QToolBar>
@@ -851,20 +852,57 @@ QString TagTableEditor::FieldPanelError() const {
   for (const QString &field : field_panel_dirty_) {
     const std::optional<QString> value = FieldPanelValue(field);
     if (!value.has_value() || value->isEmpty()) continue;
-    bool valid = false;
-    if (field == "filename"_L1) {
-      if (rows.count() > 1) return SameFilenameText();
-      valid = !TagFormatParser::SanitizeFilename(value.value(), TagFormatParser::LoadFilenameCharacters()).isEmpty();
-    }
-    else {
-      // A text which is not a number would leave a field like the year empty.
-      Song song = model_->entry(rows.first()).current;
-      TagTableModel::SetFieldValue(&song, field, value.value());
-      valid = !TagTableModel::FieldValue(song, field).isEmpty();
-    }
-    if (!valid) return tr("\"%1\" can't be used for the field %2.").arg(value.value(), TagTableModel::FieldTitle(field));
+    if (field == "filename"_L1 && rows.count() > 1) return SameFilenameText();
+    const QString error = ValueError(rows.first(), field, value.value());
+    if (!error.isEmpty()) return error;
   }
   return QString();
+
+}
+
+QString TagTableEditor::ValueError(const int row, const QString &field, const QString &value) const {
+
+  // An empty value clears the field, but a file always has a name.
+  if (value.isEmpty() && field != "filename"_L1) return QString();
+
+  bool valid = false;
+  if (field == "filename"_L1) {
+    valid = !TagFormatParser::SanitizeFilename(value, TagFormatParser::LoadFilenameCharacters()).isEmpty();
+  }
+  else {
+    // A text which is not a number would leave a field like the year empty.
+    Song song = model_->entry(row).current;
+    TagTableModel::SetFieldValue(&song, field, value);
+    valid = !TagTableModel::FieldValue(song, field).isEmpty();
+  }
+  return valid ? QString() : tr("\"%1\" can't be used for the field %2.").arg(value, TagTableModel::FieldTitle(field));
+
+}
+
+bool TagTableEditor::CommitCellEditor() {
+
+  QLineEdit *editor = nullptr;
+  const QList<QLineEdit*> editors = table_->viewport()->findChildren<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly);
+  for (QLineEdit *e : editors) {
+    // A closed editor is hidden until it's deleted.
+    if (!e->isHidden()) editor = e;
+  }
+  const QModelIndex idx = proxy_->mapToSource(table_->currentIndex());
+  if (!editor || !idx.isValid()) return true;
+
+  const QString field = TagTableModel::FieldForColumn(idx.column());
+  const QString value = editor->text();
+  const QString error = value == model_->Value(idx.row(), field) ? QString() : ValueError(idx.row(), field, value);
+  QAbstractItemDelegate *delegate = table_->itemDelegate();
+  if (!error.isEmpty()) {
+    // Closed before the warning is shown, the editor would write its text when it loses the focus.
+    Q_EMIT delegate->closeEditor(editor, QAbstractItemDelegate::RevertModelCache);
+    PlainTextMessageBox::Warning(this, tr("Tag table"), error);
+    return false;
+  }
+  Q_EMIT delegate->commitData(editor);
+  Q_EMIT delegate->closeEditor(editor, QAbstractItemDelegate::NoHint);
+  return true;
 
 }
 
@@ -986,6 +1024,7 @@ void TagTableEditor::TagToTag() { RunConverter(TagConverterDialog::Mode::TagToTa
 
 bool TagTableEditor::MaybeSave(const QString &question) {
 
+  if (!CommitCellEditor()) return false;
   if (!HasUnsavedChanges()) return true;
 
   const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Tag table"), question, QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
@@ -1745,7 +1784,8 @@ void TagTableEditor::ReloadRows(const QList<int> &rows) {
 
 void TagTableEditor::Reload() {
 
-  if (model_->HasChanges()) {
+  if (!CommitCellEditor()) return;
+  if (HasUnsavedChanges()) {
     if (QMessageBox::question(this, tr("Tag table"), tr("Discard the unsaved changes and read the files again?"), QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes) return;
   }
   QList<int> rows;
@@ -1757,7 +1797,7 @@ void TagTableEditor::Reload() {
 
 void TagTableEditor::Save() {
 
-  if (save_pending_ > 0) return;
+  if (save_pending_ > 0 || !CommitCellEditor()) return;
 
   // Changes typed in the field panel which were not applied yet are applied first.
   ApplyFieldPanel();
@@ -1925,7 +1965,7 @@ void TagTableEditor::CloseWindow() {
 
 void TagTableEditor::reject() {
 
-  if (save_pending_ > 0) return;
+  if (save_pending_ > 0 || !CommitCellEditor()) return;
 
   if (HasUnsavedChanges()) {
     const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Tag table"), tr("The tag table has unsaved changes. Save them before closing?"), QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
@@ -1970,7 +2010,16 @@ void TagTableEditor::SaveAndClose() {
 
 void TagTableEditor::closeEvent(QCloseEvent *e) {
 
-  if (save_pending_ > 0 || HasUnsavedChanges()) {
+  if (save_pending_ > 0) {
+    e->ignore();
+    return;
+  }
+  // The text of a cell which is still being edited is a change too.
+  if (!CommitCellEditor()) {
+    e->ignore();
+    return;
+  }
+  if (HasUnsavedChanges()) {
     e->ignore();
     reject();
     return;
