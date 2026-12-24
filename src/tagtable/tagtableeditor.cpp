@@ -509,8 +509,12 @@ bool TagTableEditor::SetSongs(const SongList &songs) {
 
   SongList supported;
   QSet<QString> filenames;
+  int left_out = 0;
   for (const Song &song : songs) {
-    if (!IsSupported(song)) continue;
+    if (!IsSupported(song)) {
+      ++left_out;
+      continue;
+    }
     const QString filename = song.url().toLocalFile();
     if (filenames.contains(filename)) continue;
     filenames << filename;
@@ -519,6 +523,9 @@ bool TagTableEditor::SetSongs(const SongList &songs) {
 
   folder_.clear();
   ShowSongs(supported);
+  if (left_out > 0) {
+    label_status_->setText(label_status_->text() + u", "_s + tr("%n left out, only local files can be edited here, no streams and no tracks of a cue sheet", "", left_out));
+  }
 
   return true;
 
@@ -979,14 +986,14 @@ void TagTableEditor::TagToTag() { RunConverter(TagConverterDialog::Mode::TagToTa
 
 bool TagTableEditor::MaybeSave(const QString &question) {
 
-  if (!model_->HasChanges()) return true;
+  if (!HasUnsavedChanges()) return true;
 
   const QMessageBox::StandardButton button = QMessageBox::question(this, tr("Tag table"), question, QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
   if (button == QMessageBox::Cancel) return false;
   if (button == QMessageBox::Discard) {
-    // Revert the changes, the files are not changed.
-    while (model_->undo_stack()->canUndo()) model_->undo_stack()->undo();
-    model_->undo_stack()->clear();
+    // Revert the changes, also values typed in the field panel, the files are not changed.
+    model_->DiscardChanges();
+    SelectionChanged();
     return true;
   }
 

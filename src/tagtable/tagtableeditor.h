@@ -85,6 +85,7 @@ class TagTableEditor : public QDialog {
   static bool IsSupported(const Song &song);
 
   // Sets the songs to edit, returns false when the current songs have unsaved changes and the user cancelled.
+  // Songs which are not supported are left out, the status shows how many.
   bool SetSongs(const SongList &songs);
 
   // Asks for a folder and opens its audio files, without adding them to the collection.

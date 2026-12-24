@@ -51,7 +51,6 @@ class CoverProviders;
 class LyricsProviders;
 class TagEditor;
 class LyricsEditor;
-class TagTableEditor;
 class OrganizeDialog;
 class ResumeManager;
 class TreatAsMenu;
@@ -96,6 +95,8 @@ class CollectionView : public CollectionTreeView {
   void TotalArtistCountUpdated_();
   void TotalAlbumCountUpdated_();
   void Error(const QString &error);
+  // Opens the songs in the tag table of the main window, so there is only one tag table for the collection and the playlists.
+  void OpenInTagTable(const SongList &songs);
 
  protected:
   QString EmptyTitleText() const override;
@@ -157,7 +158,6 @@ class CollectionView : public CollectionTreeView {
   ScopedPtr<OrganizeDialog> copy_to_device_dialog_;
   ScopedPtr<TagEditor> tag_editor_;
   ScopedPtr<LyricsEditor> lyrics_editor_;
-  ScopedPtr<TagTableEditor> tag_table_editor_;
 
   bool delete_files_;
 };

@@ -1221,6 +1221,85 @@ TEST_F(TagTableEditorTest, StatusCountsTheSelectedFiles) {
 
 }
 
+// Opening other files asks for all unsaved changes, also for values which were only typed in the field panel.
+TEST_F(TagTableEditorTest, OpeningOtherFilesAsksForUnsavedChanges) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s);
+  const QString old_title = ReadSong(file_a).title();
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableModel *model = Model(&editor);
+  const SongList other_songs = SongList() << ReadSong(file_b);
+
+  for (const bool field_panel : {false, true}) {
+    ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a)));
+    editor.show();
+    if (field_panel) {
+      TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->setEditText(u"New title"_s);
+      ASSERT_FALSE(model->HasChanges());
+    }
+    else {
+      model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s}, u"test"_s);
+    }
+
+    {
+      MessageBoxAnswer answer(QMessageBox::Cancel);
+      EXPECT_FALSE(editor.SetSongs(other_songs));
+      EXPECT_EQ(answer.questions(), 1);
+      EXPECT_FALSE(editor.OpenFolder(dir_.path(), false));
+      EXPECT_EQ(answer.questions(), 2);
+      EXPECT_EQ(model->entry(0).original.url().toLocalFile(), file_a);
+      EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->currentText(), u"New title"_s);
+    }
+
+    MessageBoxAnswer answer(QMessageBox::Discard);
+    EXPECT_TRUE(editor.SetSongs(other_songs));
+    EXPECT_EQ(answer.questions(), 1);
+    ASSERT_EQ(model->rowCount(), 1);
+    EXPECT_EQ(model->entry(0).original.url().toLocalFile(), file_b);
+    EXPECT_FALSE(model->HasChanges());
+    EXPECT_NE(TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->currentText(), u"New title"_s);
+    EXPECT_EQ(ReadSong(file_a).title(), old_title);
+  }
+
+}
+
+// Streams and tracks of a cue sheet are left out, and the status shows how many.
+TEST_F(TagTableEditorTest, SongsWhichCantBeEditedAreLeftOut) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  Song cue_song = ReadSong(CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s));
+  cue_song.set_cue_path(dir_.filePath(u"b.cue"_s));
+  Song stream(Song::Source::Stream);
+  stream.set_url(QUrl(u"https://example.com/stream"_s));
+  stream.set_valid(true);
+
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << stream << ReadSong(file) << cue_song));
+  ASSERT_EQ(Model(&editor)->rowCount(), 1);
+  EXPECT_EQ(Model(&editor)->entry(0).original.url().toLocalFile(), file);
+  EXPECT_TRUE(TagTableEditorTestAccess::StatusText(editor).contains(u"2 left out"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
+
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  EXPECT_FALSE(TagTableEditorTestAccess::StatusText(editor).contains(u"left out"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
+
+}
+
+// The changes of one file were saved, the other could not be written: discarding only reverts the changes which are not saved.
+TEST_F(TagTableEditorTest, DiscardAfterFailedSaveKeepsSavedValues) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  TagTableModel model;
+  model.SetSongs(SongList() << ReadSong(file) << ReadSong(file));
+  model.ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"Saved"_s} << TagTableModel::Change{1, u"title"_s, u"Failed"_s}, u"test"_s);
+  model.ResetRow(0, Song(model.entry(0).current));
+  model.DiscardChanges();
+  EXPECT_FALSE(model.HasChanges());
+  EXPECT_EQ(model.Value(0, u"title"_s), u"Saved"_s);
+  EXPECT_EQ(model.Value(1, u"title"_s), ReadSong(file).title());
+
+}
+
 }  // namespace
 
 TEST_F(TagTableEditorTest, AudioFilesInFolder) {

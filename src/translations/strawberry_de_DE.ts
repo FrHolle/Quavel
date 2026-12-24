@@ -9569,6 +9569,13 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Estimate tempo (BPM)...</source>
       <translation>Tempo schätzen (BPM) …</translation>
     </message>
+    <message numerus="yes">
+      <source>%n left out, only local files can be edited here, no streams and no tracks of a cue sheet</source>
+      <translation>
+        <numerusform>%n ausgelassen, hier lassen sich nur lokale Dateien bearbeiten, keine Streams und keine Titel eines CUE-Sheets</numerusform>
+        <numerusform>%n ausgelassen, hier lassen sich nur lokale Dateien bearbeiten, keine Streams und keine Titel eines CUE-Sheets</numerusform>
+      </translation>
+    </message>
 </context>
   <context>
     <name>TagTableModel</name>

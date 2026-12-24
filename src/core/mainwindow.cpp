@@ -782,6 +782,7 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(collection_view_->view(), &CollectionView::AddToPlaylistSignal, this, &MainWindow::AddToPlaylist);
   QObject::connect(collection_view_->view(), &CollectionView::ShowSettingsDialog, this, &MainWindow::OpenCollectionSettingsDialog);
   QObject::connect(collection_view_->view(), &CollectionView::Error, this, &MainWindow::ShowErrorDialog);
+  QObject::connect(collection_view_->view(), &CollectionView::OpenInTagTable, this, &MainWindow::EditCollectionSongsInTagTable);
   QObject::connect(app_->collection_model(), &CollectionModel::TotalSongCountUpdated, collection_view_->view(), &CollectionView::TotalSongCountUpdated);
   QObject::connect(app_->collection_model(), &CollectionModel::TotalArtistCountUpdated, collection_view_->view(), &CollectionView::TotalArtistCountUpdated);
   QObject::connect(app_->collection_model(), &CollectionModel::TotalAlbumCountUpdated, collection_view_->view(), &CollectionView::TotalAlbumCountUpdated);
@@ -2594,6 +2595,21 @@ bool MainWindow::GetSelectedPlaylistSongs(SongList &songs, PlaylistItemPtrList &
 
 }
 
+SongList MainWindow::SelectedPlaylistSongs() const {
+
+  SongList songs;
+  const QModelIndexList proxy_indexes = ui_->playlist->view()->selectionModel()->selectedRows();
+  for (const QModelIndex &proxy_index : proxy_indexes) {
+    const QModelIndex source_index = app_->playlist_manager()->current()->filter()->mapToSource(proxy_index);
+    if (!source_index.isValid()) continue;
+    PlaylistItemPtr item = app_->playlist_manager()->current()->item_at(source_index.row());
+    if (item) songs << item->OriginalMetadata();
+  }
+
+  return songs;
+
+}
+
 void MainWindow::EditTracks() {
 
   SongList songs;
@@ -3546,48 +3562,62 @@ TagTableEditor *MainWindow::CreateTagTableEditor() {
 
 void MainWindow::EditInTagTable() {
 
-  SongList songs;
-  PlaylistItemPtrList items;
-  if (!GetSelectedPlaylistSongs(songs, items)) return;
+  OpenInTagTable(SelectedPlaylistSongs(), app_->playlist_manager()->current());
 
-  if (tag_table_editor_->SetSongs(songs)) {
-    tag_table_playlist_ = app_->playlist_manager()->current();
-    tag_table_editor_->show();
-    tag_table_editor_->raise();
-  }
+}
+
+void MainWindow::EditCollectionSongsInTagTable(const SongList &songs) {
+
+  // The songs are not from a playlist.
+  OpenInTagTable(songs, nullptr);
+
+}
+
+void MainWindow::OpenInTagTable(const SongList &songs, Playlist *playlist) {
+
+  if (!std::any_of(songs.begin(), songs.end(), [](const Song &song) { return TagTableEditor::IsSupported(song); })) return;
+
+  // There is one tag table, so it can be open already behind this window, with changes it asks for.
+  if (tag_table_editor_->isVisible()) ShowTagTableWindow();
+  if (!tag_table_editor_->SetSongs(songs)) return;
+  tag_table_playlist_ = playlist;
+  ShowTagTableWindow();
+
+}
+
+void MainWindow::ShowTagTableWindow() {
+
+  if (tag_table_editor_->isMinimized()) tag_table_editor_->showNormal();
+  tag_table_editor_->show();
+  tag_table_editor_->raise();
 
 }
 
 void MainWindow::ShowTagTable() {
 
   // The tag table opens the selected songs of the playlist, or all its songs when none are selected.
-  SongList songs;
-  PlaylistItemPtrList items;
-  if (!GetSelectedPlaylistSongs(songs, items)) {
-    Playlist *playlist = app_->playlist_manager()->current();
+  Playlist *playlist = app_->playlist_manager()->current();
+  SongList songs = SelectedPlaylistSongs();
+  if (songs.isEmpty()) {
     for (int row = 0; row < playlist->rowCount(); ++row) {
       PlaylistItemPtr item = playlist->item_at(row);
-      if (!item) continue;
-      const Song song = item->OriginalMetadata();
-      if (song.IsEditable()) songs << song;
+      if (item) songs << item->OriginalMetadata();
     }
   }
 
-  // Without songs the tag table shows the songs it had open before.
-  if (!songs.isEmpty()) {
-    if (!tag_table_editor_->SetSongs(songs)) return;
-    tag_table_playlist_ = app_->playlist_manager()->current();
+  // Without songs it can edit the tag table shows the songs it had open before.
+  if (std::any_of(songs.begin(), songs.end(), [](const Song &song) { return TagTableEditor::IsSupported(song); })) {
+    OpenInTagTable(songs, playlist);
   }
-
-  tag_table_editor_->show();
-  tag_table_editor_->raise();
+  else {
+    ShowTagTableWindow();
+  }
 
 }
 
 void MainWindow::ShowTagTableFolder() {
 
-  tag_table_editor_->show();
-  tag_table_editor_->raise();
+  ShowTagTableWindow();
   tag_table_editor_->OpenFolder();
 
 }

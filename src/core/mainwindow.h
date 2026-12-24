@@ -191,6 +191,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void EditSongLyrics(const Song &song);
   void LyricsEditorAccepted();
   void EditInTagTable();
+  void EditCollectionSongsInTagTable(const SongList &songs);
   void ShowTagTable();
   void ShowTagTableFolder();
   void TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs);
@@ -275,6 +276,11 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   TagTableEditor *CreateTagTableEditor();
   // Gets the selected songs in the current playlist which can be edited, returns false when there are none.
   bool GetSelectedPlaylistSongs(SongList &songs, PlaylistItemPtrList &items) const;
+  // All selected songs of the playlist, also the ones the tag table can't edit, so it can show how many were left out.
+  SongList SelectedPlaylistSongs() const;
+  // Opens the songs in the tag table, playlist is the playlist they are from, or nullptr.
+  void OpenInTagTable(const SongList &songs, Playlist *playlist);
+  void ShowTagTableWindow();
   // Updates the playlist items of the songs saved by the tag editor or the lyrics editor.
   void UpdateEditedPlaylistItems(SongEditor *song_editor, Playlist *playlist);
   void OpenSettingsDialog();

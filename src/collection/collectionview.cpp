@@ -55,7 +55,6 @@
 #include "device/devicestatefiltermodel.h"
 #include "songeditor/tageditor.h"
 #include "songeditor/lyricseditor.h"
-#include "tagtable/tagtableeditor.h"
 #include "dialogs/deleteconfirmationdialog.h"
 #include "organize/organizedialog.h"
 #include "resume/treatasmenu.h"
@@ -352,14 +351,7 @@ void CollectionView::EditLyrics() {
 
 void CollectionView::EditInTagTable() {
 
-  if (!tag_table_editor_) {
-    tag_table_editor_ = make_unique<TagTableEditor>(network_, tagger_client_, backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this);
-    QObject::connect(&*tag_table_editor_, &TagTableEditor::Error, this, &CollectionView::EditTagError);
-  }
-  if (tag_table_editor_->SetSongs(GetSelectedSongs())) {
-    tag_table_editor_->show();
-    tag_table_editor_->raise();
-  }
+  Q_EMIT OpenInTagTable(GetSelectedSongs());
 
 }
 

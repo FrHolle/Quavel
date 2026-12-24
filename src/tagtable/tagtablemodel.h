@@ -118,6 +118,8 @@ class TagTableModel : public QAbstractTableModel {
 
   // Replaces the song of the row after it was saved or reloaded, its changes are cleared.
   void ResetRow(const int row, const Song &song);
+  // Reverts all changes which are not saved, and clears the undo history.
+  void DiscardChanges();
 
   QUndoStack *undo_stack() const { return undo_stack_; }
 

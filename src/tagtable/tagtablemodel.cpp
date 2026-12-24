@@ -445,3 +445,13 @@ void TagTableModel::ResetRow(const int row, const Song &song) {
   Q_EMIT headerDataChanged(Qt::Vertical, row, row);
 
 }
+
+void TagTableModel::DiscardChanges() {
+
+  // Not with the undo history, after saving some of the files failed it also has the changes of the files which were saved.
+  for (int row = 0; row < entries_.count(); ++row) {
+    if (IsModified(row)) ResetRow(row, Song(entries_.at(row).original));
+  }
+  undo_stack_->clear();
+
+}
