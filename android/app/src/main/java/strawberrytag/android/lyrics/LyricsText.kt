@@ -23,7 +23,7 @@ object LyricsText {
         val normalized = text.replace("\r\n", "\n").replace('\r', '\n')
         return buildString(normalized.length) {
             for (c in normalized) {
-                if (c == '\n' || c == '\t' || !(Character.isISOControl(c) || c == ' ' || c == ' ' || c == '﻿')) append(c)
+                if (c == '\n' || c == '\t' || !(Character.isISOControl(c) || c == ' ' || c == ' ' || c == '\uFEFF')) append(c)
             }
         }.trim()
     }
