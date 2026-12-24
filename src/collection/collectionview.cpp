@@ -60,6 +60,7 @@
 #include "organize/organizedialog.h"
 #include "resume/treatasmenu.h"
 #include "organize/organizeerrordialog.h"
+#include "widgets/submenu.h"
 #include "constants/collectionsettings.h"
 
 using std::make_unique;
@@ -78,6 +79,7 @@ CollectionView::CollectionView(QWidget *parent)
       action_rescan_songs_(nullptr),
       action_show_in_browser_(nullptr),
       tags_menu_(nullptr),
+      file_menu_(nullptr),
       treat_as_menu_(nullptr),
       action_show_in_various_(nullptr),
       action_no_show_in_various_(nullptr),
@@ -158,11 +160,6 @@ void CollectionView::EmptyClicked() {
 
 void CollectionView::AddContextMenuActions(QMenu *menu) {
 
-  action_organize_ = menu->addAction(IconLoader::Load(u"edit-copy"_s), tr("Organize files..."), this, &CollectionView::Organize);
-  action_copy_to_device_ = menu->addAction(IconLoader::Load(u"device"_s), tr("Copy to device..."), this, &CollectionView::CopyToDevice);
-  action_delete_files_ = menu->addAction(IconLoader::Load(u"edit-delete"_s), tr("Delete from disk..."), this, &CollectionView::Delete);
-
-  menu->addSeparator();
   // The same names and order as in the context menu of the playlist.
   action_edit_tag_table_ = menu->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tags..."), this, &CollectionView::EditInTagTable);
   tags_menu_ = menu->addMenu(tr("Tags"));
@@ -173,11 +170,15 @@ void CollectionView::AddContextMenuActions(QMenu *menu) {
   }
   tags_menu_->addSeparator();
   action_edit_track_ = tags_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit track details..."), this, &CollectionView::EditTracks);
-  action_show_in_browser_ = menu->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &CollectionView::ShowInBrowser);
-
-  menu->addSeparator();
-
-  action_rescan_songs_ = menu->addAction(tr("Rescan song(s)"), this, &CollectionView::RescanSongs);
+  file_menu_ = menu->addMenu(tr("File"));
+  action_show_in_browser_ = file_menu_->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &CollectionView::ShowInBrowser);
+  file_menu_->addSeparator();
+  action_organize_ = file_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Organize files..."), this, &CollectionView::Organize);
+  action_copy_to_device_ = file_menu_->addAction(IconLoader::Load(u"device"_s), tr("Copy to device..."), this, &CollectionView::CopyToDevice);
+  file_menu_->addSeparator();
+  action_rescan_songs_ = file_menu_->addAction(IconLoader::Load(u"view-refresh"_s), tr("Rescan song(s)..."), this, &CollectionView::RescanSongs);
+  file_menu_->addSeparator();
+  action_delete_files_ = file_menu_->addAction(IconLoader::Load(u"edit-delete"_s), tr("Delete from disk..."), this, &CollectionView::Delete);
 
   menu->addSeparator();
   action_show_in_various_ = menu->addAction(tr("Show in various artists"), this, &CollectionView::ShowInVarious);
@@ -231,7 +232,8 @@ void CollectionView::UpdateContextMenuActions(const bool has_selection) {
   action_delete_files_->setEnabled(delete_files_ && has_selected_elements);
 
   if (treat_as_menu_) treat_as_menu_->menuAction()->setVisible(has_selected_elements);
-  tags_menu_->menuAction()->setVisible(regular_editable > 0 || (treat_as_menu_ && has_selected_elements));
+  SubMenu::HideIfEmpty(tags_menu_);
+  SubMenu::HideIfEmpty(file_menu_);
 
   action_show_in_various_->setVisible(has_selection);
   action_no_show_in_various_->setVisible(has_selection);

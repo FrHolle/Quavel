@@ -148,6 +148,7 @@ class CollectionView : public CollectionTreeView {
   QAction *action_rescan_songs_;
   QAction *action_show_in_browser_;
   QMenu *tags_menu_;
+  QMenu *file_menu_;
   TreatAsMenu *treat_as_menu_;
   QAction *action_show_in_various_;
   QAction *action_no_show_in_various_;

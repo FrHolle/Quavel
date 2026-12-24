@@ -1534,10 +1534,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>In Dateiverwaltung anzeigen …</translation>
     </message>
     <message>
-      <source>Rescan song(s)</source>
-      <translation>Lied erneut scannen</translation>
-    </message>
-    <message>
       <source>Show in various artists</source>
       <translation>Unter »Verschiedene Interpreten« anzeigen</translation>
     </message>
@@ -1572,6 +1568,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Edit lyrics...</source>
       <translation>Songtexte bearbeiten …</translation>
+    </message>
+    <message>
+      <source>Rescan song(s)...</source>
+      <translation>Lieder erneut scannen...</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Datei</translation>
     </message>
   </context>
   <context>
@@ -4554,6 +4558,10 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Edit tags</source>
       <translation>Tags bearbeiten</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Datei</translation>
     </message>
 </context>
   <context>

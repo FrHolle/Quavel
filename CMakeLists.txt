@@ -885,6 +885,7 @@ set(SOURCES
   src/widgets/volumeslider.cpp
   src/widgets/stickyslider.cpp
   src/widgets/stretchheaderview.cpp
+  src/widgets/submenu.cpp
   src/widgets/trackslider.cpp
   src/widgets/tracksliderpopup.cpp
   src/widgets/tracksliderslider.cpp

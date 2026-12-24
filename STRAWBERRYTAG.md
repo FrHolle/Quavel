@@ -10,6 +10,10 @@ markierten Titel der Playlist auch Strg+E. Sind nur Streams markiert, öffnet
 Strg+E die Titeldetails. Titel eines CUE-Sheets teilen sich eine Datei, ihre
 Tags lassen sich nicht bearbeiten.
 
+Im selben Menü sammelt **Datei**, was die Datei selbst betrifft: in der
+Dateiverwaltung anzeigen, organisieren, kopieren, umwandeln, neu einlesen und
+von der Festplatte löschen.
+
 **Ordner öffnen** (Strg+O, auch im Menü Werkzeuge) lädt die Audiodateien eines
 Ordners direkt in die Tabelle, ohne Bibliothek: Ordner wählen, Tags
 bearbeiten, speichern, fertig. Unterordner werden einbezogen, abschaltbar im

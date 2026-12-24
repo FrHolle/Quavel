@@ -137,6 +137,7 @@
 #include "tagtable/tageditorswitch.h"
 #include "songeditor/trackselectiondialog.h"
 #include "organize/organizedialog.h"
+#include "widgets/submenu.h"
 #include "widgets/fancytabwidget.h"
 #include "widgets/playingwidget.h"
 #include "widgets/miniplayer.h"
@@ -407,6 +408,7 @@ MainWindow::MainWindow(Application *app,
       playlist_edit_lyrics_(nullptr),
       playlist_edit_tag_table_(nullptr),
       playlist_tags_menu_(nullptr),
+      playlist_file_menu_(nullptr),
       playlist_treat_as_(nullptr),
       playlist_add_to_another_menu_(nullptr),
       playlistitem_actions_separator_(nullptr),
@@ -897,20 +899,23 @@ MainWindow::MainWindow(Application *app,
   playlist_tags_menu_->addMenu(playlist_treat_as_);
   playlist_tags_menu_->addSeparator();
   playlist_tags_menu_->addAction(ui_->action_edit_track);
-  playlist_rescan_songs_ = playlist_menu_->addAction(IconLoader::Load(u"view-refresh"_s), tr("Rescan song(s)..."), this, &MainWindow::RescanSongs);
-  playlist_menu_->addAction(playlist_rescan_songs_);
-  playlist_fetch_metadata_ = playlist_menu_->addAction(IconLoader::Load(u"download"_s), tr("Fetch metadata from service"), this, &MainWindow::FetchStreamingMetadata);
-  playlist_menu_->addAction(playlist_fetch_metadata_);
-  playlist_menu_->addAction(ui_->action_add_files_to_transcoder);
+  // Everything which is about the file and not needed often.
+  playlist_file_menu_ = playlist_menu_->addMenu(tr("File"));
+  playlist_open_in_browser_ = playlist_file_menu_->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &MainWindow::PlaylistOpenInBrowser);
+  playlist_copy_url_ = playlist_file_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Copy URL(s)..."), this, &MainWindow::PlaylistCopyUrl);
+  playlist_file_menu_->addSeparator();
+  playlist_organize_ = playlist_file_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Organize files..."), this, &MainWindow::PlaylistMoveToCollection);
+  playlist_copy_to_collection_ = playlist_file_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Copy to collection..."), this, &MainWindow::PlaylistCopyToCollection);
+  playlist_move_to_collection_ = playlist_file_menu_->addAction(IconLoader::Load(u"go-jump"_s), tr("Move to collection..."), this, &MainWindow::PlaylistMoveToCollection);
+  playlist_copy_to_device_ = playlist_file_menu_->addAction(IconLoader::Load(u"device"_s), tr("Copy to device..."), this, &MainWindow::PlaylistCopyToDevice);
+  playlist_file_menu_->addSeparator();
+  playlist_file_menu_->addAction(ui_->action_add_files_to_transcoder);
+  playlist_rescan_songs_ = playlist_file_menu_->addAction(IconLoader::Load(u"view-refresh"_s), tr("Rescan song(s)..."), this, &MainWindow::RescanSongs);
+  playlist_file_menu_->addSeparator();
+  playlist_delete_ = playlist_file_menu_->addAction(IconLoader::Load(u"edit-delete"_s), tr("Delete from disk..."), this, &MainWindow::PlaylistDelete);
   playlist_menu_->addSeparator();
-  playlist_copy_url_ = playlist_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Copy URL(s)..."), this, &MainWindow::PlaylistCopyUrl);
   playlist_show_in_collection_ = playlist_menu_->addAction(IconLoader::Load(u"edit-find"_s), tr("Show in collection..."), this, &MainWindow::ShowInCollection);
-  playlist_open_in_browser_ = playlist_menu_->addAction(IconLoader::Load(u"document-open-folder"_s), tr("Show in file browser..."), this, &MainWindow::PlaylistOpenInBrowser);
-  playlist_organize_ = playlist_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Organize files..."), this, &MainWindow::PlaylistMoveToCollection);
-  playlist_copy_to_collection_ = playlist_menu_->addAction(IconLoader::Load(u"edit-copy"_s), tr("Copy to collection..."), this, &MainWindow::PlaylistCopyToCollection);
-  playlist_move_to_collection_ = playlist_menu_->addAction(IconLoader::Load(u"go-jump"_s), tr("Move to collection..."), this, &MainWindow::PlaylistMoveToCollection);
-  playlist_copy_to_device_ = playlist_menu_->addAction(IconLoader::Load(u"device"_s), tr("Copy to device..."), this, &MainWindow::PlaylistCopyToDevice);
-  playlist_delete_ = playlist_menu_->addAction(IconLoader::Load(u"edit-delete"_s), tr("Delete from disk..."), this, &MainWindow::PlaylistDelete);
+  playlist_fetch_metadata_ = playlist_menu_->addAction(IconLoader::Load(u"download"_s), tr("Fetch metadata from service"), this, &MainWindow::FetchStreamingMetadata);
   playlist_menu_->addSeparator();
   playlistitem_actions_separator_ = playlist_menu_->addSeparator();
   playlist_menu_->addAction(ui_->action_clear_playlist);
@@ -921,6 +926,7 @@ MainWindow::MainWindow(Application *app,
   // We have to add the actions on the playlist menu to this QWidget otherwise their shortcut keys don't work
   addActions(playlist_menu_->actions());
   addActions(playlist_tags_menu_->actions());
+  addActions(playlist_file_menu_->actions());
 
   QObject::connect(ui_->playlist, &PlaylistContainer::UndoRedoActionsChanged, this, &MainWindow::PlaylistUndoRedoChanged);
 
@@ -2492,8 +2498,8 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
     playlist_menu_->insertActions(playlistitem_actions_separator_, playlistitem_actions_);
   }
 
-  const QList<QAction*> tags_actions = playlist_tags_menu_->actions();
-  playlist_tags_menu_->menuAction()->setVisible(std::any_of(tags_actions.begin(), tags_actions.end(), [](const QAction *action) { return !action->isSeparator() && action->isVisible(); }));
+  SubMenu::HideIfEmpty(playlist_tags_menu_);
+  SubMenu::HideIfEmpty(playlist_file_menu_);
 
   // If it isn't the first time we right click, we need to remove the menu previously created.
   // Delete the whole menu, with the actions in it, deleting only its menu action leaves the menu and its actions.
