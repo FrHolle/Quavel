@@ -92,7 +92,7 @@ Starten:  ./quavel-starten.sh
 Lizenz: GNU General Public License Version 3, siehe COPYING. Ohne jede Gewährleistung.
 Quavel ist ein inoffizieller Fork von Strawberry
 (https://github.com/strawberrymusicplayer/strawberry) und steht in keiner
-Verbindung zu Strawberry oder Mp3tag.
+Verbindung zu Strawberry.
 KDSingleApplication: MIT-Lizenz, siehe LICENSES/KDSingleApplication-MIT.txt.
 
 Quellcode: $SOURCE_URL

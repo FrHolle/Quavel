@@ -10,8 +10,7 @@ exactly. The desktop implementation is `src/sync/` with the tests
 
 ## Transport
 
-A folder that another program keeps the same on all devices: Syncthing, a
-Nextcloud or OpenCloud desktop/Android client, a NAS share (SMB, NFS, SFTP,
+A folder that another program keeps the same on all devices, a NAS share (SMB, NFS, SFTP,
 WebDAV mounted by the system), on Android a Storage Access Framework tree.
 Strawberrytag only reads and writes files in it and contacts no server.
 

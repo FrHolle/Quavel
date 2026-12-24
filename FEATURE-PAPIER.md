@@ -4,7 +4,7 @@ Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.2
 
 ## 1. Zusammenfassung
 
-Quavel (früher Tonwerk und Strawberrytag) ist ein inoffizieller Fork des Musikplayers Strawberry. Er ergänzt Mp3tag-artige
+Quavel (früher Tonwerk und Strawberrytag) ist ein inoffizieller Fork des Musikplayers Strawberry. Er ergänzt
 Tag-Werkzeuge direkt in der Musikverwaltung: Tabellen-Massenbearbeitung, Konverter, Aktionen,
 Online-Tag-Quellen, Export und einen Portable-Modus. Die Bearbeitung läuft über den vorhandenen
 Tag-Leser (TagLib), die Änderungen werden vor dem Speichern angezeigt und sind rückgängig machbar.
@@ -14,10 +14,10 @@ Lyrics erhalten, auch synchronisierte; Strawberry selbst übernimmt dabei nur ei
 ## 2. Zielgruppe und Nutzen
 
 - **Zielgruppe:** Menschen mit lokaler Musiksammlung, die Tags in großen Mengen korrigieren
-  wollen und dafür bisher Mp3tag (Windows) oder mehrere Einzelwerkzeuge nutzen.
+  wollen und dafür bisher ein eigenes Tag-Programm oder mehrere Einzelwerkzeuge nutzen.
 - **Nutzen:** Tags bearbeiten, Dateien umbenennen, Metadaten online abgleichen und Cover
   einbetten, ohne die Musikverwaltung zu verlassen, auch unter Linux.
-- **Nicht-Ziele:** Strawberrytag ersetzt Mp3tag nicht vollständig (siehe Abschnitt 5) und ist
+- **Nicht-Ziele:** Quavel ersetzt spezialisierte Tag-Programme nicht vollständig (siehe Abschnitt 5) und ist
   kein eigenständiges Tag-Programm ohne Player und Bibliothek.
 
 ## 3. Funktionen
@@ -52,7 +52,7 @@ Zuletzt verwendete Formatstrings werden gemerkt. Gemeinsame Logik: `TagFormatPar
 (reine Funktionen, GTest-Tests).
 
 Formatausdrücke (Tag → Filename, Tag → Tag, Aktion „Format-Zeichenkette“, Export-Vorlagen): Funktionen
-wie bei Mp3tag, `$if`, `$if2`, `$ifgreater`, `$not`, `$and`, `$or`, `$eql`, `$upper`, `$lower`, `$caps`,
+`$if`, `$if2`, `$ifgreater`, `$not`, `$and`, `$or`, `$eql`, `$upper`, `$lower`, `$caps`,
 `$caps2`, `$num`, `$left`, `$right`, `$mid`, `$len`, `$trim`, `$replace`, `$regexp`, `$add`, `$sub`.
 In Funktionen: leer = falsch, Text in `'…'` wörtlich, unbekannte Platzhalter leer. Unbekannte
 Funktionen und `$` ohne Funktion bleiben Text, `$$` ist ein Dollarzeichen; höchstens 32 Ebenen
@@ -243,14 +243,14 @@ nicht Teil des Standardlaufs.
 - Build: `dist/scripts/strawberrytag_build_release.sh`; Strawberry-Build mit Qt 6, C++20.
 
 ### 4.5 Lizenz und Hinweise
-GPLv3 wie Strawberry, ohne Gewährleistung. Inoffizieller Fork ohne Verbindung zu Strawberry
-oder Mp3tag; „Mp3tag“ ist Marke ihres Inhabers. MusicBrainz-Daten überwiegend CC0, Discogs
+GPLv3 wie Strawberry, ohne Gewährleistung. Inoffizieller Fork ohne Verbindung zu Strawberry.
+MusicBrainz-Daten überwiegend CC0, Discogs
 unterliegt den API-Nutzungsbedingungen; Cover gehören den Rechteinhabern, nur für die eigene
 Sammlung. KDSingleApplication (MIT) liegt bei.
 
 ## 5. Bekannte Grenzen / bewusst nicht enthalten
 
-- Keine volle Skriptsprache wie bei Mp3tag: Formatausdrücke mit Funktionen (3.2), aber ohne Schleifen,
+- Keine volle Skriptsprache: Formatausdrücke mit Funktionen (3.2), aber ohne Schleifen,
   Variablen oder eigene Funktionen; die Aktionen haben feste Typen (3.4).
 - Die Ordneransicht ist kein Ordnerbaum: Ein Ordner wird gewählt und als Ganzes geöffnet.
 - Tag → Filename benennt nur im selben Ordner um; Verschieben bleibt Sache von „Organisieren“.
@@ -265,21 +265,21 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 - Cover-Formate AVIF und JPEG XL werden nur mitgebaut, wenn `libavif` bzw. `libjxl` beim
   Kompilieren gefunden werden: im Linux-AppImage enthalten, im Windows-Build ab tag4.1.1.
 
-## 6. Abgrenzung zu Strawberry und Mp3tag
+## 6. Abgrenzung zu Strawberry
 
-| Thema | Strawberry | Strawberrytag | Mp3tag |
-|---|---|---|---|
-| Tag-Tabelle, Massenbearbeitung | nein | ja | ja |
-| Filename ↔ Tag, Tag → Tag | nein | ja | ja |
-| Aktionen / Skripte | nein | feste Aktionstypen, Formatausdrücke mit Funktionen | Aktionen + Skriptsprache |
-| Album-Suche MusicBrainz/Discogs | nur Fingerabdruck | Text- und Titelsuche | ja, viele Quellen |
-| Export CSV/HTML | nein | ja (mit Vorlagen) | ja (mit Vorlagen) |
-| Ordner ohne Bibliothek | – | ja | ja |
-| Playlist aus Tag-Auswahl | nein | ja (Strawberry-Liste, M3U8) | ja (M3U) |
-| Player und Bibliothek | ja | ja | nein |
-| Portable-Modus | nein | ja | ja |
-| Import aus Strawberry/Clementine | nein | ja (in portable Kopie) | – |
-| Lyrics beim Umwandeln erhalten | teilweise, keine synchronisierten | ja, auch synchronisierte | – (wandelt nicht um) |
+| Thema | Strawberry | Strawberrytag |
+|---|---|---|
+| Tag-Tabelle, Massenbearbeitung | nein | ja |
+| Filename ↔ Tag, Tag → Tag | nein | ja |
+| Aktionen / Skripte | nein | feste Aktionstypen, Formatausdrücke mit Funktionen |
+| Album-Suche MusicBrainz/Discogs | nur Fingerabdruck | Text- und Titelsuche |
+| Export CSV/HTML | nein | ja (mit Vorlagen) |
+| Ordner ohne Bibliothek | – | ja |
+| Playlist aus Tag-Auswahl | nein | ja (Strawberry-Liste, M3U8) |
+| Player und Bibliothek | ja | ja |
+| Portable-Modus | nein | ja |
+| Import aus Strawberry/Clementine | nein | ja (in portable Kopie) |
+| Lyrics beim Umwandeln erhalten | teilweise, keine synchronisierten | ja, auch synchronisierte |
 
 ## 7. Umsetzungsstand und Historie
 
@@ -315,12 +315,12 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   `idee/tropfen` auf `origin` (nicht zum Mergen gedacht).
 - Idee, nicht eingeplant: eine minimierte Anzeige in der Taskleiste, als weitere Stufe neben dem
   Miniplayer (Abschnitt 3.11), etwa mit Titel, Wiedergabeknöpfen oder Mini-Analyzer.
-- Funkwhale über seine Subsonic-Schnittstelle mit der vorhandenen Subsonic-Anbindung (`src/subsonic/`): Funkwhale
+- Eigene Server mit Subsonic-Schnittstelle über die vorhandene Subsonic-Anbindung (`src/subsonic/`): Der geprüfte Server
   setzt alle genutzten Endpunkte um (`getAlbumList2` mit `alphabeticalByName`, `getAlbum`, `getCoverArt`, `stream`,
   `scrobble`) und nimmt die Token-Anmeldung an. Anmelden mit dem eigenen „Subsonic API password“ aus den
-  Funkwhale-Einstellungen, nicht mit dem Kontopasswort. Das Passwort liegt im Schlüsselbund (Credentials-Manager).
-  Mit einem echten Konto noch nicht durchgespielt (Prüfskript `funkwhale-pruefen.py` außerhalb des Repos).
-- Der Test-Knopf fragt `getMusicFolders` statt `ping` ab: Funkwhale beantwortet `ping` ohne Benutzernamen mit „ok“.
+  Einstellungen des Servers, nicht mit dem Kontopasswort. Das Passwort liegt im Schlüsselbund (Credentials-Manager).
+  Mit einem echten Konto noch nicht durchgespielt.
+- Der Test-Knopf fragt `getMusicFolders` statt `ping` ab: Manche Server beantworten `ping` ohne Benutzernamen mit „ok“.
 - Cover-Adressen des Servers enthalten Token und Salt (bei „Hex“ das Passwort); sie werden nicht mehr in der
   Bibliothek gespeichert. Ohne „Cover herunterladen“ fehlt das Server-Cover dann, die übrigen Cover-Quellen greifen.
   Alte Einträge verschwinden beim nächsten Neuladen der Subsonic-Bibliothek.
@@ -350,7 +350,7 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 - Hörwerke (Reiter, „Weiterhören“, Rückfrage, Geschwindigkeit, Einstellungen) und Transkripte (Öffnen und
   Speichern über die Dateiauswahl des Systems, `SYLT`, Antippen springt): nur Unit-Tests und Build, noch nicht
   auf einem Gerät geprüft.
-- Eigener Server (`android/…/server/`): Subsonic-API, damit Funkwhale, Navidrome, Gonic usw. gehen. Aus, bis man es
+- Eigener Server (`android/…/server/`): Subsonic-API, damit verschiedene eigene Server gehen. Aus, bis man es
   über das Server-Symbol in der Bibliothek einrichtet; dann gibt es den Bereich „Server“ (Alben, Suche über `search3`,
   Album öffnen und abspielen). Sicherheit: nur HTTPS (auch per `network_security_config.xml` für die ganze App, nur
   System-Zertifikate), keine Weiterleitungen bei API-Abfragen, Token-Anmeldung mit neuem Salt je Anfrage. Adresse,
@@ -365,7 +365,7 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   dieselben Schlüssel wie lokale Dateien und kommen immer im Original, weil umgewandelte Ströme sich oft nicht durchsuchen
   lassen. Favoriten (Herz im Player, `star`/`getStarred2`) und Playlists (anzeigen, abspielen, Titel hinzufügen, neue
   anlegen). Kleines Wolken-Symbol bei Titeln vom Server in Listen, Player und Widgets, der Player nennt die Art des
-  Servers. Gegen den Funkwhale-Quellcode und eine öffentliche
+  Servers. Gegen den Quellcode eines Servers und eine öffentliche
   Instanz geprüft (ohne Konto); auf dem Pixel installiert, Anmeldung mit eigenem Konto noch nicht durchgespielt.
 
 ### Konzepte für 5.0.0 (Punkte 2 und 3, noch kein Code)
@@ -373,7 +373,7 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 Stand: 17.12.2026. Gilt für Desktop (`strawberry/`) und, wo angegeben, Android (`android/`). Kein Build,
 keine neue Berechtigung, keine Cloud. Nur die Konzeptebene; Umsetzung erst nach Freigabe.
 
-**Punkt 2: Die größte Lücke zu Mp3tag schließen** – umgesetzt in `master` (noch nicht veröffentlicht),
+**Punkt 2: Die größte Lücke zu Tag-Programmen schließen** – umgesetzt in `master` (noch nicht veröffentlicht),
 Beschreibung in 3.1, 3.2 und 3.6.
 
 - *Formatausdrücke:* Die Konvertierung kennt schon Platzhalter (`%track3%`, `%track4%`), Felder gibt es
@@ -391,9 +391,9 @@ Beschreibung in 3.1, 3.2 und 3.6.
 
 **Punkt 3: Server und Auto**
 
-- *Funkwhale bzw. Subsonic (Android):* Umgesetzt über die Subsonic-Schnittstelle (siehe Abschnitt 8, Android).
+- *Subsonic (Android):* Umgesetzt über die Subsonic-Schnittstelle (siehe Abschnitt 8, Android).
   Offen: Test mit eigenem Konto, Interpreten-Ansicht, Offline-Kopie (Grundlage für Android Auto).
-- *Desktop-Prüfung:* Gegen Funkwhales Quellcode und eine öffentliche Instanz geprüft (siehe Abschnitt 8); der Test
+- *Desktop-Prüfung:* Gegen den Quellcode eines Servers und eine öffentliche Instanz geprüft (siehe Abschnitt 8); der Test
   mit einem echten Konto steht noch aus.
 - *Android Auto:* Ein Player mit Android-Auto-Unterstützung über den Android-Auto-Launcher. Der
   Analyzer wird im Auto ruhig gehalten: niedrigere Bildrate, kein Rainbow, keine Katze, keine
@@ -530,7 +530,7 @@ Release-Notes: `releases/release-notes-1.2.31-tag4.7.1.md`. Linux und Windows.
 Release-Notes: `releases/release-notes-1.2.31-tag4.7.0.md`. Linux und Windows.
 
 - Hörpositionen zwischen Geräten abgleichen, optional und standardmäßig aus: über einen Ordner, den
-  Syncthing, Nextcloud, OpenCloud oder eine NAS-Freigabe gleich hält; auf Wunsch Ende-zu-Ende mit einer
+  ein anderes Programm gleich hält, oder eine NAS-Freigabe; auf Wunsch Ende-zu-Ende mit einer
   Passphrase verschlüsselt (age-Format). Code: `src/sync/`, Format: `docs/sync-format-v1.md`.
 - Konverter: Platzhalter `%track3%` und `%track4%` (drei- und vierstellig).
 - Sonderzeichen in Dateinamen werden durch ähnlich aussehende ersetzt (`AC∕DC꞉ Back？`), wählbar sind auch

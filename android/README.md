@@ -99,8 +99,8 @@ Cover kommt vom eigenen Server, wenn die Anbindung eingeschaltet ist und es das
 Album dort gibt (`resume/MissingWork.kt`).
 
 **Hörpositionen abgleichen (optional, aus):** Über das Sync-Symbol oben in der
-Bibliothek einen Ordner wählen, den Syncthing, der Nextcloud- oder
-OpenCloud-Client auf allen Geräten gleich hält, und dort einen Sync einrichten
+Bibliothek einen Ordner wählen, den ein anderes
+Programm auf allen Geräten gleich hält, und dort einen Sync einrichten
 oder einem bestehenden (etwa vom Desktop) beitreten. Optional Ende-zu-Ende mit
 einer Passphrase verschlüsselt (age-Format); der Schlüssel liegt dann mit dem
 Android Keystore geschützt auf dem Gerät. Abgeglichen wird beim Start, kurz
@@ -109,8 +109,8 @@ Minuten, solange sie läuft. Format: `../docs/sync-format-v1.md`, Code:
 `app/src/main/java/strawberrytag/android/sync/`.
 
 **Eigener Server (optional, aus):** Über das Server-Symbol oben in der Bibliothek
-einen Server mit Subsonic-Schnittstelle einrichten (Funkwhale, Navidrome, Gonic …).
-Bei Funkwhale das eigene „Subsonic API password“ aus den Einstellungen nehmen,
+einen Server mit Subsonic-Schnittstelle einrichten.
+Hat der Server ein eigenes „Subsonic API password“, dieses aus den Einstellungen nehmen,
 nicht das Kontopasswort. Danach gibt es den Bereich „Server“ mit Alben und Suche.
 Nur HTTPS; gesendet wird je Anfrage ein neuer Einmal-Token, nie das Passwort.
 Adresse, Benutzer und Passwort liegen mit dem Android Keystore verschlüsselt auf

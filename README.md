@@ -26,7 +26,7 @@ It can also run portably and take over your settings and library from Strawberry
 
 Music and audiobooks, radio plays and podcasts live in one library. An [Android app](android/) brings the converters
 (without functions like `$if`) and actions to the phone, and listening positions can be synced between desktop and phone
-through a folder of your own (Syncthing, Nextcloud, a NAS), optionally end-to-end encrypted, without an account.
+through a folder of your own (kept in sync by a program of your choice, or on a NAS), optionally end-to-end encrypted, without an account.
 
 Changes are shown before saving and can be undone until you save.
 
@@ -103,7 +103,7 @@ Test release (own profile, no installation): `dist/scripts/strawberrytag_build_r
 
 ### Known limits
 
-- No scripting language like Mp3tag, only the fixed action types.
+- No scripting language, only the fixed action types.
 - *Tag → Filename* renames only within the same folder.
 - A portable copy doesn't pick up an installation's library automatically (see Import above).
 - Windows build not signed.
@@ -111,8 +111,7 @@ Test release (own profile, no installation): `dist/scripts/strawberrytag_build_r
 ### License and notes
 
 GNU General Public License version 3 (see [COPYING](COPYING)), like Strawberry, without any warranty.
-Quavel is not affiliated with Strawberry or Mp3tag; "Mp3tag" is a trademark of its owner
-and is mentioned only to describe features. MusicBrainz metadata is mostly CC0,
+Quavel is not affiliated with Strawberry. MusicBrainz metadata is mostly CC0,
 Discogs data is subject to the Discogs API terms of use. Covers belong to their rights holders and are meant
 for your own collection only.
 
@@ -132,7 +131,7 @@ Außerdem läuft es auf Wunsch portabel und übernimmt Einstellungen und Bibliot
 
 Musik und Hörbücher, Hörspiele und Podcasts liegen in einer Bibliothek. Eine [Android-App](android/) bringt die Konverter
 (ohne Funktionen wie `$if`) und Aktionen aufs Handy, und Hörpositionen lassen sich zwischen Rechner und Handy über einen
-eigenen Ordner abgleichen (Syncthing, Nextcloud, NAS), auf Wunsch Ende-zu-Ende verschlüsselt, ohne Konto.
+eigenen Ordner abgleichen (mit einem Abgleichprogramm nach Wahl oder auf einem NAS), auf Wunsch Ende-zu-Ende verschlüsselt, ohne Konto.
 
 Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern rückgängig zu machen.
 
@@ -199,7 +198,7 @@ Release zum Testen (eigenes Profil, ohne Installation): `dist/scripts/strawberry
 
 ### Bekannte Grenzen
 
-- Keine Skriptsprache wie bei Mp3tag, nur die festen Aktionstypen.
+- Keine Skriptsprache, nur die festen Aktionstypen.
 - *Tag → Filename* benennt nur im selben Ordner um.
 - Die portable Kopie übernimmt die Bibliothek einer Installation nicht automatisch (Import siehe oben).
 - Windows-Build nicht signiert.
@@ -207,7 +206,6 @@ Release zum Testen (eigenes Profil, ohne Installation): `dist/scripts/strawberry
 ### Lizenz und Hinweise
 
 GNU General Public License Version 3 (siehe [COPYING](COPYING)), wie Strawberry, ohne jede Gewährleistung.
-Quavel steht in keiner Verbindung zu Strawberry oder zu Mp3tag; „Mp3tag“ ist eine Marke ihres Inhabers
-und wird nur zur Beschreibung von Funktionen genannt. Metadaten von MusicBrainz stehen überwiegend unter CC0,
+Quavel steht in keiner Verbindung zu Strawberry. Metadaten von MusicBrainz stehen überwiegend unter CC0,
 Discogs-Daten unterliegen den Discogs-API-Nutzungsbedingungen. Cover gehören den Rechteinhabern und sind nur
 für die eigene Sammlung gedacht.

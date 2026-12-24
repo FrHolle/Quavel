@@ -1,7 +1,7 @@
 # Quavel
 
 Ein Fork von [Strawberry](https://github.com/strawberrymusicplayer/strawberry)
-mit Mp3tag-artigen Tag-Werkzeugen direkt in der Musikverwaltung.
+mit Werkzeugen zum Bearbeiten vieler Tags direkt in der Musikverwaltung.
 
 ## Erster Start
 
@@ -93,7 +93,7 @@ nicht lesen lassen, bleiben weg.
 ### Formatausdrücke
 
 In Tag - Filename, Tag - Tag, der Aktion „Format-Zeichenkette“ und den
-Export-Vorlagen gibt es Funktionen wie bei Mp3tag, z. B.
+Export-Vorlagen gibt es Funktionen, z. B.
 `$if(%disc%,%disc%-)$num(%track%,2) - %title%` → `2-07 - Titel` bei einer
 Mehr-CD-Box, `07 - Titel` sonst.
 
@@ -113,7 +113,7 @@ Mehr-CD-Box, `07 - Titel` sonst.
 In Funktionen ist Text in einfachen Anführungszeichen wörtlich (`'(live, 1969)'`,
 `''` für ein Anführungszeichen), ein unbekannter Platzhalter ist leer. `$$` ist
 ein Dollarzeichen; `$` ohne Funktion, unbekannte Funktionen und Text außerhalb
-von Funktionen bleiben unverändert. Eine volle Skriptsprache wie bei Mp3tag
+von Funktionen bleiben unverändert. Eine volle Skriptsprache
 ist es bewusst nicht.
 
 ## Erweiterte Tags (Alt+T)
@@ -133,7 +133,7 @@ Interpret, Album-Interpret, Genre, Komponist und Mitwirkende können in der
 Datei mehrere Werte haben (Vorbis Comments wiederholen das Feld, ID3v2.4 und
 APE trennen mit einem Nullzeichen, MP4 hat eine Liste). Ein Trennzeichen
 steht dabei nicht in der Datei. Die Tag-Tabelle zeigt solche Werte wie
-Mp3tag und die erweiterten Tags mit `\\` getrennt, z. B. `Rock\\Pop`.
+die erweiterten Tags mit `\\` getrennt, z. B. `Rock\\Pop`.
 Eine Eingabe mit `\\` wird beim Speichern wieder als einzelne Werte
 geschrieben, eine Eingabe ohne `\\` als ein Wert. Felder mit mehreren
 Werten, die nicht geändert wurden, behalten beim Speichern ihre Werte.
@@ -166,7 +166,7 @@ ein Fingerabdruck und die Länge. Das gewählte Ergebnis landet als offene
 
 ## Aktionen (Alt+6) und Schnellaktion (Alt+5)
 
-Aktionsgruppen wie bei Mp3tag, gespeichert in den Einstellungen:
+Aktionsgruppen, gespeichert in den Einstellungen:
 
 - Aktionstypen: Ersetzen, Ersetzen mit regulärem Ausdruck (`$1`/`\1` für
   Gruppen), Groß-/Kleinschreibung (klein, GROSS, erster Buchstabe, Satz,
@@ -300,13 +300,13 @@ die Schreibweise auf Wunsch beachten.
   Beschreibung. Aus einer M4A-Quelle wird das erste Bild Frontcover, weitere
   werden „Andere“.
 - **M4A-Felder ohne eigenes Atom** (Dirigent, Stimmung, eigene Felder,
-  ReplayGain usw.) werden wie bei Picard und foobar2000 als iTunes-Freiform
+  ReplayGain usw.) werden als Freiform-Atom
   `----:com.apple.iTunes:<NAME>` gespeichert, mehrfache Werte als mehrere
   Werte im selben Atom. Die erweiterten Tags lesen und schreiben diese Felder
   jetzt auch bei M4A.
 - **Lyrics bei Opus, FLAC und Ogg Vorbis:** Gibt es nur einfache Lyrics,
-  stehen sie in `LYRICS`, weil die meisten Player (KDE/Dolphin, Picard,
-  foobar2000, Navidrome) dieses Feld lesen. Gibt es synchronisierte Lyrics
+  stehen sie in `LYRICS`, weil die meisten Player
+  dieses Feld lesen. Gibt es synchronisierte Lyrics
   (auch aus SYLT oder einer LRC-Datei), steht der LRC-Text in `LYRICS` und der
   einfache Text zusätzlich in `UNSYNCEDLYRICS`. Ein eigenes Feld
   `SYNCEDLYRICS` wird nicht geschrieben. Vorhandene FLAC- und Vorbis-Dateien
@@ -437,8 +437,7 @@ zwischendurch Musik hört, verliert die Stelle nicht.
 Optional, standardmäßig aus: **Einstellungen → Synchronisation**.
 
 - Abgeglichen wird über einen **Ordner**, den ein anderes Programm auf allen
-  Geräten gleich hält: Syncthing, der Nextcloud- oder OpenCloud-Client oder
-  eine NAS-Freigabe. Quavel liest und schreibt nur Dateien in diesem
+  Geräten gleich hält, oder über eine NAS-Freigabe. Quavel liest und schreibt nur Dateien in diesem
   Ordner (Unterordner `Strawberrytag-Sync`) und spricht mit keinem Server.
 - Auf dem ersten Gerät den Ordner wählen und **Sync-Ordner einrichten**, auf
   den anderen Geräten denselben (abgeglichenen) Ordner wählen und **Diesem
@@ -540,8 +539,7 @@ Akousma von Genki (GPLv3).
 - **Lizenz:** GNU General Public License Version 3 (siehe `COPYING`), wie
   Strawberry. Ohne jede Gewährleistung (GPLv3 §§ 15–16).
 - **Kein offizielles Projekt:** Quavel ist ein inoffizieller Fork und
-  steht in keiner Verbindung zu Strawberry oder zu Mp3tag. „Mp3tag“ ist eine
-  Marke ihres Inhabers und wird hier nur zur Beschreibung von Funktionen genannt.
+  steht in keiner Verbindung zu Strawberry.
 - **Datensicherung:** Quavel schreibt direkt in die Musikdateien. Vor
   dem Speichern eine Sicherung anlegen.
 - **Zugangsdaten:** In Quavel sind keine API-Schlüssel fest eingebaut
