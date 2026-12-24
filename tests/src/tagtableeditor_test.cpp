@@ -95,6 +95,7 @@ class TagTableEditorTestAccess {
   static void ApplyChecks(TagTableEditor &editor) { editor.ApplyChecks(); }
   static void ShowAllFiles(TagTableEditor &editor) { editor.ShowAllFiles(); }
   static QComboBox *FieldCombo(const TagTableEditor &editor, const QString &field) { return editor.field_combos_.value(field); }
+  static QString StatusText(const TagTableEditor &editor) { return editor.label_status_->text(); }
   static bool IsSaving(const TagTableEditor &editor) { return editor.save_pending_ > 0; }
   // Opens the menu and clicks on the check, returns the text it had in the menu.
   static QString ToggleCheck(TagTableEditor &editor, const TagTableFilterModel::Check check) {
@@ -1200,6 +1201,23 @@ TEST_F(TagTableEditorTest, CloseSaveWithWriteErrorStaysOpen) {
   EXPECT_FALSE(model->HasChanges());
   EXPECT_TRUE(editor.isVisible());
   EXPECT_EQ(ReadSong(file_b).title(), u"Title B"_s);
+
+}
+
+TEST_F(TagTableEditorTest, StatusCountsTheSelectedFiles) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b)));
+  QTableView *table = editor.findChild<QTableView*>();
+
+  table->selectAll();
+  EXPECT_TRUE(TagTableEditorTestAccess::StatusText(editor).contains(u"2 selected"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
+  table->selectRow(1);
+  EXPECT_TRUE(TagTableEditorTestAccess::StatusText(editor).contains(u"1 selected"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
+  table->clearSelection();
+  EXPECT_FALSE(TagTableEditorTestAccess::StatusText(editor).contains(u"selected"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
 
 }
 

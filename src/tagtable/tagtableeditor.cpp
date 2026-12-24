@@ -457,7 +457,11 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
 }
 
 TagTableEditor::~TagTableEditor() {
+
+  // The undo stack is cleared when it's deleted, after the members used by the slots.
+  QObject::disconnect(model_->undo_stack(), nullptr, this, nullptr);
   SaveSettings();
+
 }
 
 void TagTableEditor::LoadSettings() {
@@ -800,6 +804,8 @@ void TagTableEditor::SelectionChanged() {
   updating_field_panel_ = false;
 
   UpdateCoverPreview(rows);
+  // The status shows the number of selected files.
+  UpdateStatus();
 
 }
 
