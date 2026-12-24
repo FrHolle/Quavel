@@ -2674,7 +2674,9 @@ TEST_F(TagTableEditorTest, UndoLastSaveRenamesBack) {
   // What is left works when the reason is gone.
   ASSERT_TRUE(TagTableEditorTestAccess::CanUndoLastSave(editor));
   ASSERT_TRUE(QFile::remove(path(u"b"_s)));
-  QFile::remove(path(u"d"_s));
+#ifdef Q_OS_UNIX
+  ASSERT_TRUE(QFile::remove(path(u"d"_s)));
+#endif
   ASSERT_TRUE(QFile::rename(path(u"moved"_s), path(u"c2"_s)));
   MessageBoxAnswer answer(QMessageBox::Yes);
   UndoLastSaveAndWait(&editor);
