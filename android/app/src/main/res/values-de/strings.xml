@@ -66,6 +66,7 @@
     <string name="no_genre">Ohne Genre</string>
     <string name="search_hint">Titel, Interpret, Album, Dateiname</string>
     <string name="search_server_hint">Auf dem Server suchen</string>
+    <string name="search_nothing_found">Nichts gefunden zu „%1$s“.</string>
     <string name="clear_selection">Auswahl aufheben</string>
     <string name="open_menu">Menü öffnen</string>
     <string name="sort_current">Sortieren, jetzt: %1$s</string>

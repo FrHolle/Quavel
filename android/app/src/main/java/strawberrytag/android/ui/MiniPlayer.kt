@@ -40,12 +40,12 @@ import strawberrytag.android.playback.PlayerState
 
 /** Schwebende Leiste über der Navigation; Tippen oder nach oben wischen öffnet den Player, seitlich wischen springt. */
 @Composable
-fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Unit, modifier: Modifier = Modifier) {
+fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val entry = state.current ?: return
     Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 10.dp, vertical = if (compact) 4.dp else 6.dp)
             .pointerInput(Unit) {
                 var dy = 0f
                 detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = { if (dy < -60f) onExpand() }) { _, d -> dy += d }
@@ -63,8 +63,8 @@ fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Uni
         shadowElevation = 8.dp,
     ) {
         Column {
-            Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                ArtworkImage(artworkUriFor(entry.mediaId) ?: entry.uri, Modifier.size(48.dp), RoundedCornerShape(14.dp), sizePx = 144, data = state.artworkData)
+            Row(Modifier.padding(horizontal = 8.dp, vertical = if (compact) 2.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                ArtworkImage(artworkUriFor(entry.mediaId) ?: entry.uri, Modifier.size(if (compact) 40.dp else 48.dp), RoundedCornerShape(14.dp), sizePx = 144, data = state.artworkData)
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     AnimatedContent(entry.title, label = "miniTitle") { t ->
@@ -77,7 +77,7 @@ fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Uni
                 }
                 IconButton(onClick = player::next) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next)) }
             }
-            Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 6.dp)) {
+            Box(Modifier.padding(horizontal = 16.dp).padding(bottom = if (compact) 4.dp else 6.dp)) {
                 LinearProgressIndicator(
                     progress = { state.progress },
                     modifier = Modifier.fillMaxWidth().height(3.dp),

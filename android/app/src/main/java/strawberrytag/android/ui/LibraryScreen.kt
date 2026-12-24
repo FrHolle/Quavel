@@ -69,11 +69,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import strawberrytag.android.R
@@ -143,6 +147,16 @@ fun LibraryScreen(
         if (snapshot.loaded && selection.isNotEmpty()) selection = selection intersect snapshot.songs.map { it.id }.toSet()
     }
     BackHandler(enabled = selection.isNotEmpty() && !covered) { selection = emptySet() }
+    // Beim Auswählen zählt die Liste, die Tastatur der Suche würde sie halb verdecken.
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(selection.isNotEmpty()) { if (selection.isNotEmpty()) focusManager.clearFocus() }
+
+    val compact = rememberCompactHeight()
+    val tabRow = @Composable { modifier: Modifier ->
+        PrimaryScrollableTabRow(selectedTabIndex = tab.coerceAtMost(tabs.lastIndex), modifier = modifier, edgePadding = 16.dp, containerColor = Color.Transparent, divider = {}) {
+            tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(t.label)) }) }
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         val selected = remember(sortedSongs, selection) { if (selection.isEmpty()) emptyList() else sortedSongs.filter { it.id in selection } }
@@ -156,8 +170,10 @@ fun LibraryScreen(
                 onTags = { actions.editTags(selected); selection = emptySet() },
             )
         } else {
-            Row(Modifier.statusBarsPadding().padding(start = 20.dp, end = 8.dp, top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.library), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+            // Bei wenig Höhe stehen die Reiter statt der Überschrift neben den Knöpfen.
+            Row(Modifier.statusBarsPadding().padding(start = if (compact) 0.dp else 20.dp, end = 8.dp, top = if (compact) 0.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (compact) tabRow(Modifier.weight(1f))
+                else Text(stringResource(R.string.library), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
                 IconButton(onClick = onOpenSync) { Icon(Icons.Rounded.Sync, stringResource(R.string.sync_title)) }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
@@ -178,9 +194,7 @@ fun LibraryScreen(
             )
         }
         LaunchedEffect(tabs.size) { if (tab >= tabs.size) tab = 0 }
-        PrimaryScrollableTabRow(selectedTabIndex = tab.coerceAtMost(tabs.lastIndex), edgePadding = 16.dp, containerColor = Color.Transparent, divider = {}) {
-            tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(t.label)) }) }
-        }
+        if (!compact || selected.isNotEmpty()) tabRow(Modifier)
         val contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = bottomPadding + 16.dp)
         when (tabs.getOrNull(tab)) {
             LibraryTab.Songs -> LazyColumn(contentPadding = contentPadding) {
@@ -198,6 +212,7 @@ fun LibraryScreen(
                         SortButton(SongSort.entries, songSort, { stringResource(it.label) }, onSongSort)
                     }
                 }
+                if (q.isNotEmpty() && songs.isEmpty()) item { NothingFound(q) }
                 items(songs, key = { it.id }) { s ->
                     SongRow(
                         s,
@@ -212,10 +227,10 @@ fun LibraryScreen(
                 }
             }
             LibraryTab.SpokenWorks -> SpokenWorksTab(works, q, contentPadding, actions)
-            LibraryTab.Albums -> AlbumGrid(sortedAlbums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, albumSort, onAlbumSort, contentPadding, actions)
-            LibraryTab.Artists -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Artist, Icons.Rounded.Person, contentPadding, actions)
-            LibraryTab.Genres -> GroupList(snapshot.genres.filter { q.isEmpty() || groupTitle(GroupKind.Genre, it).text().contains(q, true) }, GroupKind.Genre, Icons.Rounded.Style, contentPadding, actions)
-            LibraryTab.Folders -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Folder, Icons.Rounded.Folder, contentPadding, actions)
+            LibraryTab.Albums -> AlbumGrid(sortedAlbums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, q, albumSort, onAlbumSort, contentPadding, actions)
+            LibraryTab.Artists -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, q, GroupKind.Artist, Icons.Rounded.Person, contentPadding, actions)
+            LibraryTab.Genres -> GroupList(snapshot.genres.filter { q.isEmpty() || groupTitle(GroupKind.Genre, it).text().contains(q, true) }, q, GroupKind.Genre, Icons.Rounded.Style, contentPadding, actions)
+            LibraryTab.Folders -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, q, GroupKind.Folder, Icons.Rounded.Folder, contentPadding, actions)
             LibraryTab.Server -> server?.invoke(q, contentPadding)
             null -> Unit
         }
@@ -265,6 +280,16 @@ private fun <T> SortButton(choices: List<T>, selected: T, label: @Composable (T)
     }
 }
 
+/** Hinweis statt einer leeren Seite, wenn die Suche nichts findet; Screenreader lesen ihn vor. */
+@Composable
+private fun NothingFound(query: String) {
+    Text(
+        stringResource(R.string.search_nothing_found, query),
+        Modifier.fillMaxWidth().padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+    )
+}
+
 /** Menü beim langen Drücken auf Alben und Gruppen. */
 @Composable
 private fun SongsMenu(expanded: Boolean, songs: List<Song>, actions: LibraryActions, onDismiss: () -> Unit) {
@@ -281,7 +306,7 @@ private fun SongsMenu(expanded: Boolean, songs: List<Song>, actions: LibraryActi
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AlbumGrid(albums: List<Album>, sort: AlbumSort, onSort: (AlbumSort) -> Unit, padding: PaddingValues, actions: LibraryActions) {
+private fun AlbumGrid(albums: List<Album>, query: String, sort: AlbumSort, onSort: (AlbumSort) -> Unit, padding: PaddingValues, actions: LibraryActions) {
     LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         item(span = { GridItemSpan(maxLineSpan) }) {
             Row(Modifier.padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -289,6 +314,7 @@ private fun AlbumGrid(albums: List<Album>, sort: AlbumSort, onSort: (AlbumSort) 
                 SortButton(AlbumSort.entries, sort, { stringResource(it.label) }, onSort)
             }
         }
+        if (query.isNotEmpty() && albums.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { NothingFound(query) }
         items(albums, key = { it.id }) { a ->
             var menu by remember { mutableStateOf(false) }
             Box {
@@ -310,9 +336,10 @@ private fun AlbumGrid(albums: List<Album>, sort: AlbumSort, onSort: (AlbumSort) 
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GroupList(groups: List<Group>, kind: GroupKind, icon: androidx.compose.ui.graphics.vector.ImageVector, padding: PaddingValues, actions: LibraryActions) {
+private fun GroupList(groups: List<Group>, query: String, kind: GroupKind, icon: androidx.compose.ui.graphics.vector.ImageVector, padding: PaddingValues, actions: LibraryActions) {
     val isPath = kind == GroupKind.Folder
     LazyColumn(contentPadding = padding) {
+        if (query.isNotEmpty() && groups.isEmpty()) item { NothingFound(query) }
         items(groups, key = { it.name }) { g ->
             var menu by remember { mutableStateOf(false) }
             Box {
@@ -365,11 +392,7 @@ fun SongListScreen(
 ) {
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding + 16.dp)) {
         item {
-            Column(Modifier.statusBarsPadding().padding(horizontal = 16.dp)) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
-                if (coverUri != null) {
-                    ArtworkImage(coverUri, Modifier.padding(horizontal = 40.dp, vertical = 8.dp).fillMaxWidth().aspectRatio(1f), RoundedCornerShape(28.dp), sizePx = 800)
-                }
+            val details = @Composable {
                 Text(title.ifBlank { stringResource(R.string.unknown) }, style = MaterialTheme.typography.headlineSmall)
                 Text(
                     "$subtitle · ${pluralStringResource(R.plurals.songs_count, songs.size, songs.size)} · ${formatDuration(songs.sumOf { it.durationMs })}",
@@ -383,6 +406,24 @@ fun SongListScreen(
                     }
                 }
                 if (canTreatAs && songs.isNotEmpty()) TreatAsButton(songs, folder)
+            }
+            if (rememberCompactHeight()) {
+                // Bei wenig Höhe steht das Cover neben dem Text, sonst füllt es den ganzen Bildschirm.
+                Row(Modifier.statusBarsPadding().padding(end = 16.dp, bottom = 8.dp)) {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+                    if (coverUri != null) {
+                        ArtworkImage(coverUri, Modifier.padding(top = 8.dp, end = 16.dp).size(144.dp), RoundedCornerShape(20.dp), sizePx = 512)
+                    }
+                    Column(Modifier.weight(1f).padding(top = 8.dp)) { details() }
+                }
+            } else {
+                Column(Modifier.statusBarsPadding().padding(horizontal = 16.dp)) {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
+                    if (coverUri != null) {
+                        ArtworkImage(coverUri, Modifier.padding(horizontal = 40.dp, vertical = 8.dp).fillMaxWidth().aspectRatio(1f), RoundedCornerShape(28.dp), sizePx = 800)
+                    }
+                    details()
+                }
             }
         }
         items(songs, key = { it.id }) { s ->

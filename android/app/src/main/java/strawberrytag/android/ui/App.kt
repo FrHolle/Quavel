@@ -12,10 +12,21 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.LibraryMusic
@@ -26,6 +37,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -44,6 +57,8 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import strawberrytag.android.AppModel
@@ -166,75 +181,100 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     // Etwas liegt über der Bibliothek und ihren Seiten; „Zurück“ gilt dann dafür.
     val covered = editing || serverSettings || spokenSettings || syncSettings || settings || nowPlaying
 
+    // Die Suche behielte sonst unter dem Tag-Editor oder einer Seite den Fokus und die Tastatur bliebe offen.
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(covered, stack.isNotEmpty()) {
+        if (covered || stack.isNotEmpty()) {
+            focusManager.clearFocus()
+            keyboard?.hide()
+        }
+    }
+
     StrawberryTheme(seed) {
         // Reiter, Suche und Scrollstelle der Bibliothek behalten, während eine Seite darüber offen ist.
         val tabStates = rememberSaveableStateHolder()
-        val bottomPadding = if (playerState.hasMedia) 88.dp else 0.dp
+        val compact = rememberCompactHeight()
+        // Ohne die Leiste unten reicht der Inhalt bis an den Rand mit der Gestenleiste.
+        val navigationInset = if (compact) WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() else 0.dp
+        val bottomPadding = navigationInset + if (!playerState.hasMedia) 0.dp else if (compact) 72.dp else 88.dp
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize()) {
-                    Box(Modifier.weight(1f)) {
-                        AnimatedContent(stack.lastOrNull() to tab, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) }, label = "page", contentKey = { (page, t) -> page?.key to t }) { (page, t) ->
-                            when (page) {
-                                is Page.AlbumPage -> {
-                                    // Nach dem Speichern die frischen Daten des Albums zeigen.
-                                    val album = snapshot.albums.firstOrNull { it.id == page.album.id } ?: page.album
-                                    SongListScreen(
-                                        album.title, listOf(album.artist, album.year.takeIf { it > 0 }?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
-                                        album.songs, album.coverSong.uri, numbered = true, playerState.current?.mediaId, actions,
-                                        onBack = { stack.close(page) }, bottomPadding, canTreatAs = true,
-                                    )
-                                }
-                                is Page.ServerPlaylistPage -> ServerPlaylistScreen(
-                                    app.server, page.playlist, playerState.current?.mediaId, actions,
-                                    onBack = { stack.close(page) }, bottomPadding,
-                                )
-                                is Page.ServerAlbumPage -> ServerAlbumScreen(
-                                    app.server, page.album, playerState.current?.mediaId, actions,
-                                    onBack = { stack.close(page) }, bottomPadding,
-                                )
-                                is Page.GroupPage -> {
-                                    val ids = page.group.songs.map { it.id }.toSet()
-                                    val songs = snapshot.songs.filter { it.id in ids }.ifEmpty { page.group.songs }
-                                    SongListScreen(
-                                        groupTitle(page.kind, page.group).text(), groupSubtitle(page.kind, page.group), songs, null, numbered = false,
-                                        playerState.current?.mediaId, actions, onBack = { stack.close(page) }, bottomPadding,
-                                        folder = page.group.name, canTreatAs = snapshot.folders.any { it.name == page.group.name && it.name.isNotBlank() },
-                                    )
-                                }
-                                is Page.Pending -> LoadingPage(onBack = { stack.close(page) })
-                                null -> tabStates.SaveableStateProvider(t) {
-                                    when (t) {
-                                        0 -> LibraryScreen(
-                                            snapshot, playerState.current?.mediaId, actions, bottomPadding,
-                                            onOpenSync = { syncSettings = true },
-                                            onOpenSettings = { settings = true },
-                                            covered = covered,
-                                            songSort = songSort, onSongSort = { songSort = it; app.prefs.songSort = it },
-                                            albumSort = albumSort, onAlbumSort = { albumSort = it; app.prefs.albumSort = it },
-                                            server = if (!serverState.enabled) null else { query, padding ->
-                                                ServerLibraryTab(
-                                                    app.server, serverState, query, playerState.current?.mediaId, actions, padding,
-                                                    onOpenAlbum = { stack.add(Page.ServerAlbumPage(it)) },
-                                                    onOpenPlaylist = { stack.add(Page.ServerPlaylistPage(it)) },
-                                                    onOpenSettings = { serverSettings = true },
-                                                )
-                                            },
+                Row(Modifier.fillMaxSize()) {
+                    if (compact) {
+                        NavigationRail(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                            // Nicht safeDrawing: Das enthielte auch die Tastatur.
+                            windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
+                        ) {
+                            NavigationRailItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text(stringResource(R.string.library)) })
+                            NavigationRailItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text(stringResource(R.string.workshop), textAlign = TextAlign.Center) })
+                        }
+                    }
+                    Column(Modifier.weight(1f)) {
+                        // Im Querformat liegen Kamera-Aussparung oder Tastenleiste an der Seite.
+                        Box(Modifier.weight(1f).windowInsetsPadding(if (compact) WindowInsets.safeDrawing.only(WindowInsetsSides.End) else WindowInsets(0))) {
+                            AnimatedContent(stack.lastOrNull() to tab, transitionSpec = { fadeIn(tween(200)) togetherWith fadeOut(tween(200)) }, label = "page", contentKey = { (page, t) -> page?.key to t }) { (page, t) ->
+                                when (page) {
+                                    is Page.AlbumPage -> {
+                                        // Nach dem Speichern die frischen Daten des Albums zeigen.
+                                        val album = snapshot.albums.firstOrNull { it.id == page.album.id } ?: page.album
+                                        SongListScreen(
+                                            album.title, listOf(album.artist, album.year.takeIf { it > 0 }?.toString().orEmpty()).filter { it.isNotBlank() }.joinToString(" · "),
+                                            album.songs, album.coverSong.uri, numbered = true, playerState.current?.mediaId, actions,
+                                            onBack = { stack.close(page) }, bottomPadding, canTreatAs = true,
                                         )
-                                        else -> TagWorkshopScreen(snapshot, onOpen = { stack.add(Page.GroupPage(GroupKind.Check, it)) }, bottomPadding)
+                                    }
+                                    is Page.ServerPlaylistPage -> ServerPlaylistScreen(
+                                        app.server, page.playlist, playerState.current?.mediaId, actions,
+                                        onBack = { stack.close(page) }, bottomPadding,
+                                    )
+                                    is Page.ServerAlbumPage -> ServerAlbumScreen(
+                                        app.server, page.album, playerState.current?.mediaId, actions,
+                                        onBack = { stack.close(page) }, bottomPadding,
+                                    )
+                                    is Page.GroupPage -> {
+                                        val ids = page.group.songs.map { it.id }.toSet()
+                                        val songs = snapshot.songs.filter { it.id in ids }.ifEmpty { page.group.songs }
+                                        SongListScreen(
+                                            groupTitle(page.kind, page.group).text(), groupSubtitle(page.kind, page.group), songs, null, numbered = false,
+                                            playerState.current?.mediaId, actions, onBack = { stack.close(page) }, bottomPadding,
+                                            folder = page.group.name, canTreatAs = snapshot.folders.any { it.name == page.group.name && it.name.isNotBlank() },
+                                        )
+                                    }
+                                    is Page.Pending -> LoadingPage(onBack = { stack.close(page) })
+                                    null -> tabStates.SaveableStateProvider(t) {
+                                        when (t) {
+                                            0 -> LibraryScreen(
+                                                snapshot, playerState.current?.mediaId, actions, bottomPadding,
+                                                onOpenSync = { syncSettings = true },
+                                                onOpenSettings = { settings = true },
+                                                covered = covered,
+                                                songSort = songSort, onSongSort = { songSort = it; app.prefs.songSort = it },
+                                                albumSort = albumSort, onAlbumSort = { albumSort = it; app.prefs.albumSort = it },
+                                                server = if (!serverState.enabled) null else { query, padding ->
+                                                    ServerLibraryTab(
+                                                        app.server, serverState, query, playerState.current?.mediaId, actions, padding,
+                                                        onOpenAlbum = { stack.add(Page.ServerAlbumPage(it)) },
+                                                        onOpenPlaylist = { stack.add(Page.ServerPlaylistPage(it)) },
+                                                        onOpenSettings = { serverSettings = true },
+                                                    )
+                                                },
+                                            )
+                                            else -> TagWorkshopScreen(snapshot, onOpen = { stack.add(Page.GroupPage(GroupKind.Check, it)) }, bottomPadding)
+                                        }
                                     }
                                 }
                             }
+                            // Die Meldung steht über dem Miniplayer und verdeckt ihn nie.
+                            Column(Modifier.align(Alignment.BottomCenter).padding(bottom = navigationInset)) {
+                                SnackbarHost(snackbar)
+                                MiniPlayer(playerState, app.player, onExpand = { nowPlaying = true }, compact = compact)
+                            }
                         }
-                        // Die Meldung steht über dem Miniplayer und verdeckt ihn nie.
-                        Column(Modifier.align(Alignment.BottomCenter)) {
-                            SnackbarHost(snackbar)
-                            MiniPlayer(playerState, app.player, onExpand = { nowPlaying = true })
+                        if (!compact) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                            NavigationBarItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text(stringResource(R.string.library)) })
+                            NavigationBarItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text(stringResource(R.string.workshop)) })
                         }
-                    }
-                    NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                        NavigationBarItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text(stringResource(R.string.library)) })
-                        NavigationBarItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text(stringResource(R.string.workshop)) })
                     }
                 }
 
@@ -294,7 +334,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
         }
 
         // Über allem, auch über dem großen Player: Ohne Antwort geht es bald weiter.
-        prompt?.let { Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = 168.dp), contentAlignment = Alignment.BottomCenter) { ResumePromptCard(it) } }
+        prompt?.let { Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = if (compact) 84.dp else 168.dp), contentAlignment = Alignment.BottomCenter) { ResumePromptCard(it) } }
 
         playlistDialogFor?.let { id ->
             AddToPlaylistDialog(
