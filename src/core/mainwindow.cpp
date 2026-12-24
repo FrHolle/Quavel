@@ -125,6 +125,7 @@
 #include "dialogs/errordialog.h"
 #include "dialogs/aboutdialog.h"
 #include "dialogs/shortcutsdialog.h"
+#include "dialogs/welcomedialog.h"
 #include "import/importdialog.h"
 #include "import/playerimporter.h"
 #include "dialogs/console.h"
@@ -316,6 +317,7 @@ MainWindow::MainWindow(Application *app,
 #endif
                        const CommandlineOptions &options,
                        const QString &default_style,
+                       const bool first_start,
                        QWidget *parent)
     : QMainWindow(parent),
       ui_(new Ui_MainWindow),
@@ -1259,7 +1261,8 @@ MainWindow::MainWindow(Application *app,
       s.beginGroup(MainWindowSettings::kSettingsGroup);
       const bool do_not_show_sponsor_message = s.value(MainWindowSettings::kDoNotShowSponsorMessage, MainWindowSettings::kDefaultDoNotShowSponsorMessage).toBool();
       s.endGroup();
-      if (!do_not_show_sponsor_message) {
+      // Not together with the welcome dialog, it's shown at the next start.
+      if (!do_not_show_sponsor_message && !first_start) {
         MessageDialog *sponsor_message = new MessageDialog(this);
         sponsor_message->set_settings_group(QLatin1String(MainWindowSettings::kSettingsGroup));
         sponsor_message->set_do_not_show_message_again(QLatin1String(MainWindowSettings::kDoNotShowSponsorMessage));
@@ -1267,6 +1270,10 @@ MainWindow::MainWindow(Application *app,
         sponsor_message->ShowMessage(tr("Sponsoring Strawberry"), tr("Strawberry is free and open source software. If you like Strawberry, please consider sponsoring the project. For more information about sponsorship see our website %1").arg(u"<a href= \"https://www.strawberrymusicplayer.org/\">www.strawberrymusicplayer.org</a>"_s), IconLoader::Load(u"dialog-information"_s));
       }
     }
+  }
+
+  if (first_start) {
+    QMetaObject::invokeMethod(this, &MainWindow::ShowWelcomeDialog, Qt::QueuedConnection);
   }
 
   qLog(Debug) << "Started" << QThread::currentThread();
@@ -3767,6 +3774,18 @@ void MainWindow::ShowShortcutsDialog() {
   shortcuts_dialog_->show();
   shortcuts_dialog_->raise();
   shortcuts_dialog_->activateWindow();
+
+}
+
+void MainWindow::ShowWelcomeDialog() {
+
+  if (exit_count_ > 0) return;
+
+  WelcomeDialog *welcome_dialog = new WelcomeDialog(this);
+  welcome_dialog->setAttribute(Qt::WA_DeleteOnClose);
+  QObject::connect(welcome_dialog, &WelcomeDialog::MusicFolderAdded, &*app_->collection_backend(), &CollectionBackend::AddDirectoryAsync);
+  QObject::connect(welcome_dialog, &WelcomeDialog::OpenFolderInTagTable, this, &MainWindow::ShowTagTableFolder);
+  welcome_dialog->show();
 
 }
 

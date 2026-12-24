@@ -854,6 +854,7 @@ set(SOURCES
   src/dialogs/console.cpp
   src/dialogs/errordialog.cpp
   src/dialogs/shortcutsdialog.cpp
+  src/dialogs/welcomedialog.cpp
   src/dialogs/addstreamdialog.cpp
   src/dialogs/userpassdialog.cpp
   src/dialogs/deleteconfirmationdialog.cpp
@@ -1215,6 +1216,7 @@ set(HEADERS
   src/import/importdialog.h
   src/dialogs/errordialog.h
   src/dialogs/shortcutsdialog.h
+  src/dialogs/welcomedialog.h
   src/dialogs/console.h
   src/dialogs/addstreamdialog.h
   src/dialogs/userpassdialog.h

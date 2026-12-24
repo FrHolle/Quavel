@@ -3,6 +3,15 @@
 Ein Fork von [Strawberry](https://github.com/strawberrymusicplayer/strawberry)
 mit Mp3tag-artigen Tag-Werkzeugen direkt in der Musikverwaltung.
 
+## Erster Start
+
+Bei einem neuen, leeren Profil zeigt Quavel einmal eine kurze Startseite:
+Musikordner für die Bibliothek wählen, einen Ordner nur in „Tags bearbeiten“
+öffnen, dazu ein Hinweis auf die Hörwerke. Alles lässt sich überspringen.
+Musikordner stehen später unter Werkzeuge → Einstellungen → Bibliothek. Wer
+schon Einstellungen oder eine Bibliothek hat, sieht die Seite nicht, auch
+nicht nach einem Update.
+
 ## Tastenkürzel
 
 **Hilfe → Tastenkürzel …** zeigt alle Kürzel des Hauptfensters, der

@@ -596,7 +596,8 @@ int main(int argc, char *argv[]) {
                &discord_rich_presence,
 #endif
                options,
-               default_style);
+               default_style,
+               first_start);
 
 #ifdef Q_OS_UNIX
   UnixSignalWatcher unix_signal_watcher;

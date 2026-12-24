@@ -11754,4 +11754,63 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Tasten</translation>
     </message>
 </context>
+  <context>
+    <name>WelcomeDialog</name>
+    <message>
+      <source>Welcome to Quavel</source>
+      <translation>Willkommen bei Quavel</translation>
+    </message>
+    <message>
+      <source>Skip</source>
+      <translation>Überspringen</translation>
+    </message>
+    <message>
+      <source>Done</source>
+      <translation>Fertig</translation>
+    </message>
+    <message>
+      <source>Listen to your music</source>
+      <translation>Musik hören</translation>
+    </message>
+    <message>
+      <source>Choose the folder with your music, Quavel shows the songs in it as your collection. The files stay where they are. More folders can be added in the settings at any time.</source>
+      <translation>Wähle den Ordner mit deiner Musik, Quavel zeigt die Titel darin als Bibliothek. Die Dateien bleiben, wo sie sind. Weitere Ordner lassen sich jederzeit in den Einstellungen hinzufügen.</translation>
+    </message>
+    <message>
+      <source>Choose music folder...</source>
+      <translation>Musikordner wählen …</translation>
+    </message>
+    <message>
+      <source>Choose music folder</source>
+      <translation>Musikordner wählen</translation>
+    </message>
+    <message>
+      <source>Only edit tags</source>
+      <translation>Nur Tags bearbeiten</translation>
+    </message>
+    <message>
+      <source>Open a folder in &quot;Edit tags&quot; without adding it to the collection, for example to clean up new albums first.</source>
+      <translation>Einen Ordner in „Tags bearbeiten“ öffnen, ohne ihn in die Bibliothek aufzunehmen, zum Beispiel um neue Alben erst aufzuräumen.</translation>
+    </message>
+    <message>
+      <source>Open folder in &quot;Edit tags&quot;...</source>
+      <translation>Ordner in „Tags bearbeiten“ öffnen …</translation>
+    </message>
+    <message>
+      <source>Audiobooks, radio plays and podcasts</source>
+      <translation>Hörbücher, Hörspiele und Podcasts</translation>
+    </message>
+    <message>
+      <source>&quot;Spoken word&quot; in the sidebar lists them from your collection. Quavel remembers where you stopped for each of them, also when you listen to music in between.</source>
+      <translation>„Hörwerke“ in der Seitenleiste zeigt sie aus deiner Bibliothek. Quavel merkt sich bei jedem die Stelle, auch wenn du zwischendurch Musik hörst.</translation>
+    </message>
+    <message>
+      <source>%1 can&apos;t be added to the collection, it&apos;s on the special filesystem %2.</source>
+      <translation>%1 lässt sich nicht in die Bibliothek aufnehmen, der Ordner liegt auf dem besonderen Dateisystem %2.</translation>
+    </message>
+    <message>
+      <source>Added, the songs are being read:</source>
+      <translation>Hinzugefügt, die Titel werden eingelesen:</translation>
+    </message>
+</context>
 </TS>

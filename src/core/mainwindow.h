@@ -132,6 +132,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 #endif
                       const CommandlineOptions &options,
                       const QString &default_style,
+                      const bool first_start,
                       QWidget *parent = nullptr);
   ~MainWindow() override;
 
@@ -269,6 +270,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 
   void ShowAboutDialog();
   void ShowShortcutsDialog();
+  void ShowWelcomeDialog();
   void ShowImportDialog();
   void ShowErrorDialog(const QString &message);
   void CheckShowErrorDialog();
