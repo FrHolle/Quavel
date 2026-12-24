@@ -23,6 +23,7 @@
 
 #include <utility>
 
+#include <QCoreApplication>
 #include <QApplication>
 #include <QGuiApplication>
 #include <QWidget>
@@ -611,7 +612,7 @@ void AppearanceSettingsPage::UpdateColorSelectorColor(QWidget *color_selector, c
 
 void AppearanceSettingsPage::SelectBackgroundImage() {
 
-  QString selected_filename = QFileDialog::getOpenFileName(this, tr("Select background image"), background_image_filename_, tr(kLoadImageFileFilter) + u";;"_s + tr(kAllFilesFilterSpec));
+  QString selected_filename = QFileDialog::getOpenFileName(this, tr("Select background image"), background_image_filename_, QCoreApplication::translate("FileFilter", kLoadImageFileFilter) + u";;"_s + QCoreApplication::translate("FileFilter", kAllFilesFilterSpec));
   if (selected_filename.isEmpty()) return;
   background_image_filename_ = selected_filename;
   ui_->background_image_filename->setText(background_image_filename_);

@@ -55,6 +55,8 @@
 #include <QStandardItemModel>
 #include <QFile>
 #include <QSaveFile>
+#include <QScreen>
+#include <QScrollArea>
 #include <QAbstractButton>
 #include <QtEvents>
 
@@ -245,8 +247,12 @@ void SongEditor::showEvent(QShowEvent *e) {
 
   if (!e->spontaneous()) {
 
-    // Set the dialog's height to the smallest possible
-    resize(width(), sizeHint().height());
+    // Set the dialog's height to the smallest possible, a scroll area only asks for a part of its contents.
+    int height = sizeHint().height();
+    if (const QScrollArea *scroll_area = findChild<QScrollArea*>(u"scrollarea"_s); scroll_area && scroll_area->widget()) {
+      height += std::max(0, scroll_area->widget()->sizeHint().height() - scroll_area->sizeHint().height());
+    }
+    resize(width(), std::min(height, screen()->availableGeometry().height() * 9 / 10));
 
     // Restore the tab that was current last time.
     Settings s;

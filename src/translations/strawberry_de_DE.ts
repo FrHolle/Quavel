@@ -948,6 +948,10 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
   <context>
     <name>BehaviourSettingsPage</name>
     <message>
+      <source>Prevent the system from sleeping while playing</source>
+      <translation>Ruhezustand während der Wiedergabe verhindern</translation>
+    </message>
+    <message>
       <source>Behavior</source>
       <translation>Verhalten</translation>
     </message>
@@ -965,7 +969,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Show song progress on taskbar</source>
-      <translation type="unfinished">Show song progress on taskbar</translation>
+      <translation>Fortschritt des Titels in der Taskleiste anzeigen</translation>
     </message>
     <message>
       <source>Show the last played track on start</source>
@@ -2590,7 +2594,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>(different across multiple songs)</source>
-      <translation type="unfinished">(different across multiple songs)</translation>
+      <translation>(bei mehreren Titeln verschieden)</translation>
     </message>
     <message>
       <source>Lyrics</source>
@@ -2610,11 +2614,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Could not write metadata to %1</source>
-      <translation type="unfinished">Could not write metadata to %1</translation>
+      <translation>Metadaten konnten nicht nach %1 geschrieben werden</translation>
     </message>
     <message>
       <source>Could not write metadata to %1: %2</source>
-      <translation type="unfinished">Could not write metadata to %1: %2</translation>
+      <translation>Metadaten konnten nicht nach %1 geschrieben werden: %2</translation>
     </message>
     <message>
       <source>Loading tracks</source>
@@ -2622,11 +2626,43 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>loading...</source>
-      <translation type="unfinished">loading...</translation>
+      <translation>wird geladen …</translation>
     </message>
     <message>
       <source>Not found.</source>
-      <translation type="unfinished">Not found.</translation>
+      <translation>Nicht gefunden.</translation>
+    </message>
+    <message>
+      <source>Could not write synchronized lyrics to LRC file for %1</source>
+      <translation>Synchronisierte Songtexte konnten nicht in die LRC-Datei für %1 geschrieben werden</translation>
+    </message>
+    <message>
+      <source>Found lyrics for %1 of %2 songs.</source>
+      <translation>Songtexte für %1 von %2 Titeln gefunden.</translation>
+    </message>
+    <message>
+      <source>Invalid synchronized lyrics</source>
+      <translation>Ungültige synchronisierte Songtexte</translation>
+    </message>
+    <message>
+      <source>Synced lyrics</source>
+      <translation>Synchronisierte Songtexte</translation>
+    </message>
+    <message>
+      <source>The selected songs already have lyrics.</source>
+      <translation>Die ausgewählten Titel haben schon Songtexte.</translation>
+    </message>
+    <message>
+      <source>The song already has lyrics.</source>
+      <translation>Der Titel hat schon einen Songtext.</translation>
+    </message>
+    <message>
+      <source>The synchronized lyrics for %1 are not valid LRC. Lyric lines must start with a timestamp, for example [01:23.45]. Only blank lines and metadata tags such as [ar:Artist] can be without one.</source>
+      <translation>Die synchronisierten Songtexte für %1 sind kein gültiges LRC. Jede Zeile muss mit einer Zeit beginnen, zum Beispiel [01:23.45]. Nur leere Zeilen und Angaben wie [ar:Interpret] brauchen keine.</translation>
+    </message>
+    <message>
+      <source>loading... (%1 of %2)</source>
+      <translation>wird geladen … (%1 von %2)</translation>
     </message>
   </context>
   <context>
@@ -2901,7 +2937,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Summary</source>
-      <translation>Kopfzeile:</translation>
+      <translation>Übersicht</translation>
     </message>
     <message>
       <source>Date created</source>
@@ -2986,7 +3022,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Tags</source>
-      <translation type="unfinished">Tags</translation>
+      <translation>Tags</translation>
     </message>
     <message>
       <source>Change art</source>
@@ -3010,7 +3046,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Album</source>
-      <translation type="unfinished">Album</translation>
+      <translation>Album</translation>
     </message>
     <message>
       <source>Year</source>
@@ -3034,7 +3070,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Genre</source>
-      <translation type="unfinished">Genre</translation>
+      <translation>Genre</translation>
     </message>
     <message>
       <source>Comment</source>
@@ -3062,15 +3098,15 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Complete lyrics automatically</source>
-      <translation type="unfinished">Complete lyrics automatically</translation>
+      <translation>Songtexte automatisch ergänzen</translation>
     </message>
     <message>
       <source>(different across multiple songs)</source>
-      <translation type="unfinished">(different across multiple songs)</translation>
+      <translation>(bei mehreren Titeln verschieden)</translation>
     </message>
     <message>
       <source>Different art across multiple songs.</source>
-      <translation type="unfinished">Different art across multiple songs.</translation>
+      <translation>Die Titel haben verschiedene Titelbilder.</translation>
     </message>
     <message>
       <source>Previous</source>
@@ -3162,55 +3198,55 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>loading...</source>
-      <translation type="unfinished">loading...</translation>
+      <translation>wird geladen …</translation>
     </message>
     <message>
       <source>Not found.</source>
-      <translation type="unfinished">Not found.</translation>
+      <translation>Nicht gefunden.</translation>
     </message>
     <message>
       <source>Could not write metadata to %1</source>
-      <translation type="unfinished">Could not write metadata to %1</translation>
+      <translation>Metadaten konnten nicht nach %1 geschrieben werden</translation>
     </message>
     <message>
       <source>Could not write metadata to %1: %2</source>
-      <translation type="unfinished">Could not write metadata to %1: %2</translation>
+      <translation>Metadaten konnten nicht nach %1 geschrieben werden: %2</translation>
     </message>
     <message>
       <source>ID3v2 version:</source>
-      <translation type="unfinished">ID3v2 version:</translation>
+      <translation>ID3v2-Version:</translation>
     </message>
     <message>
       <source>2.3</source>
-      <translation type="unfinished">2.3</translation>
+      <translation>2.3</translation>
     </message>
     <message>
       <source>2.4</source>
-      <translation type="unfinished">2.4</translation>
+      <translation>2.4</translation>
     </message>
     <message>
       <source>Performer sort</source>
-      <translation type="unfinished">Performer sort</translation>
+      <translation>Besetzung (Sortierung)</translation>
     </message>
     <message>
       <source>Title sort</source>
-      <translation type="unfinished">Title sort</translation>
+      <translation>Titel (Sortierung)</translation>
     </message>
     <message>
       <source>Album artist sort</source>
-      <translation type="unfinished">Album artist sort</translation>
+      <translation>Album-Interpret (Sortierung)</translation>
     </message>
     <message>
       <source>Artist sort</source>
-      <translation type="unfinished">Artist sort</translation>
+      <translation>Interpret (Sortierung)</translation>
     </message>
     <message>
       <source>Album sort</source>
-      <translation type="unfinished">Album sort</translation>
+      <translation>Album (Sortierung)</translation>
     </message>
     <message>
       <source>Composer sort</source>
-      <translation type="unfinished">Composer sort</translation>
+      <translation>Komponist (Sortierung)</translation>
     </message>
   </context>
   <context>
@@ -5737,9 +5773,9 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message numerus="yes">
       <source>%n track(s)</source>
-      <translation type="unfinished">
-        <numerusform>%n Stück(e)</numerusform>
-        <numerusform>%n track(s)</numerusform>
+      <translation>
+        <numerusform>%n Titel</numerusform>
+        <numerusform>%n Titel</numerusform>
       </translation>
     </message>
   </context>
@@ -6479,23 +6515,23 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message numerus="yes">
       <source>add %n songs</source>
-      <translation type="unfinished">
-        <numerusform>add %n songs</numerusform>
-        <numerusform>add %n songs</numerusform>
+      <translation>
+        <numerusform>%n Titel hinzufügen</numerusform>
+        <numerusform>%n Titel hinzufügen</numerusform>
       </translation>
     </message>
     <message numerus="yes">
       <source>remove %n songs</source>
-      <translation type="unfinished">
-        <numerusform>remove %n songs</numerusform>
-        <numerusform>remove %n songs</numerusform>
+      <translation>
+        <numerusform>%n Titel entfernen</numerusform>
+        <numerusform>%n Titel entfernen</numerusform>
       </translation>
     </message>
     <message numerus="yes">
       <source>move %n songs</source>
-      <translation type="unfinished">
-        <numerusform>move %n songs</numerusform>
-        <numerusform>move %n songs</numerusform>
+      <translation>
+        <numerusform>%n Titel verschieben</numerusform>
+        <numerusform>%n Titel verschieben</numerusform>
       </translation>
     </message>
     <message>
@@ -6837,9 +6873,9 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>Queue</name>
     <message numerus="yes">
       <source>%n track(s)</source>
-      <translation type="unfinished">
-        <numerusform>%n Stück(e)</numerusform>
-        <numerusform>%n track(s)</numerusform>
+      <translation>
+        <numerusform>%n Titel</numerusform>
+        <numerusform>%n Titel</numerusform>
       </translation>
     </message>
   </context>
@@ -8548,23 +8584,23 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message numerus="yes">
       <source>%n remaining</source>
-      <translation type="unfinished">
+      <translation>
         <numerusform>%n verbleibend</numerusform>
-        <numerusform>%n remaining</numerusform>
+        <numerusform>%n verbleibend</numerusform>
       </translation>
     </message>
     <message numerus="yes">
       <source>%n finished</source>
-      <translation type="unfinished">
+      <translation>
         <numerusform>%n abgeschlossen</numerusform>
-        <numerusform>%n finished</numerusform>
+        <numerusform>%n abgeschlossen</numerusform>
       </translation>
     </message>
     <message numerus="yes">
       <source>%n failed</source>
-      <translation type="unfinished">
+      <translation>
         <numerusform>%n fehlgeschlagen</numerusform>
-        <numerusform>%n failed</numerusform>
+        <numerusform>%n fehlgeschlagen</numerusform>
       </translation>
     </message>
     <message>
@@ -12389,6 +12425,21 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>No lyrics found.</source>
       <translation>Keine Songtexte gefunden.</translation>
+    </message>
+  </context>
+  <context>
+    <name>FileFilter</name>
+    <message>
+      <source>All Files (*)</source>
+      <translation>Alle Dateien (*)</translation>
+    </message>
+    <message>
+      <source>Images (*.png *.jpg *.jpeg *.bmp *.gif *.xpm *.pbm *.pgm *.ppm *.xbm *.webp *.avif *.jxl)</source>
+      <translation>Bilder (*.png *.jpg *.jpeg *.bmp *.gif *.xpm *.pbm *.pgm *.ppm *.xbm *.webp *.avif *.jxl)</translation>
+    </message>
+    <message>
+      <source>Images (*.png *.jpg *.jpeg *.bmp *.xpm *.pbm *.ppm *.xbm *.webp *.avif *.jxl)</source>
+      <translation>Bilder (*.png *.jpg *.jpeg *.bmp *.xpm *.pbm *.ppm *.xbm *.webp *.avif *.jxl)</translation>
     </message>
   </context>
 </TS>

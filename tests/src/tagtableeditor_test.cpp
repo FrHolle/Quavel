@@ -387,6 +387,28 @@ TEST_F(TagTableEditorTest, TagToFilenameReplacesCharacters) {
 
 }
 
+TEST_F(TagTableEditorTest, ConverterDialogShowsAllTexts) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  TagTableModel *model = Model(&editor);
+
+  const QList<TagConverterDialog::Mode> modes = QList<TagConverterDialog::Mode>() << TagConverterDialog::Mode::FilenameToTag << TagConverterDialog::Mode::TagToFilename << TagConverterDialog::Mode::TagToTag;
+  for (const TagConverterDialog::Mode mode : modes) {
+    TagConverterDialog converter(mode, model, QList<int>() << 0);
+    converter.show();
+    QCoreApplication::processEvents();
+    const QList<QLabel*> labels = converter.findChildren<QLabel*>();
+    for (const QLabel *label : labels) {
+      const int height = label->wordWrap() ? label->heightForWidth(label->width()) : label->sizeHint().height();
+      EXPECT_GE(label->height(), height) << qPrintable(label->text());
+    }
+  }
+
+}
+
 TEST_F(TagTableEditorTest, TagToTagKeepsOtherFields) {
 
   const QString file = CopyResource(u":/audio/strawberry.ogg"_s, u"song.ogg"_s);

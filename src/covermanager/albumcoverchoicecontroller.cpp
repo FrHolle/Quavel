@@ -26,6 +26,7 @@
 #include <memory>
 #include <optional>
 
+#include <QCoreApplication>
 #include <QtGlobal>
 #include <QGuiApplication>
 #include <QtConcurrentRun>
@@ -198,7 +199,7 @@ AlbumCoverImageResult AlbumCoverChoiceController::LoadImageFromFile(Song &song) 
     return AlbumCoverImageResult();
   }
 
-  QString cover_file = QFileDialog::getOpenFileName(this, tr("Load cover from disk"), GetInitialPathForFileDialog(song, QString()), tr(kLoadImageFileFilter) + u";;"_s + tr(kAllFilesFilterSpec));
+  QString cover_file = QFileDialog::getOpenFileName(this, tr("Load cover from disk"), GetInitialPathForFileDialog(song, QString()), QCoreApplication::translate("FileFilter", kLoadImageFileFilter) + u";;"_s + QCoreApplication::translate("FileFilter", kAllFilesFilterSpec));
   if (cover_file.isEmpty()) return AlbumCoverImageResult();
 
   QFile file(cover_file);
@@ -229,7 +230,7 @@ QUrl AlbumCoverChoiceController::LoadCoverFromFile(Song &song) {
 
   if (!song.url().isValid() || !song.url().isLocalFile() || song.effective_albumartist().isEmpty() || song.album().isEmpty()) return QUrl();
 
-  QString cover_file = QFileDialog::getOpenFileName(this, tr("Load cover from disk"), GetInitialPathForFileDialog(song, QString()), tr(kLoadImageFileFilter) + u";;"_s + tr(kAllFilesFilterSpec));
+  QString cover_file = QFileDialog::getOpenFileName(this, tr("Load cover from disk"), GetInitialPathForFileDialog(song, QString()), QCoreApplication::translate("FileFilter", kLoadImageFileFilter) + u";;"_s + QCoreApplication::translate("FileFilter", kAllFilesFilterSpec));
   if (cover_file.isEmpty() || QImage(cover_file).isNull()) return QUrl();
 
   switch (get_save_album_cover_type()) {
@@ -255,7 +256,7 @@ void AlbumCoverChoiceController::SaveCoverToFileManual(const Song &song, const A
 
   const QString initial_file_name = QLatin1Char('/') + CoverUtils::AlbumCoverFilename(song.effective_albumartist(), song.effective_album().isEmpty() ? tr("unknown") : song.effective_album(), cover_options_.cover_format);
 
-  QString save_filename = QFileDialog::getSaveFileName(this, tr("Save album cover"), GetInitialPathForFileDialog(song, initial_file_name), tr(kSaveImageFileFilter) + u";;"_s + tr(kAllFilesFilterSpec));
+  QString save_filename = QFileDialog::getSaveFileName(this, tr("Save album cover"), GetInitialPathForFileDialog(song, initial_file_name), QCoreApplication::translate("FileFilter", kSaveImageFileFilter) + u";;"_s + QCoreApplication::translate("FileFilter", kAllFilesFilterSpec));
 
   if (save_filename.isEmpty()) return;
 

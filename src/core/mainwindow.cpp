@@ -33,6 +33,7 @@
 #include <chrono>
 #include <memory>
 
+#include <QCoreApplication>
 #include <QMainWindow>
 #include <QApplication>
 #include <QObject>
@@ -2916,7 +2917,7 @@ void MainWindow::AddFile() {
   PlaylistParser parser(app_->tagger_client(), app_->collection_backend());
 
   // Show dialog
-  const QStringList filenames = QFileDialog::getOpenFileNames(this, tr("Add file"), directory, QStringLiteral("%1 (%2 %3);;%4;;%5").arg(tr("Music"), QLatin1String(kAudioFileFilter), QLatin1String(kPlaylistFileFilter), parser.filters(PlaylistParser::Type::Load), tr(kAllFilesFilterSpec)));
+  const QStringList filenames = QFileDialog::getOpenFileNames(this, tr("Add file"), directory, QStringLiteral("%1 (%2 %3);;%4;;%5").arg(tr("Music"), QLatin1String(kAudioFileFilter), QLatin1String(kPlaylistFileFilter), parser.filters(PlaylistParser::Type::Load), QCoreApplication::translate("FileFilter", kAllFilesFilterSpec)));
 
   if (filenames.isEmpty()) return;
 

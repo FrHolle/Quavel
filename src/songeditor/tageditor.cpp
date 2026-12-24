@@ -575,11 +575,11 @@ void TagEditor::SetText(QLabel *label, const int value, const QString &suffix, c
 
 void TagEditor::SetDate(QLabel *label, const qint64 time) {
 
-  if (time == std::numeric_limits<qint64>::max()) {  // -1
+  if (time <= 0 || time == std::numeric_limits<qint64>::max()) {  // Not set
     label->setText(QObject::tr("Unknown"));
   }
   else {
-    label->setText(QDateTime::fromSecsSinceEpoch(time).toString(QLocale::system().dateTimeFormat(QLocale::LongFormat)));
+    label->setText(QLocale::system().toString(QDateTime::fromSecsSinceEpoch(time), QLocale::LongFormat));
   }
 
 }
@@ -700,7 +700,7 @@ void TagEditor::UpdateStatisticsTab(const Song &song) {
 
   ui_->playcount->setText(QString::number(song.playcount()));
   ui_->skipcount->setText(QString::number(song.skipcount()));
-  ui_->lastplayed->setText(song.lastplayed() <= 0 ? tr("Never") : QDateTime::fromSecsSinceEpoch(song.lastplayed()).toString(QLocale::system().dateTimeFormat(QLocale::LongFormat)));
+  ui_->lastplayed->setText(song.lastplayed() <= 0 ? tr("Never") : QLocale::system().toString(QDateTime::fromSecsSinceEpoch(song.lastplayed()), QLocale::LongFormat));
 
 }
 

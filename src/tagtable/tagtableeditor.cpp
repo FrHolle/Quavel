@@ -25,6 +25,7 @@
 #include <optional>
 #include <algorithm>
 
+#include <QCoreApplication>
 #include <QBoxLayout>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
@@ -515,11 +516,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   tabs_->setObjectName(u"tabs"_s);
   tabs_->setAccessibleName(tr("Edit tags"));
   tabs_->setMinimumWidth(330);
-  const auto add_tab = [this](QWidget *widget, const bool scroll) {
-    if (!scroll) {
-      tabs_->addTab(widget, QString());
-      return;
-    }
+  const auto add_tab = [this](QWidget *widget) {
     QScrollArea *scroll_area = new QScrollArea(this);
     scroll_area->setWidget(widget);
     scroll_area->setWidgetResizable(true);
@@ -527,10 +524,10 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
     tabs_->addTab(scroll_area, QString());
   };
   // In the order of the tabs.
-  add_tab(panel, true);
-  add_tab(cover_tab_, true);
-  add_tab(lyrics_panel_, false);
-  add_tab(more_tab_, true);
+  add_tab(panel);
+  add_tab(cover_tab_);
+  add_tab(lyrics_panel_);
+  add_tab(more_tab_);
   UpdateTabTitles(QList<int>());
   QObject::connect(tabs_, &QTabWidget::currentChanged, this, [this]() {
     CommitTabs();
@@ -1923,7 +1920,7 @@ bool TagTableEditor::eventFilter(QObject *o, QEvent *e) {
 void TagTableEditor::CreateCoverActions() {
 
   const auto create = [this](const QString &icon, const QString &text, const QString &name, void (TagTableEditor::*slot)()) {
-    QAction *action = new QAction(IconLoader::Load(icon), text, this);
+    QAction *action = new QAction(icon.isEmpty() ? QIcon() : IconLoader::Load(icon), text, this);
     action->setObjectName(name);
     QObject::connect(action, &QAction::triggered, this, slot);
     return action;
@@ -1931,7 +1928,7 @@ void TagTableEditor::CreateCoverActions() {
   action_load_cover_ = create(u"document-open"_s, tr("Load cover from file..."), u"action_load_cover"_s, &TagTableEditor::LoadCoverFromFile);
   action_load_cover_url_ = create(u"download"_s, tr("Load cover from URL..."), u"action_load_cover_url"_s, &TagTableEditor::LoadCoverFromURL);
   action_search_cover_ = create(u"search"_s, tr("Search cover online..."), u"action_search_cover"_s, &TagTableEditor::SearchCover);
-  action_paste_cover_ = create(u"edit-paste"_s, tr("Paste cover"), u"action_paste_cover"_s, &TagTableEditor::PasteCover);
+  action_paste_cover_ = create(QString(), tr("Paste cover"), u"action_paste_cover"_s, &TagTableEditor::PasteCover);
   action_copy_cover_ = create(u"edit-copy"_s, tr("Copy cover"), u"action_copy_cover"_s, &TagTableEditor::CopyCover);
   action_save_cover_ = create(u"document-save"_s, tr("Save cover to file..."), u"action_save_cover"_s, &TagTableEditor::SaveCoverToFile);
   action_show_cover_ = create(u"zoom-in"_s, tr("Show in full size"), u"action_show_cover"_s, &TagTableEditor::ShowCover);
@@ -2118,7 +2115,7 @@ void TagTableEditor::LoadCoverFromFile() {
   if (rows.isEmpty()) return;
 
   const QString directory = QFileInfo(model_->entry(rows.first()).current.url().toLocalFile()).path();
-  const QString filename = QFileDialog::getOpenFileName(this, tr("Load cover from file"), directory, tr(kLoadImageFileFilter) + u";;"_s + tr(kAllFilesFilterSpec));
+  const QString filename = QFileDialog::getOpenFileName(this, tr("Load cover from file"), directory, QCoreApplication::translate("FileFilter", kLoadImageFileFilter) + u";;"_s + QCoreApplication::translate("FileFilter", kAllFilesFilterSpec));
   if (filename.isEmpty()) return;
 
   // Like a dropped file, only a regular file up to the size limit is read, a named pipe or a device like /dev/zero would block or never end.
@@ -2184,7 +2181,7 @@ void TagTableEditor::SaveCoverToFile() {
   const QString format = ImageUtils::CoverImageFormatFromMimeType(Utilities::MimeTypeFromData(image_data));
   const QString extension = format.isEmpty() ? u"jpg"_s : format;
   const QString initial_filename = QFileInfo(model_->entry(rows.first()).original.url().toLocalFile()).dir().filePath(u"cover."_s + extension);
-  const QString filename = QFileDialog::getSaveFileName(this, tr("Save cover to file"), initial_filename, tr(kSaveImageFileFilter) + u";;"_s + tr(kAllFilesFilterSpec));
+  const QString filename = QFileDialog::getSaveFileName(this, tr("Save cover to file"), initial_filename, QCoreApplication::translate("FileFilter", kSaveImageFileFilter) + u";;"_s + QCoreApplication::translate("FileFilter", kAllFilesFilterSpec));
   if (filename.isEmpty()) return;
 
   QSaveFile file(filename);

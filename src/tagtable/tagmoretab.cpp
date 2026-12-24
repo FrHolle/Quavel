@@ -62,7 +62,7 @@ constexpr int kRoleText = Qt::UserRole + 2;
 QString KeepText() { return QObject::tr("<keep>"); }
 
 QString DateText(const qint64 seconds) {
-  return seconds <= 0 ? QString() : QDateTime::fromSecsSinceEpoch(seconds).toString(QLocale::system().dateTimeFormat(QLocale::LongFormat));
+  return seconds <= 0 ? QString() : QLocale::system().toString(QDateTime::fromSecsSinceEpoch(seconds), QLocale::LongFormat);
 }
 
 QString NumberText(const int value, const QString &unit) { return value <= 0 ? QString() : QString::number(value) + u' ' + unit; }

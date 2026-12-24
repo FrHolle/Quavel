@@ -16,6 +16,14 @@ Quavel 5.2.0 (2026.12.24):
     * Added names for screen readers to the lists of the tag sources and the button for hidden toolbar actions in "Edit tags"
     * The message about a missing AcoustID API key says where to enter it
     * (AppImage) The standard buttons of dialogs are translated
+    * Added missing German translations, among others for the number of tracks and the file filters
+
+  Bugfixes:
+    * The filters of file dialogs are translated
+    * Fixed overlapping texts in the converter "Tag - Filename"
+    * Fixed the cut off button for completing lyrics in "Edit tags"
+    * Fixed the buttons of "Edit track information" only being reachable by scrolling
+    * Dates are shown in the language of the system in the tag editors, and as unknown for streams
 
 Quavel Android 0.7.1 (2026.12.24):
 

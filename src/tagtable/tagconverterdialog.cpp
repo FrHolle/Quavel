@@ -19,6 +19,8 @@
 
 #include "tagconverterdialog.h"
 
+#include <algorithm>
+
 #include <QVBoxLayout>
 #include <QFormLayout>
 #include <QComboBox>
@@ -29,6 +31,8 @@
 #include <QHeaderView>
 #include <QDialogButtonBox>
 #include <QPushButton>
+#include <QScreen>
+
 #include "core/settings.h"
 
 #include "tagformatparser.h"
@@ -133,7 +137,7 @@ TagConverterDialog::TagConverterDialog(const Mode mode, TagTableModel *model, co
   preview_->setRootIsDecorated(false);
   preview_->setAlternatingRowColors(true);
   preview_->header()->setSectionResizeMode(QHeaderView::Stretch);
-  preview_->setMinimumSize(700, 300);
+  preview_->setMinimumSize(700, 160);
   layout->addWidget(preview_);
   layout->addWidget(label_status_);
   layout->addWidget(button_box_);
@@ -149,6 +153,10 @@ TagConverterDialog::TagConverterDialog(const Mode mode, TagTableModel *model, co
   }
 
   UpdatePreview();
+
+  // Without a size the height is limited to a part of the screen, which cuts off the wrapped texts.
+  const QSize size_hint = sizeHint();
+  resize(size_hint.width(), std::max(size_hint.height(), std::min(size_hint.height() + 140, screen()->availableGeometry().height() * 9 / 10)));
 
 }
 

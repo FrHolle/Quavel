@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <utility>
 
+#include <QCoreApplication>
 #include <QtGlobal>
 #include <QWidget>
 #include <QDialog>
@@ -380,7 +381,7 @@ void TranscodeDialog::Add() {
 
   QStringList filenames = QFileDialog::getOpenFileNames(
       this, tr("Add files to transcode"), last_add_dir_,
-      QStringLiteral("%1 (%2);;%3").arg(tr("Music"), QLatin1String(kAudioFileFilter), tr(kAllFilesFilterSpec)));
+      QStringLiteral("%1 (%2);;%3").arg(tr("Music"), QLatin1String(kAudioFileFilter), QCoreApplication::translate("FileFilter", kAllFilesFilterSpec)));
 
   if (filenames.isEmpty()) return;
 

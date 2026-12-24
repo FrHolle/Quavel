@@ -1326,18 +1326,18 @@
          </widget>
         </widget>
        </item>
-       <item>
-        <widget class="BusyIndicator" name="loading_label" native="true"/>
-       </item>
-       <item>
-        <widget class="QDialogButtonBox" name="button_box">
-         <property name="standardButtons">
-          <set>QDialogButtonBox::Discard|QDialogButtonBox::Save</set>
-         </property>
-        </widget>
-       </item>
       </layout>
      </widget>
+    </widget>
+   </item>
+   <item>
+    <widget class="BusyIndicator" name="loading_label" native="true"/>
+   </item>
+   <item>
+    <widget class="QDialogButtonBox" name="button_box">
+     <property name="standardButtons">
+      <set>QDialogButtonBox::Discard|QDialogButtonBox::Save</set>
+     </property>
     </widget>
    </item>
   </layout>
