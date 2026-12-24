@@ -146,6 +146,7 @@ void PlaylistContainer::SetActions(const Actions &actions) {
   ui_->load->setDefaultAction(actions.load_playlist);
   ui_->save->setDefaultAction(actions.save_playlist);
   ui_->clear->setDefaultAction(actions.clear_playlist);
+  ui_->edit_tags->setDefaultAction(actions.edit_tags);
 
   ui_->tab_bar->SetActions(actions.new_playlist, actions.load_playlist);
 
@@ -257,6 +258,7 @@ void PlaylistContainer::ReloadSettings() {
   ui_->load->setIconSize(QSize(iconsize, iconsize));
   ui_->save->setIconSize(QSize(iconsize, iconsize));
   ui_->clear->setIconSize(QSize(iconsize, iconsize));
+  ui_->edit_tags->setIconSize(QSize(iconsize, iconsize));
   ui_->undo->setIconSize(QSize(iconsize, iconsize));
   ui_->redo->setIconSize(QSize(iconsize, iconsize));
   ui_->search_field->setIconSize(iconsize);

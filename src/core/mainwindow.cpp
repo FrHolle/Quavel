@@ -711,6 +711,7 @@ MainWindow::MainWindow(Application *app,
   playlist_actions.load_playlist = ui_->action_load_playlist;
   playlist_actions.save_playlist = ui_->action_save_playlist;
   playlist_actions.clear_playlist = ui_->action_clear_playlist;
+  playlist_actions.edit_tags = ui_->action_tag_table;
   playlist_actions.next_playlist = ui_->action_next_playlist;
   // These aren't associated to a button but to the main window
   playlist_actions.previous_playlist = ui_->action_previous_playlist;

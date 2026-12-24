@@ -2,6 +2,11 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel 5.2.0 (unreleased):
+
+  Enhancements:
+    * Added a button for "Edit tags" to the playlist toolbar, between "Clear playlist" and "Undo"
+
 Quavel Android 0.7.1 (2026.12.24):
 
   Bugfixes:
