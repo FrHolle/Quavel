@@ -4,7 +4,10 @@ Changelog
 
 Quavel 5.1.0 (2026.12.24):
 
+  This version also contains security and stability improvements.
+
   Bugfixes:
+    * Fixed changes made in the tag table while files are saved getting lost
     * Fixed "New playlist from files" doing nothing when the tag table was opened from the collection
     * Fixed losing the text of a cell which is still being edited when closing the tag table
     * Fixed building without the tag fetcher
@@ -35,6 +38,7 @@ Quavel 5.1.0 (2026.12.24):
     * Songs and albums can be sorted by name, date added or artist, albums also by year
     * Songs in the queue can be dragged to reorder and swiped to remove, and the queue can be cleared, with undo
     * Fixed songs being repeated or skipped with shuffle on after moving a song in the queue
+    * Fixed a crash when tapping the back arrow twice quickly
 
 Quavel 5.0.2 (2026.12.24):
 
