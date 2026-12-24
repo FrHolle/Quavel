@@ -61,8 +61,8 @@ using namespace Qt::Literals::StringLiterals;
 using namespace BackendSettings;
 
 namespace {
-constexpr char kOutputAutomaticallySelect[] = "Automatically select";
-constexpr char kOutputCustom[] = "Custom";
+constexpr char kOutputAutomaticallySelect[] = QT_TRANSLATE_NOOP("BackendSettingsPage", "Automatically select");
+constexpr char kOutputCustom[] = QT_TRANSLATE_NOOP("BackendSettingsPage", "Custom");
 // All values for the device of an item, like "hw:PCH,0" and "hw:0,0" with ALSA, the item data is the first value, which is saved.
 constexpr int kDeviceValuesRole = Qt::UserRole + 1;
 static const QRegularExpression kRegex_ALSA_HW(u"^hw:.*"_s);
@@ -289,7 +289,7 @@ void BackendSettingsPage::Load_Device(const QString &output, const QVariant &dev
   ui_->lineedit_device->clear();
 
 #ifndef Q_OS_WIN32
-  ui_->combobox_device->addItem(IconLoader::Load(u"soundcard"_s), QLatin1String(kOutputAutomaticallySelect), QVariant());
+  ui_->combobox_device->addItem(IconLoader::Load(u"soundcard"_s), tr(kOutputAutomaticallySelect), QVariant());
 #endif
 
   const QList<AudioDeviceLister*> audio_device_listers = audio_device_listers_->ListListers();
@@ -303,7 +303,7 @@ void BackendSettingsPage::Load_Device(const QString &output, const QVariant &dev
   }
 
   if (player_->engine()->CustomDeviceSupport(output)) {
-    ui_->combobox_device->addItem(IconLoader::Load(u"soundcard"_s), QLatin1String(kOutputCustom), QVariant());
+    ui_->combobox_device->addItem(IconLoader::Load(u"soundcard"_s), tr(kOutputCustom), QVariant());
     ui_->lineedit_device->setEnabled(true);
   }
   else {
@@ -363,8 +363,8 @@ void BackendSettingsPage::Load_Device(const QString &output, const QVariant &dev
     ui_->lineedit_device->setText(device.toString());
     if (!found) {
       for (int i = 0; i < ui_->combobox_device->count(); ++i) {
-        if (ui_->combobox_device->itemText(i) == QLatin1String(kOutputCustom)) {
-          if (ui_->combobox_device->currentText() != QLatin1String(kOutputCustom)) ui_->combobox_device->setCurrentIndex(i);
+        if (ui_->combobox_device->itemText(i) == tr(kOutputCustom)) {
+          if (ui_->combobox_device->currentText() != tr(kOutputCustom)) ui_->combobox_device->setCurrentIndex(i);
           break;
         }
       }
@@ -474,7 +474,7 @@ void BackendSettingsPage::DeviceSelectionChanged(int index) {
 
   if (player_->engine()->CustomDeviceSupport(output.name)) {
     ui_->lineedit_device->setEnabled(true);
-    if (ui_->combobox_device->currentText() != QLatin1String(kOutputCustom)) {
+    if (ui_->combobox_device->currentText() != tr(kOutputCustom)) {
       if (device.metaType().id() == QMetaType::QString) {
         // Another value for the device, like "hw:0,0", is kept.
         if (!ContainsDevice(ui_->combobox_device->itemData(index, kDeviceValuesRole).toList(), ui_->lineedit_device->text())) {
@@ -527,15 +527,15 @@ void BackendSettingsPage::DeviceStringChanged() {
 
   if (player_->engine()->CustomDeviceSupport(output.name)) {
     ui_->lineedit_device->setEnabled(true);
-    if ((!found) && (ui_->combobox_device->currentText() != QLatin1String(kOutputCustom))) {
+    if ((!found) && (ui_->combobox_device->currentText() != tr(kOutputCustom))) {
       for (int i = 0; i < ui_->combobox_device->count(); ++i) {
-        if (ui_->combobox_device->itemText(i) == QLatin1String(kOutputCustom)) {
+        if (ui_->combobox_device->itemText(i) == tr(kOutputCustom)) {
           ui_->combobox_device->setCurrentIndex(i);
           break;
         }
       }
     }
-    if (ui_->combobox_device->currentText() == QLatin1String(kOutputCustom)) {
+    if (ui_->combobox_device->currentText() == tr(kOutputCustom)) {
       if ((ui_->lineedit_device->text().isEmpty()) && (ui_->combobox_device->count() > 0) && (ui_->combobox_device->currentIndex() != 0)) ui_->combobox_device->setCurrentIndex(0);
     }
   }
@@ -684,7 +684,7 @@ void BackendSettingsPage::SelectDevice(const QString &device_new) {
 
   if (device_new.isEmpty()) {
     for (int i = 0; i < ui_->combobox_device->count(); ++i) {
-      if (ui_->combobox_device->itemText(i) == QLatin1String(kOutputAutomaticallySelect) && ui_->combobox_device->currentIndex() != i) {
+      if (ui_->combobox_device->itemText(i) == tr(kOutputAutomaticallySelect) && ui_->combobox_device->currentIndex() != i) {
         ui_->combobox_device->setCurrentIndex(i);
         break;
       }
@@ -700,7 +700,7 @@ void BackendSettingsPage::SelectDevice(const QString &device_new) {
     else {
       ui_->lineedit_device->setText(device_new);
       for (int i = 0; i < ui_->combobox_device->count(); ++i) {
-        if (ui_->combobox_device->itemText(i) == QLatin1String(kOutputCustom) && ui_->combobox_device->currentIndex() != i) {
+        if (ui_->combobox_device->itemText(i) == tr(kOutputCustom) && ui_->combobox_device->currentIndex() != i) {
           ui_->combobox_device->setCurrentIndex(i);
           break;
         }
@@ -714,7 +714,7 @@ QVariant BackendSettingsPage::CurrentDevice() const {
 
   if (ui_->combobox_device->currentText().isEmpty()) return QVariant();
 
-  if (ui_->combobox_device->currentText() == QLatin1String(kOutputCustom)) return ui_->lineedit_device->text();
+  if (ui_->combobox_device->currentText() == tr(kOutputCustom)) return ui_->lineedit_device->text();
 
   // Another value for the device, like "hw:0,0" for "hw:PCH,0", is kept, so the setting is not changed.
   if (ContainsDevice(ui_->combobox_device->currentData(kDeviceValuesRole).toList(), ui_->lineedit_device->text())) {

@@ -5,26 +5,26 @@
     <name>ASXParser</name>
     <message>
       <source>ASX playlist is too large</source>
-      <translation type="unfinished">ASX playlist is too large</translation>
+      <translation>Die ASX-Wiedergabeliste ist zu groß</translation>
     </message>
     <message>
       <source>Failed to write ASX playlist</source>
-      <translation type="unfinished">Failed to write ASX playlist</translation>
+      <translation>ASX-Wiedergabeliste konnte nicht geschrieben werden</translation>
     </message>
   </context>
   <context>
     <name>AboutDialog</name>
     <message>
       <source>About</source>
-      <translation type="unfinished">About</translation>
+      <translation>Über</translation>
     </message>
     <message>
       <source>Version %1</source>
-      <translation type="unfinished">Version %1</translation>
+      <translation>Version %1</translation>
     </message>
     <message>
       <source>You should have received a copy of the GNU General Public License along with this program.  If not, see %1</source>
-      <translation type="unfinished">You should have received a copy of the GNU General Public License along with this program.  If not, see %1</translation>
+      <translation>Sie sollten eine Kopie der GNU General Public License zusammen mit diesem Programm erhalten haben. Falls nicht, siehe %1</translation>
     </message>
     <message>
       <source>Contributors</source>
@@ -32,19 +32,19 @@
     </message>
     <message>
       <source>Clementine authors</source>
-      <translation type="unfinished">Clementine authors</translation>
+      <translation>Autoren von Clementine</translation>
     </message>
     <message>
       <source>Clementine contributors</source>
-      <translation type="unfinished">Clementine contributors</translation>
+      <translation>Mitwirkende an Clementine</translation>
     </message>
     <message>
       <source>Thanks to</source>
-      <translation type="unfinished">Thanks to</translation>
+      <translation>Dank an</translation>
     </message>
     <message>
       <source>Thanks to all the other Amarok and Clementine contributors.</source>
-      <translation type="unfinished">Thanks to all the other Amarok and Clementine contributors.</translation>
+      <translation>Dank an alle weiteren Mitwirkenden an Amarok und Clementine.</translation>
     </message>
     <message>
       <source>About Quavel</source>
@@ -82,6 +82,10 @@
       <source>Strawberry contributors</source>
       <translation>Mitwirkende an Strawberry</translation>
     </message>
+    <message>
+      <source>Quavel is free software released under GPL. The source code is available on %1.</source>
+      <translation>Quavel ist freie Software unter der GPL. Der Quellcode ist auf %1 verfügbar.</translation>
+    </message>
   </context>
   <context>
     <name>AcoustidClient</name>
@@ -102,23 +106,23 @@
     <name>AcoustidSettingsPage</name>
     <message>
       <source>AcoustID</source>
-      <translation type="unfinished">AcoustID</translation>
+      <translation>AcoustID</translation>
     </message>
     <message>
       <source>AcoustID is used to identify songs by their audio fingerprint when fetching tags.</source>
-      <translation type="unfinished">AcoustID is used to identify songs by their audio fingerprint when fetching tags.</translation>
+      <translation>AcoustID erkennt Titel beim Abrufen von Tags an ihrem Audio-Fingerabdruck.</translation>
     </message>
     <message>
       <source>API Credentials</source>
-      <translation type="unfinished">API Credentials</translation>
+      <translation>API-Zugangsdaten</translation>
     </message>
     <message>
       <source>Use custom API Key</source>
-      <translation type="unfinished">Use custom API Key</translation>
+      <translation>Eigenen API-Schlüssel verwenden</translation>
     </message>
     <message>
       <source>API key</source>
-      <translation type="unfinished">API key</translation>
+      <translation>API-Schlüssel</translation>
     </message>
     <message>
       <source>The API key could not be read from the keyring</source>
@@ -275,6 +279,14 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <source>Could not save cover to file %1.</source>
       <translation>Konnte Titelbild nicht in Datei &quot;%1&quot; einbetten.</translation>
     </message>
+    <message>
+      <source>The file %1 already exists. Do you want to replace it?</source>
+      <translation>Die Datei %1 existiert bereits. Möchten Sie sie ersetzen?</translation>
+    </message>
+    <message>
+      <source>The cover was not deleted, the cover file %1 changed since you confirmed deleting it.</source>
+      <translation>Das Titelbild wurde nicht gelöscht, die Titelbild-Datei %1 hat sich seit der Bestätigung geändert.</translation>
+    </message>
   </context>
   <context>
     <name>AlbumCoverExport</name>
@@ -328,7 +340,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Pixel</source>
-      <translation type="unfinished">Pixel</translation>
+      <translation>Pixel</translation>
     </message>
   </context>
   <context>
@@ -406,7 +418,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Album</source>
-      <translation type="unfinished">Album</translation>
+      <translation>Album</translation>
     </message>
     <message>
       <source>Search</source>
@@ -480,7 +492,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Turbine</source>
-      <translation type="unfinished">Turbine</translation>
+      <translation>Turbine</translation>
     </message>
     <message>
       <source>Sonogram</source>
@@ -488,7 +500,11 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>WaveRubber</source>
-      <translation type="unfinished">WaveRubber</translation>
+      <translation>WaveRubber</translation>
+    </message>
+    <message>
+      <source>Colors from moodbar</source>
+      <translation>Farben des Stimmungsbarometers</translation>
     </message>
   </context>
   <context>
@@ -539,7 +555,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Albu&amp;m cover</source>
-      <translation type="unfinished">Albu&amp;m cover</translation>
+      <translation>&amp;Titelbild</translation>
     </message>
     <message>
       <source>Custom image:</source>
@@ -551,7 +567,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Position</source>
-      <translation type="unfinished">Position</translation>
+      <translation>Position</translation>
     </message>
     <message>
       <source>Upper Left</source>
@@ -595,7 +611,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>0px</source>
-      <translation type="unfinished">0px</translation>
+      <translation>0px</translation>
     </message>
     <message>
       <source>Opacity</source>
@@ -603,7 +619,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>40%</source>
-      <translation type="unfinished">40%</translation>
+      <translation>40%</translation>
     </message>
     <message>
       <source>Icon sizes</source>
@@ -651,51 +667,51 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Window</source>
-      <translation type="unfinished">Window</translation>
+      <translation>Fenster</translation>
     </message>
     <message>
       <source>Window text</source>
-      <translation type="unfinished">Window text</translation>
+      <translation>Fenstertext</translation>
     </message>
     <message>
       <source>Base</source>
-      <translation type="unfinished">Base</translation>
+      <translation>Grundfarbe</translation>
     </message>
     <message>
       <source>Alternate base</source>
-      <translation type="unfinished">Alternate base</translation>
+      <translation>Abwechselnde Grundfarbe</translation>
     </message>
     <message>
       <source>Tooltip base</source>
-      <translation type="unfinished">Tooltip base</translation>
+      <translation>Hintergrund der Kurzinfo</translation>
     </message>
     <message>
       <source>Tooltip text</source>
-      <translation type="unfinished">Tooltip text</translation>
+      <translation>Text der Kurzinfo</translation>
     </message>
     <message>
       <source>Placeholder text</source>
-      <translation type="unfinished">Placeholder text</translation>
+      <translation>Platzhaltertext</translation>
     </message>
     <message>
       <source>Text</source>
-      <translation type="unfinished">Text</translation>
+      <translation>Text</translation>
     </message>
     <message>
       <source>Button</source>
-      <translation type="unfinished">Button</translation>
+      <translation>Knopf</translation>
     </message>
     <message>
       <source>Button text</source>
-      <translation type="unfinished">Button text</translation>
+      <translation>Knopftext</translation>
     </message>
     <message>
       <source>Bright text</source>
-      <translation type="unfinished">Bright text</translation>
+      <translation>Heller Text</translation>
     </message>
     <message>
       <source>Select color</source>
-      <translation type="unfinished">Select color</translation>
+      <translation>Farbe auswählen</translation>
     </message>
     <message>
       <source>Select background image</source>
@@ -703,58 +719,58 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Colors</source>
-      <translation type="unfinished">Colors</translation>
+      <translation>Farben</translation>
     </message>
     <message>
       <source>&amp;Use the system default color set</source>
-      <translation type="unfinished">&amp;Use the system default color set</translation>
+      <translation>&amp;Standardfarben des Systems verwenden</translation>
     </message>
     <message>
       <source>Use a custom color set</source>
-      <translation type="unfinished">Use a custom color set</translation>
+      <translation>Eigene Farben verwenden</translation>
     </message>
     <message>
       <source>Set a custom color set suitable for a dark theme</source>
-      <translation type="unfinished">Set a custom color set suitable for a dark theme</translation>
+      <translation>Eigene Farben passend zu einem dunklen Design setzen</translation>
     </message>
     <message>
       <source>Dark mode</source>
-      <translation type="unfinished">Dark mode</translation>
+      <translation>Dunkler Modus</translation>
     </message>
     <message>
       <source>Reset the custom color set to the system default colors</source>
-      <translation type="unfinished">Reset the custom color set to the system default colors</translation>
+      <translation>Eigene Farben auf die Standardfarben des Systems zurücksetzen</translation>
     </message>
     <message>
       <source>Reset to default</source>
-      <translation type="unfinished">Reset to default</translation>
+      <translation>Auf Standard zurücksetzen</translation>
     </message>
     <message>
       <source>You might need to restart Quavel for this setting to fully apply</source>
-      <translation type="unfinished">You might need to restart Quavel for this setting to fully apply</translation>
+      <translation>Eventuell muss Quavel neu gestartet werden, damit diese Einstellung ganz wirksam wird</translation>
     </message>
     <message>
       <source>You need to restart Quavel for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Quavel for this setting to take affect</translation>
+      <translation>Quavel muss neu gestartet werden, damit diese Einstellung wirksam wird</translation>
     </message>
     <message>
       <source>System icons</source>
-      <translation type="unfinished">System icons</translation>
+      <translation>Systemsymbole</translation>
     </message>
     <message>
       <source>Changing colors is only supported with some styles</source>
-      <translation type="unfinished">Changing colors is only supported with some styles</translation>
+      <translation>Farben lassen sich nur bei manchen Stilen ändern</translation>
     </message>
     <message>
       <source>Dark colors</source>
-      <translation type="unfinished">Dark colors</translation>
+      <translation>Dunkle Farben</translation>
     </message>
   </context>
   <context>
     <name>BackendSettingsPage</name>
     <message>
       <source>Backend</source>
-      <translation type="unfinished">Backend</translation>
+      <translation>Backend</translation>
     </message>
     <message>
       <source>Audio output</source>
@@ -774,11 +790,11 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>hw</source>
-      <translation type="unfinished">hw</translation>
+      <translation>hw</translation>
     </message>
     <message>
       <source>p&amp;lughw</source>
-      <translation type="unfinished">p&amp;lughw</translation>
+      <translation>p&amp;lughw</translation>
     </message>
     <message>
       <source>pcm</source>
@@ -786,7 +802,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Exclusive mode (Experimental)</source>
-      <translation type="unfinished">Exclusive mode (Experimental)</translation>
+      <translation>Exklusiver Modus (experimentell)</translation>
     </message>
     <message>
       <source>Options</source>
@@ -826,7 +842,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source> ms</source>
-      <translation type="unfinished"> ms</translation>
+      <translation> ms</translation>
     </message>
     <message>
       <source>Buffer duration</source>
@@ -926,23 +942,31 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>You need to restart Quavel for this setting to take affect</source>
-      <translation type="unfinished">You need to restart Quavel for this setting to take affect</translation>
+      <translation>Quavel muss neu gestartet werden, damit diese Einstellung wirksam wird</translation>
     </message>
     <message>
       <source>Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</source>
-      <translation type="unfinished">Map the volume slider to a decibel scale so that perceived loudness changes evenly. Each 1% step equals 0.5 dB, 100% is 0 dB and 0% is silence.</translation>
+      <translation>Der Lautstärkeregler folgt einer Dezibel-Skala, damit sich die empfundene Lautstärke gleichmäßig ändert. Jeder Schritt von 1 % entspricht 0,5 dB, 100 % sind 0 dB und 0 % ist Stille.</translation>
     </message>
     <message>
       <source>Exponential volume scaling</source>
-      <translation type="unfinished">Exponential volume scaling</translation>
+      <translation>Exponentielle Lautstärkeregelung</translation>
     </message>
     <message>
       <source>Device warm-up</source>
-      <translation type="unfinished">Device warm-up</translation>
+      <translation>Vorlaufzeit des Geräts</translation>
     </message>
     <message>
       <source>Delay between opening the audio device and starting playback, to avoid the start of the track being cut off while the device (DAC) is still becoming ready.  Set to 0 to disable.</source>
-      <translation type="unfinished">Delay between opening the audio device and starting playback, to avoid the start of the track being cut off while the device (DAC) is still becoming ready.  Set to 0 to disable.</translation>
+      <translation>Wartezeit zwischen dem Öffnen des Audiogeräts und dem Start der Wiedergabe, damit der Anfang des Titels nicht abgeschnitten wird, solange das Gerät (DAC) noch nicht bereit ist. 0 schaltet sie aus.</translation>
+    </message>
+    <message>
+      <source>Automatically select</source>
+      <translation>Automatisch auswählen</translation>
+    </message>
+    <message>
+      <source>Custom</source>
+      <translation>Benutzerdefiniert</translation>
     </message>
   </context>
   <context>
@@ -1081,11 +1105,11 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source> s</source>
-      <translation type="unfinished"> s</translation>
+      <translation> s</translation>
     </message>
     <message>
       <source>Volume Increment</source>
-      <translation type="unfinished">Volume Increment</translation>
+      <translation>Lautstärkeschritt</translation>
     </message>
     <message>
       <source>All settings</source>
@@ -1107,28 +1131,64 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <source>Export saves all settings to a file, without passwords and logins. Import and reset only work in a portable copy of Quavel, they back up the current settings first and restart it; the collection, playlists, album covers and saved passwords are not changed.</source>
       <translation>Der Export speichert alle Einstellungen ohne Passwörter und Anmeldungen in eine Datei. Import und Zurücksetzen funktionieren nur in einer portablen Kopie von Quavel, sie sichern vorher die aktuellen Einstellungen und starten neu; Sammlung, Wiedergabelisten, Album-Cover und gespeicherte Passwörter bleiben unverändert.</translation>
     </message>
+    <message>
+      <source>Passwords</source>
+      <translation>Passwörter</translation>
+    </message>
+    <message>
+      <source>Store passwords in</source>
+      <translation>Passwörter speichern in</translation>
+    </message>
+    <message>
+      <source>%1 (not supported)</source>
+      <translation>%1 (nicht unterstützt)</translation>
+    </message>
+    <message>
+      <source>%1 is used first, since it stores the passwords.</source>
+      <translation>%1 wird zuerst verwendet, weil dort die Passwörter gespeichert sind.</translation>
+    </message>
+    <message>
+      <source>A backend is detected automatically, the settings file is only used when no system keyring is available.</source>
+      <translation>Der Speicherort wird automatisch erkannt. Die Einstellungsdatei wird nur verwendet, wenn es keinen Schlüsselbund des Systems gibt.</translation>
+    </message>
+    <message>
+      <source>Passwords are stored obfuscated, but not encrypted in the settings file.</source>
+      <translation>Passwörter stehen in der Einstellungsdatei verschleiert, aber nicht verschlüsselt.</translation>
+    </message>
+    <message>
+      <source>%1 is not supported, a backend is detected automatically instead.</source>
+      <translation>%1 wird nicht unterstützt, stattdessen wird der Speicherort automatisch erkannt.</translation>
+    </message>
+    <message>
+      <source>Passwords are moved from the settings file to the detected backend when it has no password for the service, otherwise they need to be entered again.</source>
+      <translation>Passwörter werden aus der Einstellungsdatei in den erkannten Speicherort verschoben, wenn dort noch kein Passwort für den Dienst liegt. Sonst müssen sie neu eingegeben werden.</translation>
+    </message>
+    <message>
+      <source>Passwords are not moved to the other backend, they need to be entered again.</source>
+      <translation>Passwörter werden nicht in den anderen Speicherort verschoben, sie müssen neu eingegeben werden.</translation>
+    </message>
   </context>
   <context>
     <name>CDDASongLoader</name>
     <message>
       <source>Could not create cdiocddasrc</source>
-      <translation type="unfinished">Could not create cdiocddasrc</translation>
+      <translation>cdiocddasrc konnte nicht erstellt werden</translation>
     </message>
     <message>
       <source>Error while setting CDDA device to ready state.</source>
-      <translation type="unfinished">Error while setting CDDA device to ready state.</translation>
+      <translation>Fehler beim Versetzen des CDDA-Geräts in den Bereitschaftszustand.</translation>
     </message>
     <message>
       <source>Error while setting CDDA device to pause state.</source>
-      <translation type="unfinished">Error while setting CDDA device to pause state.</translation>
+      <translation>Fehler beim Versetzen des CDDA-Geräts in den Pausenzustand.</translation>
     </message>
     <message>
       <source>The &apos;track&apos; format is not supported by GStreamer.</source>
-      <translation type="unfinished">The &apos;track&apos; format is not supported by GStreamer.</translation>
+      <translation>Das Format „track“ wird von GStreamer nicht unterstützt.</translation>
     </message>
     <message>
       <source>Error while querying CDDA tracks.</source>
-      <translation type="unfinished">Error while querying CDDA tracks.</translation>
+      <translation>Fehler beim Abfragen der CDDA-Titel.</translation>
     </message>
   </context>
   <context>
@@ -1190,27 +1250,27 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Any rating</source>
-      <translation type="unfinished">Any rating</translation>
+      <translation>Jede Bewertung</translation>
     </message>
     <message>
       <source>Rating non null</source>
-      <translation type="unfinished">Rating non null</translation>
+      <translation>Mit Bewertung</translation>
     </message>
     <message>
       <source>Rating greater than 1 star</source>
-      <translation type="unfinished">Rating greater than 1 star</translation>
+      <translation>Mehr als 1 Stern</translation>
     </message>
     <message>
       <source>Rating greater than 2 stars</source>
-      <translation type="unfinished">Rating greater than 2 stars</translation>
+      <translation>Mehr als 2 Sterne</translation>
     </message>
     <message>
       <source>Rating greater than 3 stars</source>
-      <translation type="unfinished">Rating greater than 3 stars</translation>
+      <translation>Mehr als 3 Sterne</translation>
     </message>
     <message>
       <source>Rating greater than 4 stars</source>
-      <translation type="unfinished">Rating greater than 4 stars</translation>
+      <translation>Mehr als 4 Sterne</translation>
     </message>
     <message>
       <source>Group by</source>
@@ -1218,11 +1278,11 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Filter by age</source>
-      <translation type="unfinished">Filter by age</translation>
+      <translation>Nach Alter filtern</translation>
     </message>
     <message>
       <source>Filter by rating</source>
-      <translation type="unfinished">Filter by rating</translation>
+      <translation>Nach Bewertung filtern</translation>
     </message>
     <message>
       <source>Display options</source>
@@ -1301,11 +1361,19 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     <name>CollectionManager</name>
     <message>
       <source>Support for sort tags artist, album, album artist, title, composer and performer</source>
-      <translation type="unfinished">Support for sort tags artist, album, album artist, title, composer and performer</translation>
+      <translation>Unterstützung für Sortier-Tags von Interpret, Album, Album-Interpret, Titel, Komponist und Besetzung</translation>
     </message>
     <message>
       <source>Saving playcounts and ratings</source>
-      <translation type="unfinished">Saving playcounts and ratings</translation>
+      <translation>Wiedergabezähler und Bewertungen werden gespeichert</translation>
+    </message>
+    <message>
+      <source>Support for synchronized lyrics</source>
+      <translation>Unterstützung für synchronisierte Songtexte</translation>
+    </message>
+    <message>
+      <source>Support for synchronized lyrics from LRC files</source>
+      <translation>Unterstützung für synchronisierte Songtexte aus LRC-Dateien</translation>
     </message>
   </context>
   <context>
@@ -1401,19 +1469,19 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Use various artists for compilation albums</source>
-      <translation type="unfinished">Use various artists for compilation albums</translation>
+      <translation>„Verschiedene Interpreten“ für Kompilationen verwenden</translation>
     </message>
     <message>
       <source>Skip leading articles (&quot;the&quot;, &quot;a&quot;, &quot;an&quot;) when sorting artists, composers and performers</source>
-      <translation type="unfinished">Skip leading articles (&quot;the&quot;, &quot;a&quot;, &quot;an&quot;) when sorting artists, composers and performers</translation>
+      <translation>Artikel am Anfang („the“, „a“, „an“) beim Sortieren von Interpreten, Komponisten und Besetzung übergehen</translation>
     </message>
     <message>
       <source>Skip leading articles (&quot;the&quot;, &quot;a&quot;, &quot;an&quot;) when sorting albums</source>
-      <translation type="unfinished">Skip leading articles (&quot;the&quot;, &quot;a&quot;, &quot;an&quot;) when sorting albums</translation>
+      <translation>Artikel am Anfang („the“, „a“, „an“) beim Sortieren von Alben übergehen</translation>
     </message>
     <message>
       <source>Use sort tags for sorting when available</source>
-      <translation type="unfinished">Use sort tags for sorting when available</translation>
+      <translation>Zum Sortieren die Sortier-Tags verwenden, wenn vorhanden</translation>
     </message>
     <message>
       <source>Album cover pixmap cache</source>
@@ -1478,6 +1546,22 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Are you sure you want to write song playcounts and ratings to file for all songs in your collection?</source>
       <translation>Sind Sie sicher, dass Sie Wiedergabezahlen und Bewertungen aller Lieder in Ihrer Bibliothek in die Dateien der Lieder einbetten möchten?</translation>
+    </message>
+    <message>
+      <source>Song playcounts, ratings and lyrics</source>
+      <translation>Wiedergabezähler, Bewertungen und Songtexte</translation>
+    </message>
+    <message>
+      <source>Lyrics found automatically are saved to the song tags when possible, otherwise they are saved to the collection database only. This is also the default for new lyrics in the tag editor.</source>
+      <translation>Automatisch gefundene Songtexte werden nach Möglichkeit in den Tags gespeichert, sonst nur in der Datenbank der Bibliothek. Das ist auch die Voreinstellung für neue Songtexte im Tag-Editor.</translation>
+    </message>
+    <message>
+      <source>Save lyrics to song tags when possible</source>
+      <translation>Songtexte nach Möglichkeit in den Tags speichern</translation>
+    </message>
+    <message>
+      <source>empty</source>
+      <translation>leer</translation>
     </message>
   </context>
   <context>
@@ -1606,6 +1690,20 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Run</source>
       <translation>Ausführen</translation>
     </message>
+    <message numerus="yes">
+      <source>Only the first %n rows are shown.</source>
+      <translation>
+        <numerusform>Nur die erste %n Zeile wird angezeigt.</numerusform>
+        <numerusform>Nur die ersten %n Zeilen werden angezeigt.</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>%n rows affected.</source>
+      <translation>
+        <numerusform>%n Zeile betroffen.</numerusform>
+        <numerusform>%n Zeilen betroffen.</numerusform>
+      </translation>
+    </message>
   </context>
   <context>
     <name>ContextSettingsPage</name>
@@ -1631,7 +1729,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Album</source>
-      <translation type="unfinished">Album</translation>
+      <translation>Album</translation>
     </message>
     <message>
       <source>Technical Data</source>
@@ -1735,7 +1833,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>%filename%</source>
-      <translation type="unfinished">%filename%</translation>
+      <translation>%filename%</translation>
     </message>
     <message>
       <source>Add song filename</source>
@@ -1743,7 +1841,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>%url%</source>
-      <translation type="unfinished">%url%</translation>
+      <translation>%url%</translation>
     </message>
     <message>
       <source>Add song URL</source>
@@ -1751,7 +1849,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>%rating%</source>
-      <translation type="unfinished">%rating%</translation>
+      <translation>%rating%</translation>
     </message>
     <message>
       <source>Add song rating</source>
@@ -1763,27 +1861,27 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Add song artistsort tag</source>
-      <translation type="unfinished">Add song artistsort tag</translation>
+      <translation>Sortier-Tag des Interpreten hinzufügen</translation>
     </message>
     <message>
       <source>Add song albumartistsort tag</source>
-      <translation type="unfinished">Add song albumartistsort tag</translation>
+      <translation>Sortier-Tag des Album-Interpreten hinzufügen</translation>
     </message>
     <message>
       <source>Add song titlesort tag</source>
-      <translation type="unfinished">Add song titlesort tag</translation>
+      <translation>Sortier-Tag des Titels hinzufügen</translation>
     </message>
     <message>
       <source>Add song composersort tag</source>
-      <translation type="unfinished">Add song composersort tag</translation>
+      <translation>Sortier-Tag des Komponisten hinzufügen</translation>
     </message>
     <message>
       <source>Add song performersort tag</source>
-      <translation type="unfinished">Add song performersort tag</translation>
+      <translation>Sortier-Tag der Besetzung hinzufügen</translation>
     </message>
     <message>
       <source>Add song albumsort tag</source>
-      <translation type="unfinished">Add song albumsort tag</translation>
+      <translation>Sortier-Tag des Albums hinzufügen</translation>
     </message>
     <message>
       <source>Insert a variable into the title</source>
@@ -1792,6 +1890,54 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Insert a variable into the summary</source>
       <translation>Variable in die Kopfzeile einfügen</translation>
+    </message>
+    <message>
+      <source>Show synchronized lyrics when available, with the current line highlighted during playback</source>
+      <translation>Synchronisierte Songtexte anzeigen, wenn vorhanden. Die aktuelle Zeile wird bei der Wiedergabe hervorgehoben</translation>
+    </message>
+    <message>
+      <source>Synchronized lyrics</source>
+      <translation>Synchronisierte Songtexte</translation>
+    </message>
+    <message>
+      <source>Seek to a synchronized lyrics line by clicking it, the right-click menu can always seek to a line</source>
+      <translation>Ein Klick auf eine Zeile springt zu dieser Stelle. Über das Kontextmenü geht das immer</translation>
+    </message>
+    <message>
+      <source>Seek by clicking a synchronized lyrics line</source>
+      <translation>Durch Klick auf eine synchronisierte Zeile springen</translation>
+    </message>
+    <message>
+      <source>Currently playing lyrics</source>
+      <translation>Aktuelle Songtextzeile</translation>
+    </message>
+    <message>
+      <source>Bold</source>
+      <translation>Fett</translation>
+    </message>
+    <message>
+      <source>Italic</source>
+      <translation>Kursiv</translation>
+    </message>
+    <message>
+      <source>Use system text color</source>
+      <translation>Textfarbe des Systems verwenden</translation>
+    </message>
+    <message>
+      <source>Text color:</source>
+      <translation>Textfarbe:</translation>
+    </message>
+    <message>
+      <source>Choose the text color for the current synchronized lyrics line</source>
+      <translation>Textfarbe für die aktuelle synchronisierte Zeile wählen</translation>
+    </message>
+    <message>
+      <source>Currently playing lyrics color</source>
+      <translation>Farbe der aktuellen Songtextzeile</translation>
+    </message>
+    <message>
+      <source>The currently playing line is not highlighted.</source>
+      <translation>Die aktuelle Zeile wird nicht hervorgehoben.</translation>
     </message>
   </context>
   <context>
@@ -1814,7 +1960,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Bitrate</source>
-      <translation type="unfinished">Bitrate</translation>
+      <translation>Bitrate</translation>
     </message>
     <message>
       <source>Show album cover</source>
@@ -1864,6 +2010,51 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>kbps</source>
       <translation>Kb/s</translation>
     </message>
+    <message numerus="yes">
+      <source>%n song(s)</source>
+      <translation>
+        <numerusform>%n Titel</numerusform>
+        <numerusform>%n Titel</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>%n artist(s)</source>
+      <translation>
+        <numerusform>%n Interpret</numerusform>
+        <numerusform>%n Interpreten</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>%n album(s)</source>
+      <translation>
+        <numerusform>%n Album</numerusform>
+        <numerusform>%n Alben</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>Seek to line</source>
+      <translation>Zu dieser Zeile springen</translation>
+    </message>
+    <message>
+      <source>Edit lyrics...</source>
+      <translation>Songtexte bearbeiten …</translation>
+    </message>
+    <message>
+      <source>(Lyrics from %1)</source>
+      <translation>(Songtext von %1)</translation>
+    </message>
+    <message>
+      <source>Hz</source>
+      <translation>Hz</translation>
+    </message>
+    <message>
+      <source>Bit</source>
+      <translation>Bit</translation>
+    </message>
+    <message>
+      <source>No lyrics found.</source>
+      <translation>Keine Songtexte gefunden.</translation>
+    </message>
   </context>
   <context>
     <name>CoverFromURLDialog</name>
@@ -1912,7 +2103,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>0</source>
-      <translation type="unfinished">0</translation>
+      <translation>0</translation>
     </message>
     <message>
       <source>Fetch Missing Covers</source>
@@ -2062,7 +2253,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Use Spotify settings to authenticate.</source>
-      <translation type="unfinished">Use Spotify settings to authenticate.</translation>
+      <translation>Zur Anmeldung die Spotify-Einstellungen verwenden.</translation>
     </message>
     <message>
       <source>Use Qobuz settings to authenticate.</source>
@@ -2102,26 +2293,26 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>API Credentials</source>
-      <translation type="unfinished">API Credentials</translation>
+      <translation>API-Zugangsdaten</translation>
     </message>
     <message>
       <source>Use custom API credentials</source>
-      <translation type="unfinished">Use custom API credentials</translation>
+      <translation>Eigene API-Zugangsdaten verwenden</translation>
     </message>
     <message>
       <source>Client ID</source>
-      <translation type="unfinished">Client ID</translation>
+      <translation>Client-ID</translation>
     </message>
     <message>
       <source>Client secret</source>
-      <translation type="unfinished">Client secret</translation>
+      <translation>Client-Geheimnis</translation>
     </message>
   </context>
   <context>
     <name>CueParser</name>
     <message>
       <source>Saving CUE files is not supported.</source>
-      <translation type="unfinished">Saving CUE files is not supported.</translation>
+      <translation>Das Speichern von CUE-Dateien wird nicht unterstützt.</translation>
     </message>
   </context>
   <context>
@@ -2145,6 +2336,22 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Backing up database</source>
       <translation>Die Datenbank wird gesichert</translation>
+    </message>
+    <message>
+      <source>Could not create the database: %1</source>
+      <translation>Die Datenbank konnte nicht erstellt werden: %1</translation>
+    </message>
+    <message>
+      <source>The database has schema version %1, which is too old to be updated, the oldest supported version is %2.</source>
+      <translation>Die Datenbank hat die Schemaversion %1 und ist zu alt für eine Aktualisierung. Die älteste unterstützte Version ist %2.</translation>
+    </message>
+    <message>
+      <source>Could not update the database to schema version %1: %2</source>
+      <translation>Die Datenbank konnte nicht auf Schemaversion %1 aktualisiert werden: %2</translation>
+    </message>
+    <message>
+      <source>Quavel can&apos;t use the database %1.</source>
+      <translation>Quavel kann die Datenbank %1 nicht verwenden.</translation>
     </message>
   </context>
   <context>
@@ -2231,11 +2438,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Information</source>
-      <translation type="unfinished">Information</translation>
+      <translation>Informationen</translation>
     </message>
     <message>
       <source>Name</source>
-      <translation type="unfinished">Name</translation>
+      <translation>Name</translation>
     </message>
     <message>
       <source>Icon</source>
@@ -2301,6 +2508,38 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Manufacturer</source>
       <translation>Hersteller</translation>
     </message>
+    <message>
+      <source>Album cover</source>
+      <translation>Titelbild</translation>
+    </message>
+    <message>
+      <source>Copy album covers</source>
+      <translation>Titelbilder kopieren</translation>
+    </message>
+    <message>
+      <source>Album cover type</source>
+      <translation>Art des Titelbilds</translation>
+    </message>
+    <message>
+      <source>Resize album covers</source>
+      <translation>Größe der Titelbilder ändern</translation>
+    </message>
+    <message>
+      <source>Album covers larger than the selected size are scaled down when they are copied to this device, the album covers in the collection are not changed.</source>
+      <translation>Titelbilder, die größer als die gewählte Größe sind, werden beim Kopieren auf dieses Gerät verkleinert. Die Titelbilder in der Bibliothek bleiben unverändert.</translation>
+    </message>
+    <message>
+      <source>Preserve as is</source>
+      <translation>Unverändert lassen</translation>
+    </message>
+    <message>
+      <source>Embedded</source>
+      <translation>Eingebettet</translation>
+    </message>
+    <message>
+      <source>File in album directory</source>
+      <translation>Datei im Albumordner</translation>
+    </message>
   </context>
   <context>
     <name>DeviceView</name>
@@ -2360,14 +2599,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>DiscogsCoverProvider</name>
     <message>
       <source>Missing Discogs client ID and/or client secret</source>
-      <translation type="unfinished">Missing Discogs client ID and/or client secret</translation>
+      <translation>Client-ID und/oder Client-Geheimnis für Discogs fehlt</translation>
     </message>
   </context>
   <context>
     <name>DiscordRichPresence</name>
     <message>
       <source>on </source>
-      <translation type="unfinished">on </translation>
+      <translation>auf </translation>
     </message>
   </context>
   <context>
@@ -3253,7 +3492,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>Equalizer</name>
     <message>
       <source>Equalizer</source>
-      <translation type="unfinished">Equalizer</translation>
+      <translation>Equalizer</translation>
     </message>
     <message>
       <source>Preset:</source>
@@ -3281,7 +3520,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Balance</source>
-      <translation type="unfinished">Balance</translation>
+      <translation>Balance</translation>
     </message>
     <message>
       <source>Right</source>
@@ -3301,11 +3540,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Club</source>
-      <translation type="unfinished">Club</translation>
+      <translation>Club</translation>
     </message>
     <message>
       <source>Dance</source>
-      <translation type="unfinished">Dance</translation>
+      <translation>Dance</translation>
     </message>
     <message>
       <source>Full Bass</source>
@@ -3329,39 +3568,39 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Live</source>
-      <translation type="unfinished">Live</translation>
+      <translation>Live</translation>
     </message>
     <message>
       <source>Party</source>
-      <translation type="unfinished">Party</translation>
+      <translation>Party</translation>
     </message>
     <message>
       <source>Pop</source>
-      <translation type="unfinished">Pop</translation>
+      <translation>Pop</translation>
     </message>
     <message>
       <source>Reggae</source>
-      <translation type="unfinished">Reggae</translation>
+      <translation>Reggae</translation>
     </message>
     <message>
       <source>Rock</source>
-      <translation type="unfinished">Rock</translation>
+      <translation>Rock</translation>
     </message>
     <message>
       <source>Soft</source>
-      <translation type="unfinished">Soft</translation>
+      <translation>Sanft</translation>
     </message>
     <message>
       <source>Ska</source>
-      <translation type="unfinished">Ska</translation>
+      <translation>Ska</translation>
     </message>
     <message>
       <source>Soft Rock</source>
-      <translation type="unfinished">Soft Rock</translation>
+      <translation>Soft Rock</translation>
     </message>
     <message>
       <source>Techno</source>
-      <translation type="unfinished">Techno</translation>
+      <translation>Techno</translation>
     </message>
     <message>
       <source>Zero</source>
@@ -3369,7 +3608,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Name</source>
-      <translation type="unfinished">Name</translation>
+      <translation>Name</translation>
     </message>
     <message>
       <source>Are you sure you want to delete the &quot;%1&quot; preset?</source>
@@ -3379,16 +3618,28 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>You need to restart playback for this setting to take affect.</source>
       <translation type="unfinished">You need to restart playback for this setting to take affect.</translation>
     </message>
+    <message>
+      <source>You need to restart playback for this setting to take effect.</source>
+      <translation>Die Wiedergabe muss neu gestartet werden, damit diese Einstellung wirksam wird.</translation>
+    </message>
+    <message>
+      <source>%1 (user preset)</source>
+      <translation>%1 (eigene Voreinstellung)</translation>
+    </message>
+    <message>
+      <source>A preset named &quot;%1&quot; already exists. Do you want to replace it?</source>
+      <translation>Eine Voreinstellung namens „%1“ existiert bereits. Möchten Sie sie ersetzen?</translation>
+    </message>
   </context>
   <context>
     <name>EqualizerSlider</name>
     <message>
       <source>Equalizer</source>
-      <translation type="unfinished">Equalizer</translation>
+      <translation>Equalizer</translation>
     </message>
     <message>
       <source>%1 dB</source>
-      <translation type="unfinished">%1 dB</translation>
+      <translation>%1 dB</translation>
     </message>
   </context>
   <context>
@@ -3406,7 +3657,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Icons sidebar</source>
-      <translation type="unfinished">Icons sidebar</translation>
+      <translation>Seitenleiste mit Symbolen</translation>
     </message>
     <message>
       <source>Small sidebar</source>
@@ -3440,19 +3691,19 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Add root directory</source>
-      <translation type="unfinished">Add root directory</translation>
+      <translation>Stammordner hinzufügen</translation>
     </message>
     <message>
       <source>Remove selected root directory</source>
-      <translation type="unfinished">Remove selected root directory</translation>
+      <translation>Gewählten Stammordner entfernen</translation>
     </message>
     <message>
       <source>Toggle between list and tree view</source>
-      <translation type="unfinished">Toggle between list and tree view</translation>
+      <translation>Zwischen Listen- und Baumansicht wechseln</translation>
     </message>
     <message>
       <source>Select folder to add as tree root</source>
-      <translation type="unfinished">Select folder to add as tree root</translation>
+      <translation>Ordner als Stammordner des Baums auswählen</translation>
     </message>
   </context>
   <context>
@@ -3498,39 +3749,39 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>FileViewTree</name>
     <message>
       <source>Append to current playlist</source>
-      <translation type="unfinished">Append to current playlist</translation>
+      <translation>Zur aktuellen Wiedergabeliste hinzufügen</translation>
     </message>
     <message>
       <source>Replace current playlist</source>
-      <translation type="unfinished">Replace current playlist</translation>
+      <translation>Wiedergabeliste ersetzen</translation>
     </message>
     <message>
       <source>Open in new playlist</source>
-      <translation type="unfinished">Open in new playlist</translation>
+      <translation>In einer neuen Wiedergabeliste öffnen</translation>
     </message>
     <message>
       <source>Copy to collection...</source>
-      <translation type="unfinished">Copy to collection...</translation>
+      <translation>Zur Bibliothek kopieren …</translation>
     </message>
     <message>
       <source>Move to collection...</source>
-      <translation type="unfinished">Move to collection...</translation>
+      <translation>Zur Bibliothek verschieben …</translation>
     </message>
     <message>
       <source>Copy to device...</source>
-      <translation type="unfinished">Copy to device...</translation>
+      <translation>Auf das Gerät kopieren …</translation>
     </message>
     <message>
       <source>Delete from disk...</source>
-      <translation type="unfinished">Delete from disk...</translation>
+      <translation>Von der Festplatte löschen …</translation>
     </message>
     <message>
       <source>Show in file browser...</source>
-      <translation type="unfinished">Show in file browser...</translation>
+      <translation>In Dateiverwaltung anzeigen …</translation>
     </message>
     <message>
       <source>Files</source>
-      <translation type="unfinished">Files</translation>
+      <translation>Dateien</translation>
     </message>
     <message>
       <source>Edit track details...</source>
@@ -3549,7 +3800,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Exceeded by</source>
-      <translation type="unfinished">Exceeded by</translation>
+      <translation>Überschritten um</translation>
     </message>
     <message>
       <source>Used</source>
@@ -3560,15 +3811,19 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>GPodDevice</name>
     <message>
       <source>Could not copy %1 to %2: %3</source>
-      <translation type="unfinished">Could not copy %1 to %2: %3</translation>
+      <translation>%1 konnte nicht nach %2 kopiert werden: %3</translation>
     </message>
     <message>
       <source>Writing database failed: %1</source>
-      <translation type="unfinished">Writing database failed: %1</translation>
+      <translation>Schreiben der Datenbank fehlgeschlagen: %1</translation>
     </message>
     <message>
       <source>Writing database failed.</source>
-      <translation type="unfinished">Writing database failed.</translation>
+      <translation>Schreiben der Datenbank fehlgeschlagen.</translation>
+    </message>
+    <message>
+      <source>Could not remove original file %1</source>
+      <translation>Originaldatei %1 konnte nicht entfernt werden</translation>
     </message>
   </context>
   <context>
@@ -3586,7 +3841,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>GeniusLyricsProvider</name>
     <message>
       <source>Missing Genius client ID and/or client secret</source>
-      <translation type="unfinished">Missing Genius client ID and/or client secret</translation>
+      <translation>Client-ID und/oder Client-Geheimnis für Genius fehlt</translation>
     </message>
   </context>
   <context>
@@ -3623,7 +3878,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Pause</source>
-      <translation type="unfinished">Pause</translation>
+      <translation>Pause</translation>
     </message>
     <message>
       <source>Play/Pause</source>
@@ -3647,7 +3902,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Restart or previous track</source>
-      <translation type="unfinished">Restart or previous track</translation>
+      <translation>Neu beginnen oder vorheriger Titel</translation>
     </message>
     <message>
       <source>Increase volume</source>
@@ -3735,7 +3990,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>&amp;Default</source>
-      <translation type="unfinished">&amp;Default</translation>
+      <translation>&amp;Standard</translation>
     </message>
     <message>
       <source>&amp;Custom</source>
@@ -3747,11 +4002,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Use KGlobalAccel shortcuts when available</source>
-      <translation type="unfinished">Use KGlobalAccel shortcuts when available</translation>
+      <translation>KGlobalAccel-Tastenkürzel verwenden, wenn verfügbar</translation>
     </message>
     <message>
       <source>Using X11 shortcuts is not recommended and can cause keyboard to become unresponsive! Shortcuts on should usually be used through MPRIS2 / KGlobalAccel.</source>
-      <translation type="unfinished">Using X11 shortcuts is not recommended and can cause keyboard to become unresponsive! Shortcuts on should usually be used through MPRIS2 / KGlobalAccel.</translation>
+      <translation>X11-Tastenkürzel werden nicht empfohlen, die Tastatur kann dadurch nicht mehr reagieren! Tastenkürzel sollten normalerweise über MPRIS2 / KGlobalAccel laufen.</translation>
     </message>
   </context>
   <context>
@@ -3786,11 +4041,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Album</source>
-      <translation type="unfinished">Album</translation>
+      <translation>Album</translation>
     </message>
     <message>
       <source>Album - Disc</source>
-      <translation type="unfinished">Album - Disc</translation>
+      <translation>Album - Disc</translation>
     </message>
     <message>
       <source>Disc</source>
@@ -3798,11 +4053,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Format</source>
-      <translation type="unfinished">Format</translation>
+      <translation>Format</translation>
     </message>
     <message>
       <source>Genre</source>
-      <translation type="unfinished">Genre</translation>
+      <translation>Genre</translation>
     </message>
     <message>
       <source>Year</source>
@@ -3850,7 +4105,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Bitrate</source>
-      <translation type="unfinished">Bitrate</translation>
+      <translation>Bitrate</translation>
     </message>
     <message>
       <source>Second level</source>
@@ -3866,7 +4121,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Original year - Album - Disc</source>
-      <translation type="unfinished">Original year - Album - Disc</translation>
+      <translation>Originaljahr - Album - Disc</translation>
     </message>
   </context>
   <context>
@@ -3880,46 +4135,50 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>LastFMScrobbler</name>
     <message>
       <source>Missing Last.fm API key and/or API secret</source>
-      <translation type="unfinished">Missing Last.fm API key and/or API secret</translation>
+      <translation>API-Schlüssel und/oder API-Geheimnis für Last.fm fehlt</translation>
     </message>
     <message>
       <source>%1 Scrobbler Authentication</source>
-      <translation type="unfinished">%1 Scrobbler Authentication</translation>
+      <translation>Anmeldung beim Scrobbler %1</translation>
     </message>
     <message>
       <source>Open URL in web browser?</source>
-      <translation type="unfinished">Open URL in web browser?</translation>
+      <translation>Adresse im Browser öffnen?</translation>
     </message>
     <message>
       <source>Press &quot;Save&quot; to copy the URL to clipboard and manually open it in a web browser.</source>
-      <translation type="unfinished">Press &quot;Save&quot; to copy the URL to clipboard and manually open it in a web browser.</translation>
+      <translation>„Speichern“ kopiert die Adresse in die Zwischenablage, um sie selbst in einem Browser zu öffnen.</translation>
     </message>
     <message>
       <source>Could not open URL. Please open this URL in your browser</source>
-      <translation type="unfinished">Could not open URL. Please open this URL in your browser</translation>
+      <translation>Die Adresse konnte nicht geöffnet werden. Bitte öffnen Sie diese Adresse in Ihrem Browser</translation>
     </message>
     <message>
       <source>Invalid reply from web browser. Missing token.</source>
-      <translation type="unfinished">Invalid reply from web browser. Missing token.</translation>
+      <translation>Ungültige Antwort vom Browser. Das Token fehlt.</translation>
     </message>
     <message>
       <source>Received invalid reply from web browser. Try another browser.</source>
-      <translation type="unfinished">Received invalid reply from web browser. Try another browser.</translation>
+      <translation>Ungültige Antwort vom Browser erhalten. Versuchen Sie einen anderen Browser.</translation>
     </message>
     <message>
       <source>Scrobbler %1 is not authenticated!</source>
-      <translation type="unfinished">Scrobbler %1 is not authenticated!</translation>
+      <translation>Scrobbler %1 ist nicht angemeldet!</translation>
     </message>
     <message>
       <source>Scrobbler %1 error: %2</source>
-      <translation type="unfinished">Scrobbler %1 error: %2</translation>
+      <translation>Fehler beim Scrobbler %1: %2</translation>
+    </message>
+    <message>
+      <source>Unable to scrobble %1 - %2 because of error: %3</source>
+      <translation>Konnte scrobble %1 - %2 aufgrund eines Fehlers nicht ausführen: %3</translation>
     </message>
   </context>
   <context>
     <name>LastFmCoverProvider</name>
     <message>
       <source>Missing Last.fm API key and/or API secret</source>
-      <translation type="unfinished">Missing Last.fm API key and/or API secret</translation>
+      <translation>API-Schlüssel und/oder API-Geheimnis für Last.fm fehlt</translation>
     </message>
   </context>
   <context>
@@ -3940,7 +4199,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>ListenBrainzScrobbler</name>
     <message>
       <source>Missing ListenBrainz client ID and/or client secret</source>
-      <translation type="unfinished">Missing ListenBrainz client ID and/or client secret</translation>
+      <translation>Client-ID und/oder Client-Geheimnis für ListenBrainz fehlt</translation>
     </message>
     <message>
       <source>Unable to scrobble %1 - %2 because of error: %3</source>
@@ -3953,6 +4212,10 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>ListenBrainz error: %1</source>
       <translation>ListenBrainz Fehler: %1</translation>
+    </message>
+    <message>
+      <source>The user token was rejected, check it in the ListenBrainz settings: %1</source>
+      <translation>Das Benutzer-Token wurde abgelehnt, prüfen Sie es in den ListenBrainz-Einstellungen: %1</translation>
     </message>
   </context>
   <context>
@@ -4026,19 +4289,19 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>API Credentials</source>
-      <translation type="unfinished">API Credentials</translation>
+      <translation>API-Zugangsdaten</translation>
     </message>
     <message>
       <source>Use custom API credentials</source>
-      <translation type="unfinished">Use custom API credentials</translation>
+      <translation>Eigene API-Zugangsdaten verwenden</translation>
     </message>
     <message>
       <source>Client ID</source>
-      <translation type="unfinished">Client ID</translation>
+      <translation>Client-ID</translation>
     </message>
     <message>
       <source>Client secret</source>
-      <translation type="unfinished">Client secret</translation>
+      <translation>Client-Geheimnis</translation>
     </message>
   </context>
   <context>
@@ -4081,7 +4344,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>F5</source>
-      <translation type="unfinished">F5</translation>
+      <translation>F5</translation>
     </message>
     <message>
       <source>&amp;Play</source>
@@ -4089,15 +4352,15 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>F6</source>
-      <translation type="unfinished">F6</translation>
+      <translation>F6</translation>
     </message>
     <message>
       <source>&amp;Stop</source>
-      <translation type="unfinished">&amp;Stop</translation>
+      <translation>&amp;Stopp</translation>
     </message>
     <message>
       <source>F7</source>
-      <translation type="unfinished">F7</translation>
+      <translation>F7</translation>
     </message>
     <message>
       <source>&amp;Next track</source>
@@ -4105,7 +4368,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>F8</source>
-      <translation type="unfinished">F8</translation>
+      <translation>F8</translation>
     </message>
     <message>
       <source>&amp;Quit</source>
@@ -4173,7 +4436,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>F1</source>
-      <translation type="unfinished">F1</translation>
+      <translation>F1</translation>
     </message>
     <message>
       <source>S&amp;huffle playlist</source>
@@ -4217,7 +4480,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>&amp;Equalizer</source>
-      <translation type="unfinished">&amp;Equalizer</translation>
+      <translation>&amp;Equalizer</translation>
     </message>
     <message>
       <source>&amp;Transcode Music</source>
@@ -4293,7 +4556,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Stop collection scan</source>
-      <translation type="unfinished">Stop collection scan</translation>
+      <translation>Durchsuchen der Bibliothek anhalten</translation>
     </message>
     <message>
       <source>Complete tags automatically...</source>
@@ -4357,7 +4620,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Radios</source>
-      <translation type="unfinished">Radios</translation>
+      <translation>Radios</translation>
     </message>
     <message>
       <source>Devices</source>
@@ -4365,19 +4628,19 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Subsonic</source>
-      <translation type="unfinished">Subsonic</translation>
+      <translation>Subsonic</translation>
     </message>
     <message>
       <source>Tidal</source>
-      <translation type="unfinished">Tidal</translation>
+      <translation>Tidal</translation>
     </message>
     <message>
       <source>Spotify</source>
-      <translation type="unfinished">Spotify</translation>
+      <translation>Spotify</translation>
     </message>
     <message>
       <source>Qobuz</source>
-      <translation type="unfinished">Qobuz</translation>
+      <translation>Qobuz</translation>
     </message>
     <message>
       <source>Show all songs</source>
@@ -4417,7 +4680,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Fetch metadata from service</source>
-      <translation type="unfinished">Fetch metadata from service</translation>
+      <translation>Metadaten vom Dienst abrufen</translation>
     </message>
     <message>
       <source>Copy URL(s)...</source>
@@ -4465,7 +4728,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Sponsoring Strawberry</source>
-      <translation type="unfinished">Sponsoring Strawberry</translation>
+      <translation>Strawberry unterstützen</translation>
     </message>
     <message>
       <source>Strawberry is free and open source software. If you like Strawberry, please consider sponsoring the project. For more information about sponsorship see our website %1</source>
@@ -4473,7 +4736,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Pause</source>
-      <translation type="unfinished">Pause</translation>
+      <translation>Pause</translation>
     </message>
     <message>
       <source>Dequeue track</source>
@@ -4565,7 +4828,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Ctrl+Shift+H</source>
-      <translation type="unfinished">Ctrl+Shift+H</translation>
+      <translation>Ctrl+Shift+H</translation>
     </message>
     <message>
       <source>Go to last playlist tab</source>
@@ -4581,7 +4844,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Ctrl+B</source>
-      <translation type="unfinished">Ctrl+B</translation>
+      <translation>Ctrl+B</translation>
     </message>
     <message>
       <source>Edit tags...</source>
@@ -4667,6 +4930,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Global shortcuts</source>
       <translation>Globale Tastenkürzel</translation>
     </message>
+    <message>
+      <source>Plex</source>
+      <translation>Plex</translation>
+    </message>
+    <message>
+      <source>Jellyfin</source>
+      <translation>Jellyfin</translation>
+    </message>
 </context>
   <context>
     <name>MessageDialog</name>
@@ -4705,19 +4976,19 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>MtpConnection</name>
     <message>
       <source>Invalid MTP device: %1</source>
-      <translation type="unfinished">Invalid MTP device: %1</translation>
+      <translation>Ungültiges MTP-Gerät: %1</translation>
     </message>
     <message>
       <source>Could not open MTP device.</source>
-      <translation type="unfinished">Could not open MTP device.</translation>
+      <translation>MTP-Gerät konnte nicht geöffnet werden.</translation>
     </message>
     <message>
       <source>MTP error: %1</source>
-      <translation type="unfinished">MTP error: %1</translation>
+      <translation>MTP-Fehler: %1</translation>
     </message>
     <message>
       <source>MTP device not found.</source>
-      <translation type="unfinished">MTP device not found.</translation>
+      <translation>MTP-Gerät nicht gefunden.</translation>
     </message>
   </context>
   <context>
@@ -4732,7 +5003,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Error connecting MTP device %1: %2</source>
-      <translation type="unfinished">Error connecting MTP device %1: %2</translation>
+      <translation>Fehler beim Verbinden mit dem MTP-Gerät %1: %2</translation>
     </message>
   </context>
   <context>
@@ -4790,7 +5061,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Only HTTP proxy is supported for streaming.</source>
-      <translation type="unfinished">Only HTTP proxy is supported for streaming.</translation>
+      <translation>Für Streaming wird nur ein HTTP-Proxy unterstützt.</translation>
     </message>
   </context>
   <context>
@@ -4986,7 +5257,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>%filename%</source>
-      <translation type="unfinished">%filename%</translation>
+      <translation>%filename%</translation>
     </message>
     <message>
       <source>Add song filename</source>
@@ -4994,7 +5265,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>%url%</source>
-      <translation type="unfinished">%url%</translation>
+      <translation>%url%</translation>
     </message>
     <message>
       <source>Add song URL</source>
@@ -5002,7 +5273,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>%originalyear%</source>
-      <translation type="unfinished">%originalyear%</translation>
+      <translation>%originalyear%</translation>
     </message>
     <message>
       <source>Add song original year tag</source>
@@ -5018,27 +5289,27 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Discord</source>
-      <translation type="unfinished">Discord</translation>
+      <translation>Discord</translation>
     </message>
     <message>
       <source>Enable Rich Presence</source>
-      <translation type="unfinished">Enable Rich Presence</translation>
+      <translation>Rich Presence aktivieren</translation>
     </message>
     <message>
       <source>&quot;Listening to...&quot;</source>
-      <translation type="unfinished">&quot;Listening to...&quot;</translation>
+      <translation>„Hört …“</translation>
     </message>
     <message>
       <source>Strawberry</source>
-      <translation type="unfinished">Strawberry</translation>
+      <translation>Strawberry</translation>
     </message>
     <message>
       <source>Artist name</source>
-      <translation type="unfinished">Artist name</translation>
+      <translation>Name des Interpreten</translation>
     </message>
     <message>
       <source>Song title</source>
-      <translation type="unfinished">Song title</translation>
+      <translation>Titel</translation>
     </message>
     <message>
       <source>Insert a variable into the summary</source>
@@ -5048,48 +5319,56 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Insert a variable into the body</source>
       <translation>Variable in den Textkörper einfügen</translation>
     </message>
+    <message>
+      <source>Show a notification when the title of a radio stream changes</source>
+      <translation>Benachrichtigung anzeigen, wenn der Titel eines Radiostreams wechselt</translation>
+    </message>
   </context>
   <context>
     <name>OAuthenticator</name>
     <message>
       <source>Missing client ID</source>
-      <translation type="unfinished">Missing client ID</translation>
+      <translation>Client-ID fehlt</translation>
     </message>
     <message>
       <source>Missing client secret</source>
-      <translation type="unfinished">Missing client secret</translation>
+      <translation>Client-Geheimnis fehlt</translation>
     </message>
     <message>
       <source>Invalid redirect URL</source>
-      <translation type="unfinished">Invalid redirect URL</translation>
+      <translation>Ungültige Weiterleitungsadresse</translation>
     </message>
     <message>
       <source>Authentication</source>
-      <translation type="unfinished">Authentication</translation>
+      <translation>Authentifizierung</translation>
     </message>
     <message>
       <source>Please open this URL in your browser</source>
-      <translation type="unfinished">Please open this URL in your browser</translation>
+      <translation>Bitte öffnen Sie diese Adresse in Ihrem Browser</translation>
     </message>
     <message>
       <source>Received invalid reply from web browser.</source>
-      <translation type="unfinished">Received invalid reply from web browser.</translation>
+      <translation>Ungültige Antwort vom Browser erhalten.</translation>
     </message>
     <message>
       <source>Redirect URL is missing query.</source>
-      <translation type="unfinished">Redirect URL is missing query.</translation>
+      <translation>In der Weiterleitungsadresse fehlt die Abfrage.</translation>
     </message>
     <message>
       <source>Request URL is missing code!</source>
-      <translation type="unfinished">Request URL is missing code!</translation>
+      <translation>In der Anfrageadresse fehlt der Code!</translation>
     </message>
     <message>
       <source>Request URL is missing state!</source>
-      <translation type="unfinished">Request URL is missing state!</translation>
+      <translation>In der Anfrageadresse fehlt der Status!</translation>
     </message>
     <message>
       <source>Request URL has wrong state %1 != %2</source>
-      <translation type="unfinished">Request URL has wrong state %1 != %2</translation>
+      <translation>Die Anfrageadresse hat den falschen Status %1 != %2</translation>
+    </message>
+    <message>
+      <source>The service was stopped.</source>
+      <translation>Der Dienst wurde angehalten.</translation>
     </message>
   </context>
   <context>
@@ -5132,11 +5411,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Muted</source>
-      <translation type="unfinished">Muted</translation>
+      <translation>Stummgeschaltet</translation>
     </message>
     <message>
       <source>Unmuted</source>
-      <translation type="unfinished">Unmuted</translation>
+      <translation>Stummschaltung aufgehoben</translation>
     </message>
     <message>
       <source>Don&apos;t shuffle</source>
@@ -5180,18 +5459,18 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Scan tracks</source>
-      <translation type="unfinished">Scan tracks</translation>
+      <translation>Titel anspielen</translation>
     </message>
   </context>
   <context>
     <name>OpenTidalCoverProvider</name>
     <message>
       <source>Missing OpenTidal client ID and/or client secret.</source>
-      <translation type="unfinished">Missing OpenTidal client ID and/or client secret.</translation>
+      <translation>Client-ID und/oder Client-Geheimnis für OpenTidal fehlt.</translation>
     </message>
     <message>
       <source>Authentication failed: %1</source>
-      <translation type="unfinished">Authentication failed: %1</translation>
+      <translation>Anmeldung fehlgeschlagen: %1</translation>
     </message>
   </context>
   <context>
@@ -5199,6 +5478,66 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Organizing files</source>
       <translation>Dateien organisieren</translation>
+    </message>
+    <message>
+      <source>The tracks of the CUE sheet %1 were not organized, the tracks of a CUE sheet can&apos;t be organized.</source>
+      <translation>Die Titel des CUE-Sheets %1 wurden nicht organisiert, das geht bei CUE-Sheets nicht.</translation>
+    </message>
+    <message>
+      <source>Could not create a temporary directory for transcoding %1</source>
+      <translation>Für die Umwandlung von %1 konnte kein temporärer Ordner erstellt werden</translation>
+    </message>
+    <message>
+      <source>Could not scale the album cover %1</source>
+      <translation>Das Titelbild %1 konnte nicht skaliert werden</translation>
+    </message>
+    <message>
+      <source>Could not convert the embedded album cover to JPEG</source>
+      <translation>Das eingebettete Titelbild konnte nicht in JPEG umgewandelt werden</translation>
+    </message>
+    <message>
+      <source>Could not create a temporary directory for the album cover %1</source>
+      <translation>Für das Titelbild %1 konnte kein temporärer Ordner erstellt werden</translation>
+    </message>
+    <message>
+      <source>Could not write album cover %1: %2</source>
+      <translation>Titelbild %1 konnte nicht geschrieben werden: %2</translation>
+    </message>
+    <message>
+      <source>Could not read the embedded album cover of %1</source>
+      <translation>Das eingebettete Titelbild von %1 konnte nicht gelesen werden</translation>
+    </message>
+    <message>
+      <source>Could not scale the embedded album cover of %1</source>
+      <translation>Das eingebettete Titelbild von %1 konnte nicht skaliert werden</translation>
+    </message>
+    <message>
+      <source>Could not load the album cover %1 for scaling it</source>
+      <translation>Das Titelbild %1 konnte nicht zum Skalieren geladen werden</translation>
+    </message>
+    <message>
+      <source>Album cover %1 exists, but it&apos;s another cover, and not allowed to overwrite.</source>
+      <translation>Das Titelbild %1 existiert, ist aber ein anderes Bild und darf nicht überschrieben werden.</translation>
+    </message>
+    <message>
+      <source>Could not change the album cover of %1 without a tag reader.</source>
+      <translation>Das Titelbild von %1 konnte ohne Tag-Leser nicht geändert werden.</translation>
+    </message>
+    <message>
+      <source>Could not create a temporary directory for changing the album cover of %1</source>
+      <translation>Zum Ändern des Titelbilds von %1 konnte kein temporärer Ordner erstellt werden</translation>
+    </message>
+    <message>
+      <source>Could not copy %1 for changing the album cover</source>
+      <translation>%1 konnte zum Ändern des Titelbilds nicht kopiert werden</translation>
+    </message>
+    <message>
+      <source>Could not scale the embedded album cover of %1, saving album covers is not supported for the format.</source>
+      <translation>Das eingebettete Titelbild von %1 konnte nicht skaliert werden, das Format unterstützt das Speichern von Titelbildern nicht.</translation>
+    </message>
+    <message>
+      <source>Could not change the album cover of %1: %2</source>
+      <translation>Das Titelbild von %1 konnte nicht geändert werden: %2</translation>
     </message>
   </context>
   <context>
@@ -5285,7 +5624,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Album</source>
-      <translation type="unfinished">Album</translation>
+      <translation>Album</translation>
     </message>
     <message>
       <source>Artist</source>
@@ -5329,7 +5668,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Genre</source>
-      <translation type="unfinished">Genre</translation>
+      <translation>Genre</translation>
     </message>
     <message>
       <source>Comment</source>
@@ -5342,7 +5681,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Bitrate</source>
       <comment>Refers to bitrate in file organize dialog.</comment>
-      <translation type="unfinished">Bitrate</translation>
+      <translation>Bitrate</translation>
     </message>
     <message>
       <source>Sample rate</source>
@@ -5355,6 +5694,18 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>File extension</source>
       <translation>Dateiendung</translation>
+    </message>
+    <message>
+      <source>Error</source>
+      <translation>Fehler</translation>
+    </message>
+    <message>
+      <source>None of the selected songs were suitable for copying to a device</source>
+      <translation>Keiner der ausgewählten Titel ließ sich auf ein Gerät kopieren</translation>
+    </message>
+    <message>
+      <source>None of the selected songs were suitable for organizing</source>
+      <translation>Keiner der ausgewählten Titel ließ sich organisieren</translation>
     </message>
   </context>
   <context>
@@ -5375,20 +5726,32 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>There were problems deleting some songs.  The following files could not be deleted:</source>
       <translation>Beim Löschen einiger Titel ist ein Fehler aufgetreten. Die folgenden Dateien konnten nicht gelöscht werden:</translation>
     </message>
+    <message>
+      <source>There were problems copying the songs.</source>
+      <translation>Beim Kopieren der Titel gab es Probleme.</translation>
+    </message>
+    <message>
+      <source>There were problems deleting the songs.</source>
+      <translation>Beim Löschen der Titel gab es Probleme.</translation>
+    </message>
   </context>
   <context>
     <name>ParserBase</name>
     <message>
       <source>Don&apos;t know how to handle %1</source>
-      <translation type="unfinished">Don&apos;t know how to handle %1</translation>
+      <translation>%1 kann nicht verarbeitet werden</translation>
     </message>
     <message>
       <source>File %1 does not exist</source>
-      <translation type="unfinished">File %1 does not exist</translation>
+      <translation>Datei %1 existiert nicht</translation>
     </message>
     <message>
       <source>Could not read file %1: %2</source>
-      <translation type="unfinished">Could not read file %1: %2</translation>
+      <translation>Datei %1 konnte nicht gelesen werden: %2</translation>
+    </message>
+    <message>
+      <source>Refusing to load %1, it names a file on another host</source>
+      <translation>%1 wird nicht geladen, die Adresse nennt eine Datei auf einem anderen Rechner</translation>
     </message>
   </context>
   <context>
@@ -5414,11 +5777,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>Playlist</name>
     <message>
       <source>Could not write metadata to %1</source>
-      <translation type="unfinished">Could not write metadata to %1</translation>
+      <translation>Metadaten konnten nicht nach %1 geschrieben werden</translation>
     </message>
     <message>
       <source>Could not write metadata to %1: %2</source>
-      <translation type="unfinished">Could not write metadata to %1: %2</translation>
+      <translation>Metadaten konnten nicht nach %1 geschrieben werden: %2</translation>
     </message>
     <message>
       <source>Title</source>
@@ -5426,7 +5789,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Title Sort</source>
-      <translation type="unfinished">Title Sort</translation>
+      <translation>Titel (Sortierung)</translation>
     </message>
     <message>
       <source>Artist</source>
@@ -5434,15 +5797,15 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Artist Sort</source>
-      <translation type="unfinished">Artist Sort</translation>
+      <translation>Interpret (Sortierung)</translation>
     </message>
     <message>
       <source>Album</source>
-      <translation type="unfinished">Album</translation>
+      <translation>Album</translation>
     </message>
     <message>
       <source>Album Sort</source>
-      <translation type="unfinished">Album Sort</translation>
+      <translation>Album (Sortierung)</translation>
     </message>
     <message>
       <source>Track</source>
@@ -5466,7 +5829,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Genre</source>
-      <translation type="unfinished">Genre</translation>
+      <translation>Genre</translation>
     </message>
     <message>
       <source>Album Artist</source>
@@ -5474,7 +5837,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Album Artist Sort</source>
-      <translation type="unfinished">Album Artist Sort</translation>
+      <translation>Album-Interpret (Sortierung)</translation>
     </message>
     <message>
       <source>Composer</source>
@@ -5482,7 +5845,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Composer Sort</source>
-      <translation type="unfinished">Composer Sort</translation>
+      <translation>Komponist (Sortierung)</translation>
     </message>
     <message>
       <source>Performer</source>
@@ -5490,7 +5853,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Performer Sort</source>
-      <translation type="unfinished">Performer Sort</translation>
+      <translation>Besetzung (Sortierung)</translation>
     </message>
     <message>
       <source>Grouping</source>
@@ -5518,11 +5881,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Bitrate</source>
-      <translation type="unfinished">Bitrate</translation>
+      <translation>Bitrate</translation>
     </message>
     <message>
       <source>Initial key</source>
-      <translation type="unfinished">Initial key</translation>
+      <translation>Tonart</translation>
     </message>
     <message>
       <source>File Name (without path)</source>
@@ -5554,11 +5917,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Moodbar</source>
-      <translation type="unfinished">Moodbar</translation>
+      <translation>Stimmungsbarometer</translation>
     </message>
     <message>
       <source>BPM</source>
-      <translation type="unfinished">BPM</translation>
+      <translation>BPM</translation>
     </message>
     <message>
       <source>Mood</source>
@@ -5570,7 +5933,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>URL</source>
-      <translation type="unfinished">URL</translation>
+      <translation>Adresse</translation>
     </message>
     <message>
       <source>CUE</source>
@@ -5583,6 +5946,13 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Loudness Range</source>
       <translation>Lautstärkeumfang</translation>
+    </message>
+    <message numerus="yes">
+      <source>add %n songs</source>
+      <translation>
+        <numerusform>%n Titel hinzufügen</numerusform>
+        <numerusform>%n Titel hinzufügen</numerusform>
+      </translation>
     </message>
   </context>
   <context>
@@ -5646,19 +6016,19 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Sor&amp;t</source>
-      <translation type="unfinished">Sor&amp;t</translation>
+      <translation>Sor&amp;tieren</translation>
     </message>
     <message>
       <source>&amp;Ascending</source>
-      <translation type="unfinished">&amp;Ascending</translation>
+      <translation>&amp;Aufsteigend</translation>
     </message>
     <message>
       <source>&amp;Descending</source>
-      <translation type="unfinished">&amp;Descending</translation>
+      <translation>A&amp;bsteigend</translation>
     </message>
     <message>
       <source>&amp;Clear sorting</source>
-      <translation type="unfinished">&amp;Clear sorting</translation>
+      <translation>Sortierung auf&amp;heben</translation>
     </message>
     <message>
       <source>&amp;Align text</source>
@@ -5714,7 +6084,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Copy songs to playlist</source>
-      <translation type="unfinished">Copy songs to playlist</translation>
+      <translation>Titel in Wiedergabeliste kopieren</translation>
     </message>
     <message>
       <source>Copy to device</source>
@@ -5778,6 +6148,10 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
         <numerusform>%n Titel</numerusform>
       </translation>
     </message>
+    <message>
+      <source>%1 already exists. Do you want to replace it?</source>
+      <translation>%1 existiert bereits. Möchten Sie die Datei ersetzen?</translation>
+    </message>
   </context>
   <context>
     <name>PlaylistParser</name>
@@ -5791,19 +6165,23 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Unknown filetype: %1</source>
-      <translation type="unfinished">Unknown filetype: %1</translation>
+      <translation>Unbekannter Dateityp: %1</translation>
     </message>
     <message>
       <source>Could not open file %1</source>
-      <translation type="unfinished">Could not open file %1</translation>
+      <translation>Datei %1 konnte nicht geöffnet werden</translation>
     </message>
     <message>
       <source>Directory %1 does not exist.</source>
-      <translation type="unfinished">Directory %1 does not exist.</translation>
+      <translation>Ordner %1 existiert nicht.</translation>
     </message>
     <message>
       <source>Failed to open %1 for writing.</source>
-      <translation type="unfinished">Failed to open %1 for writing.</translation>
+      <translation>%1 konnte nicht zum Schreiben geöffnet werden.</translation>
+    </message>
+    <message>
+      <source>Failed to save %1: %2</source>
+      <translation>%1 konnte nicht gespeichert werden: %2</translation>
     </message>
   </context>
   <context>
@@ -5889,7 +6267,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Scan tracks</source>
-      <translation type="unfinished">Scan tracks</translation>
+      <translation>Titel anspielen</translation>
     </message>
   </context>
   <context>
@@ -5984,23 +6362,23 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Scan mode</source>
-      <translation type="unfinished">Scan mode</translation>
+      <translation>Anspielmodus</translation>
     </message>
     <message>
       <source>Playing time (seconds)</source>
-      <translation type="unfinished">Playing time (seconds)</translation>
+      <translation>Spieldauer (Sekunden)</translation>
     </message>
     <message>
       <source>The time played before and after the position time selected in seconds (0 for playing the complete track)</source>
-      <translation type="unfinished">The time played before and after the position time selected in seconds (0 for playing the complete track)</translation>
+      <translation>Zeit in Sekunden, die vor und nach der gewählten Stelle gespielt wird (0 spielt den ganzen Titel)</translation>
     </message>
     <message>
       <source>Interest position (percent of track length)</source>
-      <translation type="unfinished">Interest position (percent of track length)</translation>
+      <translation>Gewählte Stelle (Prozent der Titellänge)</translation>
     </message>
     <message>
       <source>The position time reference selected in percent of the track length</source>
-      <translation type="unfinished">The position time reference selected in percent of the track length</translation>
+      <translation>Die Stelle im Titel in Prozent der Titellänge</translation>
     </message>
   </context>
   <context>
@@ -6060,11 +6438,11 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>PlaylistView</name>
     <message>
       <source>Hz</source>
-      <translation type="unfinished">Hz</translation>
+      <translation>Hz</translation>
     </message>
     <message>
       <source>Bit</source>
-      <translation type="unfinished">Bit</translation>
+      <translation>Bit</translation>
     </message>
     <message>
       <source>kbps</source>
@@ -6219,19 +6597,19 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Failed to create directory %1.</source>
-      <translation type="unfinished">Failed to create directory %1.</translation>
+      <translation>Ordner %1 konnte nicht erstellt werden.</translation>
     </message>
     <message>
       <source>Destination file %1 exists, but not allowed to overwrite.</source>
-      <translation type="unfinished">Destination file %1 exists, but not allowed to overwrite.</translation>
+      <translation>Die Zieldatei %1 existiert, darf aber nicht überschrieben werden.</translation>
     </message>
     <message>
       <source>Destination file %1 exists, but not allowed to overwrite</source>
-      <translation type="unfinished">Destination file %1 exists, but not allowed to overwrite</translation>
+      <translation>Die Zieldatei %1 existiert, darf aber nicht überschrieben werden</translation>
     </message>
     <message>
       <source>Could not copy file %1 to %2.</source>
-      <translation type="unfinished">Could not copy file %1 to %2.</translation>
+      <translation>Datei %1 konnte nicht nach %2 kopiert werden.</translation>
     </message>
     <message>
       <source>Unknown</source>
@@ -6239,11 +6617,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>LUFS</source>
-      <translation type="unfinished">LUFS</translation>
+      <translation>LUFS</translation>
     </message>
     <message>
       <source>LU</source>
-      <translation type="unfinished">LU</translation>
+      <translation>LU</translation>
     </message>
     <message>
       <source>1 day</source>
@@ -6295,35 +6673,35 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Failed to load image from data for %1</source>
-      <translation type="unfinished">Failed to load image from data for %1</translation>
+      <translation>Bild für %1 konnte nicht aus den Daten geladen werden</translation>
     </message>
     <message>
       <source>Success</source>
-      <translation type="unfinished">Success</translation>
+      <translation>Erfolg</translation>
     </message>
     <message>
       <source>File is unsupported</source>
-      <translation type="unfinished">File is unsupported</translation>
+      <translation>Datei wird nicht unterstützt</translation>
     </message>
     <message>
       <source>Filename is missing</source>
-      <translation type="unfinished">Filename is missing</translation>
+      <translation>Dateiname fehlt</translation>
     </message>
     <message>
       <source>File does not exist</source>
-      <translation type="unfinished">File does not exist</translation>
+      <translation>Datei existiert nicht</translation>
     </message>
     <message>
       <source>File could not be opened</source>
-      <translation type="unfinished">File could not be opened</translation>
+      <translation>Datei konnte nicht geöffnet werden</translation>
     </message>
     <message>
       <source>Could not parse file</source>
-      <translation type="unfinished">Could not parse file</translation>
+      <translation>Datei konnte nicht ausgewertet werden</translation>
     </message>
     <message>
       <source>Could not save file</source>
-      <translation type="unfinished">Could not save file</translation>
+      <translation>Datei konnte nicht gespeichert werden</translation>
     </message>
     <message>
       <source>Unknown error</source>
@@ -6339,7 +6717,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>searches for all artists containing the word %1.</source>
-      <translation type="unfinished">searches for all artists containing the word %1.</translation>
+      <translation>sucht nach allen Interpreten, die das Wort %1 enthalten.</translation>
     </message>
     <message>
       <source>Search terms for numerical fields can be prefixed with %1 or %2 to refine the search, e.g.: </source>
@@ -6347,7 +6725,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>A word can be excluded with a preceding &quot;%1&quot;, if you need to search for a word including &quot;%1&quot;, place quotes around the word.</source>
-      <translation type="unfinished">A word can be excluded with a preceding &quot;%1&quot;, if you need to search for a word including &quot;%1&quot;, place quotes around the word.</translation>
+      <translation>Ein vorangestelltes „%1“ schließt ein Wort aus. Um nach einem Wort mit „%1“ zu suchen, setzen Sie es in Anführungszeichen.</translation>
     </message>
     <message>
       <source>rating</source>
@@ -6435,11 +6813,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>A-Z</source>
-      <translation type="unfinished">A-Z</translation>
+      <translation>A-Z</translation>
     </message>
     <message>
       <source>Z-A</source>
-      <translation type="unfinished">Z-A</translation>
+      <translation>Z-A</translation>
     </message>
     <message>
       <source>oldest first</source>
@@ -6487,7 +6865,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Normal</source>
-      <translation type="unfinished">Normal</translation>
+      <translation>Normal</translation>
     </message>
     <message>
       <source>Angry</source>
@@ -6507,11 +6885,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Playlist</source>
-      <translation type="unfinished">Playlist</translation>
+      <translation>Wiedergabeliste</translation>
     </message>
     <message>
       <source>Various artists</source>
-      <translation type="unfinished">Various artists</translation>
+      <translation>Verschiedene Interpreten</translation>
     </message>
     <message numerus="yes">
       <source>add %n songs</source>
@@ -6536,19 +6914,19 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>sort songs</source>
-      <translation type="unfinished">sort songs</translation>
+      <translation>Titel sortieren</translation>
     </message>
     <message>
       <source>shuffle songs</source>
-      <translation type="unfinished">shuffle songs</translation>
+      <translation>Titel mischen</translation>
     </message>
     <message>
       <source>Invalid collection directory</source>
-      <translation type="unfinished">Invalid collection directory</translation>
+      <translation>Ungültiger Bibliotheksordner</translation>
     </message>
     <message>
       <source>Can&apos;t add directory %1 with special filesystem %2 to collection</source>
-      <translation type="unfinished">Can&apos;t add directory %1 with special filesystem %2 to collection</translation>
+      <translation>Ordner %1 mit dem besonderen Dateisystem %2 kann nicht zur Bibliothek hinzugefügt werden</translation>
     </message>
     <message>
       <source>&lt;keep&gt;</source>
@@ -6614,6 +6992,149 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Back up the settings, reset them to the defaults and exit, Quavel must not be running</source>
       <translation>Die Einstellungen sichern, auf die Standardwerte zurücksetzen und beenden, Quavel darf nicht laufen</translation>
     </message>
+    <message>
+      <source>Could not find whether %1 is the same file as %2.</source>
+      <translation>Es ließ sich nicht feststellen, ob %1 dieselbe Datei wie %2 ist.</translation>
+    </message>
+    <message>
+      <source>File %1 does not exist.</source>
+      <translation>Datei %1 existiert nicht.</translation>
+    </message>
+    <message>
+      <source>Destination %1 is outside of %2.</source>
+      <translation>Das Ziel %1 liegt außerhalb von %2.</translation>
+    </message>
+    <message>
+      <source>Album cover %1 is not the album cover of %2 anymore.</source>
+      <translation>%1 ist nicht mehr das Titelbild von %2.</translation>
+    </message>
+    <message>
+      <source>Album cover %1 exists, but it&apos;s not an image, and not allowed to overwrite.</source>
+      <translation>Das Titelbild %1 existiert, ist aber kein Bild und darf nicht überschrieben werden.</translation>
+    </message>
+    <message>
+      <source>Album cover %1 exists, but it&apos;s another cover, and not allowed to overwrite.</source>
+      <translation>Das Titelbild %1 existiert, ist aber ein anderes Bild und darf nicht überschrieben werden.</translation>
+    </message>
+    <message>
+      <source>Could not make a copy of album cover %1.</source>
+      <translation>Das Titelbild %1 konnte nicht kopiert werden.</translation>
+    </message>
+    <message>
+      <source>Could not copy album cover %1 to %2.</source>
+      <translation>Das Titelbild %1 konnte nicht nach %2 kopiert werden.</translation>
+    </message>
+    <message>
+      <source>Could not move file %1 to %2.</source>
+      <translation>Datei %1 konnte nicht nach %2 verschoben werden.</translation>
+    </message>
+    <message>
+      <source>Could not move file %1 to %2, the file is left as %3.</source>
+      <translation>Datei %1 konnte nicht nach %2 verschoben werden, sie liegt jetzt als %3 vor.</translation>
+    </message>
+    <message>
+      <source>Could not remove original file %1.</source>
+      <translation>Originaldatei %1 konnte nicht entfernt werden.</translation>
+    </message>
+    <message>
+      <source>Received HTTP code %1</source>
+      <translation>HTTP-Code %1 erhalten</translation>
+    </message>
+    <message>
+      <source>Received range %1, requested range %2-%3</source>
+      <translation>Bereich %1 erhalten, angefordert war %2-%3</translation>
+    </message>
+    <message>
+      <source>Received %1 bytes, requested %2 bytes</source>
+      <translation>%1 Bytes erhalten, angefordert waren %2 Bytes</translation>
+    </message>
+    <message>
+      <source>Could not open cover %1: %2</source>
+      <translation>Titelbild %1 konnte nicht geöffnet werden: %2</translation>
+    </message>
+    <message>
+      <source>Cover %1 is empty</source>
+      <translation>Titelbild %1 ist leer</translation>
+    </message>
+    <message>
+      <source>Could not load cover image</source>
+      <translation>Titelbild konnte nicht geladen werden</translation>
+    </message>
+    <message>
+      <source>%1: %2</source>
+      <translation>%1: %2</translation>
+    </message>
+    <message>
+      <source>Synchronized lyrics are not valid LRC</source>
+      <translation>Die synchronisierten Songtexte sind kein gültiges LRC</translation>
+    </message>
+    <message>
+      <source>It is locked.</source>
+      <translation>Sie ist gesperrt.</translation>
+    </message>
+    <message>
+      <source>The directory %1 is locked.</source>
+      <translation>Der Ordner %1 ist gesperrt.</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n byte(s)</source>
+      <translation>
+        <numerusform>%n Byte</numerusform>
+        <numerusform>%n Bytes</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>%1 KB</source>
+      <translation>%1 KB</translation>
+    </message>
+    <message>
+      <source>%1 MB</source>
+      <translation>%1 MB</translation>
+    </message>
+    <message>
+      <source>%1 GB</source>
+      <translation>%1 GB</translation>
+    </message>
+    <message>
+      <source>%1 TB</source>
+      <translation>%1 TB</translation>
+    </message>
+    <message>
+      <source>%1 PB</source>
+      <translation>%1 PB</translation>
+    </message>
+    <message>
+      <source>%1 EB</source>
+      <translation>%1 EB</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n day(s)</source>
+      <translation>
+        <numerusform>%n Tag</numerusform>
+        <numerusform>%n Tage</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>%n day(s) ago</source>
+      <translation>
+        <numerusform>Vor %n Tag</numerusform>
+        <numerusform>Vor %n Tagen</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>In %n day(s)</source>
+      <translation>
+        <numerusform>In %n Tag</numerusform>
+        <numerusform>In %n Tagen</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>In %n week(s)</source>
+      <translation>
+        <numerusform>In %n Woche</numerusform>
+        <numerusform>In %n Wochen</numerusform>
+      </translation>
+    </message>
   </context>
   <context>
     <name>QWidget</name>
@@ -6630,11 +7151,11 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>QobuzMetadataRequest</name>
     <message>
       <source>Not authenticated</source>
-      <translation type="unfinished">Not authenticated</translation>
+      <translation>Nicht angemeldet</translation>
     </message>
     <message>
       <source>No track ID</source>
-      <translation type="unfinished">No track ID</translation>
+      <translation>Keine Titel-ID</translation>
     </message>
   </context>
   <context>
@@ -6696,39 +7217,39 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Missing app ID. Please fetch credentials first.</source>
-      <translation type="unfinished">Missing app ID. Please fetch credentials first.</translation>
+      <translation>App-ID fehlt. Bitte rufen Sie zuerst die Zugangsdaten ab.</translation>
     </message>
     <message>
       <source>Missing app secret. Please fetch credentials first.</source>
-      <translation type="unfinished">Missing app secret. Please fetch credentials first.</translation>
+      <translation>App-Geheimnis fehlt. Bitte rufen Sie zuerst die Zugangsdaten ab.</translation>
     </message>
     <message>
       <source>Missing private key. Please fetch credentials first.</source>
-      <translation type="unfinished">Missing private key. Please fetch credentials first.</translation>
+      <translation>Privater Schlüssel fehlt. Bitte rufen Sie zuerst die Zugangsdaten ab.</translation>
     </message>
     <message>
       <source>Failed to start local server for OAuth redirect: %1</source>
-      <translation type="unfinished">Failed to start local server for OAuth redirect: %1</translation>
+      <translation>Der lokale Server für die OAuth-Weiterleitung konnte nicht gestartet werden: %1</translation>
     </message>
     <message>
       <source>Failed to open the web browser. Please open this URL manually: %1</source>
-      <translation type="unfinished">Failed to open the web browser. Please open this URL manually: %1</translation>
+      <translation>Der Browser konnte nicht geöffnet werden. Bitte öffnen Sie diese Adresse selbst: %1</translation>
     </message>
     <message>
       <source>Waiting for browser authentication...</source>
-      <translation type="unfinished">Waiting for browser authentication...</translation>
+      <translation>Warten auf die Anmeldung im Browser …</translation>
     </message>
     <message>
       <source>OAuth redirect failed: %1</source>
-      <translation type="unfinished">OAuth redirect failed: %1</translation>
+      <translation>OAuth-Weiterleitung fehlgeschlagen: %1</translation>
     </message>
     <message>
       <source>OAuth redirect is missing authorization code.</source>
-      <translation type="unfinished">OAuth redirect is missing authorization code.</translation>
+      <translation>In der OAuth-Weiterleitung fehlt der Autorisierungscode.</translation>
     </message>
     <message>
       <source>Exchanging authorization code...</source>
-      <translation type="unfinished">Exchanging authorization code...</translation>
+      <translation>Autorisierungscode wird ausgetauscht …</translation>
     </message>
     <message>
       <source>Not authenticated with Qobuz.</source>
@@ -6740,14 +7261,14 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Not authenticated. Please login to Qobuz in the settings.</source>
-      <translation type="unfinished">Not authenticated. Please login to Qobuz in the settings.</translation>
+      <translation>Nicht angemeldet. Bitte melden Sie sich in den Einstellungen bei Qobuz an.</translation>
     </message>
   </context>
   <context>
     <name>QobuzSettingsPage</name>
     <message>
       <source>Qobuz</source>
-      <translation type="unfinished">Qobuz</translation>
+      <translation>Qobuz</translation>
     </message>
     <message>
       <source>Enable</source>
@@ -6755,11 +7276,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>App ID</source>
-      <translation type="unfinished">App ID</translation>
+      <translation>App-ID</translation>
     </message>
     <message>
       <source>App Secret</source>
-      <translation type="unfinished">App Secret</translation>
+      <translation>App-Geheimnis</translation>
     </message>
     <message>
       <source>Login</source>
@@ -6779,7 +7300,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>ms</source>
-      <translation type="unfinished">ms</translation>
+      <translation>ms</translation>
     </message>
     <message>
       <source>Artists search limit</source>
@@ -6803,15 +7324,15 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Missing app id. Please fetch API credentials first.</source>
-      <translation type="unfinished">Missing app id. Please fetch API credentials first.</translation>
+      <translation>App-ID fehlt. Bitte rufen Sie zuerst die API-Zugangsdaten ab.</translation>
     </message>
     <message>
       <source>Missing app secret. Please fetch API credentials first.</source>
-      <translation type="unfinished">Missing app secret. Please fetch API credentials first.</translation>
+      <translation>App-Geheimnis fehlt. Bitte rufen Sie zuerst die API-Zugangsdaten ab.</translation>
     </message>
     <message>
       <source>Missing private key. Please fetch API credentials first.</source>
-      <translation type="unfinished">Missing private key. Please fetch API credentials first.</translation>
+      <translation>Privater Schlüssel fehlt. Bitte rufen Sie zuerst die API-Zugangsdaten ab.</translation>
     </message>
     <message>
       <source>Authentication failed</source>
@@ -6819,39 +7340,47 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Fetching...</source>
-      <translation type="unfinished">Fetching...</translation>
+      <translation>Wird abgerufen …</translation>
     </message>
     <message>
       <source>API credentials fetched</source>
-      <translation type="unfinished">API credentials fetched</translation>
+      <translation>API-Zugangsdaten abgerufen</translation>
     </message>
     <message>
       <source>API credentials have been successfully fetched. Click Login to authenticate via your browser.</source>
-      <translation type="unfinished">API credentials have been successfully fetched. Click Login to authenticate via your browser.</translation>
+      <translation>Die API-Zugangsdaten wurden abgerufen. „Anmelden“ öffnet die Anmeldung im Browser.</translation>
     </message>
     <message>
       <source>Credential fetch failed</source>
-      <translation type="unfinished">Credential fetch failed</translation>
+      <translation>Abrufen der Zugangsdaten fehlgeschlagen</translation>
     </message>
     <message>
       <source>Remove (Remastered), etc from song titles</source>
-      <translation type="unfinished">Remove (Remastered), etc from song titles</translation>
+      <translation>„(Remastered)“ und Ähnliches aus Titeln entfernen</translation>
     </message>
     <message>
       <source>Private key</source>
-      <translation type="unfinished">Private key</translation>
+      <translation>Privater Schlüssel</translation>
     </message>
     <message>
       <source>Automatically fetch app ID, app secret and private key from Qobuz web player</source>
-      <translation type="unfinished">Automatically fetch app ID, app secret and private key from Qobuz web player</translation>
+      <translation>App-ID, App-Geheimnis und privaten Schlüssel automatisch vom Qobuz-Webplayer abrufen</translation>
     </message>
     <message>
       <source>API Credentials</source>
-      <translation type="unfinished">API Credentials</translation>
+      <translation>API-Zugangsdaten</translation>
     </message>
     <message>
       <source>Fetch API Credentials</source>
-      <translation type="unfinished">Fetch API Credentials</translation>
+      <translation>API-Zugangsdaten abrufen</translation>
+    </message>
+    <message>
+      <source>Show audio quality in album names in search results</source>
+      <translation>Audioqualität in Suchergebnissen beim Albumnamen anzeigen</translation>
+    </message>
+    <message>
+      <source>Show edition (e.g. Remastered, Deluxe) in album names in search results</source>
+      <translation>Ausgabe (z. B. Remastered, Deluxe) in Suchergebnissen beim Albumnamen anzeigen</translation>
     </message>
   </context>
   <context>
@@ -6862,7 +7391,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Not authenticated. Please log in on the Qobuz settings page.</source>
-      <translation type="unfinished">Not authenticated. Please log in on the Qobuz settings page.</translation>
+      <translation>Nicht angemeldet. Bitte melden Sie sich auf der Einstellungsseite von Qobuz an.</translation>
     </message>
     <message>
       <source>Cancelled.</source>
@@ -6906,85 +7435,85 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>RadioBrowserSearchModel</name>
     <message>
       <source>Name</source>
-      <translation type="unfinished">Name</translation>
+      <translation>Name</translation>
     </message>
     <message>
       <source>Country</source>
-      <translation type="unfinished">Country</translation>
+      <translation>Land</translation>
     </message>
     <message>
       <source>Tags</source>
-      <translation type="unfinished">Tags</translation>
+      <translation>Tags</translation>
     </message>
     <message>
       <source>Codec</source>
-      <translation type="unfinished">Codec</translation>
+      <translation>Codec</translation>
     </message>
   </context>
   <context>
     <name>RadioBrowserSearchView</name>
     <message>
       <source>Load more...</source>
-      <translation type="unfinished">Load more...</translation>
+      <translation>Mehr laden …</translation>
     </message>
     <message>
       <source>Search for radio stations using radio-browser.info</source>
-      <translation type="unfinished">Search for radio stations using radio-browser.info</translation>
+      <translation>Radiosender über radio-browser.info suchen</translation>
     </message>
     <message>
       <source>Search radio stations...</source>
-      <translation type="unfinished">Search radio stations...</translation>
+      <translation>Radiosender suchen …</translation>
     </message>
     <message>
       <source>All countries</source>
-      <translation type="unfinished">All countries</translation>
+      <translation>Alle Länder</translation>
     </message>
     <message>
       <source>By votes</source>
-      <translation type="unfinished">By votes</translation>
+      <translation>Nach Stimmen</translation>
     </message>
     <message>
       <source>By clicks</source>
-      <translation type="unfinished">By clicks</translation>
+      <translation>Nach Klicks</translation>
     </message>
     <message>
       <source>By name</source>
-      <translation type="unfinished">By name</translation>
+      <translation>Nach Name</translation>
     </message>
     <message>
       <source>By bitrate</source>
-      <translation type="unfinished">By bitrate</translation>
+      <translation>Nach Bitrate</translation>
     </message>
     <message>
       <source>Searching...</source>
-      <translation type="unfinished">Searching...</translation>
+      <translation>Suche...</translation>
     </message>
     <message>
       <source>No stations found.</source>
-      <translation type="unfinished">No stations found.</translation>
+      <translation>Keine Sender gefunden.</translation>
     </message>
     <message>
       <source>%1 stations found</source>
-      <translation type="unfinished">%1 stations found</translation>
+      <translation>%1 Sender gefunden</translation>
     </message>
     <message>
       <source>Append to current playlist</source>
-      <translation type="unfinished">Append to current playlist</translation>
+      <translation>Zur aktuellen Wiedergabeliste hinzufügen</translation>
     </message>
   </context>
   <context>
     <name>RadioBrowserService</name>
     <message>
       <source>No Radio Browser server available.</source>
-      <translation type="unfinished">No Radio Browser server available.</translation>
+      <translation>Kein Server von Radio Browser verfügbar.</translation>
     </message>
     <message>
       <source>Searching Radio Browser</source>
-      <translation type="unfinished">Searching Radio Browser</translation>
+      <translation>Radio Browser wird durchsucht</translation>
     </message>
     <message>
       <source>Radio Browser search failed: %1</source>
-      <translation type="unfinished">Radio Browser search failed: %1</translation>
+      <translation>Suche bei Radio Browser fehlgeschlagen: %1</translation>
     </message>
   </context>
   <context>
@@ -6998,67 +7527,67 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>RadioSettingsPage</name>
     <message>
       <source>Radios</source>
-      <translation type="unfinished">Radios</translation>
+      <translation>Radios</translation>
     </message>
     <message>
       <source>SomaFM</source>
-      <translation type="unfinished">SomaFM</translation>
+      <translation>SomaFM</translation>
     </message>
     <message>
       <source>Stream quality:</source>
-      <translation type="unfinished">Stream quality:</translation>
+      <translation>Stream-Qualität:</translation>
     </message>
     <message>
       <source>Radio Browser</source>
-      <translation type="unfinished">Radio Browser</translation>
+      <translation>Radio Browser</translation>
     </message>
     <message>
       <source>Search results limit:</source>
-      <translation type="unfinished">Search results limit:</translation>
+      <translation>Höchstzahl der Suchergebnisse:</translation>
     </message>
     <message>
       <source>Hide broken stations</source>
-      <translation type="unfinished">Hide broken stations</translation>
+      <translation>Nicht erreichbare Sender ausblenden</translation>
     </message>
     <message>
       <source>Default sort order:</source>
-      <translation type="unfinished">Default sort order:</translation>
+      <translation>Standardsortierung:</translation>
     </message>
     <message>
       <source>Default country:</source>
-      <translation type="unfinished">Default country:</translation>
+      <translation>Standardland:</translation>
     </message>
     <message>
       <source>All countries</source>
-      <translation type="unfinished">All countries</translation>
+      <translation>Alle Länder</translation>
     </message>
     <message>
       <source>Highest</source>
-      <translation type="unfinished">Highest</translation>
+      <translation>Höchste</translation>
     </message>
     <message>
       <source>High</source>
-      <translation type="unfinished">High</translation>
+      <translation>Hoch</translation>
     </message>
     <message>
       <source>Low</source>
-      <translation type="unfinished">Low</translation>
+      <translation>Niedrig</translation>
     </message>
     <message>
       <source>By votes</source>
-      <translation type="unfinished">By votes</translation>
+      <translation>Nach Stimmen</translation>
     </message>
     <message>
       <source>By clicks</source>
-      <translation type="unfinished">By clicks</translation>
+      <translation>Nach Klicks</translation>
     </message>
     <message>
       <source>By name</source>
-      <translation type="unfinished">By name</translation>
+      <translation>Nach Name</translation>
     </message>
     <message>
       <source>By bitrate</source>
-      <translation type="unfinished">By bitrate</translation>
+      <translation>Nach Bitrate</translation>
     </message>
   </context>
   <context>
@@ -7096,11 +7625,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Channels</source>
-      <translation type="unfinished">Channels</translation>
+      <translation>Sender</translation>
     </message>
     <message>
       <source>Radio Browser</source>
-      <translation type="unfinished">Radio Browser</translation>
+      <translation>Radio Browser</translation>
     </message>
   </context>
   <context>
@@ -7134,7 +7663,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Name</source>
-      <translation type="unfinished">Name</translation>
+      <translation>Name</translation>
     </message>
     <message>
       <source>First level</source>
@@ -7162,11 +7691,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Album</source>
-      <translation type="unfinished">Album</translation>
+      <translation>Album</translation>
     </message>
     <message>
       <source>Album - Disc</source>
-      <translation type="unfinished">Album - Disc</translation>
+      <translation>Album - Disc</translation>
     </message>
     <message>
       <source>Year - Album</source>
@@ -7198,7 +7727,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Genre</source>
-      <translation type="unfinished">Genre</translation>
+      <translation>Genre</translation>
     </message>
     <message>
       <source>Composer</source>
@@ -7218,7 +7747,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Format</source>
-      <translation type="unfinished">Format</translation>
+      <translation>Format</translation>
     </message>
     <message>
       <source>Sample rate</source>
@@ -7230,7 +7759,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Bitrate</source>
-      <translation type="unfinished">Bitrate</translation>
+      <translation>Bitrate</translation>
     </message>
     <message>
       <source>Unknown</source>
@@ -7241,7 +7770,7 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>ScrobblerSettingsPage</name>
     <message>
       <source>Scrobbler</source>
-      <translation type="unfinished">Scrobbler</translation>
+      <translation>Scrobbler</translation>
     </message>
     <message>
       <source>Enable</source>
@@ -7277,7 +7806,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Strip &quot;remastered&quot; and similar from album and title</source>
-      <translation type="unfinished">Strip &quot;remastered&quot; and similar from album and title</translation>
+      <translation>„Remastered“ und Ähnliches aus Album und Titel entfernen</translation>
     </message>
     <message>
       <source>Enable scrobbling for the following sources:</source>
@@ -7289,7 +7818,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Subsonic</source>
-      <translation type="unfinished">Subsonic</translation>
+      <translation>Subsonic</translation>
     </message>
     <message>
       <source>Local file</source>
@@ -7297,7 +7826,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Tidal</source>
-      <translation type="unfinished">Tidal</translation>
+      <translation>Tidal</translation>
     </message>
     <message>
       <source>Device</source>
@@ -7305,15 +7834,15 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Qobuz</source>
-      <translation type="unfinished">Qobuz</translation>
+      <translation>Qobuz</translation>
     </message>
     <message>
       <source>CDDA</source>
-      <translation type="unfinished">CDDA</translation>
+      <translation>CDDA</translation>
     </message>
     <message>
       <source>SomaFM</source>
-      <translation type="unfinished">SomaFM</translation>
+      <translation>SomaFM</translation>
     </message>
     <message>
       <source>Stream</source>
@@ -7321,7 +7850,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Radio Paradise</source>
-      <translation type="unfinished">Radio Paradise</translation>
+      <translation>Radio Paradise</translation>
     </message>
     <message>
       <source>Unknown</source>
@@ -7329,7 +7858,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Last.fm</source>
-      <translation type="unfinished">Last.fm</translation>
+      <translation>Last.fm</translation>
     </message>
     <message>
       <source>Login</source>
@@ -7349,31 +7878,43 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>With this option enabled, scrobbles will be cached to disk but not sent to the server. This option can be enabled in cases where the server or the internet connection is unstable, the scrobbles will be sent when the option is disabled.</source>
-      <translation type="unfinished">With this option enabled, scrobbles will be cached to disk but not sent to the server. This option can be enabled in cases where the server or the internet connection is unstable, the scrobbles will be sent when the option is disabled.</translation>
+      <translation>Scrobbles werden dann nur auf der Festplatte zwischengespeichert und nicht an den Server gesendet. Das hilft bei instabilem Server oder instabiler Internetverbindung. Gesendet werden sie, sobald die Option wieder aus ist.</translation>
     </message>
     <message>
       <source>Offline mode (Only cache scrobbles)</source>
-      <translation type="unfinished">Offline mode (Only cache scrobbles)</translation>
+      <translation>Offline-Modus (Scrobbles nur zwischenspeichern)</translation>
     </message>
     <message>
       <source>This is the delay between when a song is scrobbled and when scrobbles are submitted to the server. Setting the time to 0 seconds will submit scrobbles immediately.</source>
-      <translation type="unfinished">This is the delay between when a song is scrobbled and when scrobbles are submitted to the server. Setting the time to 0 seconds will submit scrobbles immediately.</translation>
+      <translation>Wartezeit zwischen dem Scrobbeln eines Titels und dem Senden an den Server. Bei 0 Sekunden wird sofort gesendet.</translation>
     </message>
     <message>
       <source>Spotify</source>
-      <translation type="unfinished">Spotify</translation>
+      <translation>Spotify</translation>
     </message>
     <message>
       <source>Use custom API credentials</source>
-      <translation type="unfinished">Use custom API credentials</translation>
+      <translation>Eigene API-Zugangsdaten verwenden</translation>
     </message>
     <message>
       <source>Client ID:</source>
-      <translation type="unfinished">Client ID:</translation>
+      <translation>Client-ID:</translation>
     </message>
     <message>
       <source>Client secret:</source>
-      <translation type="unfinished">Client secret:</translation>
+      <translation>Client-Geheimnis:</translation>
+    </message>
+    <message>
+      <source>Plex</source>
+      <translation>Plex</translation>
+    </message>
+    <message>
+      <source>Jellyfin</source>
+      <translation>Jellyfin</translation>
+    </message>
+    <message>
+      <source>Radio Browser</source>
+      <translation>Radio Browser</translation>
     </message>
   </context>
   <context>
@@ -7392,7 +7933,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Streaming</source>
-      <translation type="unfinished">Streaming</translation>
+      <translation>Streaming</translation>
     </message>
     <message>
       <source>Search settings</source>
@@ -7572,7 +8113,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Name</source>
-      <translation type="unfinished">Name</translation>
+      <translation>Name</translation>
     </message>
     <message>
       <source>Use dynamic mode</source>
@@ -7666,11 +8207,15 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Are you sure you want to restore the default smart playlists? This will remove all custom smart playlists</source>
-      <translation type="unfinished">Are you sure you want to restore the default smart playlists? This will remove all custom smart playlists</translation>
+      <translation>Möchten Sie die intelligenten Standard-Wiedergabelisten wirklich wiederherstellen? Alle eigenen intelligenten Wiedergabelisten werden entfernt</translation>
     </message>
     <message>
       <source>Restore defaults</source>
-      <translation type="unfinished">Restore defaults</translation>
+      <translation>Standardvorlagen wiederherstellen</translation>
+    </message>
+    <message>
+      <source>Sort alphabetically</source>
+      <translation>Alphabetisch sortieren</translation>
     </message>
   </context>
   <context>
@@ -7720,7 +8265,27 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Missing CDDA playback.</source>
-      <translation type="unfinished">Missing CDDA playback.</translation>
+      <translation>CDDA-Wiedergabe fehlt.</translation>
+    </message>
+    <message>
+      <source>Timed out loading %1.</source>
+      <translation>Zeitüberschreitung beim Laden von %1.</translation>
+    </message>
+    <message>
+      <source>Could not load %1, the type is unknown.</source>
+      <translation>%1 konnte nicht geladen werden, der Typ ist unbekannt.</translation>
+    </message>
+    <message>
+      <source>Could not load %1: %2</source>
+      <translation>%1 konnte nicht geladen werden: %2</translation>
+    </message>
+    <message>
+      <source>Could not load %1, it is empty.</source>
+      <translation>%1 konnte nicht geladen werden, die Datei ist leer.</translation>
+    </message>
+    <message>
+      <source>Could not load %1, it is text, but not a recognised playlist.</source>
+      <translation>%1 konnte nicht geladen werden, es ist Text, aber keine bekannte Wiedergabeliste.</translation>
     </message>
   </context>
   <context>
@@ -7742,15 +8307,15 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>SpotifyMetadataRequest</name>
     <message>
       <source>Not authenticated</source>
-      <translation type="unfinished">Not authenticated</translation>
+      <translation>Nicht angemeldet</translation>
     </message>
     <message>
       <source>No track ID</source>
-      <translation type="unfinished">No track ID</translation>
+      <translation>Keine Titel-ID</translation>
     </message>
     <message>
       <source>No pending song for track ID</source>
-      <translation type="unfinished">No pending song for track ID</translation>
+      <translation>Kein wartender Titel zu dieser Titel-ID</translation>
     </message>
   </context>
   <context>
@@ -7805,25 +8370,25 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Data missing error</source>
-      <translation type="unfinished">Data missing error</translation>
+      <translation>Fehler: Daten fehlen</translation>
     </message>
   </context>
   <context>
     <name>SpotifyService</name>
     <message>
       <source>Missing Spotify client ID and/or client secret</source>
-      <translation type="unfinished">Missing Spotify client ID and/or client secret</translation>
+      <translation>Client-ID und/oder Client-Geheimnis für Spotify fehlt</translation>
     </message>
     <message>
       <source>Not authenticated with Spotify.</source>
-      <translation type="unfinished">Not authenticated with Spotify.</translation>
+      <translation>Nicht bei Spotify angemeldet.</translation>
     </message>
   </context>
   <context>
     <name>SpotifySettingsPage</name>
     <message>
       <source>Spotify</source>
-      <translation type="unfinished">Spotify</translation>
+      <translation>Spotify</translation>
     </message>
     <message>
       <source>Enable</source>
@@ -7831,11 +8396,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Authenticate</source>
-      <translation type="unfinished">Authenticate</translation>
+      <translation>Anmelden</translation>
     </message>
     <message>
       <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The GStreamer Spotify plugin is not detected, you will not be able to stream songs from Spotify without it. See &lt;a href=&quot;https://wiki.strawberrymusicplayer.org/wiki/Installing_GStreamer_Spotify_plugin&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#2980b9;&quot;&gt;Wiki&lt;/span&gt;&lt;/a&gt; for instructions on how to install the plugin.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-      <translation type="unfinished">&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The GStreamer Spotify plugin is not detected, you will not be able to stream songs from Spotify without it. See &lt;a href=&quot;https://wiki.strawberrymusicplayer.org/wiki/Installing_GStreamer_Spotify_plugin&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#2980b9;&quot;&gt;Wiki&lt;/span&gt;&lt;/a&gt; for instructions on how to install the plugin.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+      <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Das GStreamer-Spotify-Plugin wurde nicht gefunden, ohne es lassen sich keine Titel von Spotify streamen. Im &lt;a href=&quot;https://wiki.strawberrymusicplayer.org/wiki/Installing_GStreamer_Spotify_plugin&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#2980b9;&quot;&gt;Wiki&lt;/span&gt;&lt;/a&gt; steht, wie das Plugin installiert wird.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
       <source>Preferences</source>
@@ -7847,7 +8412,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>ms</source>
-      <translation type="unfinished">ms</translation>
+      <translation>ms</translation>
     </message>
     <message>
       <source>Artists search limit</source>
@@ -7875,34 +8440,50 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Remove (Remastered), etc from song titles</source>
-      <translation type="unfinished">Remove (Remastered), etc from song titles</translation>
+      <translation>„(Remastered)“ und Ähnliches aus Titeln entfernen</translation>
     </message>
     <message>
       <source>Authentication</source>
-      <translation type="unfinished">Authentication</translation>
+      <translation>Authentifizierung</translation>
     </message>
     <message>
       <source>Use custom API credentials</source>
-      <translation type="unfinished">Use custom API credentials</translation>
+      <translation>Eigene API-Zugangsdaten verwenden</translation>
     </message>
     <message>
       <source>Client ID</source>
-      <translation type="unfinished">Client ID</translation>
+      <translation>Client-ID</translation>
     </message>
     <message>
       <source>Client secret</source>
-      <translation type="unfinished">Client secret</translation>
+      <translation>Client-Geheimnis</translation>
     </message>
     <message>
       <source>API Credentials</source>
-      <translation type="unfinished">API Credentials</translation>
+      <translation>API-Zugangsdaten</translation>
+    </message>
+    <message>
+      <source>Bitrate</source>
+      <translation>Bitrate</translation>
+    </message>
+    <message>
+      <source>Wiki</source>
+      <translation>Wiki</translation>
+    </message>
+    <message>
+      <source>The installed GStreamer Spotify plugin version %1 is too old, playing songs from Spotify fails with &quot;track is not available&quot;. Version %2 or newer is required.</source>
+      <translation>Die installierte Version %1 des GStreamer-Spotify-Plugins ist zu alt, die Wiedergabe von Spotify schlägt mit „Titel nicht verfügbar“ fehl. Nötig ist Version %2 oder neuer.</translation>
+    </message>
+    <message>
+      <source>See %1 for instructions on how to install the plugin.</source>
+      <translation>Unter %1 steht, wie das Plugin installiert wird.</translation>
     </message>
   </context>
   <context>
     <name>StreamingCollectionView</name>
     <message>
       <source>The streaming collection is empty!</source>
-      <translation type="unfinished">The streaming collection is empty!</translation>
+      <translation>Die Streaming-Bibliothek ist leer!</translation>
     </message>
     <message>
       <source>Click here to retrieve music</source>
@@ -7936,7 +8517,7 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>StreamingFavoritesView</name>
     <message>
       <source>Streaming Tabs View</source>
-      <translation type="unfinished">Streaming Tabs View</translation>
+      <translation>Ansicht Streaming-Reiter</translation>
     </message>
     <message>
       <source>Artists</source>
@@ -7977,7 +8558,7 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>StreamingSearchView</name>
     <message>
       <source>Streaming Search View</source>
-      <translation type="unfinished">Streaming Search View</translation>
+      <translation>Ansicht Streaming-Suche</translation>
     </message>
     <message>
       <source>artists</source>
@@ -8077,12 +8658,16 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Missing username or password.</source>
       <translation>Benutzername oder Passwort fehlt</translation>
     </message>
+    <message>
+      <source>The Subsonic settings were changed while the collection was refreshed.</source>
+      <translation>Die Subsonic-Einstellungen wurden während der Aktualisierung der Bibliothek geändert.</translation>
+    </message>
   </context>
   <context>
     <name>SubsonicSettingsPage</name>
     <message>
       <source>Subsonic</source>
-      <translation type="unfinished">Subsonic</translation>
+      <translation>Subsonic</translation>
     </message>
     <message>
       <source>Enable</source>
@@ -8090,7 +8675,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Server URL</source>
-      <translation type="unfinished">Server URL</translation>
+      <translation>Server-Adresse</translation>
     </message>
     <message>
       <source>Authentication</source>
@@ -8110,11 +8695,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Hex</source>
-      <translation type="unfinished">Hex</translation>
+      <translation>Hex</translation>
     </message>
     <message>
       <source>MD5 token (Recommended)</source>
-      <translation type="unfinished">MD5 token (Recommended)</translation>
+      <translation>MD5-Token (empfohlen)</translation>
     </message>
     <message>
       <source>Preferences</source>
@@ -8142,7 +8727,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Test</source>
-      <translation type="unfinished">Test</translation>
+      <translation>Test</translation>
     </message>
     <message>
       <source>Delete songs</source>
@@ -8172,6 +8757,26 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Test failed!</source>
       <translation>Test misslungen!</translation>
     </message>
+    <message>
+      <source>Funkwhale: Use the Subsonic API password from the settings of your Funkwhale account, not your account password.</source>
+      <translation>Funkwhale: Verwenden Sie das Subsonic-API-Passwort aus den Einstellungen Ihres Funkwhale-Kontos, nicht das Passwort des Kontos.</translation>
+    </message>
+    <message>
+      <source>No system keyring is used, the password is stored obfuscated in the settings file, not securely.</source>
+      <translation>Es wird kein Schlüsselbund des Systems verwendet. Das Passwort steht nur verschleiert und nicht sicher in der Einstellungsdatei.</translation>
+    </message>
+    <message>
+      <source>Hex sends the password in every request only hex encoded, which is as readable as plain text, also in server logs. Only use it when the server doesn&apos;t support token authentication.</source>
+      <translation>„Hex“ sendet das Passwort bei jeder Anfrage nur hexadezimal kodiert. Das ist so lesbar wie Klartext, auch in Server-Protokollen. Verwenden Sie es nur, wenn der Server keine Anmeldung per Token unterstützt.</translation>
+    </message>
+    <message>
+      <source>Failed to save password</source>
+      <translation>Passwort konnte nicht gespeichert werden</translation>
+    </message>
+    <message>
+      <source>Failed to save the Subsonic password: %1</source>
+      <translation>Das Subsonic-Passwort konnte nicht gespeichert werden: %1</translation>
+    </message>
   </context>
   <context>
     <name>SubsonicUrlHandler</name>
@@ -8188,7 +8793,7 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>SystemTrayIcon</name>
     <message>
       <source>Pause</source>
-      <translation type="unfinished">Pause</translation>
+      <translation>Pause</translation>
     </message>
     <message>
       <source>Play</source>
@@ -8199,51 +8804,51 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>TagFetcher</name>
     <message>
       <source>Stage: %1</source>
-      <translation type="unfinished">Stage: %1</translation>
+      <translation>Schritt: %1</translation>
     </message>
     <message>
       <source>Reason: %1</source>
-      <translation type="unfinished">Reason: %1</translation>
+      <translation>Grund: %1</translation>
     </message>
     <message>
       <source>Identifying song</source>
-      <translation type="unfinished">Identifying song</translation>
+      <translation>Titel wird erkannt</translation>
     </message>
     <message>
       <source>Fingerprinting song</source>
-      <translation type="unfinished">Fingerprinting song</translation>
+      <translation>Fingerabdruck des Titels wird erstellt</translation>
     </message>
     <message>
       <source>Generated fingerprint is empty or invalid</source>
-      <translation type="unfinished">Generated fingerprint is empty or invalid</translation>
+      <translation>Der erstellte Fingerabdruck ist leer oder ungültig</translation>
     </message>
     <message>
       <source>Fingerprinting</source>
-      <translation type="unfinished">Fingerprinting</translation>
+      <translation>Fingerabdruck wird erstellt</translation>
     </message>
     <message>
       <source>Fingerprint length: %1</source>
-      <translation type="unfinished">Fingerprint length: %1</translation>
+      <translation>Länge des Fingerabdrucks: %1</translation>
     </message>
     <message>
       <source>Minimum required length: %1</source>
-      <translation type="unfinished">Minimum required length: %1</translation>
+      <translation>Nötige Mindestlänge: %1</translation>
     </message>
     <message>
       <source>Downloading metadata</source>
-      <translation type="unfinished">Downloading metadata</translation>
+      <translation>Metadaten werden heruntergeladen</translation>
     </message>
     <message>
       <source>No MusicBrainz metadata was found for this track</source>
-      <translation type="unfinished">No MusicBrainz metadata was found for this track</translation>
+      <translation>Zu diesem Titel wurden keine MusicBrainz-Metadaten gefunden</translation>
     </message>
     <message>
       <source>MusicBrainz metadata</source>
-      <translation type="unfinished">MusicBrainz metadata</translation>
+      <translation>MusicBrainz-Metadaten</translation>
     </message>
     <message>
       <source>Candidate metadata rows: 0</source>
-      <translation type="unfinished">Candidate metadata rows: 0</translation>
+      <translation>Mögliche Metadaten-Einträge: 0</translation>
     </message>
   </context>
   <context>
@@ -8304,7 +8909,7 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>TidalSettingsPage</name>
     <message>
       <source>Tidal</source>
-      <translation type="unfinished">Tidal</translation>
+      <translation>Tidal</translation>
     </message>
     <message>
       <source>Enable</source>
@@ -8312,7 +8917,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Client ID</source>
-      <translation type="unfinished">Client ID</translation>
+      <translation>Client-ID</translation>
     </message>
     <message>
       <source>Login</source>
@@ -8332,7 +8937,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>ms</source>
-      <translation type="unfinished">ms</translation>
+      <translation>ms</translation>
     </message>
     <message>
       <source>Artists search limit</source>
@@ -8380,15 +8985,19 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Remove (Remastered), etc from song titles</source>
-      <translation type="unfinished">Remove (Remastered), etc from song titles</translation>
+      <translation>„(Remastered)“ und Ähnliches aus Titeln entfernen</translation>
     </message>
     <message>
       <source>Use custom client ID</source>
-      <translation type="unfinished">Use custom client ID</translation>
+      <translation>Eigene Client-ID verwenden</translation>
     </message>
     <message>
       <source>API Credentials</source>
-      <translation type="unfinished">API Credentials</translation>
+      <translation>API-Zugangsdaten</translation>
+    </message>
+    <message>
+      <source>Show audio quality in album names in search results</source>
+      <translation>Audioqualität in Suchergebnissen beim Albumnamen anzeigen</translation>
     </message>
   </context>
   <context>
@@ -8403,11 +9012,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received a %1 encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <translation>Tidal hat einen mit %1 verschlüsselten Stream geliefert, den Quavel nicht unterstützt. Ob Tidal verschlüsselte Streams liefert, hängt von der Client-ID ab. Versuchen Sie eine andere Client-ID in den Tidal-Einstellungen</translation>
     </message>
     <message>
       <source>Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</source>
-      <translation type="unfinished">Received an encrypted stream from Tidal, which Quavel does not support. Whether Tidal delivers encrypted streams depends on the client ID in use. Try changing the Client ID in the Tidal settings</translation>
+      <translation>Tidal hat einen verschlüsselten Stream geliefert, den Quavel nicht unterstützt. Ob Tidal verschlüsselte Streams liefert, hängt von der Client-ID ab. Versuchen Sie eine andere Client-ID in den Tidal-Einstellungen</translation>
     </message>
   </context>
   <context>
@@ -8442,7 +9051,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Album</source>
-      <translation type="unfinished">Album</translation>
+      <translation>Album</translation>
     </message>
     <message>
       <source>Previous</source>
@@ -8454,7 +9063,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Error</source>
-      <translation type="unfinished">Error</translation>
+      <translation>Fehler</translation>
     </message>
     <message>
       <source>Original tags</source>
@@ -8470,11 +9079,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Album artist</source>
-      <translation type="unfinished">Album artist</translation>
+      <translation>Album-Interpret</translation>
     </message>
     <message>
       <source>No results</source>
-      <translation type="unfinished">No results</translation>
+      <translation>Keine Ergebnisse</translation>
     </message>
   </context>
   <context>
@@ -8485,7 +9094,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>0:00:00</source>
-      <translation type="unfinished">0:00:00</translation>
+      <translation>0:00:00</translation>
     </message>
     <message>
       <source>Click to toggle between remaining time and total time</source>
@@ -8493,19 +9102,19 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Normal</source>
-      <translation type="unfinished">Normal</translation>
+      <translation>Normal</translation>
     </message>
     <message>
       <source>Moodbar</source>
-      <translation type="unfinished">Moodbar</translation>
+      <translation>Stimmungsbarometer</translation>
     </message>
     <message>
       <source>Moodbar style</source>
-      <translation type="unfinished">Moodbar style</translation>
+      <translation>Stil des Stimmungsbarometers</translation>
     </message>
     <message>
       <source>Waveform</source>
-      <translation type="unfinished">Waveform</translation>
+      <translation>Wellenform</translation>
     </message>
   </context>
   <context>
@@ -8621,11 +9230,26 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Import Directory</source>
-      <translation type="unfinished">Import Directory</translation>
+      <translation>Ordner importieren</translation>
     </message>
     <message>
       <source>Preserve directory structure in output directory (import only)</source>
-      <translation type="unfinished">Preserve directory structure in output directory (import only)</translation>
+      <translation>Ordnerstruktur im Ausgabeordner beibehalten (nur beim Import)</translation>
+    </message>
+    <message>
+      <source>Could not find a unique output file name for %1, the file was not transcoded</source>
+      <translation>Für %1 wurde kein freier Ausgabedateiname gefunden, die Datei wurde nicht umgewandelt</translation>
+    </message>
+    <message>
+      <source>Transcoding</source>
+      <translation>Umwandlung</translation>
+    </message>
+    <message numerus="yes">
+      <source>Could not find a unique output file name for %n file(s), these files were not transcoded.</source>
+      <translation>
+        <numerusform>Für %n Datei wurde kein freier Ausgabedateiname gefunden, sie wurde nicht umgewandelt.</numerusform>
+        <numerusform>Für %n Dateien wurden keine freien Ausgabedateinamen gefunden, sie wurden nicht umgewandelt.</numerusform>
+      </translation>
     </message>
   </context>
   <context>
@@ -8673,6 +9297,26 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>These fields can&apos;t be saved in %1: %2</source>
       <translation>Diese Felder können in %1 nicht gespeichert werden: %2</translation>
     </message>
+    <message>
+      <source>Could not read the lyrics of %1: %2</source>
+      <translation>Der Songtext von %1 konnte nicht gelesen werden: %2</translation>
+    </message>
+    <message>
+      <source>Could not read the tags of %1 to save the lyrics: %2</source>
+      <translation>Die Tags von %1 konnten zum Speichern des Songtexts nicht gelesen werden: %2</translation>
+    </message>
+    <message>
+      <source>Could not save the lyrics to %1: %2</source>
+      <translation>Der Songtext konnte nicht in %1 gespeichert werden: %2</translation>
+    </message>
+    <message>
+      <source>The synchronized lyrics were not saved, %1 exists already and was kept.</source>
+      <translation>Der synchronisierte Songtext wurde nicht gespeichert, %1 existiert bereits und blieb erhalten.</translation>
+    </message>
+    <message>
+      <source>Could not save the synchronized lyrics to %1: %2</source>
+      <translation>Der synchronisierte Songtext konnte nicht in %1 gespeichert werden: %2</translation>
+    </message>
   </context>
   <context>
     <name>TranscoderOptionsAAC</name>
@@ -8682,7 +9326,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Bitrate</source>
-      <translation type="unfinished">Bitrate</translation>
+      <translation>Bitrate</translation>
     </message>
     <message>
       <source> kbps</source>
@@ -8732,6 +9376,30 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>No long blocks</source>
       <translation>Keine langen Blöcke</translation>
     </message>
+    <message>
+      <source>Rate control</source>
+      <translation>Bitratensteuerung</translation>
+    </message>
+    <message>
+      <source>Variable bitrate (VBR)</source>
+      <translation>Variable Bitrate (VBR)</translation>
+    </message>
+    <message>
+      <source>Average bitrate (ABR)</source>
+      <translation>Durchschnittliche Bitrate (ABR)</translation>
+    </message>
+    <message>
+      <source>Quality</source>
+      <translation>Qualität</translation>
+    </message>
+    <message>
+      <source> %</source>
+      <translation> %</translation>
+    </message>
+    <message>
+      <source>The AAC encoder %1 only uses the bitrate.</source>
+      <translation>Der AAC-Encoder %1 verwendet nur die Bitrate.</translation>
+    </message>
   </context>
   <context>
     <name>TranscoderOptionsASF</name>
@@ -8741,7 +9409,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Bitrate</source>
-      <translation type="unfinished">Bitrate</translation>
+      <translation>Bitrate</translation>
     </message>
     <message>
       <source> kbps</source>
@@ -8796,7 +9464,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Bitrate</source>
-      <translation type="unfinished">Bitrate</translation>
+      <translation>Bitrate</translation>
     </message>
     <message>
       <source> kbps</source>
@@ -8816,7 +9484,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Standard</source>
-      <translation type="unfinished">Standard</translation>
+      <translation>Standard</translation>
     </message>
     <message>
       <source>High</source>
@@ -8847,11 +9515,91 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Bitrate</source>
-      <translation type="unfinished">Bitrate</translation>
+      <translation>Bitrate</translation>
     </message>
     <message>
       <source> kbps</source>
       <translation>kBit/s</translation>
+    </message>
+    <message>
+      <source>Bitrate type</source>
+      <translation>Art der Bitrate</translation>
+    </message>
+    <message>
+      <source>Complexity</source>
+      <translation>Komplexität</translation>
+    </message>
+    <message>
+      <source>Optimize for</source>
+      <translation>Optimieren für</translation>
+    </message>
+    <message>
+      <source>Bandwidth</source>
+      <translation>Bandbreite</translation>
+    </message>
+    <message>
+      <source>Frame size</source>
+      <translation>Rahmengröße</translation>
+    </message>
+    <message>
+      <source>Discontinuous transmission (DTX)</source>
+      <translation>Unterbrochene Übertragung (DTX)</translation>
+    </message>
+    <message>
+      <source>Constant bitrate (CBR)</source>
+      <translation>Konstante Bitrate (CBR)</translation>
+    </message>
+    <message>
+      <source>Variable bitrate (VBR)</source>
+      <translation>Variable Bitrate (VBR)</translation>
+    </message>
+    <message>
+      <source>Constrained variable bitrate</source>
+      <translation>Begrenzte variable Bitrate</translation>
+    </message>
+    <message>
+      <source>Music</source>
+      <translation>Musik</translation>
+    </message>
+    <message>
+      <source>Voice</source>
+      <translation>Sprache</translation>
+    </message>
+    <message>
+      <source>Low delay</source>
+      <translation>Geringe Verzögerung</translation>
+    </message>
+    <message>
+      <source>Automatic</source>
+      <translation>Automatisch</translation>
+    </message>
+    <message>
+      <source>Full band (20 kHz)</source>
+      <translation>Vollband (20 kHz)</translation>
+    </message>
+    <message>
+      <source>Super wide band (12 kHz)</source>
+      <translation>Superbreitband (12 kHz)</translation>
+    </message>
+    <message>
+      <source>Wide band (8 kHz)</source>
+      <translation>Breitband (8 kHz)</translation>
+    </message>
+    <message>
+      <source>Medium band (6 kHz)</source>
+      <translation>Mittelband (6 kHz)</translation>
+    </message>
+    <message>
+      <source>Narrow band (4 kHz)</source>
+      <translation>Schmalband (4 kHz)</translation>
+    </message>
+    <message>
+      <source>2.5 ms</source>
+      <translation>2,5 ms</translation>
+    </message>
+    <message>
+      <source>%1 ms</source>
+      <translation>%1 ms</translation>
     </message>
   </context>
   <context>
@@ -8867,7 +9615,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Bitrate</source>
-      <translation type="unfinished">Bitrate</translation>
+      <translation>Bitrate</translation>
     </message>
     <message>
       <source>automatic</source>
@@ -8981,35 +9729,35 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>FLAC</source>
-      <translation type="unfinished">FLAC</translation>
+      <translation>FLAC</translation>
     </message>
     <message>
       <source>WavPack</source>
-      <translation type="unfinished">WavPack</translation>
+      <translation>WavPack</translation>
     </message>
     <message>
       <source>Vorbis</source>
-      <translation type="unfinished">Vorbis</translation>
+      <translation>Vorbis</translation>
     </message>
     <message>
       <source>Opus</source>
-      <translation type="unfinished">Opus</translation>
+      <translation>Opus</translation>
     </message>
     <message>
       <source>Speex</source>
-      <translation type="unfinished">Speex</translation>
+      <translation>Speex</translation>
     </message>
     <message>
       <source>AAC</source>
-      <translation type="unfinished">AAC</translation>
+      <translation>AAC</translation>
     </message>
     <message>
       <source>ASF (WMA)</source>
-      <translation type="unfinished">ASF (WMA)</translation>
+      <translation>ASF (WMA)</translation>
     </message>
     <message>
       <source>MP3</source>
-      <translation type="unfinished">MP3</translation>
+      <translation>MP3</translation>
     </message>
   </context>
   <context>
@@ -9059,7 +9807,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>UUID</source>
-      <translation type="unfinished">UUID</translation>
+      <translation>UUID</translation>
     </message>
   </context>
   <context>
@@ -9081,33 +9829,33 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>VolumeSlider</name>
     <message>
       <source>Muted</source>
-      <translation type="unfinished">Muted</translation>
+      <translation>Stummgeschaltet</translation>
     </message>
   </context>
   <context>
     <name>WaveformSettingsPage</name>
     <message>
       <source>Waveform</source>
-      <translation type="unfinished">Waveform</translation>
+      <translation>Wellenform</translation>
     </message>
     <message>
       <source>Color</source>
-      <translation type="unfinished">Color</translation>
+      <translation>Farbe</translation>
     </message>
     <message>
       <source>Select waveform color</source>
-      <translation type="unfinished">Select waveform color</translation>
+      <translation>Farbe der Wellenform auswählen</translation>
     </message>
     <message>
       <source>Save the .waveform files directly in the songs folders</source>
-      <translation type="unfinished">Save the .waveform files directly in the songs folders</translation>
+      <translation>Die .waveform-Dateien direkt in den Ordnern der Titel speichern</translation>
     </message>
   </context>
   <context>
     <name>XSPFParser</name>
     <message>
       <source>Failed to write XSPF playlist</source>
-      <translation type="unfinished">Failed to write XSPF playlist</translation>
+      <translation>XSPF-Wiedergabeliste konnte nicht geschrieben werden</translation>
     </message>
   </context>
   <context>
@@ -11598,6 +12346,10 @@ Möchten Sie wirklich fortfahren?</translation>
           <numerusform>Die Positionen von %n Geräten konnten nicht gelesen werden: %1</numerusform>
         </translation>
       </message>
+    <message>
+      <source>The sync folder was set up with encryption, but is now unencrypted. Nothing is synced, set up syncing again if this was intended.</source>
+      <translation>Der Sync-Ordner wurde mit Verschlüsselung eingerichtet, ist jetzt aber unverschlüsselt. Es wird nichts abgeglichen. Richten Sie die Synchronisation neu ein, falls das beabsichtigt war.</translation>
+    </message>
   </context>
   <context>
       <name>SyncFolder</name>
@@ -12440,6 +13192,562 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Images (*.png *.jpg *.jpeg *.bmp *.xpm *.pbm *.ppm *.xbm *.webp *.avif *.jxl)</source>
       <translation>Bilder (*.png *.jpg *.jpeg *.bmp *.xpm *.pbm *.ppm *.xbm *.webp *.avif *.jxl)</translation>
+    </message>
+  </context>
+  <context>
+    <name>AsxIniParser</name>
+    <message>
+      <source>Playlist is too large</source>
+      <translation>Die Wiedergabeliste ist zu groß</translation>
+    </message>
+  </context>
+  <context>
+    <name>CoverProvider</name>
+    <message>
+      <source>Client ID</source>
+      <translation>Client-ID</translation>
+    </message>
+    <message>
+      <source>Client secret</source>
+      <translation>Client-Geheimnis</translation>
+    </message>
+  </context>
+  <context>
+    <name>CredentialsManager</name>
+    <message>
+      <source>Automatic</source>
+      <translation>Automatisch</translation>
+    </message>
+    <message>
+      <source>KWallet</source>
+      <translation>KWallet</translation>
+    </message>
+    <message>
+      <source>GNOME Keyring</source>
+      <translation>GNOME Keyring</translation>
+    </message>
+    <message>
+      <source>Secret Service (libsecret)</source>
+      <translation>Secret Service (libsecret)</translation>
+    </message>
+    <message>
+      <source>Windows Credential Manager</source>
+      <translation>Windows-Anmeldeinformationsverwaltung</translation>
+    </message>
+    <message>
+      <source>Keychain</source>
+      <translation>Schlüsselbund</translation>
+    </message>
+    <message>
+      <source>Settings file (not secure)</source>
+      <translation>Einstellungsdatei (nicht sicher)</translation>
+    </message>
+    <message>
+      <source>Credentials backend %1 which stored passwords before is not available. Select another credentials backend in the Behavior settings to use it instead, the passwords need to be entered again.</source>
+      <translation>Der bisherige Speicherort für Passwörter, %1, ist nicht verfügbar. Wählen Sie in den Einstellungen unter „Verhalten“ einen anderen Speicherort. Die Passwörter müssen dann neu eingegeben werden.</translation>
+    </message>
+  </context>
+  <context>
+    <name>DeviceDatabaseBackend</name>
+    <message>
+      <source>Could not add the device %1 to the database, the transaction could not be started: %2</source>
+      <translation>Das Gerät %1 konnte nicht in die Datenbank aufgenommen werden, die Transaktion konnte nicht gestartet werden: %2</translation>
+    </message>
+    <message>
+      <source>Could not add the device %1 to the database, the changes could not be saved: %2</source>
+      <translation>Das Gerät %1 konnte nicht in die Datenbank aufgenommen werden, die Änderungen konnten nicht gespeichert werden: %2</translation>
+    </message>
+  </context>
+  <context>
+    <name>GstEnginePipeline</name>
+    <message>
+      <source>The track is not available from Spotify. This happens for every track when the GStreamer Spotify plugin is older than version %1, or when the account doesn&apos;t have Spotify Premium. Some tracks are also not available in every country.</source>
+      <translation>Der Titel ist bei Spotify nicht verfügbar. Das passiert bei jedem Titel, wenn das GStreamer-Spotify-Plugin älter als Version %1 ist oder das Konto kein Spotify Premium hat. Manche Titel gibt es auch nicht in jedem Land.</translation>
+    </message>
+  </context>
+  <context>
+    <name>JellyfinFavoriteRequest</name>
+    <message>
+      <source>Changing Jellyfin favorites failed: %1</source>
+      <translation>Ändern der Jellyfin-Favoriten fehlgeschlagen: %1</translation>
+    </message>
+  </context>
+  <context>
+    <name>JellyfinRequest</name>
+    <message>
+      <source>Invalid query type.</source>
+      <translation>Ungültige Abfrageart.</translation>
+    </message>
+    <message>
+      <source>Searching for %1...</source>
+      <translation>Suche nach %1 …</translation>
+    </message>
+    <message>
+      <source>Retrieving favorite artists...</source>
+      <translation>Lieblingsinterpreten werden abgerufen …</translation>
+    </message>
+    <message>
+      <source>Retrieving favorite albums...</source>
+      <translation>Lieblingsalben werden abgerufen …</translation>
+    </message>
+    <message>
+      <source>Retrieving favorite songs...</source>
+      <translation>Lieblingstitel werden abgerufen …</translation>
+    </message>
+    <message>
+      <source>Received an empty reply for offset %1.</source>
+      <translation>Leere Antwort ab Position %1 erhalten.</translation>
+    </message>
+    <message>
+      <source>Not authorized, logging in again.</source>
+      <translation>Nicht autorisiert, Anmeldung wird wiederholt.</translation>
+    </message>
+    <message>
+      <source>Not authorized with Jellyfin, try again later.</source>
+      <translation>Bei Jellyfin nicht autorisiert, versuchen Sie es später erneut.</translation>
+    </message>
+    <message numerus="yes">
+      <source>Retrieving album covers for %n album(s)...</source>
+      <translation>
+        <numerusform>Titelbild für %n Album wird abgerufen …</numerusform>
+        <numerusform>Titelbilder für %n Alben werden abgerufen …</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>Catalog may be incomplete: stopped receiving results before the end of the list was reached.</source>
+      <translation>Der Katalog ist eventuell unvollständig: Die Ergebnisse endeten vor dem Ende der Liste.</translation>
+    </message>
+    <message>
+      <source>No match.</source>
+      <translation>Keine Übereinstimmung.</translation>
+    </message>
+  </context>
+  <context>
+    <name>JellyfinScrobbleRequest</name>
+    <message numerus="yes">
+      <source>Could not log in again, dropped %n playback report(s): %1</source>
+      <translation>
+        <numerusform>Erneute Anmeldung fehlgeschlagen, %n Wiedergabemeldung verworfen: %1</numerusform>
+        <numerusform>Erneute Anmeldung fehlgeschlagen, %n Wiedergabemeldungen verworfen: %1</numerusform>
+      </translation>
+    </message>
+  </context>
+  <context>
+    <name>JellyfinScrobbler</name>
+    <message>
+      <source>Scrobbler %1 error: %2</source>
+      <translation>Fehler beim Scrobbler %1: %2</translation>
+    </message>
+  </context>
+  <context>
+    <name>JellyfinService</name>
+    <message>
+      <source>The Jellyfin server or username changed.</source>
+      <translation>Der Jellyfin-Server oder Benutzername wurde geändert.</translation>
+    </message>
+    <message>
+      <source>The Jellyfin server URL or username is missing.</source>
+      <translation>Die Adresse des Jellyfin-Servers oder der Benutzername fehlt.</translation>
+    </message>
+    <message>
+      <source>Jellyfin is disabled.</source>
+      <translation>Jellyfin ist deaktiviert.</translation>
+    </message>
+    <message>
+      <source>Not authenticated with Jellyfin.</source>
+      <translation>Nicht bei Jellyfin angemeldet.</translation>
+    </message>
+    <message>
+      <source>Changing Jellyfin favorites failed: not authorized.</source>
+      <translation>Ändern der Jellyfin-Favoriten fehlgeschlagen: nicht autorisiert.</translation>
+    </message>
+    <message>
+      <source>Changing Jellyfin favorites failed: not authenticated with Jellyfin.</source>
+      <translation>Ändern der Jellyfin-Favoriten fehlgeschlagen: nicht bei Jellyfin angemeldet.</translation>
+    </message>
+    <message>
+      <source>Logging in failed, not trying again automatically yet.</source>
+      <translation>Anmeldung fehlgeschlagen, vorerst kein weiterer automatischer Versuch.</translation>
+    </message>
+    <message>
+      <source>No stored Jellyfin password to log in with.</source>
+      <translation>Kein gespeichertes Jellyfin-Passwort für die Anmeldung.</translation>
+    </message>
+    <message>
+      <source>The server redirected to another server %1, which is not followed, since the credentials would be sent to it.</source>
+      <translation>Der Server leitet zu einem anderen Server %1 weiter. Dem wird nicht gefolgt, weil die Zugangsdaten dorthin gesendet würden.</translation>
+    </message>
+    <message>
+      <source>No stored credentials to log in with.</source>
+      <translation>Keine gespeicherten Zugangsdaten für die Anmeldung.</translation>
+    </message>
+    <message>
+      <source>Not authorized with Jellyfin.</source>
+      <translation>Bei Jellyfin nicht autorisiert.</translation>
+    </message>
+    <message>
+      <source>Missing Json response.</source>
+      <translation>JSON-Antwort fehlt.</translation>
+    </message>
+    <message>
+      <source>Response is missing AccessToken or User.</source>
+      <translation>In der Antwort fehlt AccessToken oder User.</translation>
+    </message>
+    <message>
+      <source>Response contains an empty AccessToken or User Id.</source>
+      <translation>Die Antwort enthält ein leeres AccessToken oder eine leere User-ID.</translation>
+    </message>
+    <message>
+      <source>Missing server url, username or password.</source>
+      <translation>Server URL, Benutzername oder Passwort fehlt</translation>
+    </message>
+    <message>
+      <source>The Jellyfin settings changed while logging in.</source>
+      <translation>Die Jellyfin-Einstellungen wurden während der Anmeldung geändert.</translation>
+    </message>
+    <message>
+      <source>Not authenticated with Jellyfin, logging in failed.</source>
+      <translation>Nicht bei Jellyfin angemeldet, die Anmeldung ist fehlgeschlagen.</translation>
+    </message>
+  </context>
+  <context>
+    <name>JellyfinSettingsPage</name>
+    <message>
+      <source>Jellyfin</source>
+      <translation>Jellyfin</translation>
+    </message>
+    <message>
+      <source>Enable</source>
+      <translation>Aktivieren</translation>
+    </message>
+    <message>
+      <source>Server URL</source>
+      <translation>Server-Adresse</translation>
+    </message>
+    <message>
+      <source>Authentication</source>
+      <translation>Authentifizierung</translation>
+    </message>
+    <message>
+      <source>Username</source>
+      <translation>Benutzername</translation>
+    </message>
+    <message>
+      <source>Password</source>
+      <translation>Passwort</translation>
+    </message>
+    <message>
+      <source>Preferences</source>
+      <translation>Einstellungen</translation>
+    </message>
+    <message>
+      <source>Use HTTP/2 when possible</source>
+      <translation>HTTP/2 verwenden, wenn möglich</translation>
+    </message>
+    <message>
+      <source>Verify server certificate</source>
+      <translation>Serverzertifikat prüfen</translation>
+    </message>
+    <message>
+      <source>Download album covers</source>
+      <translation>Titelbilder herunterladen</translation>
+    </message>
+    <message>
+      <source>Server-side scrobbling</source>
+      <translation>Serverseitiges Scrobbling</translation>
+    </message>
+    <message>
+      <source>Test</source>
+      <translation>Test</translation>
+    </message>
+    <message>
+      <source>Failed to save password</source>
+      <translation>Passwort konnte nicht gespeichert werden</translation>
+    </message>
+    <message>
+      <source>Failed to save the Jellyfin password: %1</source>
+      <translation>Das Jellyfin-Passwort konnte nicht gespeichert werden: %1</translation>
+    </message>
+    <message>
+      <source>Unencrypted connection</source>
+      <translation>Unverschlüsselte Verbindung</translation>
+    </message>
+    <message>
+      <source>The server URL uses HTTP, so the username, password and access token are sent unencrypted and can be read by others on the network. Use HTTPS if the server supports it.
+
+Do you want to continue?</source>
+      <translation>Die Server-Adresse verwendet HTTP. Benutzername, Passwort und Zugriffstoken werden unverschlüsselt gesendet und können von anderen im Netzwerk gelesen werden. Verwenden Sie HTTPS, wenn der Server es unterstützt.
+
+Möchten Sie fortfahren?</translation>
+    </message>
+    <message>
+      <source>Configuration incorrect</source>
+      <translation>Konfiguration inkorrekt</translation>
+    </message>
+    <message>
+      <source>Server URL is invalid, Jellyfin was not enabled.</source>
+      <translation>Die Server-Adresse ist ungültig, Jellyfin wurde nicht aktiviert.</translation>
+    </message>
+    <message>
+      <source>Configuration incomplete</source>
+      <translation>Einstellungen nicht vollständig</translation>
+    </message>
+    <message>
+      <source>Missing server url, username or password.</source>
+      <translation>Server URL, Benutzername oder Passwort fehlt</translation>
+    </message>
+    <message>
+      <source>Server URL is invalid.</source>
+      <translation>Server URL ist ungültig.</translation>
+    </message>
+    <message>
+      <source>Test successful!</source>
+      <translation>Test erfolgreich!</translation>
+    </message>
+    <message>
+      <source>Test failed!</source>
+      <translation>Test misslungen!</translation>
+    </message>
+  </context>
+  <context>
+    <name>JellyfinUrlHandler</name>
+    <message>
+      <source>Not authenticated with Jellyfin.</source>
+      <translation>Nicht bei Jellyfin angemeldet.</translation>
+    </message>
+    <message>
+      <source>Invalid Jellyfin URL.</source>
+      <translation>Ungültige Jellyfin-Adresse.</translation>
+    </message>
+  </context>
+  <context>
+    <name>LyricsEditor</name>
+    <message>
+      <source>Lyrics Editor</source>
+      <translation>Songtext-Editor</translation>
+    </message>
+  </context>
+  <context>
+    <name>LyricsProvider</name>
+    <message>
+      <source>Client ID</source>
+      <translation>Client-ID</translation>
+    </message>
+    <message>
+      <source>Client secret</source>
+      <translation>Client-Geheimnis</translation>
+    </message>
+  </context>
+  <context>
+    <name>M3UParser</name>
+    <message>
+      <source>Playlist is too large</source>
+      <translation>Die Wiedergabeliste ist zu groß</translation>
+    </message>
+  </context>
+  <context>
+    <name>MtpDevice</name>
+    <message>
+      <source>Could not allocate the MTP track</source>
+      <translation>Der MTP-Titel konnte nicht angelegt werden</translation>
+    </message>
+    <message>
+      <source>Could not remove original file %1</source>
+      <translation>Originaldatei %1 konnte nicht entfernt werden</translation>
+    </message>
+  </context>
+  <context>
+    <name>PLSParser</name>
+    <message>
+      <source>Playlist is too large</source>
+      <translation>Die Wiedergabeliste ist zu groß</translation>
+    </message>
+  </context>
+  <context>
+    <name>Player</name>
+    <message>
+      <source>Refusing to play %1, the stream URL is not allowed for the source of the song.</source>
+      <translation>%1 wird nicht abgespielt, die Stream-Adresse ist für die Quelle des Titels nicht erlaubt.</translation>
+    </message>
+    <message>
+      <source>Refusing to play %1, the URL does not belong to the source of the song.</source>
+      <translation>%1 wird nicht abgespielt, die Adresse gehört nicht zur Quelle des Titels.</translation>
+    </message>
+    <message>
+      <source>Refusing to play %1, the URL is not allowed for the source of the song.</source>
+      <translation>%1 wird nicht abgespielt, die Adresse ist für die Quelle des Titels nicht erlaubt.</translation>
+    </message>
+  </context>
+  <context>
+    <name>PlexRequest</name>
+    <message>
+      <source>Retrieving library sections...</source>
+      <translation>Bereiche der Mediathek werden abgerufen …</translation>
+    </message>
+    <message>
+      <source>No music libraries found on the Plex server.</source>
+      <translation>Auf dem Plex-Server wurden keine Musikbibliotheken gefunden.</translation>
+    </message>
+    <message>
+      <source>Retrieving songs...</source>
+      <translation>Titel werden abgerufen …</translation>
+    </message>
+    <message numerus="yes">
+      <source>Retrieving album covers for %n album(s)...</source>
+      <translation>
+        <numerusform>Titelbild für %n Album wird abgerufen …</numerusform>
+        <numerusform>Titelbilder für %n Alben werden abgerufen …</numerusform>
+      </translation>
+    </message>
+  </context>
+  <context>
+    <name>PlexService</name>
+    <message>
+      <source>Server URL is invalid.</source>
+      <translation>Server URL ist ungültig.</translation>
+    </message>
+    <message>
+      <source>Not authenticated with Plex.</source>
+      <translation>Nicht bei Plex angemeldet.</translation>
+    </message>
+    <message>
+      <source>The Plex server changed.</source>
+      <translation>Der Plex-Server wurde geändert.</translation>
+    </message>
+  </context>
+  <context>
+    <name>PlexSettingsPage</name>
+    <message>
+      <source>Plex</source>
+      <translation>Plex</translation>
+    </message>
+    <message>
+      <source>Enable</source>
+      <translation>Aktivieren</translation>
+    </message>
+    <message>
+      <source>Authentication</source>
+      <translation>Authentifizierung</translation>
+    </message>
+    <message>
+      <source>Click Log in to open the Plex website in your browser and authorize Strawberry.</source>
+      <translation>„Bei Plex anmelden“ öffnet die Plex-Website im Browser, dort lässt sich Strawberry freigeben.</translation>
+    </message>
+    <message>
+      <source>Log in with Plex</source>
+      <translation>Bei Plex anmelden</translation>
+    </message>
+    <message>
+      <source>Server</source>
+      <translation>Server</translation>
+    </message>
+    <message>
+      <source>Server URL</source>
+      <translation>Server-Adresse</translation>
+    </message>
+    <message>
+      <source>Refresh servers</source>
+      <translation>Server aktualisieren</translation>
+    </message>
+    <message>
+      <source>Test</source>
+      <translation>Test</translation>
+    </message>
+    <message>
+      <source>Preferences</source>
+      <translation>Einstellungen</translation>
+    </message>
+    <message>
+      <source>Verify server certificate</source>
+      <translation>Server Zertifikat verifizieren</translation>
+    </message>
+    <message>
+      <source>Download album covers</source>
+      <translation>Titelbilder herunterladen</translation>
+    </message>
+    <message>
+      <source>Delete songs</source>
+      <translation>Lieder löschen</translation>
+    </message>
+    <message>
+      <source>Authentication failed</source>
+      <translation>Authentifizierung fehlgeschlagen</translation>
+    </message>
+    <message>
+      <source>Not authenticated</source>
+      <translation>Nicht angemeldet</translation>
+    </message>
+    <message>
+      <source>Log in with Plex first.</source>
+      <translation>Melden Sie sich zuerst bei Plex an.</translation>
+    </message>
+    <message>
+      <source>Configuration incorrect</source>
+      <translation>Konfiguration inkorrekt</translation>
+    </message>
+    <message>
+      <source>Server URL is invalid.</source>
+      <translation>Server URL ist ungültig.</translation>
+    </message>
+    <message>
+      <source>Test successful!</source>
+      <translation>Test erfolgreich!</translation>
+    </message>
+    <message>
+      <source>Test failed!</source>
+      <translation>Test misslungen!</translation>
+    </message>
+  </context>
+  <context>
+    <name>PlexUrlHandler</name>
+    <message>
+      <source>Plex server URL is invalid.</source>
+      <translation>Die Adresse des Plex-Servers ist ungültig.</translation>
+    </message>
+    <message>
+      <source>Not authenticated with Plex.</source>
+      <translation>Nicht bei Plex angemeldet.</translation>
+    </message>
+  </context>
+  <context>
+    <name>SleepInhibitor</name>
+    <message>
+      <source>Playing music</source>
+      <translation>Musikwiedergabe</translation>
+    </message>
+  </context>
+  <context>
+    <name>StreamingSettingsPage</name>
+    <message>
+      <source>%1 is only running while it&apos;s enabled. Enable it and apply the settings to log in or to test the connection.</source>
+      <translation>%1 läuft nur, wenn es aktiviert ist. Aktivieren Sie es und wenden Sie die Einstellungen an, um sich anzumelden oder die Verbindung zu testen.</translation>
+    </message>
+  </context>
+  <context>
+    <name>Win32DeviceLister</name>
+    <message>
+      <source>Drive</source>
+      <translation>Laufwerk</translation>
+    </message>
+    <message>
+      <source>Volume</source>
+      <translation>Datenträger</translation>
+    </message>
+    <message>
+      <source>Volume label</source>
+      <translation>Datenträgerbezeichnung</translation>
+    </message>
+    <message>
+      <source>File system</source>
+      <translation>Dateisystem</translation>
+    </message>
+    <message>
+      <source>Serial number</source>
+      <translation>Seriennummer</translation>
+    </message>
+    <message>
+      <source>Removable disk (%1)</source>
+      <translation>Wechseldatenträger (%1)</translation>
     </message>
   </context>
 </TS>

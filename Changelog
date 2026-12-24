@@ -16,7 +16,7 @@ Quavel 5.2.0 (2026.12.24):
     * Added names for screen readers to the lists of the tag sources and the button for hidden toolbar actions in "Edit tags"
     * The message about a missing AcoustID API key says where to enter it
     * (AppImage) The standard buttons of dialogs are translated
-    * Added missing German translations, among others for the number of tracks and the file filters
+    * Completed the German translation
 
   Bugfixes:
     * The filters of file dialogs are translated
