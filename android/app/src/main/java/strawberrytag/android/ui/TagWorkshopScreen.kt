@@ -41,23 +41,26 @@ import strawberrytag.android.data.LibrarySnapshot
 import strawberrytag.android.data.Song
 import strawberrytag.android.data.titleIsFilename
 
-private data class Check(val title: String, val hint: String, val icon: ImageVector, val match: (Song) -> Boolean)
+/** Prüfung der Werkstatt; die [id] steht in gespeicherten Seiten. */
+private data class Check(val id: String, val title: String, val hint: String, val icon: ImageVector, val match: (Song) -> Boolean)
 
 private val checks = listOf(
-    Check("Ohne Interpret", "Interpret fehlt", Icons.Rounded.Person) { it.artist.isBlank() },
-    Check("Ohne Album", "Album fehlt", Icons.Rounded.Album) { it.album.isBlank() },
-    Check("Ohne Titelnummer", "Wichtig für die Reihenfolge im Album", Icons.Rounded.Numbers) { it.track <= 0 },
-    Check("Ohne Jahr", "Erscheinungsjahr fehlt", Icons.Rounded.CalendarMonth) { it.year <= 0 },
-    Check("Ohne Genre", "Genre fehlt", Icons.Rounded.Style) { it.genre.isBlank() },
-    Check("Titel = Dateiname", "Kein Titel-Tag, nur der Dateiname", Icons.Rounded.Title) {
+    Check("no_artist", "Ohne Interpret", "Interpret fehlt", Icons.Rounded.Person) { it.artist.isBlank() },
+    Check("no_album", "Ohne Album", "Album fehlt", Icons.Rounded.Album) { it.album.isBlank() },
+    Check("no_track", "Ohne Titelnummer", "Wichtig für die Reihenfolge im Album", Icons.Rounded.Numbers) { it.track <= 0 },
+    Check("no_year", "Ohne Jahr", "Erscheinungsjahr fehlt", Icons.Rounded.CalendarMonth) { it.year <= 0 },
+    Check("no_genre", "Ohne Genre", "Genre fehlt", Icons.Rounded.Style) { it.genre.isBlank() },
+    Check("title_is_filename", "Titel = Dateiname", "Kein Titel-Tag, nur der Dateiname", Icons.Rounded.Title) {
         titleIsFilename(it.title, it.displayName)
     },
-    Check("Unterstriche im Titel", "z. B. aus alten Downloads", Icons.Rounded.TextFields) { '_' in it.title || '_' in it.artist },
+    Check("underscores", "Unterstriche im Titel", "z. B. aus alten Downloads", Icons.Rounded.TextFields) { '_' in it.title || '_' in it.artist },
 )
 
 /** Titel zu einer Prüfung der Werkstatt; null, wenn es nichts mehr zu tun gibt. */
-fun workshopGroup(title: String, songs: List<Song>): Group? =
-    checks.firstOrNull { it.title == title }?.let { c -> songs.filter(c.match).takeIf { it.isNotEmpty() }?.let { Group(title, it) } }
+fun workshopGroup(id: String, songs: List<Song>): Group? =
+    checks.firstOrNull { it.id == id }?.let { c -> songs.filter(c.match).takeIf { it.isNotEmpty() }?.let { Group(id, it) } }
+
+fun checkTitle(id: String): String = checks.firstOrNull { it.id == id }?.title.orEmpty()
 
 /** Tag-Werkstatt: findet Titel mit lückenhaften Tags; ein Tipp öffnet die Liste, „Tags“ bearbeitet alle auf einmal. */
 @Composable
@@ -74,7 +77,7 @@ fun TagWorkshopScreen(snapshot: LibrarySnapshot, onOpen: (Group) -> Unit, bottom
                 )
             }
         }
-        items(results, key = { it.first.title }) { (check, songs) ->
+        items(results, key = { it.first.id }) { (check, songs) ->
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
@@ -82,7 +85,7 @@ fun TagWorkshopScreen(snapshot: LibrarySnapshot, onOpen: (Group) -> Unit, bottom
             ) {
                 Row(
                     Modifier
-                        .clickable(enabled = songs.isNotEmpty()) { onOpen(Group(check.title, songs)) }
+                        .clickable(enabled = songs.isNotEmpty()) { onOpen(Group(check.id, songs)) }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {

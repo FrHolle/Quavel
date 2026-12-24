@@ -63,6 +63,9 @@ fun splitArtists(value: String): List<String> =
 fun titleIsFilename(title: String, displayName: String): Boolean =
     title.equals(displayName, ignoreCase = true) || title.equals(displayName.substringBeforeLast('.'), ignoreCase = true)
 
+/** Beschriftung der Gruppe von Titeln ohne Genre. */
+const val NO_GENRE = "Ohne Genre"
+
 /** Liest die Musik aus dem MediaStore. Nichts verlässt das Gerät. */
 class MediaStoreLibrary(private val context: Context) {
 
@@ -79,9 +82,10 @@ class MediaStoreLibrary(private val context: Context) {
                 .groupBy({ it.first }, { it.second })
                 .map { (name, list) -> Group(name, list.sortedWith(compareBy({ it.album }, { it.disc }, { it.track }))) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }),
-            genres = songs.groupBy { it.genre.ifBlank { "Ohne Genre" } }
+            // Titel ohne Genre haben einen leeren Namen, einsortiert nach ihrer Beschriftung.
+            genres = songs.groupBy { it.genre.ifBlank { "" } }
                 .map { (name, list) -> Group(name, list) }
-                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }),
+                .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.ifBlank { NO_GENRE } }),
             folders = songs.groupBy { it.folder }
                 .map { (name, list) -> Group(name, list.sortedBy { it.displayName }) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }),

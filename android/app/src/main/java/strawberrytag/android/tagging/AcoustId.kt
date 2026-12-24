@@ -32,6 +32,9 @@ data class RecordingMatch(
     val score: Double,
 )
 
+/** AcoustID hat die Anfrage abgelehnt; das trifft alle weiteren Dateien genauso. */
+class AcoustIdException(message: String) : Exception(message)
+
 /**
  * AcoustID wie am Desktop: Fingerabdruck + Länge gegen die Datenbank, Antwort mit den
  * MusicBrainz-Aufnahmen samt Releases und Titelpositionen. Braucht einen eigenen Anwendungsschlüssel
@@ -65,7 +68,7 @@ object AcoustId {
                     val code = conn.responseCode
                     val stream = if (code == 200) conn.inputStream else conn.errorStream
                     stream?.use { ImageData.readLimited(it, 4 * 1024 * 1024) }?.toString(Charsets.UTF_8)
-                        ?: error("AcoustID antwortet mit $code")
+                        ?: throw AcoustIdException("AcoustID antwortet mit $code")
                 } finally {
                     conn.disconnect()
                 }
@@ -79,7 +82,7 @@ object AcoustId {
     internal fun parse(json: JSONObject): List<RecordingMatch> {
         if (json.optString("status") != "ok") {
             val msg = json.optJSONObject("error")?.optString("message").orEmpty()
-            error(if (msg.contains("invalid API key", ignoreCase = true)) "AcoustID: ungültiger API-Schlüssel" else "AcoustID: ${msg.ifBlank { "Fehler" }}")
+            throw AcoustIdException(if (msg.contains("invalid API key", ignoreCase = true)) "AcoustID: ungültiger API-Schlüssel" else "AcoustID: ${msg.ifBlank { "Fehler" }}")
         }
         val out = ArrayList<RecordingMatch>()
         json.optJSONArray("results").forEachObject { result ->

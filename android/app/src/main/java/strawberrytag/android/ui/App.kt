@@ -189,7 +189,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                     val ids = page.group.songs.map { it.id }.toSet()
                                     val songs = snapshot.songs.filter { it.id in ids }.ifEmpty { page.group.songs }
                                     SongListScreen(
-                                        page.title, page.group.name.substringBeforeLast('/', ""), songs, null, numbered = false,
+                                        groupTitle(page.kind, page.group), page.group.name.substringBeforeLast('/', ""), songs, null, numbered = false,
                                         playerState.current?.mediaId, actions, onBack = { stack.removeAt(stack.lastIndex) }, bottomPadding,
                                         folder = page.group.name, canTreatAs = snapshot.folders.any { it.name == page.group.name && it.name.isNotBlank() },
                                     )

@@ -7,11 +7,20 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
+import strawberrytag.android.data.NO_GENRE
 import strawberrytag.android.server.ServerAlbum
 import strawberrytag.android.server.ServerPlaylist
 
 /** Woher eine Gruppe stammt; der Name steht im gespeicherten Schlüssel. */
 enum class GroupKind { Artist, Genre, Folder, Check }
+
+/** Beschriftung einer Gruppe. Ihr Name ist nur eine Kennung: leer für Titel ohne Genre, bei der Werkstatt die ID der Prüfung. */
+fun groupTitle(kind: GroupKind, group: Group): String = when (kind) {
+    GroupKind.Artist -> group.name
+    GroupKind.Genre -> group.name.ifBlank { NO_GENRE }
+    GroupKind.Folder -> group.name.substringAfterLast('/')
+    GroupKind.Check -> checkTitle(group.name)
+}
 
 private const val KEY_ALBUM = "album"
 private const val KEY_GROUP = "group"
@@ -31,7 +40,6 @@ sealed interface Page {
 
     data class GroupPage(val kind: GroupKind, val group: Group) : Page {
         override val key get() = arrayListOf(KEY_GROUP, kind.name, group.name)
-        val title: String get() = if (kind == GroupKind.Folder) group.name.substringAfterLast('/') else group.name
     }
 
     data class ServerAlbumPage(val album: ServerAlbum) : Page {

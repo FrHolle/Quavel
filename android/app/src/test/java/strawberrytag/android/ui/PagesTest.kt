@@ -49,7 +49,7 @@ class PagesTest {
     @Test fun missingTargetsDisappear() {
         val empty = LibrarySnapshot(loaded = true)
         libraryPages.forEach { assertNull(restorePage(it.key, empty, serverEnabled = true)) }
-        assertNull(restorePage(Page.GroupPage(GroupKind.Check, Group("Ohne Album", emptyList())).key, empty, serverEnabled = true))
+        assertNull(restorePage(Page.GroupPage(GroupKind.Check, Group("no_album", emptyList())).key, empty, serverEnabled = true))
         serverPages.forEach { assertNull(restorePage(it.key, library, serverEnabled = false)) }
         assertEquals(emptyList<Page>(), resolvePages(listOf(Page.Pending(libraryPages[0].key)), empty, serverEnabled = true))
     }
@@ -66,7 +66,15 @@ class PagesTest {
     }
 
     @Test fun titles() {
-        assertEquals("Das Album", Page.GroupPage(GroupKind.Folder, folder).title)
-        assertEquals("AC/DC", Page.GroupPage(GroupKind.Artist, artist).title)
+        assertEquals("Das Album", groupTitle(GroupKind.Folder, folder))
+        assertEquals("AC/DC", groupTitle(GroupKind.Artist, artist))
+        assertEquals("Ohne Genre", groupTitle(GroupKind.Genre, Group("", emptyList())))
+        assertEquals("Ohne Album", groupTitle(GroupKind.Check, Group("no_album", emptyList())))
+    }
+
+    /** Titel ohne Genre stehen in einer Gruppe mit leerem Namen; auch ihre Seite kommt wieder. */
+    @Test fun songsWithoutGenreAreRestored() {
+        val page = Page.GroupPage(GroupKind.Genre, Group("", emptyList()))
+        assertEquals(page, restorePage(page.key, library.copy(genres = listOf(genre, page.group)), serverEnabled = false))
     }
 }

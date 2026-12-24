@@ -36,6 +36,8 @@ data class TagEditorState(
     val canRedo: Boolean = false,
     val saving: Boolean = false,
     val message: String? = null,
+    /** Die [message] meldet Dateien, die sich nicht speichern ließen, und bleibt bis zur Bestätigung stehen. */
+    val saveFailed: Boolean = false,
     /** Vorschau eines Konverters: Datei → geänderte Felder. */
     val preview: List<Pair<String, Map<String, String>>> = emptyList(),
     /** AcoustID-Treffer je Datei (Song-ID), nach einer Erkennung per Fingerabdruck. */
@@ -197,11 +199,10 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
                     } catch (c: CancellationException) {
                         throw c
                     } catch (t: Throwable) {
-                        val msg = t.message ?: t.javaClass.simpleName
-                        error = msg
+                        error = t.message ?: t.javaClass.simpleName
                         // Ein falscher Schlüssel oder fehlendes Netz trifft alle weiteren Dateien genauso;
                         // eine Datei, die sich nicht dekodieren lässt, nur sich selbst.
-                        if (t is java.io.IOException || msg.startsWith("AcoustID")) break
+                        if (t is java.io.IOException || t is AcoustIdException) break
                     }
                 }
                 _state.update { it.copy(acoustId = HashMap(found), identifying = (i + 1) to entries.size) }
@@ -287,6 +288,7 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
                         if (saved.any { it.id == e.song.id }) e.copy(original = e.values, edited = emptyMap(), coverChange = CoverChange.Keep) else e
                     },
                     canUndo = false, canRedo = false,
+                    saveFailed = failed.isNotEmpty(),
                     message = if (failed.isEmpty()) "${saved.size} Datei(en) gespeichert" else "Fehler:\n" + failed.joinToString("\n"),
                 )
             }

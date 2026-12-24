@@ -254,7 +254,7 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
     }
 
     state.message?.let { msg ->
-        if (msg.startsWith("Fehler")) {
+        if (state.saveFailed) {
             AlertDialog(onDismissRequest = model::consumeMessage, confirmButton = { TextButton(onClick = model::consumeMessage) { Text("OK") } }, text = { Text(msg) })
         } else {
             LaunchedEffect(msg) { kotlinx.coroutines.delay(2500); model.consumeMessage() }

@@ -77,6 +77,7 @@ import strawberrytag.android.data.Album
 import strawberrytag.android.data.AlbumSort
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
+import strawberrytag.android.data.NO_GENRE
 import strawberrytag.android.data.Song
 import strawberrytag.android.data.SongSort
 import strawberrytag.android.data.formatDuration
@@ -93,7 +94,10 @@ interface LibraryActions {
     fun openGroup(kind: GroupKind, group: Group)
 }
 
-private val localTabs = listOf("Titel", "Hörwerke", "Alben", "Interpreten", "Genres", "Ordner")
+/** Reiter der Bibliothek in der Reihenfolge der Anzeige. */
+private enum class LibraryTab(val label: String) {
+    Songs("Titel"), SpokenWorks("Hörwerke"), Albums("Alben"), Artists("Interpreten"), Genres("Genres"), Folders("Ordner"), Server("Server")
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,7 +117,7 @@ fun LibraryScreen(
     server: (@Composable (query: String, padding: PaddingValues) -> Unit)? = null,
 ) {
     // Der Bereich „Server“ erscheint nur, wenn die Anbindung eingeschaltet ist.
-    val tabs = if (server != null) localTabs + "Server" else localTabs
+    val tabs = if (server != null) LibraryTab.entries else LibraryTab.entries - LibraryTab.Server
     var tab by rememberSaveable { mutableStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -163,18 +167,18 @@ fun LibraryScreen(
             OutlinedTextField(
                 query, { query = it },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(focus),
-                placeholder = { Text(if (tab == localTabs.size) "Auf dem Server suchen" else "Titel, Interpret, Album, Dateiname") },
+                placeholder = { Text(if (tabs.getOrNull(tab) == LibraryTab.Server) "Auf dem Server suchen" else "Titel, Interpret, Album, Dateiname") },
                 singleLine = true, shape = RoundedCornerShape(28.dp),
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
             )
         }
         LaunchedEffect(tabs.size) { if (tab >= tabs.size) tab = 0 }
         PrimaryScrollableTabRow(selectedTabIndex = tab.coerceAtMost(tabs.lastIndex), edgePadding = 16.dp, containerColor = Color.Transparent, divider = {}) {
-            tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t) }) }
+            tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(t.label) }) }
         }
         val contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = bottomPadding + 16.dp)
         when (tabs.getOrNull(tab)) {
-            "Titel" -> LazyColumn(contentPadding = contentPadding) {
+            LibraryTab.Songs -> LazyColumn(contentPadding = contentPadding) {
                 if (q.isEmpty()) item { ContinueRow(works.works, actions) }
                 item {
                     Row(Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -202,12 +206,13 @@ fun LibraryScreen(
                     )
                 }
             }
-            "Hörwerke" -> SpokenWorksTab(works, q, contentPadding, actions)
-            "Alben" -> AlbumGrid(sortedAlbums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, albumSort, onAlbumSort, contentPadding, actions)
-            "Interpreten" -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Artist, Icons.Rounded.Person, contentPadding, actions)
-            "Genres" -> GroupList(snapshot.genres.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Genre, Icons.Rounded.Style, contentPadding, actions)
-            "Server" -> server?.invoke(q, contentPadding)
-            "Ordner" -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Folder, Icons.Rounded.Folder, contentPadding, actions)
+            LibraryTab.SpokenWorks -> SpokenWorksTab(works, q, contentPadding, actions)
+            LibraryTab.Albums -> AlbumGrid(sortedAlbums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, albumSort, onAlbumSort, contentPadding, actions)
+            LibraryTab.Artists -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Artist, Icons.Rounded.Person, contentPadding, actions)
+            LibraryTab.Genres -> GroupList(snapshot.genres.filter { q.isEmpty() || it.name.ifBlank { NO_GENRE }.contains(q, true) }, GroupKind.Genre, Icons.Rounded.Style, contentPadding, actions)
+            LibraryTab.Folders -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, GroupKind.Folder, Icons.Rounded.Folder, contentPadding, actions)
+            LibraryTab.Server -> server?.invoke(q, contentPadding)
+            null -> Unit
         }
     }
 }
@@ -321,7 +326,7 @@ private fun GroupList(groups: List<Group>, kind: GroupKind, icon: androidx.compo
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         // Bei Ordnern steht der Ordnername vorn, der übergeordnete Pfad darunter.
-                        val title = if (isPath) g.name.substringAfterLast('/') else g.name
+                        val title = groupTitle(kind, g)
                         val parent = if (isPath) g.name.substringBeforeLast('/', "") else ""
                         Text(title.ifBlank { "Unbekannt" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium)
                         Text(
