@@ -8,6 +8,7 @@ Quavel 5.1.0 (unreleased):
     * Fixed "New playlist from files" doing nothing when the tag table was opened from the collection
     * Fixed losing the text of a cell which is still being edited when closing the tag table
     * Fixed building without the tag fetcher
+    * Fixed changing, discarding and saving tags taking minutes with thousands of files in the tag table
 
   Enhancements:
     * The tag table is now called "Edit tags", the editor with the cover and the statistics "Edit track details"
@@ -16,6 +17,17 @@ Quavel 5.1.0 (unreleased):
     * Searching tags online and editing covers and lyrics no longer require saving the tag table first
     * Where saving is still required, the action continues by itself afterwards
     * The tag table keeps unsaved changes when files are read again, and marks values which were changed in the file too
+    * The last save of the tag table can be taken back, tags and file names (not covers and lyrics, and no tags of WMA files)
+    * Added the sort fields, compilation and rating to the tag table
+    * Songs can be identified by their sound (fingerprint) in the tag table
+    * The fields of the tag table apply to all selected files when they are left or with Enter
+    * Added a compact view of the tag table for one file, with Previous and Next
+    * Ctrl+E opens "Edit tags", streams and tracks of a CUE sheet still open "Edit track details"
+
+  Android:
+    * Songs and albums can be sorted by name, date added or artist, albums also by year
+    * Songs in the queue can be dragged to reorder and swiped to remove, and the queue can be cleared, with undo
+    * Fixed songs being repeated or skipped with shuffle on after moving a song in the queue
 
 Quavel 5.0.2 (unreleased):
 
