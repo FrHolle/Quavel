@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-17 · Basis: Strawberry 1.2.31 · Letztes Release: 1.2.31-tag4.8.0 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.0.1 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -238,7 +238,7 @@ nicht Teil des Standardlaufs.
   unter Wine legt die portable Kopie alles in `portable` ab, ohne Registry oder AppData.
   Seit dem Merge von `improvements`: Build-Job nur mit Leserechten, Actions und MXE-Image
   fest gepinnt; Test-Build von `master` (inkl. URL-Prüfung) unter Windows erfolgreich.
-- Build: `dist/scripts/strawberrytag_build_release.sh`; Strawberry-Build mit Qt 6, C++17.
+- Build: `dist/scripts/strawberrytag_build_release.sh`; Strawberry-Build mit Qt 6, C++20.
 
 ### 4.5 Lizenz und Hinweise
 GPLv3 wie Strawberry, ohne Gewährleistung. Inoffizieller Fork ohne Verbindung zu Strawberry
@@ -284,8 +284,8 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 Ursprünglich geplant in sechs PRs (`releases/KONZEPT.md`): Format-Parser, Tabelle, Feld-Panel,
 Konverter, MusicBrainz, Discogs/Cover. Darüber hinaus umgesetzt: erweiterte Tags, Aktionen,
 Export, Titelsuche, Keyring, Portable-Modus, Import aus Strawberry/Clementine, Sicherheitsbehebungen, Moodbar-Farben im Analyzer, Miniplayer, Hörpositionen. Releases: tag1, tag2, tag3,
-tag4.1, tag4.1.0, tag4.1.1 (nur Windows), tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0, tag4.6.1, tag4.7.0, tag4.7.1 und tag4.8.0 (Release-Notizen in `releases/` liegen für tag1, tag3,
-tag4.1, tag4.1.0, tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0, tag4.6.1, tag4.7.0, tag4.7.1 und tag4.8.0 vor, für tag2 nur das AppImage, für tag4.1.1 nur auf GitHub).
+tag4.1, tag4.1.0, tag4.1.1 (nur Windows), tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0, tag4.6.1, tag4.7.0, tag4.7.1, tag4.8.0, tag4.9.0, 4.10.0, 4.11.0, 4.11.1, 5.0.0 und 5.0.1 (Release-Notizen in `releases/` liegen für tag1, tag3,
+tag4.1, tag4.1.0, tag4.2, tag4.2.0, tag4.3.0, tag4.4.0, tag4.4.1, tag4.4.2, tag4.5.0, tag4.5.1, tag4.6.0, tag4.6.1, tag4.7.0, tag4.7.1, tag4.8.0, tag4.9.0 und alle späteren vor, für tag2 nur das AppImage, für tag4.1.1 nur auf GitHub).
 
 Upstream-Status (laut `releases/PR-TEXTE.md`): PR 1–9 liegen als Branches `pr/01-…` bis
 `pr/09-…` auf `origin`. Für den Cover-Formate-PR A gibt es keinen eigenen Branch
@@ -426,6 +426,11 @@ Release-Notes: `releases/release-notes-5.0.0.md`. Linux und Windows. Neuer Name,
 
 Tag `android-v0.5.0`. Name Quavel, Hörwerke und Transkripte wie am Desktop, animierte Cover im Player.
 
+### Tonwerk 4.11.1
+
+Release-Notes: `releases/release-notes-4.11.1.md`. Linux und Windows. Neue Titel werden beim Einlesen der Bibliothek alle
+10 Sekunden gespeichert und gehen beim Schließen nicht mehr verloren.
+
 ### Tonwerk 4.11.0
 
 Release-Notes: `releases/release-notes-4.11.0.md`. Linux und Windows.
@@ -445,6 +450,20 @@ Tag `android-v0.4.0`.
 
 - Warteschlange, Titel und Position bleiben erhalten, wenn die App geschlossen wird.
 - Verbesserungen beim Abgleich der Hörpositionen.
+
+### Tonwerk 4.10.0
+
+Release-Notes: `releases/release-notes-4.10.0.md`. Linux und Windows. Der Name Tonwerk gilt überall im Programm, kürzere
+Versionsnummern (`vX.Y.Z`). Der Windows-Installer nutzt einen eigenen Ordner und ersetzt ein installiertes Strawberrytag.
+
+### Tonwerk 1.2.31-tag4.9.0
+
+Release-Notes: `releases/release-notes-1.2.31-tag4.9.0.md`. Linux und Windows. Neuer Name, bisher Strawberrytag.
+
+- Tag-Tabelle: Formatfunktionen wie `$if` und `$num`, Ordner ohne Bibliothek öffnen, Wiedergabeliste oder M3U8 aus den
+  Dateien, Export mit eigenen Vorlagen.
+- MusicBrainz-Anfragen werden bei ausgelastetem Server wiederholt, klarere Meldungen zum Discogs-Token.
+- Subsonic: verlässlicher Verbindungstest.
 
 ### 1.2.31-tag4.8.0
 

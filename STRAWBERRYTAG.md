@@ -516,4 +516,4 @@ Bringt die Distribution nur KDSingleApplication 1.0 mit, wird ≥ 1.1.0 selbst g
 Tests: `cmake --build build --target tagformatparser_test tagtableeditor_test tagsourcesearch_test tagactions_test tagreader_test`
 
 Release zum Testen (eigenes Profil, ohne Installation):
-`dist/scripts/strawberrytag_build_release.sh` → `../release/strawberrytag-starten.sh`
+`dist/scripts/strawberrytag_build_release.sh` → `../release/quavel-starten.sh`
