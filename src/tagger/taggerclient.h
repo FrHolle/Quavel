@@ -89,11 +89,13 @@ class TaggerClient : public QObject {
   // update_properties, when set, gets the text tags of the file read with the song and the text tags with the updated song, it returns true when it changed them, then they are written in the same write.
   using UpdateProperties = std::function<bool(const QMap<QString, QStringList> &properties_before, QMap<QString, QStringList> *properties)>;
   // properties_saved, when set, is called in the tagger thread after the file was written, with the text tags read from the file before and after writing it, without another write in between.
+  // For ASF files these also have the tags as they are in the file, see TaggerTagLib::ReadRawTags().
   using PropertiesSaved = std::function<void(const QMap<QString, QStringList> &properties_before, const QMap<QString, QStringList> &properties_after)>;
   [[nodiscard]] TaggerReplyPtr UpdateFileAsync(const QString &filename, const std::function<bool(Song &song)> &update_song, const UpdateProperties &update_properties = UpdateProperties(), const PropertiesSaved &properties_saved = PropertiesSaved(), const SaveTagsOptions save_tags_options = SaveTagsOption::Tags, const TagID3v2Version tag_id3v2_version = TagID3v2Version::Default);
   // Reads the text tags from the file, changes them with update_properties, and writes them, everything else in the file is kept.
   // update_properties gets the text tags of the file, also as the text tags to change, the file is not written when it returns false, this is not an error.
-  [[nodiscard]] TaggerReplyPtr UpdatePropertiesAsync(const QString &filename, const UpdateProperties &update_properties, const PropertiesSaved &properties_saved = PropertiesSaved());
+  // With update_raw_tags, it also gets the tags of ASF files as they are in the file, then these are written and changes of the text tags are ignored.
+  [[nodiscard]] TaggerReplyPtr UpdatePropertiesAsync(const QString &filename, const UpdateProperties &update_properties, const PropertiesSaved &properties_saved = PropertiesSaved(), const bool update_raw_tags = false);
 
   TaggerResult LoadCoverDataBlocking(const QString &filename, QByteArray &data);
   TaggerResult LoadCoverImageBlocking(const QString &filename, QImage &image);

@@ -126,11 +126,19 @@ struct Item {
 // Keeps only the tags which are different in the two maps.
 void KeepChanged(Properties *before, Properties *after);
 
+// Keeps only the tags as they are in the file, see TaggerTagLib::ReadRawTags().
+void KeepRawTags(Properties *properties);
+
+// The names of the tags for messages.
+QStringList KeyNames(const QStringList &keys);
+
 // Sets the size and the time of the file as it is now.
 void SetFileState(Item *item);
 
 // The text tag with the rating, which is only taken back with the rating.
 extern const char kRatingTag[];
+// The rating in the tags as they are in the file.
+extern const char kRawRatingTag[];
 
 // Sets the previous values of the tags which still have the values which were written, returns their keys.
 // Tags which were changed by something else since are kept, their keys are added to skipped.

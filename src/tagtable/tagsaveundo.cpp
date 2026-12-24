@@ -30,9 +30,12 @@
 #include <QSaveFile>
 #include <QSet>
 
+#include "tagger/taggertaglib.h"
+
 namespace TagSaveUndo {
 
 const char kRatingTag[] = "FMPS_RATING";
+const char kRawRatingTag[] = "ASF:FMPS/Rating";
 
 namespace {
 
@@ -62,6 +65,21 @@ void KeepChanged(Properties *before, Properties *after) {
       after->remove(key);
     }
   }
+
+}
+
+void KeepRawTags(Properties *properties) {
+  properties->removeIf([](const Properties::iterator it) { return !it.key().startsWith(QLatin1String(TaggerTagLib::kRawTagPrefix)); });
+}
+
+QStringList KeyNames(const QStringList &keys) {
+
+  QStringList names;
+  for (const QString &key : keys) {
+    // Like "Track Id" for "ASF:MusicBrainz/Track Id".
+    names << (key.startsWith(QLatin1String(TaggerTagLib::kRawTagPrefix)) ? key.mid(static_cast<qsizetype>(qstrlen(TaggerTagLib::kRawTagPrefix))).section(u'/', -1) : key);
+  }
+  return names;
 
 }
 

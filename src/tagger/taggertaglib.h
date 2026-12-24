@@ -106,6 +106,11 @@ class TaggerTagLib : public TaggerBase {
   // Reads all text tags of the file as a generic property map (like "TITLE", "ARTIST", "REPLAYGAIN_TRACK_GAIN", "MUSICBRAINZ_ALBUMID"), the keys are upper case.
   // Embedded pictures and frames which can't be represented as text are not included.
   TaggerResult ReadProperties(const QString &filename, QMap<QString, QStringList> *properties) const;
+  // The text tags of ASF files don't have everything, several artists are joined to one, so the tags as they are in the file can be read too, to write exactly the same tags again.
+  // Their keys start with this and have the name of the attribute, the values are encoded, they are only for WriteProperties(), which replaces all tags except the pictures with them.
+  static const char kRawTagPrefix[];
+  // Adds the tags as they are in the file to the properties, only for ASF files, the text tags of other files have everything.
+  TaggerResult ReadRawTags(const QString &filename, QMap<QString, QStringList> *properties) const;
   // Replaces the text tags of the file with the given properties, a property not in the map is removed.
   // Embedded pictures and frames which can't be represented as text are kept.
   // Returns the keys which the tag format doesn't support in unsupported_keys.
@@ -150,6 +155,9 @@ class TaggerTagLib : public TaggerBase {
   static bool CloseWriteStream(TagLib::IOStream *stream);
   TaggerResult Read(const SharedPtr<TagLib::FileRef> &fileref, Song &song) const;
   static void ReadProperties(TagLib::File *file, QMap<QString, QStringList> *properties);
+  static void ReadRawTags(const TagLib::ASF::Tag *tag, QMap<QString, QStringList> *properties);
+  static void SetRawTags(TagLib::ASF::Tag *tag, const QMap<QString, QStringList> &properties);
+  static void KeepASFValueOrder(TagLib::ASF::File *file);
   static TagLib::PropertyMap SetProperties(TagLib::File *file, const QMap<QString, QStringList> &properties);
 
   void ParseID3v2Tags(TagLib::ID3v2::Tag *tag, QString &disc, QString &compilation, Song &song) const;

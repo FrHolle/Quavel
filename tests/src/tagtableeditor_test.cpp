@@ -1939,7 +1939,8 @@ TEST_F(TagTableEditorTest, UndoLastSaveRestoresTags) {
                                                        << TestFile{u"ogg"_s, TagID3v2Version::Default}
                                                        << TestFile{u"opus"_s, TagID3v2Version::Default}
                                                        << TestFile{u"m4a"_s, TagID3v2Version::Default}
-                                                       << TestFile{u"wav"_s, TagID3v2Version::Default};
+                                                       << TestFile{u"wav"_s, TagID3v2Version::Default}
+                                                       << TestFile{u"asf"_s, TagID3v2Version::Default};
   QStringList filenames;
   for (const TestFile &test_file : test_files) {
     // The first has all fields, the second no tags.
@@ -2819,17 +2820,15 @@ TEST_F(TagTableEditorTest, UndoLastSaveOnlyForOpenFiles) {
   ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_b)));
   EXPECT_FALSE(TagTableEditorTestAccess::CanUndoLastSave(editor));
 
-  // Not offered for ASF files, only a new name can be taken back.
+  // Also for ASF files, together with a new name.
+  const QString old_title = ReadSong(file_b).title();
+  Change(&editor, 0, u"filename"_s, u"b2"_s);
   Change(&editor, 0, u"title"_s, u"New title"_s);
   SaveAndWait(&editor);
-  EXPECT_EQ(u"New title"_s, ReadSong(file_b).title());
-  EXPECT_FALSE(TagTableEditorTestAccess::CanUndoLastSave(editor));
-  Change(&editor, 0, u"filename"_s, u"b2"_s);
-  Change(&editor, 0, u"title"_s, u"Newer title"_s);
-  SaveAndWait(&editor);
+  EXPECT_FALSE(QFile::exists(file_b));
   EXPECT_TRUE(TagTableEditorTestAccess::CanUndoLastSave(editor));
   UndoLastSaveAndWait(&editor);
-  EXPECT_EQ(u"Newer title"_s, ReadSong(file_b).title());
+  EXPECT_EQ(old_title, ReadSong(file_b).title());
 
 }
 

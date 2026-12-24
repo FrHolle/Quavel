@@ -3832,6 +3832,85 @@ TEST_F(TaggerTest, TestASFAudioFilePlaycountAndRatingReplaced) {
 
 }
 
+// Regression test: The first value of an attribute was the last one after each saving, since TagLib writes the first value to another object than the others.
+TEST_F(TaggerTest, TestASFAudioFileSavingKeepsOrderOfValues) {
+
+  TemporaryResource r(u":/audio/strawberry.asf"_s);
+
+  QMap<QString, QStringList> properties;
+  properties.insert(u"TITLE"_s, QStringList() << u"Title"_s);
+  properties.insert(u"GENRE"_s, QStringList() << u"A"_s << u"B"_s << u"C"_s);
+  properties.insert(u"COMPOSER"_s, QStringList() << u"D"_s << u"E"_s);
+  ASSERT_TRUE(tagger_client_->WritePropertiesBlocking(r.fileName(), properties).success());
+
+  for (int i = 0; i < 3; ++i) {
+    QMap<QString, QStringList> saved_properties;
+    ASSERT_TRUE(tagger_client_->ReadPropertiesBlocking(r.fileName(), &saved_properties).success());
+    EXPECT_EQ(properties.value(u"GENRE"_s), saved_properties.value(u"GENRE"_s)) << i;
+    EXPECT_EQ(properties.value(u"COMPOSER"_s), saved_properties.value(u"COMPOSER"_s)) << i;
+    ASSERT_TRUE(tagger_client_->SaveSongRatingBlocking(r.fileName(), 0.2F * static_cast<float>(i + 1)).success());
+  }
+
+}
+
+// The tags as they are in the file have the values and types the text tags don't have.
+TEST_F(TaggerTest, TestASFAudioFileRawTags) {
+
+  TemporaryResource r(u":/audio/strawberry.asf"_s);
+
+  {
+    TagLib::ASF::File file(TagLibFileName(r.fileName()).data());
+    ASSERT_TRUE(file.isValid());
+    file.tag()->setTitle("Title");
+    file.tag()->setArtist("Artist");
+    file.tag()->setCopyright("Copyright");
+    TagLib::ASF::AttributeList authors;
+    authors.append(TagLib::ASF::Attribute(TagLib::String("Author A")));
+    authors.append(TagLib::ASF::Attribute(TagLib::String("Author B")));
+    file.tag()->setAttribute("Author", authors);
+    file.tag()->setAttribute("WM/TrackNumber", TagLib::ASF::Attribute(static_cast<unsigned int>(3)));
+    file.tag()->setAttribute("Own/Bool", TagLib::ASF::Attribute(true));
+    file.tag()->setAttribute("Own/Number", TagLib::ASF::Attribute(static_cast<unsigned long long>(12345678901ULL)));
+    file.tag()->setAttribute("Own/Data", TagLib::ASF::Attribute(TagLib::ByteVector("\x00\x01\x02 ", 4)));
+    TagLib::ASF::Attribute stream_attribute(TagLib::String("Stream 2"));
+    stream_attribute.setStream(2);
+    file.tag()->setAttribute("Own/Stream", stream_attribute);
+    ASSERT_TRUE(file.save());
+  }
+
+  TaggerTagLib tagger;
+  QMap<QString, QStringList> raw_tags;
+  ASSERT_TRUE(tagger.ReadRawTags(r.fileName(), &raw_tags).success());
+  EXPECT_EQ(QStringList() << u"Title"_s, raw_tags.value(u"ASF:Content Description/Title"_s));
+  EXPECT_EQ(2, raw_tags.value(u"ASF:Author"_s).count());
+  EXPECT_TRUE(raw_tags.contains(u"ASF:Own/Data"_s));
+
+  // Everything is replaced by other tags, and by nothing.
+  for (const bool clear : {false, true}) {
+    QMap<QString, QStringList> properties;
+    if (!clear) {
+      properties.insert(u"TITLE"_s, QStringList() << u"New"_s);
+      properties.insert(u"ARTIST"_s, QStringList() << u"New"_s);
+    }
+    ASSERT_TRUE(tagger.WriteProperties(r.fileName(), properties).success());
+    QMap<QString, QStringList> changed_tags;
+    ASSERT_TRUE(tagger.ReadRawTags(r.fileName(), &changed_tags).success());
+    EXPECT_NE(raw_tags, changed_tags);
+
+    ASSERT_TRUE(tagger.WriteProperties(r.fileName(), raw_tags).success());
+    QMap<QString, QStringList> restored_tags;
+    ASSERT_TRUE(tagger.ReadRawTags(r.fileName(), &restored_tags).success());
+    EXPECT_EQ(raw_tags, restored_tags);
+  }
+
+  // Files of other types have only text tags.
+  TemporaryResource flac(u":/audio/strawberry.flac"_s);
+  QMap<QString, QStringList> flac_tags;
+  EXPECT_TRUE(tagger.ReadRawTags(flac.fileName(), &flac_tags).success());
+  EXPECT_TRUE(flac_tags.isEmpty());
+
+}
+
 TEST_F(TaggerTest, TestASFAudioFileWritePlaycountAndRating) {
 
   TemporaryResource r(u":/audio/strawberry.asf"_s);

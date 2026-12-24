@@ -183,10 +183,14 @@ void TagSaveJob::SaveTags() {
     for (QMap<QString, QStringList>::const_iterator it = extended.constBegin(); it != extended.constEnd(); ++it) {
       if (!it.value().isEmpty() && !properties_after.contains(it.key())) *unsupported_keys << it.key();
     }
-    // TagLib joins several artists of ASF files to one, and doesn't keep the order of other values, so the previous tags can't be written again.
-    if (filetype == Song::FileType::ASF) return;
     undo_item->before = properties_before;
     undo_item->after = properties_after;
+    // The text tags of ASF files don't have everything, so the tags are taken back as they were in the file.
+    if (filetype == Song::FileType::ASF) {
+      TagSaveUndo::KeepRawTags(&undo_item->before);
+      TagSaveUndo::KeepRawTags(&undo_item->after);
+      if (undo_item->after.isEmpty()) return;
+    }
     TagSaveUndo::KeepChanged(&undo_item->before, &undo_item->after);
     *undo_available = true;
   }, save_tags_options, ID3v2VersionFromNumber(changes.id3v2_version));
@@ -554,7 +558,16 @@ void TagUndoJob::RestoreTags() {
     result->written = true;
   };
   TaggerReplyPtr reply;
-  if (item_.rating_changed || version_changed || playcount_changed) {
+  if (song_.filetype() == Song::FileType::ASF) {
+    // The rating and the play count are tags like the others here.
+    reply = tagger_client_->UpdatePropertiesAsync(filename(), [item = item_, result](const TagSaveUndo::Properties &properties_before, TagSaveUndo::Properties *properties) {
+      Q_UNUSED(properties_before)
+      result->restored = TagSaveUndo::Restore(item, properties, &result->skipped);
+      result->rating_restored = item.rating_changed && !result->skipped.contains(QLatin1String(TagSaveUndo::kRawRatingTag));
+      return !result->restored.isEmpty();
+    }, properties_saved, true);
+  }
+  else if (item_.rating_changed || version_changed || playcount_changed) {
     TaggerClient::SaveOptions save_tags_options;
     if (item_.rating_changed) save_tags_options |= TaggerClient::SaveOption::Rating;
     if (playcount_changed) save_tags_options |= TaggerClient::SaveOption::Playcount;
@@ -621,8 +634,8 @@ void TagUndoJob::TagsRestored(const TagsResult &result, const bool success, cons
       skipped << TagTableModel::FieldTitle(u"statistics_reset"_s);
     }
   }
-  if (!skipped.isEmpty()) errors_ << tr("%1: these tags were changed by something else since and are kept: %2").arg(filename(), skipped.join(u", "_s));
-  if (!failed.isEmpty()) errors_ << tr("%1: these tags could not be taken back: %2").arg(filename(), failed.join(u", "_s));
+  if (!skipped.isEmpty()) errors_ << tr("%1: these tags were changed by something else since and are kept: %2").arg(filename(), TagSaveUndo::KeyNames(skipped).join(u", "_s));
+  if (!failed.isEmpty()) errors_ << tr("%1: these tags could not be taken back: %2").arg(filename(), TagSaveUndo::KeyNames(failed).join(u", "_s));
   rating_restored_ = result.rating_restored;
   if (result.rating_restored || !result.restored.isEmpty()) restored_ = true;
 

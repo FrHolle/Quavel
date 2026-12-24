@@ -19,6 +19,8 @@
 
 #include "config.h"
 
+#include <algorithm>
+
 #include <QtGlobal>
 #include <QObject>
 #include <QThread>
@@ -266,6 +268,11 @@ void TaggerClient::ProcessRequest(TaggerRequestPtr request) {
           if (update_properties) {
             update = [update_properties, properties_before](QMap<QString, QStringList> *properties) { return update_properties(properties_before, properties); };
           }
+          if (properties_saved && song.filetype() == Song::FileType::ASF) {
+            // Added after the text tags for the update were copied, so they are not written.
+            const TaggerResult raw_result = tagger_.ReadRawTags(write_file_request->filename, &properties_before);
+            if (!raw_result.success()) qLog(Error) << "Could not read the tags of" << write_file_request->filename << raw_result.error_string();
+          }
           result = tagger_.WriteFile(write_file_request->filename, song, write_file_request->save_tags_options, write_file_request->save_tag_cover_data, write_file_request->tag_id3v2_version, update);
           if (result.success() && properties_saved) {
             ReportSavedProperties(write_file_request->filename, properties_before, properties_saved);
@@ -280,6 +287,9 @@ void TaggerClient::ProcessRequest(TaggerRequestPtr request) {
       const TaggerFileLocks::Locker l(&file_locks_, write_file_request->filename, TaggerFileLocks::Mode::Write);
       QMap<QString, QStringList> properties_before;
       result = tagger_.ReadProperties(write_file_request->filename, &properties_before);
+      if (result.success() && write_file_request->update_raw_tags) {
+        result = tagger_.ReadRawTags(write_file_request->filename, &properties_before);
+      }
       if (result.success()) {
         QMap<QString, QStringList> properties = properties_before;
         if (write_file_request->update_properties(properties_before, &properties)) {
@@ -344,7 +354,11 @@ void TaggerClient::ReportSavedProperties(const QString &filename, const QMap<QSt
 
   // Read from the file, some formats don't have all tags as they were set.
   QMap<QString, QStringList> properties_after;
-  const TaggerResult result = tagger_.ReadProperties(filename, &properties_after);
+  TaggerResult result = tagger_.ReadProperties(filename, &properties_after);
+  const bool raw_tags = std::any_of(properties_before.keyBegin(), properties_before.keyEnd(), [](const QString &key) { return key.startsWith(QLatin1String(TaggerTagLib::kRawTagPrefix)); });
+  if (result.success() && raw_tags) {
+    result = tagger_.ReadRawTags(filename, &properties_after);
+  }
   if (result.success()) {
     properties_saved(properties_before, properties_after);
   }
@@ -502,7 +516,7 @@ TaggerReplyPtr TaggerClient::UpdateFileAsync(const QString &filename, const std:
 
 }
 
-TaggerReplyPtr TaggerClient::UpdatePropertiesAsync(const QString &filename, const UpdateProperties &update_properties, const PropertiesSaved &properties_saved) {
+TaggerReplyPtr TaggerClient::UpdatePropertiesAsync(const QString &filename, const UpdateProperties &update_properties, const PropertiesSaved &properties_saved, const bool update_raw_tags) {
 
   Q_ASSERT(exited_ || QThread::currentThread() != thread());
 
@@ -512,6 +526,7 @@ TaggerReplyPtr TaggerClient::UpdatePropertiesAsync(const QString &filename, cons
   request->reply = reply;
   request->filename = filename;
   request->update_properties = update_properties;
+  request->update_raw_tags = update_raw_tags;
   request->properties_saved = properties_saved;
 
   EnqueueRequest(request);

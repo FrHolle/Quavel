@@ -1133,7 +1133,63 @@ TagLib::ID3v2::Version TaggerTagLib::ID3v2VersionToSave(const TagLib::ID3v2::Tag
 }
 
 // Saves the file, with the given ID3v2 version for files with ID3v2 tags.
+// TagLib writes the first value of an attribute to the extended content description and the others to the metadata library, which is in the header extension, and reads them in the order of these objects in the file.
+// When the header extension is first, the first value would be the last one after saving, so the values are set in the order which is read as the current order.
+void TaggerTagLib::KeepASFValueOrder(TagLib::ASF::File *file) {
+
+  if (!file->tag()) return;
+
+  const TagLib::ByteVector header_extension_guid("\xB5\x03\xBF\x5F\x2E\xA9\xCF\x11\x8E\xE3\x00\xC0\x0C\x20\x53\x65", 16);
+  const TagLib::ByteVector extended_content_description_guid("\x40\xA4\xD0\xD2\x07\xE3\xD2\x11\x97\xF0\x00\xA0\xC9\x5E\xA8\x50", 16);
+
+  // The header has its GUID and size, the number of objects and two reserved bytes, the objects start with their GUID and size.
+  file->seek(24);
+  const TagLib::ByteVector count_data = file->readBlock(4);
+  if (count_data.size() != 4) return;
+  const uint count = count_data.toUInt(false);
+  bool header_extension_first = false;
+  qint64 position = 30;
+  for (uint i = 0; i < count; ++i) {
+    file->seek(static_cast<TagLibOffsetType>(position));
+    const TagLib::ByteVector object = file->readBlock(24);
+    if (object.size() != 24) break;
+    const TagLib::ByteVector guid = object.mid(0, 16);
+    if (guid == extended_content_description_guid) break;
+    if (guid == header_extension_guid) {
+      // A missing extended content description is added at the end.
+      header_extension_first = true;
+      break;
+    }
+    const qint64 size = object.mid(16, 8).toLongLong(false);
+    if (size < 24 || size > file->length() - position) break;
+    position += size;
+  }
+  if (!header_extension_first) return;
+
+  TagLib::ASF::AttributeListMap &attributes_map = file->tag()->attributeListMap();
+  for (TagLib::ASF::AttributeListMap::Iterator it = attributes_map.begin(); it != attributes_map.end(); ++it) {
+    TagLib::ASF::AttributeList &attributes = it->second;
+    if (attributes.size() < 2) continue;
+    // Only plain values are written to the extended content description.
+    const bool plain = std::all_of(attributes.begin(), attributes.end(), [](const TagLib::ASF::Attribute &attribute) {
+      return attribute.type() != TagLib::ASF::Attribute::GuidType && attribute.dataSize() <= 65535 && attribute.language() == 0 && attribute.stream() == 0;
+    });
+    if (!plain) continue;
+    const TagLib::ASF::Attribute last = attributes.back();
+    TagLib::ASF::AttributeList::Iterator last_it = attributes.end();
+    --last_it;
+    attributes.erase(last_it);
+    attributes.prepend(last);
+  }
+
+}
+
 bool TaggerTagLib::SaveFile(TagLib::FileRef *fileref, const TagID3v2Version tag_id3v2_version) {
+
+  if (TagLib::ASF::File *file_asf = dynamic_cast<TagLib::ASF::File*>(fileref->file())) {
+    KeepASFValueOrder(file_asf);
+    return file_asf->save();
+  }
 
   if (TagLib::MPEG::File *file_mpeg = dynamic_cast<TagLib::MPEG::File*>(fileref->file())) {
     // The tags are duplicated here like TagLib does when saving, except for the comment, which TagLib reads from the comments frames with a description, like the frames of iTunes, when the ID3v2 tag has no comment.
@@ -3890,7 +3946,179 @@ void TaggerTagLib::ReadProperties(TagLib::File *file, QMap<QString, QStringList>
 
 }
 
+const char TaggerTagLib::kRawTagPrefix[] = "ASF:";
+
+namespace {
+
+// The tags of the content description, which are not attributes, and can't have the same key as an attribute.
+constexpr char kRawASFTitle[] = "ASF:Content Description/Title";
+constexpr char kRawASFAuthor[] = "ASF:Content Description/Author";
+constexpr char kRawASFCopyright[] = "ASF:Content Description/Copyright";
+constexpr char kRawASFDescription[] = "ASF:Content Description/Description";
+constexpr char kRawASFRating[] = "ASF:Content Description/Rating";
+constexpr char kASF_Picture[] = "WM/Picture";
+
+// The type, language, stream and value of the attribute.
+QString RawASFAttribute(const TagLib::ASF::Attribute &attribute) {
+
+  QString value;
+  switch (attribute.type()) {
+    case TagLib::ASF::Attribute::UnicodeType:
+      value = QString::fromUtf8(attribute.toString().toCString(true));
+      break;
+    case TagLib::ASF::Attribute::BoolType:
+      value = QString::number(attribute.toBool() ? 1 : 0);
+      break;
+    case TagLib::ASF::Attribute::DWordType:
+      value = QString::number(attribute.toUInt());
+      break;
+    case TagLib::ASF::Attribute::QWordType:
+      value = QString::number(attribute.toULongLong());
+      break;
+    case TagLib::ASF::Attribute::WordType:
+      value = QString::number(attribute.toUShort());
+      break;
+    case TagLib::ASF::Attribute::BytesType:
+    case TagLib::ASF::Attribute::GuidType:{
+      const TagLib::ByteVector data = attribute.toByteVector();
+      value = QString::fromLatin1(QByteArray(data.data(), static_cast<qsizetype>(data.size())).toBase64());
+      break;
+    }
+  }
+
+  return QStringLiteral("%1 %2 %3 ").arg(static_cast<int>(attribute.type())).arg(attribute.language()).arg(attribute.stream()) + value;
+
+}
+
+std::optional<TagLib::ASF::Attribute> ASFAttributeFromRaw(const QString &raw) {
+
+  const qsizetype type_end = raw.indexOf(u' ');
+  const qsizetype language_end = raw.indexOf(u' ', type_end + 1);
+  const qsizetype stream_end = raw.indexOf(u' ', language_end + 1);
+  if (type_end < 0 || language_end < 0 || stream_end < 0) return std::nullopt;
+
+  const QString value = raw.mid(stream_end + 1);
+  TagLib::ASF::Attribute attribute;
+  switch (raw.left(type_end).toInt()) {
+    case TagLib::ASF::Attribute::UnicodeType:
+      attribute = TagLib::ASF::Attribute(TagLib::String(value.toUtf8().constData(), TagLib::String::UTF8));
+      break;
+    case TagLib::ASF::Attribute::BoolType:
+      attribute = TagLib::ASF::Attribute(value.toInt() != 0);
+      break;
+    case TagLib::ASF::Attribute::DWordType:
+      attribute = TagLib::ASF::Attribute(static_cast<unsigned int>(value.toUInt()));
+      break;
+    case TagLib::ASF::Attribute::QWordType:
+      attribute = TagLib::ASF::Attribute(static_cast<unsigned long long>(value.toULongLong()));
+      break;
+    case TagLib::ASF::Attribute::WordType:
+      attribute = TagLib::ASF::Attribute(static_cast<unsigned short>(value.toUShort()));
+      break;
+    case TagLib::ASF::Attribute::BytesType:{
+      const QByteArray data = QByteArray::fromBase64(value.toLatin1());
+      attribute = TagLib::ASF::Attribute(TagLib::ByteVector(data.constData(), static_cast<unsigned int>(data.size())));
+      break;
+    }
+    default:
+      // TagLib can't create GUID attributes, they are kept by the caller.
+      return std::nullopt;
+  }
+  attribute.setLanguage(raw.mid(type_end + 1, language_end - type_end - 1).toInt());
+  attribute.setStream(raw.mid(language_end + 1, stream_end - language_end - 1).toInt());
+
+  return attribute;
+
+}
+
+}  // namespace
+
+void TaggerTagLib::ReadRawTags(const TagLib::ASF::Tag *tag, QMap<QString, QStringList> *properties) {
+
+  const auto insert_text = [properties](const char *key, const TagLib::String &text) {
+    if (!text.isEmpty()) properties->insert(QLatin1String(key), QStringList() << TagLibStringToQString(text));
+  };
+  insert_text(kRawASFTitle, tag->title());
+  insert_text(kRawASFAuthor, tag->artist());
+  insert_text(kRawASFCopyright, tag->copyright());
+  insert_text(kRawASFDescription, tag->comment());
+  insert_text(kRawASFRating, tag->rating());
+
+  const TagLib::ASF::AttributeListMap &attributes_map = tag->attributeListMap();
+  for (TagLib::ASF::AttributeListMap::ConstIterator it = attributes_map.begin(); it != attributes_map.end(); ++it) {
+    if (it->first == kASF_Picture || it->second.isEmpty()) continue;
+    QStringList values;
+    for (const TagLib::ASF::Attribute &attribute : it->second) {
+      values << RawASFAttribute(attribute);
+    }
+    properties->insert(QLatin1String(kRawTagPrefix) + TagLibStringToQString(it->first), values);
+  }
+
+}
+
+void TaggerTagLib::SetRawTags(TagLib::ASF::Tag *tag, const QMap<QString, QStringList> &properties) {
+
+  QMap<QString, QStringList> current_properties;
+  ReadRawTags(tag, &current_properties);
+
+  const auto text = [&properties](const char *key) { return QStringToTagLibString(properties.value(QLatin1String(key)).value(0)); };
+  tag->setTitle(text(kRawASFTitle));
+  tag->setArtist(text(kRawASFAuthor));
+  tag->setCopyright(text(kRawASFCopyright));
+  tag->setComment(text(kRawASFDescription));
+  tag->setRating(text(kRawASFRating));
+
+  const QString content_description_prefix = QLatin1String(kRawTagPrefix) + u"Content Description/"_s;
+  const QStringList current_keys = current_properties.keys();
+  for (const QString &key : current_keys) {
+    if (key.startsWith(content_description_prefix) || properties.contains(key)) continue;
+    tag->removeItem(QStringToTagLibString(key.mid(static_cast<qsizetype>(qstrlen(kRawTagPrefix)))));
+  }
+  for (QMap<QString, QStringList>::const_iterator it = properties.constBegin(); it != properties.constEnd(); ++it) {
+    if (!it.key().startsWith(QLatin1String(kRawTagPrefix)) || it.key().startsWith(content_description_prefix)) continue;
+    // Not set again when it's the same, so an attribute which can't be created is kept.
+    if (current_properties.value(it.key()) == it.value()) continue;
+    TagLib::ASF::AttributeList attributes;
+    for (const QString &value : it.value()) {
+      if (const std::optional<TagLib::ASF::Attribute> attribute = ASFAttributeFromRaw(value)) attributes.append(*attribute);
+    }
+    tag->setAttribute(QStringToTagLibString(it.key().mid(static_cast<qsizetype>(qstrlen(kRawTagPrefix)))), attributes);
+  }
+
+}
+
+TaggerResult TaggerTagLib::ReadRawTags(const QString &filename, QMap<QString, QStringList> *properties) const {
+
+  if (filename.isEmpty()) {
+    return TaggerResult::ErrorCode::FilenameMissing;
+  }
+
+  if (!QFile::exists(filename)) {
+    return TaggerResult::ErrorCode::FileDoesNotExist;
+  }
+
+  ScopedPtr<TagLib::IOStream> stream(factory_->GetReadOnlyStream(filename));
+  ScopedPtr<TagLib::FileRef> fileref(factory_->GetFileRef(&*stream));
+  if (!fileref || fileref->isNull() || !fileref->file()) {
+    qLog(Error) << "TagLib could not open file" << filename;
+    return TaggerResult::ErrorCode::FileOpenError;
+  }
+
+  if (const TagLib::ASF::File *file_asf = dynamic_cast<TagLib::ASF::File*>(fileref->file()); file_asf && file_asf->tag()) {
+    ReadRawTags(file_asf->tag(), properties);
+  }
+
+  return TaggerResult::ErrorCode::Success;
+
+}
+
 TagLib::PropertyMap TaggerTagLib::SetProperties(TagLib::File *file, const QMap<QString, QStringList> &properties) {
+
+  // The tags as they were in the file replace everything the text tags would set.
+  if (TagLib::ASF::File *file_asf = dynamic_cast<TagLib::ASF::File*>(file); file_asf && file_asf->tag() && std::any_of(properties.keyBegin(), properties.keyEnd(), [](const QString &key) { return key.startsWith(QLatin1String(kRawTagPrefix)); })) {
+    SetRawTags(file_asf->tag(), properties);
+    return TagLib::PropertyMap();
+  }
 
   TagLib::PropertyMap map;
   for (QMap<QString, QStringList>::const_iterator it = properties.constBegin(); it != properties.constEnd(); ++it) {
