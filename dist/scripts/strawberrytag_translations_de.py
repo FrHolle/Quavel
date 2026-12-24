@@ -586,6 +586,7 @@ DE.update({
   'The play statistics are reset when saving.': 'Die Wiedergabestatistik wird beim Speichern zurückgesetzt.',
   'Only songs in the collection have play statistics.': 'Nur Titel in der Sammlung haben eine Wiedergabestatistik.',
   "the file doesn't exist anymore": 'die Datei gibt es nicht mehr',
+  "the LRC file can't be read": 'die LRC-Datei lässt sich nicht lesen',
   'Could not remove the cover from %1: %2': 'Das Titelbild konnte nicht aus %1 entfernt werden: %2',
   'Could not save the synchronized lyrics of %1: %2': 'Die synchronisierten Songtexte von %1 konnten nicht gespeichert werden: %2',
   'Could not save the lyrics of %1: %2': 'Der Songtext von %1 konnte nicht gespeichert werden: %2',

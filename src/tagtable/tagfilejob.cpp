@@ -377,9 +377,14 @@ void TagSaveJob::SaveLyrics(const bool synced) {
     case Song::StorageType::File:{
       const QString lrc_filename = Utilities::LRCFilename(filename());
       change.lrc_file = TagSaveUndo::FileBefore(lrc_filename);
+      // Like lyrics in the tags, they are only replaced when the previous ones can be read.
+      if (!change.lrc_file) {
+        LyricsSaved(synced, false, tr("the LRC file can't be read"));
+        return;
+      }
       const QString error = WriteLrcFile(lrc_filename, change.after);
       if (error.isEmpty()) {
-        if (change.lrc_file) TagSaveUndo::SetFileAfter(&*change.lrc_file);
+        TagSaveUndo::SetFileAfter(&*change.lrc_file);
         // With the time of the file the collection watcher does not see the new file as changed.
         change.lrc_mtime_after = change.after.isEmpty() ? 0 : Utilities::FileMtimeMsec(lrc_filename);
         // Without lyrics they are not stored anywhere anymore.

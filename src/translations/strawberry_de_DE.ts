@@ -12265,6 +12265,10 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die synchronisierten Songtexte von %1 konnten nicht gespeichert werden: %2</translation>
     </message>
     <message>
+      <source>the LRC file can&apos;t be read</source>
+      <translation>die LRC-Datei lässt sich nicht lesen</translation>
+    </message>
+    <message>
       <source>Could not save the lyrics of %1: %2</source>
       <translation>Der Songtext von %1 konnte nicht gespeichert werden: %2</translation>
     </message>

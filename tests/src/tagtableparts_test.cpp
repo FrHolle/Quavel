@@ -744,6 +744,26 @@ TEST_F(TagTablePartsTest, LyricsStorages) {
 
 }
 
+// An LRC file which can't be read before is not replaced, it could not be taken back.
+TEST_F(TagTablePartsTest, UnreadableLrcFileIsKept) {
+
+  const QString filename = CopyFile(u"flac"_s, u"a"_s);
+  const QString lrc_filename = Utilities::LRCFilename(filename);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(filename)));
+  ChangeLyrics(&editor, 0, true, u"[00:01.00]New"_s, Song::StorageType::File);
+  constexpr qint64 kSize = 65LL * 1024 * 1024;
+  QFile file(lrc_filename);
+  ASSERT_TRUE(file.open(QIODevice::WriteOnly) && file.resize(kSize));
+  file.close();
+  MessageBoxAnswer answer(QMessageBox::Cancel);
+  Save(&editor);
+  EXPECT_EQ(1, answer.warnings());
+  EXPECT_TRUE(Access::Model(editor)->HasChanges());
+  EXPECT_EQ(kSize, QFileInfo(lrc_filename).size());
+
+}
+
 // Lyrics which were changed by something else since the saving are kept.
 TEST_F(TagTablePartsTest, LyricsChangedSinceAreKept) {
 
