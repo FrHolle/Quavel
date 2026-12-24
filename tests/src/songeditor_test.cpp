@@ -51,6 +51,8 @@
 #include <QDir>
 #include <QStringList>
 #include <QDialogButtonBox>
+#include <QMessageBox>
+#include <QApplication>
 
 #include "includes/shared_ptr.h"
 #include "core/song.h"
@@ -74,6 +76,7 @@
 #include "streaming/streamingservices.h"
 #include "tagtable/tagtableeditor.h"
 #include "tagtable/tagtablemodel.h"
+#include "tagtable/tageditorswitch.h"
 #include "songeditor/tageditor.h"
 #include "songeditor/lyricseditor.h"
 #include "songeditor/lyricssearchtype.h"
@@ -975,6 +978,160 @@ TEST_F(SongEditorTest, LyricsEditorFromTagTableKeepsUnsavedChanges) {
   ASSERT_TRUE(WaitFor([this]() { return collection_backend_->GetAllSongs().first().title() == u"New title"_s; }));
   EXPECT_EQ(u"New lyrics"_s, collection_backend_->GetAllSongs().first().lyrics());
   EXPECT_FALSE(model->HasChanges());
+
+}
+
+// Answers the questions of the button for the tag table, other message boxes are only closed.
+class SwitchAnswer {
+ public:
+  explicit SwitchAnswer(const QMessageBox::StandardButton answer) : questions_(0) {
+    timer_.setInterval(10);
+    QObject::connect(&timer_, &QTimer::timeout, &timer_, [this, answer]() {
+      QMessageBox *message_box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget());
+      if (!message_box) return;
+      if (message_box->button(answer)) {
+        ++questions_;
+        message_box->button(answer)->click();
+      }
+      else {
+        message_box->reject();
+      }
+    });
+    timer_.start();
+  }
+  int questions() const { return questions_; }
+
+ private:
+  QTimer timer_;
+  int questions_;
+};
+
+// The button for the tag table closes the tag editor and opens the same songs, unsaved changes are not lost without asking.
+TEST_F(SongEditorTest, TagEditorSwitchesToTagTable) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  const Song song_a = CreateSong(temp_dir, u"a.mp3"_s);
+  const Song song_b = CreateSong(temp_dir, u"b.mp3"_s);
+  const QString filename = song_a.url().toLocalFile();
+  const QString old_title = song_a.title();
+
+  SharedPtr<AlbumCoverLoader> albumcover_loader = make_shared<AlbumCoverLoader>(tagger_client_);
+  TagEditor editor(make_shared<NetworkAccessManager>(), tagger_client_, collection_backend_, albumcover_loader, make_shared<CurrentAlbumCoverLoader>(albumcover_loader), make_shared<CoverProviders>(), lyrics_providers_, make_shared<StreamingServices>(), credentials_manager_);
+  TagEditorSwitch *tag_editor_switch = new TagEditorSwitch(&editor);
+  SongList opened_songs;
+  int opened = 0;
+  QObject::connect(tag_editor_switch, &TagEditorSwitch::OpenInTagTable, &editor, [&opened_songs, &opened](const SongList &songs) {
+    opened_songs = songs;
+    ++opened;
+  });
+  QPushButton *button = editor.findChild<QPushButton*>(u"button_tag_table"_s);
+  ASSERT_NE(nullptr, button);
+  EXPECT_EQ(&editor, button->window());
+  LineEdit *title = editor.findChild<LineEdit*>(u"title"_s);
+  ASSERT_NE(nullptr, title);
+  QTabWidget *tab_widget = editor.findChild<QTabWidget*>(u"tab_widget"_s);
+  ASSERT_NE(nullptr, tab_widget);
+  // The dialog to choose the fetched tags has a list with the same name.
+  QListWidget *song_list = nullptr;
+  for (QListWidget *list : editor.findChildren<QListWidget*>(u"song_list"_s)) {
+    if (list->window() == &editor) song_list = list;
+  }
+  ASSERT_NE(nullptr, song_list);
+
+  const auto open = [&]() {
+    editor.SetSongs(SongList() << song_a << song_b);
+    editor.show();
+    ASSERT_TRUE(WaitFor([&editor, tab_widget]() { return editor.songs().count() == 2 && tab_widget->isEnabled(); }));
+    song_list->clearSelection();
+    song_list->setCurrentRow(0);
+    ASSERT_FALSE(editor.HasChanges());
+  };
+
+  // Without changes there is no question.
+  {
+    ASSERT_NO_FATAL_FAILURE(open());
+    SwitchAnswer answer(QMessageBox::Cancel);
+    button->click();
+    EXPECT_EQ(0, answer.questions());
+    EXPECT_EQ(1, opened);
+    EXPECT_EQ(2, opened_songs.count());
+    EXPECT_FALSE(editor.isVisible());
+  }
+
+  // A new cover is a change too.
+  {
+    ASSERT_NO_FATAL_FAILURE(open());
+    QImage image(16, 16, QImage::Format_RGB32);
+    image.fill(Qt::red);
+    TagEditorTestAccess::SetNewCover(&editor, AlbumCoverImageResult(QUrl(), QString(), QByteArray(), image));
+    EXPECT_TRUE(editor.HasChanges());
+    SwitchAnswer answer(QMessageBox::Cancel);
+    button->click();
+    EXPECT_EQ(1, answer.questions());
+    EXPECT_EQ(1, opened);
+    EXPECT_TRUE(editor.isVisible());
+    editor.reject();
+  }
+
+  {
+    ASSERT_NO_FATAL_FAILURE(open());
+    title->setText(u"New title"_s);
+    ASSERT_TRUE(editor.HasChanges());
+    {
+      SwitchAnswer answer(QMessageBox::Cancel);
+      button->click();
+      EXPECT_EQ(1, answer.questions());
+      EXPECT_EQ(1, opened);
+      EXPECT_TRUE(editor.isVisible());
+      EXPECT_EQ(u"New title"_s, editor.songs().first().title());
+    }
+    SwitchAnswer answer(QMessageBox::Discard);
+    button->click();
+    EXPECT_EQ(1, answer.questions());
+    EXPECT_EQ(2, opened);
+    EXPECT_FALSE(editor.isVisible());
+    EXPECT_EQ(old_title, opened_songs.first().title());
+    Song song(Song::Source::LocalFile);
+    ASSERT_TRUE(tagger_client_->ReadFileBlocking(filename, song).success());
+    EXPECT_EQ(old_title, song.title());
+  }
+
+  {
+    ASSERT_NO_FATAL_FAILURE(open());
+    title->setText(u"New title"_s);
+    SwitchAnswer answer(QMessageBox::Save);
+    button->click();
+    EXPECT_EQ(1, answer.questions());
+    ASSERT_TRUE(WaitFor([&opened]() { return opened == 3; }));
+    EXPECT_FALSE(editor.isVisible());
+    Song song(Song::Source::LocalFile);
+    ASSERT_TRUE(tagger_client_->ReadFileBlocking(filename, song).success());
+    EXPECT_EQ(u"New title"_s, song.title());
+  }
+
+  // The saving is not started with lyrics which are not valid, a normal saving later must not open the tag table.
+  {
+    ASSERT_NO_FATAL_FAILURE(open());
+    LyricsTab *synced_lyrics_tab = nullptr;
+    for (LyricsTab *lyrics_tab : editor.findChildren<LyricsTab*>()) {
+      if (lyrics_tab->synced()) synced_lyrics_tab = lyrics_tab;
+    }
+    ASSERT_NE(nullptr, synced_lyrics_tab);
+    synced_lyrics_tab->lyrics()->setPlainText(u"No timestamp"_s);
+    SwitchAnswer answer(QMessageBox::Save);
+    button->click();
+    EXPECT_EQ(1, answer.questions());
+    EXPECT_TRUE(editor.isVisible());
+    synced_lyrics_tab->lyrics()->setPlainText(QString());
+    QSignalSpy spy_accepted(&editor, &QDialog::accepted);
+    editor.accept();
+    ASSERT_TRUE(WaitFor([&spy_accepted]() { return spy_accepted.count() > 0; }));
+    QCoreApplication::processEvents();
+    EXPECT_EQ(3, opened);
+  }
+
+  QThreadPool::globalInstance()->waitForDone();
 
 }
 

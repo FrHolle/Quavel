@@ -444,6 +444,12 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
 
   QHBoxLayout *bottom = new QHBoxLayout;
   bottom->addWidget(label_status_, 1);
+  QPushButton *button_tag_editor = new QPushButton(IconLoader::Load(u"edit-rename"_s), tr("Edit track details..."), this);
+  button_tag_editor->setObjectName(u"button_tag_editor"_s);
+  button_tag_editor->setAutoDefault(false);
+  button_tag_editor->setToolTip(tr("Closes this window and opens all its files in the editor with the cover, the rating, the statistics and the fields for sorting."));
+  QObject::connect(button_tag_editor, &QPushButton::clicked, this, &TagTableEditor::SwitchToTagEditor);
+  bottom->addWidget(button_tag_editor);
   QPushButton *button_close = new QPushButton(tr("Close"), this);
   QObject::connect(button_close, &QPushButton::clicked, this, &TagTableEditor::reject);
   bottom->addWidget(button_close);
@@ -1789,10 +1795,23 @@ void TagTableEditor::EditCoverAndDetails() {
 
   if (!tag_editor_) {
     tag_editor_.reset(new TagEditor(network_, tagger_client_, collection_backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this));
+    tag_editor_->setWindowTitle(tr("Edit track details"));
     QObject::connect(&*tag_editor_, &TagEditor::Error, this, &TagTableEditor::Error);
     QObject::connect(&*tag_editor_, &TagEditor::accepted, this, [this]() { SubEditorAccepted(&*tag_editor_); });
   }
   ShowSubEditor(&*tag_editor_, rows);
+
+}
+
+void TagTableEditor::SwitchToTagEditor() {
+
+  if (model_->rowCount() == 0) return;
+  // Both editors change the same fields.
+  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening the track details?"), [this]() { SwitchToTagEditor(); })) return;
+
+  SongList songs;
+  for (int row = 0; row < model_->rowCount(); ++row) songs << model_->entry(row).original;
+  Q_EMIT EditTrackDetails(songs);
 
 }
 

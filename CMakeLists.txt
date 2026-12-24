@@ -904,6 +904,7 @@ set(SOURCES
   src/tagtable/tagtablemodel.cpp
   src/tagtable/tagtablefiltermodel.cpp
   src/tagtable/tagtableeditor.cpp
+  src/tagtable/tageditorswitch.cpp
   src/tagtable/tagconverterdialog.cpp
   src/tagtable/tagtempodialog.cpp
   src/tagtable/tempotapper.cpp
@@ -1258,6 +1259,7 @@ set(HEADERS
   src/tagtable/tagtablemodel.h
   src/tagtable/tagtablefiltermodel.h
   src/tagtable/tagtableeditor.h
+  src/tagtable/tageditorswitch.h
   src/tagtable/tagconverterdialog.h
   src/tagtable/tagtempodialog.h
   src/tagtable/extendedtagsdialog.h

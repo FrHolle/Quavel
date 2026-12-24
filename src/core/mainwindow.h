@@ -192,6 +192,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void LyricsEditorAccepted();
   void EditInTagTable();
   void EditCollectionSongsInTagTable(const SongList &songs);
+  void EditTagTableSongsInTagEditor(const SongList &songs);
   void ShowTagTable();
   void ShowTagTableFolder();
   void TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs);

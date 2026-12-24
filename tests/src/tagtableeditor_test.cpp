@@ -1756,6 +1756,47 @@ TEST_F(TagTableEditorTest, OtherFilesOpenAfterSaving) {
 
 }
 
+// The button for the track details asks for unsaved changes first, and continues after saving.
+TEST_F(TagTableEditorTest, SwitchToTrackDetails) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b)));
+  editor.show();
+  SongList songs;
+  int switched = 0;
+  QObject::connect(&editor, &TagTableEditor::EditTrackDetails, &editor, [&songs, &switched](const SongList &s) {
+    songs = s;
+    ++switched;
+  });
+  QPushButton *button = editor.findChild<QPushButton*>(u"button_tag_editor"_s);
+  ASSERT_NE(button, nullptr);
+
+  {
+    MessageBoxAnswer answer(QMessageBox::Cancel);
+    button->click();
+    EXPECT_EQ(answer.questions(), 0);
+    EXPECT_EQ(switched, 1);
+    EXPECT_EQ(songs.count(), 2);
+    editor.findChild<QTableView*>()->selectAll();
+    TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->setEditText(u"New title"_s);
+    button->click();
+    EXPECT_EQ(answer.questions(), 1);
+    EXPECT_EQ(switched, 1);
+    EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->currentText(), u"New title"_s);
+  }
+  MessageBoxAnswer answer(QMessageBox::Save);
+  button->click();
+  WaitForSaving(&editor);
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_EQ(switched, 2);
+  ASSERT_EQ(songs.count(), 2);
+  EXPECT_EQ(songs.first().title(), u"New title"_s);
+  EXPECT_EQ(ReadSong(file_a).title(), u"New title"_s);
+
+}
+
 }  // namespace
 
 TEST_F(TagTableEditorTest, AudioFilesInFolder) {

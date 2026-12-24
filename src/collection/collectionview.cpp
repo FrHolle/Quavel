@@ -54,6 +54,7 @@
 #include "device/devicemanager.h"
 #include "device/devicestatefiltermodel.h"
 #include "songeditor/tageditor.h"
+#include "tagtable/tageditorswitch.h"
 #include "songeditor/lyricseditor.h"
 #include "dialogs/deleteconfirmationdialog.h"
 #include "organize/organizedialog.h"
@@ -328,6 +329,8 @@ void CollectionView::EditTracks() {
   if (!tag_editor_) {
     tag_editor_ = make_unique<TagEditor>(network_, tagger_client_, backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this);
     QObject::connect(&*tag_editor_, &TagEditor::Error, this, &CollectionView::EditTagError);
+    TagEditorSwitch *tag_editor_switch = new TagEditorSwitch(&*tag_editor_);
+    QObject::connect(tag_editor_switch, &TagEditorSwitch::OpenInTagTable, this, &CollectionView::OpenInTagTable);
   }
   const SongList songs = GetSelectedSongs();
   tag_editor_->SetSongs(songs);

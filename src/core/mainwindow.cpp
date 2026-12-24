@@ -63,6 +63,7 @@
 #include <QActionGroup>
 #include <QShortcut>
 #include <QMessageBox>
+#include <QHash>
 #include <QErrorMessage>
 #include <QColor>
 #include <QFrame>
@@ -132,6 +133,7 @@
 #include "songeditor/tageditor.h"
 #include "songeditor/lyricseditor.h"
 #include "tagtable/tagtableeditor.h"
+#include "tagtable/tageditorswitch.h"
 #include "songeditor/trackselectiondialog.h"
 #include "organize/organizedialog.h"
 #include "widgets/fancytabwidget.h"
@@ -3557,6 +3559,8 @@ TagEditor *MainWindow::CreateTagEditor() {
     tag_editor_playlist_ = tag_editor_pending_playlist_;
     tag_editor_pending_playlist_.clear();
   });
+  TagEditorSwitch *tag_editor_switch = new TagEditorSwitch(tag_editor);
+  QObject::connect(tag_editor_switch, &TagEditorSwitch::OpenInTagTable, this, [this](const SongList &songs) { OpenInTagTable(songs, tag_editor_playlist_); });
   return tag_editor;
 
 }
@@ -3567,6 +3571,7 @@ TagTableEditor *MainWindow::CreateTagTableEditor() {
   QObject::connect(tag_table_editor, &TagTableEditor::Error, this, &MainWindow::ShowErrorDialog);
   QObject::connect(tag_table_editor, &TagTableEditor::SongsSaved, this, &MainWindow::TagTableSongsSaved);
   QObject::connect(tag_table_editor, &TagTableEditor::AddToPlaylist, this, &MainWindow::AddToPlaylist);
+  QObject::connect(tag_table_editor, &TagTableEditor::EditTrackDetails, this, &MainWindow::EditTagTableSongsInTagEditor);
   // Files opened from a folder are not from the playlist the tag table was opened from before.
   QObject::connect(tag_table_editor, &TagTableEditor::FolderOpened, this, [this]() { tag_table_playlist_.clear(); });
   return tag_table_editor;
@@ -3583,6 +3588,49 @@ void MainWindow::EditCollectionSongsInTagTable(const SongList &songs) {
 
   // The songs are not from a playlist.
   OpenInTagTable(songs, nullptr);
+
+}
+
+void MainWindow::EditTagTableSongsInTagEditor(const SongList &songs) {
+
+  // The tag editor can be open already with other songs.
+  if (tag_editor_->isVisible() && tag_editor_->HasChanges()) {
+    if (QMessageBox::question(&*tag_table_editor_, tr("Edit track details"), tr("The track details are open already and have unsaved changes. Discard them and open these files?"), QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Cancel) != QMessageBox::Discard) {
+      tag_editor_->raise();
+      return;
+    }
+  }
+
+  // The items of the playlist the songs were opened from, so they are updated after saving.
+  PlaylistItemPtrList items;
+  Playlist *playlist = tag_table_playlist_;
+  if (playlist) {
+    QHash<QUrl, PlaylistItemPtr> items_by_url;
+    for (int row = 0; row < playlist->rowCount(); ++row) {
+      PlaylistItemPtr item = playlist->item_at(row);
+      if (item && !item->HasStreamMetadata() && !items_by_url.contains(item->OriginalUrl())) items_by_url.insert(item->OriginalUrl(), item);
+    }
+    for (const Song &song : songs) {
+      PlaylistItemPtr item = items_by_url.value(song.url());
+      if (!item) break;
+      items << item;
+    }
+    // The items are assigned to the songs by their order, so without the items when some were removed from the playlist in the meantime.
+    if (items.count() != songs.count()) {
+      items.clear();
+      playlist = nullptr;
+    }
+  }
+
+  tag_table_editor_->close();
+  if (tag_editor_->SetSongs(songs, items)) {
+    tag_editor_playlist_ = playlist;
+  }
+  else {
+    tag_editor_pending_playlist_ = playlist;
+  }
+  tag_editor_->show();
+  tag_editor_->raise();
 
 }
 

@@ -4539,6 +4539,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Edit lyrics...</source>
       <translation>Songtexte bearbeiten …</translation>
     </message>
+    <message>
+      <source>Edit track details</source>
+      <translation>Titeldetails bearbeiten</translation>
+    </message>
+    <message>
+      <source>The track details are open already and have unsaved changes. Discard them and open these files?</source>
+      <translation>Die Titeldetails sind schon geöffnet und haben ungespeicherte Änderungen. Diese verwerfen und die Dateien öffnen?</translation>
+    </message>
 </context>
   <context>
     <name>MessageDialog</name>
@@ -9140,6 +9148,33 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Funktionen: %1, z. B. $if(%disc%,%disc%-)$num(%track%,2). Text in einfachen Anführungszeichen wird unverändert übernommen, $$ ist ein Dollarzeichen.</translation>
     </message>
 </context>
+<context>
+    <name>TagEditorSwitch</name>
+    <message>
+      <source>Edit track details</source>
+      <translation>Titeldetails bearbeiten</translation>
+    </message>
+    <message>
+      <source>Edit tags...</source>
+      <translation>Tags bearbeiten …</translation>
+    </message>
+    <message>
+      <source>Edit tags</source>
+      <translation>Tags bearbeiten</translation>
+    </message>
+    <message>
+      <source>Closes this window and opens the same songs in the tag table, for example to rename the files or search the tags online.</source>
+      <translation>Schließt dieses Fenster und öffnet dieselben Titel in der Tag-Tabelle, zum Beispiel um Dateien umzubenennen oder Tags online zu suchen.</translation>
+    </message>
+    <message>
+      <source>Only local files can be edited in the tag table, no streams and no tracks of a cue sheet.</source>
+      <translation>In der Tag-Tabelle lassen sich nur lokale Dateien bearbeiten, keine Streams und keine Titel eines CUE-Sheets.</translation>
+    </message>
+    <message>
+      <source>There are unsaved changes. Save them before opening the tag table?</source>
+      <translation>Es gibt ungespeicherte Änderungen. Vor dem Öffnen der Tag-Tabelle speichern?</translation>
+    </message>
+</context>
   <context>
     <name>TagTableEditor</name>
     <message>
@@ -9602,6 +9637,22 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Edit tags</source>
       <translation>Tags bearbeiten</translation>
+    </message>
+    <message>
+      <source>Edit track details...</source>
+      <translation>Titeldetails bearbeiten …</translation>
+    </message>
+    <message>
+      <source>Edit track details</source>
+      <translation>Titeldetails bearbeiten</translation>
+    </message>
+    <message>
+      <source>Closes this window and opens all its files in the editor with the cover, the rating, the statistics and the fields for sorting.</source>
+      <translation>Schließt dieses Fenster und öffnet alle seine Dateien im Editor mit Cover, Bewertung, Statistik und Sortierfeldern.</translation>
+    </message>
+    <message>
+      <source>The tag table has unsaved changes. Save them before opening the track details?</source>
+      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Öffnen der Titeldetails speichern?</translation>
     </message>
 </context>
   <context>

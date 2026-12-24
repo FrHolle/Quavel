@@ -122,6 +122,8 @@ class TagTableEditor : public QDialog {
   void SongsSaved(const QList<QUrl> &old_urls, const SongList &songs);
   // Adds the files to a new playlist of Strawberry, the receiver deletes the mime data.
   void AddToPlaylist(QMimeData *mimedata);
+  // Opens the songs in the tag editor instead of the tag table, the receiver closes the tag table. There are no unsaved changes when it's emitted.
+  void EditTrackDetails(const SongList &songs);
   // Emitted when the files of a folder were opened, they are not from a playlist.
   void FolderOpened();
 
@@ -153,6 +155,7 @@ class TagTableEditor : public QDialog {
   void SavePlaylistFile();
   void EditLyrics();
   void EditCoverAndDetails();
+  void SwitchToTagEditor();
   void UpdateStatus();
   // Shows the checks with the number of files found by them in the menu.
   void UpdateChecksMenu();
