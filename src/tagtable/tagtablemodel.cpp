@@ -21,8 +21,11 @@
 #include "tagformatparser.h"
 #include "utilities/strutils.h"
 
+#include <algorithm>
 #include <cmath>
+#include <utility>
 
+#include <QSet>
 #include <QFileInfo>
 #include <QUrl>
 #include <QColor>
@@ -44,6 +47,13 @@ struct FieldChange {
   QString new_value;
 };
 
+QString ChangedInFileText(const QString &title, const QString &file_value) {
+
+  if (file_value.isEmpty()) return TagTableModel::tr("%1 was changed in the file too, it's empty there now. Saving writes the value from the table.").arg(title);
+  return TagTableModel::tr("%1 was changed in the file too, it's \"%2\" there now. Saving writes the value from the table.").arg(title, file_value.left(200));
+
+}
+
 }  // namespace
 
 class TagTableUndoCommand : public QUndoCommand {
@@ -62,6 +72,8 @@ class TagTableUndoCommand : public QUndoCommand {
       model_->SetValueInternal(change.row, change.field, change.new_value);
     }
   }
+
+  const QList<FieldChange> &changes() const { return changes_; }
 
  private:
   TagTableModel *model_;
@@ -292,6 +304,7 @@ QVariant TagTableModel::data(const QModelIndex &idx, const int role) const {
       return Value(idx.row(), field);
     }
     case Qt::ToolTipRole:
+      if (IsChangedInFile(idx.row(), field)) return Utilities::PlainTextForRichWidget(ChangedInFileText(FieldTitle(field), FieldValue(e.original, field)));
       if (idx.column() == Column_Lyrics && !e.current.lyrics().isEmpty()) return Utilities::PlainTextForRichWidget(e.current.lyrics().left(500));
       if (idx.column() == Column_Filename || idx.column() == Column_Path) return Utilities::PlainTextForRichWidget(e.current.url().toLocalFile());
       return QVariant();
@@ -318,8 +331,17 @@ QVariant TagTableModel::data(const QModelIndex &idx, const int role) const {
 
 QVariant TagTableModel::headerData(const int section, const Qt::Orientation orientation, const int role) const {
 
+  if (role == Qt::ToolTipRole && orientation == Qt::Vertical && IsChangedInFile(section)) {
+    QStringList texts;
+    const QStringList fields = EditableFields();
+    for (const QString &field : fields) {
+      if (IsChangedInFile(section, field)) texts << ChangedInFileText(FieldTitle(field), FieldValue(entries_.at(section).original, field));
+    }
+    return Utilities::PlainTextForRichWidget(texts.join(u'\n'));
+  }
   if (role != Qt::DisplayRole) return QVariant();
   if (orientation == Qt::Vertical) {
+    if (IsChangedInFile(section)) return u"! %1"_s.arg(section + 1);
     if (section >= 0 && section < entries_.count() && IsModified(section)) return u"* %1"_s.arg(section + 1);
     return section + 1;
   }
@@ -353,7 +375,7 @@ void TagTableModel::SetSongs(const SongList &songs) {
   beginResetModel();
   entries_.clear();
   for (const Song &song : songs) {
-    entries_ << Entry{song, song, QString()};
+    entries_ << Entry{song, song, QString(), QStringList()};
   }
   undo_stack_->clear();
   endResetModel();
@@ -440,9 +462,67 @@ int TagTableModel::ModifiedCount() const {
 void TagTableModel::ResetRow(const int row, const Song &song) {
 
   if (row < 0 || row >= entries_.count()) return;
-  entries_[row] = Entry{song, song, QString()};
+  entries_[row] = Entry{song, song, QString(), QStringList()};
   Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1));
   Q_EMIT headerDataChanged(Qt::Vertical, row, row);
+
+}
+
+void TagTableModel::RefreshRows(const QList<int> &rows, const SongList &songs) {
+
+  QStringList tag_fields = EditableFields();
+  // The file is read again from the same path, so its name is the same.
+  tag_fields.removeAll(u"filename"_s);
+
+  QSet<std::pair<int, QString>> file_changes;
+  for (qsizetype i = 0; i < rows.count() && i < songs.count(); ++i) {
+    const int row = rows.at(i);
+    if (row < 0 || row >= entries_.count()) continue;
+    Entry &e = entries_[row];
+    const Song &song = songs.at(i);
+    Entry refreshed{song, song, e.new_basename, QStringList()};
+    for (const QString &field : std::as_const(tag_fields)) {
+      const bool changed_in_file = FieldValue(song, field) != FieldValue(e.original, field);
+      if (changed_in_file) file_changes.insert(std::make_pair(row, field));
+      if (!IsFieldModified(row, field)) continue;
+      SetFieldValue(&refreshed.current, field, FieldValue(e.current, field));
+      if (changed_in_file || e.changed_in_file.contains(field)) refreshed.changed_in_file << field;
+    }
+    e = refreshed;
+    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1));
+    Q_EMIT headerDataChanged(Qt::Vertical, row, row);
+  }
+
+  if (file_changes.isEmpty()) return;
+  for (int i = 0; i < undo_stack_->count(); ++i) {
+    const QList<FieldChange> &changes = static_cast<const TagTableUndoCommand*>(undo_stack_->command(i))->changes();
+    if (std::any_of(changes.begin(), changes.end(), [&file_changes](const FieldChange &change) { return file_changes.contains(std::make_pair(change.row, change.field)); })) {
+      undo_stack_->clear();
+      return;
+    }
+  }
+
+}
+
+bool TagTableModel::IsChangedInFile(const int row, const QString &field) const {
+  return row >= 0 && row < entries_.count() && entries_.at(row).changed_in_file.contains(field) && IsFieldModified(row, field);
+}
+
+bool TagTableModel::IsChangedInFile(const int row) const {
+
+  if (row < 0 || row >= entries_.count()) return false;
+  const QStringList &fields = entries_.at(row).changed_in_file;
+  return std::any_of(fields.begin(), fields.end(), [this, row](const QString &field) { return IsFieldModified(row, field); });
+
+}
+
+int TagTableModel::ChangedInFileCount() const {
+
+  int count = 0;
+  for (int row = 0; row < entries_.count(); ++row) {
+    if (IsChangedInFile(row)) ++count;
+  }
+  return count;
 
 }
 

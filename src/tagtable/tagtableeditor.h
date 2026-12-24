@@ -128,6 +128,8 @@ class TagTableEditor : public QDialog {
 
  private Q_SLOTS:
   void SelectionChanged();
+  // The songs were changed, but not the selection, so values typed in the field panel are kept.
+  void SongsChanged();
   void ApplyFieldPanel();
   void Save();
   void Reload();
@@ -182,7 +184,12 @@ class TagTableEditor : public QDialog {
   static Song TableSong(const Song &song, const QMap<QString, QStringList> &properties);
   // Reads the song again from its file for the tag table, the file is read once.
   Song ReloadTableSong(const Song &table_song, Song *song = nullptr) const;
+  // Reads the files again and discards the changes of the rows.
   void ReloadRows(const QList<int> &rows);
+  // Reads the files again after something was written to them, and keeps the changes which are not saved.
+  // Returns the songs as they are in the files, without the changes and with the text of the fields as the tagger reads it, for the collection and the playlist.
+  // The data which is not from the files, like the lyrics in the database, is from base_songs when set, otherwise from the original songs of the rows.
+  SongList RefreshRows(const QList<int> &rows, const SongList &base_songs = SongList());
   void SaveFinished();
   // The value of a field in the field panel, nothing when the values of the files are kept.
   std::optional<QString> FieldPanelValue(const QString &field) const;
@@ -197,6 +204,7 @@ class TagTableEditor : public QDialog {
   bool HasUnsavedChanges() const;
   void SaveAndClose();
   void CloseWindow();
+  void UpdateFieldPanel(const QList<int> &rows);
   void UpdateCoverPreview(const QList<int> &rows);
   // Writes the cover to the files of the rows, embedded and/or as cover file in the album directories, in the image format from the settings, returns the errors.
   QStringList WriteCover(const QList<int> &rows, const QByteArray &image_data, const QString &mimetype, const bool embed, const bool save_cover_file);

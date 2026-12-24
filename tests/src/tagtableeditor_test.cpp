@@ -1403,6 +1403,153 @@ TEST_F(TagTableEditorTest, SaveIncludesTheTextOfAnEditedCell) {
 
 }
 
+Song ModelSong(const QString &title, const QString &artist) {
+  Song song(Song::Source::LocalFile);
+  song.set_url(QUrl::fromLocalFile(u"/music/a.mp3"_s));
+  song.set_title(title);
+  song.set_artist(artist);
+  return song;
+}
+
+// The files are read again: changed fields and the new file name stay, unchanged fields get the value from the file.
+TEST(TagTableModelTest, RefreshKeepsChanges) {
+
+  TagTableModel model;
+  model.SetSongs(SongList() << ModelSong(u"Title"_s, u"Artist"_s) << ModelSong(u"Other"_s, u"Other"_s));
+  model.ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"My title"_s} << TagTableModel::Change{0, u"filename"_s, u"b"_s}, u"test"_s);
+
+  Song song = ModelSong(u"Title"_s, u"New artist"_s);
+  song.set_art_embedded(true);
+  model.RefreshRows(QList<int>() << 0, SongList() << song);
+
+  EXPECT_EQ(model.Value(0, u"title"_s), u"My title"_s);
+  EXPECT_EQ(model.Value(0, u"filename"_s), u"b"_s);
+  EXPECT_EQ(model.Value(0, u"artist"_s), u"New artist"_s);
+  EXPECT_FALSE(model.IsFieldModified(0, u"artist"_s));
+  EXPECT_TRUE(model.entry(0).original.art_embedded());
+  EXPECT_TRUE(model.entry(0).current.art_embedded());
+  EXPECT_FALSE(model.IsChangedInFile(0));
+  EXPECT_EQ(model.ChangedInFileCount(), 0);
+
+  // Only the artist was changed in the file, it's not in the history, so the changes can still be undone.
+  ASSERT_TRUE(model.undo_stack()->canUndo());
+  model.undo_stack()->undo();
+  EXPECT_FALSE(model.HasChanges());
+  EXPECT_EQ(model.Value(0, u"title"_s), u"Title"_s);
+  EXPECT_EQ(model.Value(0, u"artist"_s), u"New artist"_s);
+  model.undo_stack()->redo();
+  EXPECT_EQ(model.Value(0, u"title"_s), u"My title"_s);
+
+}
+
+// A changed field was changed in the file by something else too.
+TEST(TagTableModelTest, RefreshShowsFieldsChangedInTheFile) {
+
+  TagTableModel model;
+  model.SetSongs(SongList() << ModelSong(u"Title"_s, u"Artist"_s) << ModelSong(u"Other"_s, u"Other"_s));
+  model.ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"My title"_s} << TagTableModel::Change{0, u"artist"_s, u"My artist"_s}, u"test"_s);
+  model.RefreshRows(QList<int>() << 0, SongList() << ModelSong(u"File <b>title</b>"_s, u"Artist"_s));
+
+  EXPECT_EQ(model.Value(0, u"title"_s), u"My title"_s);
+  EXPECT_EQ(model.entry(0).original.title(), u"File <b>title</b>"_s);
+  EXPECT_TRUE(model.IsChangedInFile(0, u"title"_s));
+  EXPECT_FALSE(model.IsChangedInFile(0, u"artist"_s));
+  EXPECT_FALSE(model.IsChangedInFile(1));
+  EXPECT_EQ(model.ChangedInFileCount(), 1);
+  EXPECT_EQ(model.headerData(0, Qt::Vertical).toString(), u"! 1"_s);
+  const QString tooltip = model.index(0, TagTableModel::Column_Title).data(Qt::ToolTipRole).toString();
+  EXPECT_TRUE(tooltip.contains(u"File &lt;b&gt;title"_s)) << tooltip.toStdString();
+  EXPECT_FALSE(model.headerData(0, Qt::Vertical, Qt::ToolTipRole).toString().isEmpty());
+  // Undoing would bring back a title which is not in the file anymore.
+  EXPECT_EQ(model.undo_stack()->count(), 0);
+
+  // The hint stays when the file is read again, until the change is gone.
+  model.RefreshRows(QList<int>() << 0, SongList() << ModelSong(u"File <b>title</b>"_s, u"Artist"_s));
+  EXPECT_TRUE(model.IsChangedInFile(0, u"title"_s));
+  model.DiscardChanges();
+  EXPECT_FALSE(model.IsChangedInFile(0));
+  EXPECT_EQ(model.Value(0, u"title"_s), u"File <b>title</b>"_s);
+
+}
+
+// The file has the value of the user now, so there is no change left and nothing to show.
+TEST(TagTableModelTest, RefreshWithTheSameValueInTheFile) {
+
+  TagTableModel model;
+  model.SetSongs(SongList() << ModelSong(u"Title"_s, u"Artist"_s));
+  model.ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"My title"_s}, u"test"_s);
+  model.RefreshRows(QList<int>() << 0, SongList() << ModelSong(u"My title"_s, u"Artist"_s));
+  EXPECT_FALSE(model.HasChanges());
+  EXPECT_FALSE(model.IsChangedInFile(0));
+  EXPECT_EQ(model.undo_stack()->count(), 0);
+
+}
+
+// A step which was undone is in the history too.
+TEST(TagTableModelTest, RefreshClearsRedoOfFieldChangedInTheFile) {
+
+  TagTableModel model;
+  model.SetSongs(SongList() << ModelSong(u"Title"_s, u"Artist"_s) << ModelSong(u"Other"_s, u"Other"_s));
+  model.ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"My title"_s}, u"test"_s);
+  model.undo_stack()->undo();
+
+  // The same field of another row doesn't matter.
+  model.RefreshRows(QList<int>() << 1, SongList() << ModelSong(u"Changed"_s, u"Other"_s));
+  EXPECT_TRUE(model.undo_stack()->canRedo());
+  model.RefreshRows(QList<int>() << 0, SongList() << ModelSong(u"Changed"_s, u"Artist"_s));
+  EXPECT_FALSE(model.undo_stack()->canRedo());
+  EXPECT_EQ(model.Value(0, u"title"_s), u"Changed"_s);
+
+}
+
+// The file is changed outside of the tag table, then the cover is embedded, which reads the file again.
+TEST_F(TagTableEditorTest, RefreshReadsTheFileAndKeepsChanges) {
+
+  const QString file = CopyResource(u":/audio/strawberry.flac"_s, u"a.flac"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableModel *model = Model(&editor);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"My title"_s} << TagTableModel::Change{0, u"filename"_s, u"b"_s}, u"test"_s);
+  TagTableEditorTestAccess::FieldCombo(editor, u"album"_s)->setEditText(u"Typed album"_s);
+
+  Song changed_song = ReadSong(file);
+  changed_song.set_artist(u"Artist from outside"_s);
+  ASSERT_TRUE(tagger_client_->WriteFileBlocking(file, changed_song, SaveTagsOption::Tags).success());
+
+  EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, QList<int>() << 0, PngData(Qt::red), u"image/png"_s, true, false));
+  EXPECT_TRUE(model->entry(0).current.art_embedded());
+  EXPECT_EQ(model->Value(0, u"artist"_s), u"Artist from outside"_s);
+  EXPECT_EQ(model->Value(0, u"title"_s), u"My title"_s);
+  EXPECT_EQ(model->Value(0, u"filename"_s), u"b"_s);
+  EXPECT_TRUE(model->undo_stack()->canUndo());
+  EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"album"_s)->currentText(), u"Typed album"_s);
+  EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"artist"_s)->currentText(), u"Artist from outside"_s);
+
+  // The cover was written, the changes not.
+  EXPECT_NE(ReadSong(file).title(), u"My title"_s);
+
+  // Changed in the file too now.
+  changed_song = ReadSong(file);
+  changed_song.set_title(u"Title from outside"_s);
+  ASSERT_TRUE(tagger_client_->WriteFileBlocking(file, changed_song, SaveTagsOption::Tags).success());
+  EXPECT_EQ(QStringList(), TagTableEditorTestAccess::WriteCover(editor, QList<int>() << 0, PngData(Qt::blue), u"image/png"_s, true, false));
+  EXPECT_EQ(model->Value(0, u"title"_s), u"My title"_s);
+  EXPECT_TRUE(model->IsChangedInFile(0, u"title"_s));
+  EXPECT_FALSE(model->undo_stack()->canUndo());
+  EXPECT_TRUE(TagTableEditorTestAccess::StatusText(editor).contains(u"1 of them changed in the file too"_s)) << TagTableEditorTestAccess::StatusText(editor).toStdString();
+
+  SaveAndWait(&editor);
+  EXPECT_FALSE(model->HasChanges());
+  EXPECT_FALSE(model->IsChangedInFile(0));
+  const Song saved_song = ReadSong(dir_.filePath(u"b.flac"_s));
+  EXPECT_EQ(saved_song.title(), u"My title"_s);
+  EXPECT_EQ(saved_song.album(), u"Typed album"_s);
+  EXPECT_EQ(saved_song.artist(), u"Artist from outside"_s);
+  EXPECT_TRUE(saved_song.art_embedded());
+
+}
+
 }  // namespace
 
 TEST_F(TagTableEditorTest, AudioFilesInFolder) {

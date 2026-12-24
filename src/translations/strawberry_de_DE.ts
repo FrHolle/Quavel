@@ -9576,6 +9576,13 @@ Möchten Sie wirklich fortfahren?</translation>
         <numerusform>%n ausgelassen, hier lassen sich nur lokale Dateien bearbeiten, keine Streams und keine Titel eines CUE-Sheets</numerusform>
       </translation>
     </message>
+    <message numerus="yes">
+      <source>%n of them changed in the file too</source>
+      <translation>
+        <numerusform>%n davon auch in der Datei geändert</numerusform>
+        <numerusform>%n davon auch in der Datei geändert</numerusform>
+      </translation>
+    </message>
 </context>
   <context>
     <name>TagTableModel</name>
@@ -9682,6 +9689,14 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>BPM</source>
       <translation>BPM</translation>
+    </message>
+    <message>
+      <source>%1 was changed in the file too, it&apos;s empty there now. Saving writes the value from the table.</source>
+      <translation>%1 wurde auch in der Datei geändert und ist dort jetzt leer. Beim Speichern wird der Wert aus der Tabelle geschrieben.</translation>
+    </message>
+    <message>
+      <source>%1 was changed in the file too, it&apos;s &quot;%2&quot; there now. Saving writes the value from the table.</source>
+      <translation>%1 wurde auch in der Datei geändert, dort steht jetzt „%2“. Beim Speichern wird der Wert aus der Tabelle geschrieben.</translation>
     </message>
   </context>
   <context>

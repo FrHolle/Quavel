@@ -70,6 +70,8 @@ class TagTableModel : public QAbstractTableModel {
     Song current;
     // The new file name without extension when the file is renamed on save, empty when it is not renamed.
     QString new_basename;
+    // The changed fields which were changed in the file by something else too, saving would replace the value in the file.
+    QStringList changed_in_file;
   };
 
   struct Change {
@@ -118,6 +120,13 @@ class TagTableModel : public QAbstractTableModel {
 
   // Replaces the song of the row after it was saved or reloaded, its changes are cleared.
   void ResetRow(const int row, const Song &song);
+  // Replaces the original songs of the rows after their files were read again, the changed fields and the new file names are kept.
+  // The undo history is kept unless one of its fields was changed in a file, undoing would bring back a value which is not in the file anymore.
+  void RefreshRows(const QList<int> &rows, const SongList &songs);
+  // Returns whether the field has a change which is not saved, and was changed in the file too.
+  bool IsChangedInFile(const int row, const QString &field) const;
+  bool IsChangedInFile(const int row) const;
+  int ChangedInFileCount() const;
   // Reverts all changes which are not saved, and clears the undo history.
   void DiscardChanges();
 
