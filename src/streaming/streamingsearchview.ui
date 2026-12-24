@@ -55,7 +55,7 @@
              </size>
             </property>
             <property name="accessibleName">
-             <string>MenuPopupToolButton</string>
+             <string>Display options</string>
             </property>
             <property name="iconSize">
              <size>

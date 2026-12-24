@@ -1149,10 +1149,6 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <translation>Bibliothek durchsuchen</translation>
     </message>
     <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
-    </message>
-    <message>
       <source>Entire collection</source>
       <translation>Gesamte Bibliothek</translation>
     </message>
@@ -1614,10 +1610,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Benutzerdefinierte Texteinstellungen</translation>
     </message>
     <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
-    </message>
-    <message>
       <source>Title</source>
       <translation>Titel</translation>
     </message>
@@ -1785,6 +1777,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Add song albumsort tag</source>
       <translation type="unfinished">Add song albumsort tag</translation>
     </message>
+    <message>
+      <source>Insert a variable into the title</source>
+      <translation>Variable in den Titel einfügen</translation>
+    </message>
+    <message>
+      <source>Insert a variable into the summary</source>
+      <translation>Variable in die Kopfzeile einfügen</translation>
+    </message>
   </context>
   <context>
     <name>ContextView</name>
@@ -1889,10 +1889,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Enter search terms here</source>
       <translation>Bibliothek durchsuchen</translation>
-    </message>
-    <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
     </message>
     <message>
       <source>View</source>
@@ -2927,10 +2923,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Tags</source>
       <translation type="unfinished">Tags</translation>
-    </message>
-    <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
     </message>
     <message>
       <source>Change art</source>
@@ -3968,10 +3960,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Quavel</translation>
     </message>
     <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
-    </message>
-    <message>
       <source>&amp;Music</source>
       <translation>&amp;Musik</translation>
     </message>
@@ -4481,15 +4469,15 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Go to last playlist tab</source>
-      <translation type="unfinished">Go to last playlist tab</translation>
+      <translation>Zum letzten Wiedergabelistenreiter wechseln</translation>
     </message>
     <message>
       <source>Go to active playlist tab</source>
-      <translation type="unfinished">Go to active playlist tab</translation>
+      <translation>Zum aktiven Wiedergabelistenreiter wechseln</translation>
     </message>
     <message>
       <source>Close current playlist tab</source>
-      <translation type="unfinished">Close current playlist tab</translation>
+      <translation>Aktuellen Wiedergabelistenreiter schließen</translation>
     </message>
     <message>
       <source>Ctrl+B</source>
@@ -4785,10 +4773,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Vorschau</translation>
     </message>
     <message>
-      <source>MenuPopupToolButton</source>
-      <translation type="unfinished">MenuPopupToolButton</translation>
-    </message>
-    <message>
       <source>Summary</source>
       <translation>Kopfzeile:</translation>
     </message>
@@ -4955,6 +4939,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Song title</source>
       <translation type="unfinished">Song title</translation>
+    </message>
+    <message>
+      <source>Insert a variable into the summary</source>
+      <translation>Variable in die Kopfzeile einfügen</translation>
+    </message>
+    <message>
+      <source>Insert a variable into the body</source>
+      <translation>Variable in den Textkörper einfügen</translation>
     </message>
   </context>
   <context>
@@ -7888,10 +7880,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation type="unfinished">Streaming Search View</translation>
     </message>
     <message>
-      <source>MenuPopupToolButton</source>
-      <translation>MenuPopupToolButton</translation>
-    </message>
-    <message>
       <source>artists</source>
       <translation>Künstler</translation>
     </message>
@@ -7946,6 +7934,10 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Group by</source>
       <translation>Sortieren nach</translation>
+    </message>
+    <message>
+      <source>Display options</source>
+      <translation>Anzeigeoptionen</translation>
     </message>
   </context>
   <context>
