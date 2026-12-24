@@ -16,7 +16,7 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 | großes Cover, wischen für Weiter/Zurück | Cover im Vollbild-Player, mit Wischgeste |
 | wellige Fortschrittsleiste (Material 3 Expressive) | `WavySeekBar`, schwingt nur während der Wiedergabe |
 | Mehrfachwerte bei Interpreten (`;`, `feat.`) | Interpreten-Liste teilt Mehrfachwerte auf |
-| Warteschlange als eigenes Blatt | Warteschlange: springen, nach oben schieben, entfernen |
+| Warteschlange als eigenes Blatt | Warteschlange: springen, am Griff verschieben, zum Entfernen wischen, leeren, mit „Rückgängig“ |
 | synchronisierte Songtexte | LRC aus den Tags (auch ID3 `SYLT`), einer Datei oder von LRCLIB, aktuelle Zeile hervorgehoben, Antippen springt |
 | kein Internet nötig | Netz nur für MusicBrainz, AcoustID und LRCLIB, nur auf Knopfdruck oder nach Rückfrage, und für den eigenen Server, wenn eingeschaltet |
 
@@ -44,6 +44,11 @@ Code: `data/AnimatedImage.kt` (Erkennung), `data/FrameSources.kt`,
 **Sortierung:** Titel nach Name, zuletzt hinzugefügt oder Interpret, Alben auch
 nach Jahr; die Wahl bleibt gespeichert. Fehlende Angaben stehen am Ende.
 Abgespielt wird in der sichtbaren Reihenfolge (`data/Sorting.kt`).
+
+**Warteschlange:** Der laufende Titel lässt sich verschieben, aber nicht
+entfernen; „Leeren“ lässt ihn stehen und spielt ihn weiter. Ist er der letzte,
+beendet „Leeren“ nach Rückfrage die Wiedergabe. Verschieben und Entfernen gibt es
+auch als Aktionen für Screenreader (`ui/QueueList.kt`, `playback/QueueRows.kt`).
 
 **Widget** für den Startbildschirm in drei Varianten: deckend, halbtransparent
 und transparent (weiße Schrift mit Schatten, auch auf hellen Hintergründen

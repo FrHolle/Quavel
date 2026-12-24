@@ -91,6 +91,11 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
         }
     }
 
+    // Warteschlange ganz geleert: Der große Player soll sich beim nächsten Titel nicht von selbst öffnen.
+    LaunchedEffect(playerState.connected, playerState.hasMedia) {
+        if (playerState.connected && !playerState.hasMedia) nowPlaying = false
+    }
+
     LaunchedEffect(Unit) {
         tagModel.onSaved = { saved -> app.reload(saved) }
     }

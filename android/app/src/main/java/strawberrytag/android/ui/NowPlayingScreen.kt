@@ -32,18 +32,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Bedtime
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
-import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
@@ -66,12 +61,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -80,12 +75,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -261,8 +253,13 @@ fun NowPlayingScreen(
     if (speedDialog) SpeedDialog(state.speed, player::setSpeed) { speedDialog = false }
 
     if (showQueue) {
-        ModalBottomSheet(onDismissRequest = { showQueue = false }, containerColor = colors.surfaceContainer) {
-            QueueList(state, player)
+        // Immer ganz aufgeklappt, damit Meldung und unterer Rand beim Ziehen sichtbar sind.
+        ModalBottomSheet(
+            onDismissRequest = { showQueue = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = colors.surfaceContainer,
+        ) {
+            QueueList(state.queue, state.currentIndex, player)
         }
     }
 }
@@ -349,31 +346,3 @@ private fun SwipeCover(
         }
     }
 }
-
-@Composable
-fun QueueList(state: PlayerState, player: PlayerConnection) {
-    val listState = rememberLazyListState(initialFirstVisibleItemIndex = (state.currentIndex - 2).coerceAtLeast(0))
-    Column(Modifier.fillMaxWidth().fillMaxHeightFraction()) {
-        Text("Warteschlange · ${state.queue.size}", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-        LazyColumn(state = listState) {
-            itemsIndexed(state.queue, key = { i, e -> "$i-${e.mediaId}" }) { i, e ->
-                val current = i == state.currentIndex
-                Row(
-                    Modifier.fillMaxWidth().clickable { player.skipTo(i) }.padding(horizontal = 16.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    ArtworkImage(artworkUriFor(e.mediaId) ?: e.uri, Modifier.size(44.dp), RoundedCornerShape(8.dp), sizePx = 128)
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(e.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (current) FontWeight.Bold else FontWeight.Normal, color = if (current) MaterialTheme.colorScheme.primary else Color.Unspecified)
-                        TextWithSource(e.artist, e.uri, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (i > 0) IconButton(onClick = { player.move(i, i - 1) }) { Icon(Icons.Rounded.KeyboardArrowUp, "Nach oben") }
-                    IconButton(onClick = { player.removeAt(i) }) { Icon(Icons.Rounded.Close, "Entfernen") }
-                }
-            }
-        }
-    }
-}
-
-private fun Modifier.fillMaxHeightFraction() = this.height(560.dp)
