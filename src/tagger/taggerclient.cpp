@@ -258,7 +258,8 @@ void TaggerClient::ProcessRequest(TaggerRequestPtr request) {
       // The text tags are read and written with the song, so the file is only read and written once.
       QMap<QString, QStringList> properties_before;
       const TaggerClient::UpdateProperties update_properties = write_file_request->update_properties;
-      result = tagger_.ReadFile(write_file_request->filename, song, update_properties ? &properties_before : nullptr);
+      const TaggerClient::PropertiesSaved properties_saved = write_file_request->properties_saved;
+      result = tagger_.ReadFile(write_file_request->filename, song, update_properties || properties_saved ? &properties_before : nullptr);
       if (result.success()) {
         if (write_file_request->update_song(song)) {
           TaggerTagLib::UpdateProperties update;
@@ -266,9 +267,26 @@ void TaggerClient::ProcessRequest(TaggerRequestPtr request) {
             update = [update_properties, properties_before](QMap<QString, QStringList> *properties) { return update_properties(properties_before, properties); };
           }
           result = tagger_.WriteFile(write_file_request->filename, song, write_file_request->save_tags_options, write_file_request->save_tag_cover_data, write_file_request->tag_id3v2_version, update);
+          if (result.success() && properties_saved) {
+            ReportSavedProperties(write_file_request->filename, properties_before, properties_saved);
+          }
         }
         else {
           result = TaggerResult(TaggerResult::ErrorCode::Unsupported);
+        }
+      }
+    }
+    else if (write_file_request->update_properties) {
+      const TaggerFileLocks::Locker l(&file_locks_, write_file_request->filename, TaggerFileLocks::Mode::Write);
+      QMap<QString, QStringList> properties_before;
+      result = tagger_.ReadProperties(write_file_request->filename, &properties_before);
+      if (result.success()) {
+        QMap<QString, QStringList> properties = properties_before;
+        if (write_file_request->update_properties(properties_before, &properties)) {
+          result = tagger_.WriteProperties(write_file_request->filename, properties, nullptr);
+          if (result.success() && write_file_request->properties_saved) {
+            ReportSavedProperties(write_file_request->filename, properties_before, write_file_request->properties_saved);
+          }
         }
       }
     }
@@ -319,6 +337,17 @@ void TaggerClient::ProcessRequest(TaggerRequestPtr request) {
   reply->set_result(result);
 
   reply->Finish();
+
+}
+
+void TaggerClient::ReportSavedProperties(const QString &filename, const QMap<QString, QStringList> &properties_before, const PropertiesSaved &properties_saved) const {
+
+  // Read from the file, some formats don't have all tags as they were set.
+  QMap<QString, QStringList> properties_after;
+  const TaggerResult result = tagger_.ReadProperties(filename, &properties_after);
+  if (result.success()) {
+    properties_saved(properties_before, properties_after);
+  }
 
 }
 
@@ -452,7 +481,7 @@ TaggerReplyPtr TaggerClient::WriteFileAsync(const QString &filename, const Song 
 
 }
 
-TaggerReplyPtr TaggerClient::UpdateFileAsync(const QString &filename, const std::function<bool(Song &song)> &update_song, const UpdateProperties &update_properties) {
+TaggerReplyPtr TaggerClient::UpdateFileAsync(const QString &filename, const std::function<bool(Song &song)> &update_song, const UpdateProperties &update_properties, const PropertiesSaved &properties_saved) {
 
   Q_ASSERT(exited_ || QThread::currentThread() != thread());
 
@@ -464,6 +493,25 @@ TaggerReplyPtr TaggerClient::UpdateFileAsync(const QString &filename, const std:
   request->save_tags_options = SaveTagsOption::Tags;
   request->update_song = update_song;
   request->update_properties = update_properties;
+  request->properties_saved = properties_saved;
+
+  EnqueueRequest(request);
+
+  return reply;
+
+}
+
+TaggerReplyPtr TaggerClient::UpdatePropertiesAsync(const QString &filename, const UpdateProperties &update_properties, const PropertiesSaved &properties_saved) {
+
+  Q_ASSERT(exited_ || QThread::currentThread() != thread());
+
+  TaggerReplyPtr reply = TaggerReply::Create<TaggerReply>(filename);
+
+  TaggerWriteFileRequestPtr request = TaggerWriteFileRequest::Create(filename);
+  request->reply = reply;
+  request->filename = filename;
+  request->update_properties = update_properties;
+  request->properties_saved = properties_saved;
 
   EnqueueRequest(request);
 

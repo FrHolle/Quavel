@@ -3972,12 +3972,13 @@ TaggerResult TaggerTagLib::WriteProperties(const QString &filename, const QMap<Q
     }
   }
 
-  const bool success = SaveFile(&*fileref);
-  if (!success) {
+  const bool saved = SaveFile(&*fileref);
+  if (!saved) {
     qLog(Error) << "TagLib hasn't been able to save file" << write_guard.working_filename();
   }
 
   fileref.reset();
+  const bool success = CloseWriteStream(&*stream) && saved;
   stream.reset();
   if (success && !write_guard.Commit()) {
     qLog(Error) << "Failed to write edited file back to" << filename;

@@ -6606,6 +6606,261 @@ TEST_F(TaggerTest, TestUpdateFileWithProperties) {
 
 }
 
+namespace {
+
+void WaitForReply(const TaggerReplyPtr &reply) {
+
+  QEventLoop loop;
+  QObject::connect(&*reply, &TaggerReply::Finished, &loop, &QEventLoop::quit);
+  if (!reply->finished()) loop.exec();
+
+}
+
+// The values of the tags which the tag table can change.
+QMap<QString, QString> TagTableValues(const Song &song) {
+
+  QMap<QString, QString> values;
+  values.insert(u"title"_s, song.title());
+  values.insert(u"artist"_s, song.artist());
+  values.insert(u"album"_s, song.album());
+  values.insert(u"albumartist"_s, song.albumartist());
+  values.insert(u"track"_s, QString::number(song.track()));
+  values.insert(u"disc"_s, QString::number(song.disc()));
+  values.insert(u"year"_s, QString::number(song.year()));
+  values.insert(u"genre"_s, song.genre());
+  values.insert(u"bpm"_s, QString::number(song.bpm()));
+  values.insert(u"composer"_s, song.composer());
+  values.insert(u"performer"_s, song.performer());
+  values.insert(u"grouping"_s, song.grouping());
+  values.insert(u"comment"_s, song.comment());
+  values.insert(u"titlesort"_s, song.titlesort());
+  values.insert(u"artistsort"_s, song.artistsort());
+  values.insert(u"albumsort"_s, song.albumsort());
+  values.insert(u"albumartistsort"_s, song.albumartistsort());
+  values.insert(u"composersort"_s, song.composersort());
+  values.insert(u"performersort"_s, song.performersort());
+  values.insert(u"compilation"_s, song.compilation() ? u"1"_s : u"0"_s);
+  return values;
+
+}
+
+void SetTagTableValue(Song *song, const QString &field, const bool clear) {
+
+  const QString text = clear ? QString() : u"New "_s + field;
+  const int number = clear ? -1 : 7;
+  if (field == "title"_L1) song->set_title(text);
+  else if (field == "artist"_L1) song->set_artist(text);
+  else if (field == "album"_L1) song->set_album(text);
+  else if (field == "albumartist"_L1) song->set_albumartist(text);
+  else if (field == "track"_L1) song->set_track(number);
+  else if (field == "disc"_L1) song->set_disc(number);
+  else if (field == "year"_L1) song->set_year(clear ? -1 : 1987);
+  else if (field == "genre"_L1) song->set_genre(text);
+  else if (field == "composer"_L1) song->set_composer(text);
+  else if (field == "performer"_L1) song->set_performer(text);
+  else if (field == "grouping"_L1) song->set_grouping(text);
+  else if (field == "comment"_L1) song->set_comment(text);
+  else if (field == "titlesort"_L1) song->set_titlesort(text);
+  else if (field == "artistsort"_L1) song->set_artistsort(text);
+  else if (field == "albumsort"_L1) song->set_albumsort(text);
+  else if (field == "albumartistsort"_L1) song->set_albumartistsort(text);
+  else if (field == "composersort"_L1) song->set_composersort(text);
+  else if (field == "performersort"_L1) song->set_performersort(text);
+  else if (field == "compilation"_L1) song->set_compilation(!clear);
+
+}
+
+}  // namespace
+
+// Every tag the tag table changes is in the text tags which are reported before and after writing, so writing the previous text tags again restores all of them.
+// Not with ASF files, TagLib joins several artists to one, and doesn't keep the order of other values.
+TEST_F(TaggerTest, TestSavedPropertiesRestoreAllFields) {
+
+  QStringList resources = QStringList() << u"aif"_s << u"flac"_s << u"m4a"_s << u"mp3"_s << u"oga"_s << u"ogg"_s << u"opus"_s << u"spx"_s << u"tta"_s << u"wav"_s << u"wv"_s;
+  QMap<QString, QByteArray> file_data;
+#ifdef HAVE_TAGLIB_DSFFILE
+  file_data.insert(u"dsf"_s, DSFFileData());
+#endif
+#ifdef HAVE_TAGLIB_DSDIFFFILE
+  file_data.insert(u"dff"_s, DSDIFFFileData());
+#endif
+  resources << file_data.keys();
+  for (const QString &extension : resources) {
+    for (const bool empty : {false, true}) {
+      for (const bool clear : {false, true}) {
+        if (empty && clear) continue;
+        SCOPED_TRACE(QString(extension + (empty ? u" without tags"_s : u" with tags"_s) + (clear ? u", clearing"_s : u", setting"_s)).toStdString());
+        TemporaryResource r(u":/audio/strawberry."_s + extension);
+        if (file_data.contains(extension)) {
+          QFile file(r.fileName());
+          ASSERT_TRUE(file.open(QIODevice::WriteOnly | QIODevice::Truncate));
+          file.write(file_data.value(extension));
+        }
+        QMap<QString, QStringList> properties;
+        if (!empty) {
+          const QStringList keys = QStringList() << u"TITLE"_s << u"ALBUM"_s << u"ALBUMARTIST"_s << u"COMPOSER"_s << u"PERFORMER"_s << u"ORIGINALARTIST"_s << u"WORK"_s << u"GROUPING"_s << u"COMMENT"_s << u"TITLESORT"_s << u"ARTISTSORT"_s << u"ALBUMSORT"_s << u"ALBUMARTISTSORT"_s << u"COMPOSERSORT"_s << u"PERFORMERSORT"_s << u"ISRC"_s;
+          for (const QString &key : keys) properties.insert(key, QStringList() << u"Old "_s + key);
+          properties.insert(u"ARTIST"_s, QStringList() << u"Artist A"_s << u"Artist B"_s);
+          properties.insert(u"GENRE"_s, QStringList() << u"Rock"_s << u"Own genre"_s);
+          properties.insert(u"DATE"_s, QStringList() << u"2001-05-06"_s);
+          properties.insert(u"TRACKNUMBER"_s, QStringList() << u"3/12"_s);
+          properties.insert(u"DISCNUMBER"_s, QStringList() << u"1/2"_s);
+          properties.insert(u"BPM"_s, QStringList() << u"120"_s);
+          properties.insert(u"COMPILATION"_s, QStringList() << (clear ? u"1"_s : u"0"_s));
+        }
+        ASSERT_TRUE(tagger_client_->WritePropertiesBlocking(r.fileName(), properties).success());
+
+        QMap<QString, QStringList> original_properties;
+        Song original_song;
+        ASSERT_TRUE(tagger_client_->ReadFileBlocking(r.fileName(), original_song, &original_properties).success());
+        const QMap<QString, QString> original_values = TagTableValues(original_song);
+
+        const QStringList fields = original_values.keys();
+        for (const QString &field : fields) {
+          SCOPED_TRACE(field.toStdString());
+          QMap<QString, QStringList> before;
+          QMap<QString, QStringList> after;
+          TaggerReplyPtr reply = tagger_client_->UpdateFileAsync(r.fileName(), [field, clear](Song &song) {
+            SetTagTableValue(&song, field, clear);
+            return true;
+          }, [field, clear](const QMap<QString, QStringList>&, QMap<QString, QStringList> *update_properties) {
+            if (field != "bpm"_L1) return false;
+            if (clear) return update_properties->remove(u"BPM"_s) > 0;
+            update_properties->insert(u"BPM"_s, QStringList() << u"133"_s);
+            return true;
+          }, [&before, &after](const QMap<QString, QStringList> &properties_before, const QMap<QString, QStringList> &properties_after) {
+            before = properties_before;
+            after = properties_after;
+          });
+          WaitForReply(reply);
+          ASSERT_TRUE(reply->success()) << reply->error().toStdString();
+          EXPECT_EQ(before, original_properties);
+
+          QMap<QString, QStringList> changed_properties;
+          Song changed_song;
+          ASSERT_TRUE(tagger_client_->ReadFileBlocking(r.fileName(), changed_song, &changed_properties).success());
+          EXPECT_EQ(after, changed_properties);
+          // A field which was changed in the file is also changed in the text tags.
+          if (TagTableValues(changed_song) != original_values) {
+            EXPECT_NE(before, after);
+          }
+
+          TaggerReplyPtr restore_reply = tagger_client_->UpdatePropertiesAsync(r.fileName(), [before, after](const QMap<QString, QStringList> &current, QMap<QString, QStringList> *update_properties) {
+            EXPECT_EQ(current, after);
+            *update_properties = before;
+            return true;
+          });
+          WaitForReply(restore_reply);
+          ASSERT_TRUE(restore_reply->success()) << restore_reply->error().toStdString();
+          QMap<QString, QStringList> restored_properties;
+          Song restored_song;
+          ASSERT_TRUE(tagger_client_->ReadFileBlocking(r.fileName(), restored_song, &restored_properties).success());
+          EXPECT_EQ(restored_properties, original_properties);
+          EXPECT_EQ(TagTableValues(restored_song), original_values);
+        }
+      }
+    }
+  }
+
+}
+
+// The comments with a description, like the normalization info of iTunes, are other tags than the comment, and the full date is kept in both versions of ID3v2.
+TEST_F(TaggerTest, TestSavedPropertiesRestoreID3v2Tags) {
+
+  for (const TagID3v2Version version : {TagID3v2Version::V3, TagID3v2Version::V4}) {
+    SCOPED_TRACE(version == TagID3v2Version::V3 ? "ID3v2.3" : "ID3v2.4");
+    TemporaryResource r(u":/audio/strawberry.mp3"_s);
+    {
+      TagLib::MPEG::File file(TagLibFileName(r.fileName()).data());
+      ASSERT_TRUE(file.isValid());
+      TagLib::PropertyMap map;
+      map.insert("DATE", TagLib::String("2001-05-06"));
+      // The frame for the grouping is the work in the text tags.
+      map.insert("WORK", TagLib::String("Grouping"));
+      map.insert("TITLE", TagLib::String("Title"));
+      file.ID3v2Tag(true)->setProperties(map);
+      for (const char *description : {"iTunNORM", ""}) {
+        TagLib::ID3v2::CommentsFrame *frame = new TagLib::ID3v2::CommentsFrame(TagLib::String::Latin1);
+        frame->setLanguage("eng");
+        frame->setDescription(description);
+        frame->setText(*description ? " 0000 0001" : "Comment");
+        file.ID3v2Tag()->addFrame(frame);
+      }
+      ASSERT_TRUE(file.save());
+    }
+    // Saved again to convert the version.
+    {
+      Song song;
+      ASSERT_TRUE(tagger_client_->ReadFileBlocking(r.fileName(), song).success());
+      TaggerReplyPtr reply = tagger_client_->WriteFileAsync(r.fileName(), song, SaveTagsOption::Tags, SaveTagCoverData(), version);
+      WaitForReply(reply);
+      ASSERT_TRUE(reply->success());
+    }
+    const auto id3v2_version = [&r]() {
+      TagLib::MPEG::File file(TagLibFileName(r.fileName()).data());
+      return file.isValid() && file.hasID3v2Tag() ? file.ID3v2Tag()->header()->majorVersion() : 0;
+    };
+    ASSERT_EQ(version == TagID3v2Version::V3 ? 3U : 4U, id3v2_version());
+    QMap<QString, QStringList> original_properties;
+    ASSERT_TRUE(tagger_client_->ReadPropertiesBlocking(r.fileName(), &original_properties).success());
+    ASSERT_EQ(QStringList() << u"2001-05-06"_s, original_properties.value(u"DATE"_s));
+    ASSERT_EQ(QStringList() << u"Comment"_s, original_properties.value(u"COMMENT"_s));
+    ASSERT_EQ(QStringList() << u" 0000 0001"_s, original_properties.value(u"COMMENT:ITUNNORM"_s));
+
+    QMap<QString, QStringList> before;
+    QMap<QString, QStringList> after;
+    TaggerReplyPtr reply = tagger_client_->UpdateFileAsync(r.fileName(), [](Song &song) {
+      song.set_comment(u"New comment"_s);
+      song.set_grouping(QString());
+      song.set_year(1987);
+      return true;
+    }, TaggerClient::UpdateProperties(), [&before, &after](const QMap<QString, QStringList> &properties_before, const QMap<QString, QStringList> &properties_after) {
+      before = properties_before;
+      after = properties_after;
+    });
+    WaitForReply(reply);
+    ASSERT_TRUE(reply->success());
+    EXPECT_EQ(original_properties, before);
+    EXPECT_EQ(QStringList() << u"New comment"_s, after.value(u"COMMENT"_s));
+    EXPECT_EQ(QStringList() << u"1987"_s, after.value(u"DATE"_s));
+    EXPECT_EQ(QStringList() << u"Grouping"_s, before.value(u"WORK"_s));
+    EXPECT_FALSE(after.contains(u"WORK"_s));
+    EXPECT_EQ(QStringList() << u" 0000 0001"_s, after.value(u"COMMENT:ITUNNORM"_s));
+
+    TaggerReplyPtr restore_reply = tagger_client_->UpdatePropertiesAsync(r.fileName(), [before](const QMap<QString, QStringList>&, QMap<QString, QStringList> *properties) {
+      *properties = before;
+      return true;
+    });
+    WaitForReply(restore_reply);
+    ASSERT_TRUE(restore_reply->success());
+    QMap<QString, QStringList> restored_properties;
+    ASSERT_TRUE(tagger_client_->ReadPropertiesBlocking(r.fileName(), &restored_properties).success());
+    EXPECT_EQ(original_properties, restored_properties);
+    EXPECT_EQ(version == TagID3v2Version::V3 ? 3U : 4U, id3v2_version());
+  }
+
+}
+
+// Without a change the file is not written, and it's not an error.
+TEST_F(TaggerTest, TestUpdatePropertiesWithoutChange) {
+
+  TemporaryResource r(u":/audio/strawberry.mp3"_s);
+  const auto data = [&r]() {
+    QFile file(r.fileName());
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+  };
+  const QByteArray data_before = data();
+  bool saved = false;
+  TaggerReplyPtr reply = tagger_client_->UpdatePropertiesAsync(r.fileName(), [](const QMap<QString, QStringList>&, QMap<QString, QStringList> *properties) {
+    properties->clear();
+    return false;
+  }, [&saved](const QMap<QString, QStringList>&, const QMap<QString, QStringList>&) { saved = true; });
+  WaitForReply(reply);
+  EXPECT_TRUE(reply->success());
+  EXPECT_FALSE(saved);
+  EXPECT_EQ(data_before, data());
+
+}
 
 namespace {
 
