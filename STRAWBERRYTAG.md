@@ -6,8 +6,9 @@ mit Mp3tag-artigen Tag-Werkzeugen direkt in der Musikverwaltung.
 ## Tag-Tabelle
 
 Rechtsklick in der Bibliothek oder Playlist → **Tags bearbeiten …**, für die
-markierten Titel der Playlist auch Strg+E. Sind nur Streams oder Titel eines
-CUE-Sheets markiert, öffnet Strg+E die Titeldetails.
+markierten Titel der Playlist auch Strg+E. Sind nur Streams markiert, öffnet
+Strg+E die Titeldetails. Titel eines CUE-Sheets teilen sich eine Datei, ihre
+Tags lassen sich nicht bearbeiten.
 
 **Ordner öffnen** (Strg+O, auch im Menü Werkzeuge) lädt die Audiodateien eines
 Ordners direkt in die Tabelle, ohne Bibliothek: Ordner wählen, Tags

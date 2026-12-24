@@ -133,6 +133,7 @@
 #include "songeditor/tageditor.h"
 #include "songeditor/lyricseditor.h"
 #include "tagtable/tagtableeditor.h"
+#include "tagtable/tagtableplaylist.h"
 #include "tagtable/tageditorswitch.h"
 #include "songeditor/trackselectiondialog.h"
 #include "organize/organizedialog.h"
@@ -3587,12 +3588,18 @@ TagTableEditor *MainWindow::CreateTagTableEditor() {
 void MainWindow::EditInTagTable() {
 
   const SongList songs = SelectedPlaylistSongs();
-  if (std::any_of(songs.begin(), songs.end(), [](const Song &song) { return TagTableEditor::IsSupported(song); })) {
-    OpenInTagTable(songs, app_->playlist_manager()->current());
-  }
-  else {
-    // The tag table can't edit streams and tracks of a CUE sheet, the track details can.
-    EditTracks();
+  switch (TagTablePlaylist::EditorForSongs(songs)) {
+    case TagTablePlaylist::Editor::TagTable:
+      OpenInTagTable(songs, app_->playlist_manager()->current());
+      break;
+    case TagTablePlaylist::Editor::TrackDetails:
+      EditTracks();
+      break;
+    case TagTablePlaylist::Editor::None:
+      if (std::any_of(songs.begin(), songs.end(), [](const Song &song) { return song.has_cue(); })) {
+        QMessageBox::information(this, tr("Edit tags"), tr("The tracks of a CUE sheet share one file, so their tags can't be edited."));
+      }
+      break;
   }
 
 }
@@ -3701,19 +3708,7 @@ void MainWindow::ShowTagTableFolder() {
 void MainWindow::TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files) {
 
   // Update the items of the playlist the songs were opened from, also when a file was renamed.
-  Playlist *playlist = tag_table_playlist_;
-  if (!playlist || old_urls.count() != songs.count()) return;
-
-  for (int row = 0; row < playlist->rowCount(); ++row) {
-    PlaylistItemPtr item = playlist->item_at(row);
-    if (!item || item->HasStreamMetadata()) continue;
-    const qsizetype i = old_urls.indexOf(item->OriginalUrl());
-    if (i == -1) continue;
-    Song song = songs.at(i);
-    // Keep the playlist specific data of the item, like the play count from the collection, but not the previous rating when it was changed in the tag table, also when it was removed.
-    song.MergeUserSetData(item->OriginalMetadata(), true, !rated_files.contains(item->OriginalUrl()));
-    playlist->UpdateItemMetadata(row, item, song, false);
-  }
+  TagTablePlaylist::UpdateItems(tag_table_playlist_, old_urls, songs, rated_files);
 
 }
 

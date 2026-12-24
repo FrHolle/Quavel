@@ -76,6 +76,10 @@
 #include "core/settings.h"
 #include "core/networkaccessmanager.h"
 #include "tagger/taggerclient.h"
+#include "collection/collectionplaylistitem.h"
+#include "playlist/playlist.h"
+#include "playlist/songplaylistitem.h"
+#include "tagtable/tagtableplaylist.h"
 #include "tagger/savetagcoverdata.h"
 #include "tagger/tagid3v2version.h"
 #include "tagtable/tagtableeditor.h"
@@ -2038,6 +2042,71 @@ TEST_F(TagTableEditorTest, SaveRating) {
     EXPECT_EQ(u"Only title"_s, ReadSong(filename).title());
     EXPECT_TRUE(rated_files.isEmpty());
   }
+
+}
+
+// The items of the playlist get a new rating, or none when it was removed, a rating which wasn't changed in the tag table is kept.
+TEST_F(TagTableEditorTest, SavedRatingInPlaylist) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s);
+  // The rating of the playlist is not in the file, like when the collection doesn't save the ratings to the files.
+  Song song_a = ReadSong(file_a);
+  song_a.set_rating(0.4F);
+  song_a.set_playcount(7);
+  Song song_b = ReadSong(file_b);
+  song_b.set_rating(0.6F);
+
+  Playlist playlist(nullptr, nullptr, nullptr, nullptr, tagger_client_, 1);
+  playlist.InsertItems(PlaylistItemPtrList() << make_shared<SongPlaylistItem>(song_a) << make_shared<SongPlaylistItem>(song_b));
+  ASSERT_EQ(2, playlist.rowCount());
+  const auto song = [&playlist](const int row) { return playlist.item_at(row)->OriginalMetadata(); };
+
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  QObject::connect(&editor, &TagTableEditor::SongsSaved, &playlist, [&playlist](const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files) {
+    TagTablePlaylist::UpdateItems(&playlist, old_urls, songs, rated_files);
+  });
+  ASSERT_TRUE(editor.SetSongs(SongList() << song_a << song_b));
+
+  Change(&editor, 0, u"rating"_s, u"5"_s);
+  Change(&editor, 0, u"filename"_s, u"new name"_s);
+  Change(&editor, 1, u"title"_s, u"New title"_s);
+  SaveAndWait(&editor);
+  EXPECT_FLOAT_EQ(1.0F, song(0).rating());
+  EXPECT_EQ(7U, song(0).playcount());
+  EXPECT_EQ(QUrl::fromLocalFile(dir_.filePath(u"new name.mp3"_s)), song(0).url());
+  EXPECT_EQ(u"New title"_s, song(1).title());
+  EXPECT_FLOAT_EQ(0.6F, song(1).rating());
+  EXPECT_EQ(u"1"_s, QString::number(playlist.index(0, static_cast<int>(Playlist::Column::Rating)).data().toFloat()));
+
+  Change(&editor, 0, u"rating"_s, QString());
+  SaveAndWait(&editor);
+  EXPECT_LE(song(0).rating(), 0.0F);
+
+  UndoLastSaveAndWait(&editor);
+  EXPECT_FLOAT_EQ(1.0F, song(0).rating());
+  EXPECT_FLOAT_EQ(0.6F, song(1).rating());
+
+}
+
+TEST(TagTablePlaylistTest, EditorForSongs) {
+
+  Song local;
+  local.set_url(QUrl::fromLocalFile(u"/music/a.flac"_s));
+  local.set_filetype(Song::FileType::FLAC);
+  local.set_valid(true);
+  Song cue(local);
+  cue.set_cue_path(u"/music/a.cue"_s);
+  Song stream(Song::Source::Stream);
+  stream.set_url(QUrl(u"http://127.0.0.1/stream"_s));
+  stream.set_filetype(Song::FileType::Stream);
+  stream.set_valid(true);
+
+  EXPECT_EQ(TagTablePlaylist::Editor::None, TagTablePlaylist::EditorForSongs(SongList()));
+  EXPECT_EQ(TagTablePlaylist::Editor::None, TagTablePlaylist::EditorForSongs(SongList() << cue));
+  EXPECT_EQ(TagTablePlaylist::Editor::TrackDetails, TagTablePlaylist::EditorForSongs(SongList() << stream));
+  EXPECT_EQ(TagTablePlaylist::Editor::TrackDetails, TagTablePlaylist::EditorForSongs(SongList() << cue << stream));
+  EXPECT_EQ(TagTablePlaylist::Editor::TagTable, TagTablePlaylist::EditorForSongs(SongList() << stream << cue << local));
 
 }
 

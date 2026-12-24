@@ -4547,6 +4547,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>The track details are open already and have unsaved changes. Discard them and open these files?</source>
       <translation>Die Titeldetails sind schon geöffnet und haben ungespeicherte Änderungen. Diese verwerfen und die Dateien öffnen?</translation>
     </message>
+    <message>
+      <source>The tracks of a CUE sheet share one file, so their tags can&apos;t be edited.</source>
+      <translation>Die Titel eines CUE-Sheets teilen sich eine Datei, ihre Tags lassen sich nicht bearbeiten.</translation>
+    </message>
+    <message>
+      <source>Edit tags</source>
+      <translation>Tags bearbeiten</translation>
+    </message>
 </context>
   <context>
     <name>MessageDialog</name>
