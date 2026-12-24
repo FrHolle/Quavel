@@ -9312,14 +9312,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Spalten</translation>
     </message>
     <message>
-      <source>Apply to selected files</source>
-      <translation>Auf ausgewählte Dateien anwenden</translation>
-    </message>
-    <message>
-      <source>Applies the fields which were changed above to all selected files, press Save to write them.</source>
-      <translation>Überträgt die oben geänderten Felder auf alle ausgewählten Dateien, mit Speichern werden sie geschrieben.</translation>
-    </message>
-    <message>
       <source>Close</source>
       <translation>Schließen</translation>
     </message>

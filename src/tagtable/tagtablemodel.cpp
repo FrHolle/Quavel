@@ -26,6 +26,7 @@
 #include <utility>
 
 #include <QSet>
+#include <QMap>
 #include <QFileInfo>
 #include <QUrl>
 #include <QColor>
@@ -62,16 +63,20 @@ class TagTableUndoCommand : public QUndoCommand {
   TagTableUndoCommand(TagTableModel *model, const QList<FieldChange> &changes, const QString &text) : QUndoCommand(text), model_(model), changes_(changes) {}
 
   void undo() override {
+    QList<TagTableModel::Change> values;
+    values.reserve(changes_.count());
     for (qsizetype i = changes_.count() - 1; i >= 0; --i) {
       const FieldChange &change = changes_.at(i);
-      model_->SetValueInternal(change.row, change.field, change.old_value);
+      values << TagTableModel::Change{change.row, change.field, change.old_value};
     }
+    model_->SetValuesInternal(values);
   }
 
   void redo() override {
-    for (const FieldChange &change : std::as_const(changes_)) {
-      model_->SetValueInternal(change.row, change.field, change.new_value);
-    }
+    QList<TagTableModel::Change> values;
+    values.reserve(changes_.count());
+    for (const FieldChange &change : std::as_const(changes_)) values << TagTableModel::Change{change.row, change.field, change.new_value};
+    model_->SetValuesInternal(values);
   }
 
   const QList<FieldChange> &changes() const { return changes_; }
@@ -85,21 +90,23 @@ TagTableModel::TagTableModel(QObject *parent) : QAbstractTableModel(parent), und
 
 QStringList TagTableModel::EditableFields() {
 
-  return QStringList() << u"filename"_s
-                       << u"title"_s
-                       << u"artist"_s
-                       << u"album"_s
-                       << u"albumartist"_s
-                       << u"track"_s
-                       << u"disc"_s
-                       << u"year"_s
-                       << u"genre"_s
-                       << u"bpm"_s
-                       << u"composer"_s
-                       << u"performer"_s
-                       << u"grouping"_s
-                       << u"comment"_s
-                       << AdditionalFields();
+  // Used for every row and field, so it's only created once.
+  static const QStringList fields = QStringList() << u"filename"_s
+                                                  << u"title"_s
+                                                  << u"artist"_s
+                                                  << u"album"_s
+                                                  << u"albumartist"_s
+                                                  << u"track"_s
+                                                  << u"disc"_s
+                                                  << u"year"_s
+                                                  << u"genre"_s
+                                                  << u"bpm"_s
+                                                  << u"composer"_s
+                                                  << u"performer"_s
+                                                  << u"grouping"_s
+                                                  << u"comment"_s
+                                                  << AdditionalFields();
+  return fields;
 
 }
 
@@ -537,9 +544,34 @@ void TagTableModel::ApplyChanges(const QList<Change> &changes, const QString &de
 
 }
 
+void TagTableModel::SetValuesInternal(const QList<Change> &changes) {
+
+  // The first and the last changed row of each field.
+  QMap<int, std::pair<int, int>> columns;
+  int first_row = -1;
+  int last_row = -1;
+  for (const Change &change : changes) {
+    if (change.row < 0 || change.row >= entries_.count()) continue;
+    SetValueInternal(change.row, change.field, change.value);
+    const int column = ColumnForField(change.field);
+    if (!columns.contains(column)) columns.insert(column, std::make_pair(change.row, change.row));
+    std::pair<int, int> &rows = columns[column];
+    rows.first = qMin(rows.first, change.row);
+    rows.second = qMax(rows.second, change.row);
+    first_row = first_row == -1 ? change.row : qMin(first_row, change.row);
+    last_row = qMax(last_row, change.row);
+  }
+  if (first_row == -1) return;
+
+  for (QMap<int, std::pair<int, int>>::const_iterator it = columns.constBegin(); it != columns.constEnd(); ++it) {
+    Q_EMIT dataChanged(index(it.value().first, it.key()), index(it.value().second, it.key()));
+  }
+  Q_EMIT headerDataChanged(Qt::Vertical, first_row, last_row);
+
+}
+
 void TagTableModel::SetValueInternal(const int row, const QString &field, const QString &value) {
 
-  if (row < 0 || row >= entries_.count()) return;
   Entry &e = entries_[row];
   if (field == "filename"_L1) {
     e.new_basename = value == BaseName(e.original) ? QString() : value;
@@ -547,9 +579,6 @@ void TagTableModel::SetValueInternal(const int row, const QString &field, const 
   else {
     SetFieldValue(&e.current, field, value);
   }
-  const int column = ColumnForField(field);
-  Q_EMIT dataChanged(index(row, column), index(row, column));
-  Q_EMIT headerDataChanged(Qt::Vertical, row, row);
 
 }
 
@@ -565,11 +594,18 @@ bool TagTableModel::IsFieldModified(const int row, const QString &field) const {
 
 bool TagTableModel::IsModified(const int row) const {
 
-  const QStringList fields = EditableFields();
-  for (const QString &field : fields) {
-    if (IsFieldModified(row, field)) return true;
-  }
-  return false;
+  if (row < 0 || row >= entries_.count()) return false;
+  const Entry &e = entries_.at(row);
+  if (!e.new_basename.isEmpty()) return true;
+  const Song &a = e.original;
+  const Song &b = e.current;
+  // Most files have the same texts, comparing them doesn't create any strings.
+  if (a.title() != b.title() || a.artist() != b.artist() || a.album() != b.album() || a.albumartist() != b.albumartist() || a.genre() != b.genre() || a.composer() != b.composer() || a.performer() != b.performer() || a.grouping() != b.grouping() || a.comment() != b.comment()) return true;
+  if (a.titlesort() != b.titlesort() || a.artistsort() != b.artistsort() || a.albumsort() != b.albumsort() || a.albumartistsort() != b.albumartistsort() || a.composersort() != b.composersort() || a.performersort() != b.performersort()) return true;
+  if (a.compilation() != b.compilation()) return true;
+  // A different number can have the same text, like no number.
+  const auto number_modified = [&a, &b](const QString &field, const bool different) { return different && FieldValue(a, field) != FieldValue(b, field); };
+  return number_modified(u"track"_s, a.track() != b.track()) || number_modified(u"disc"_s, a.disc() != b.disc()) || number_modified(u"year"_s, a.year() != b.year()) || number_modified(u"bpm"_s, a.bpm() != b.bpm()) || number_modified(u"rating"_s, a.rating() != b.rating());
 
 }
 
@@ -606,6 +642,8 @@ void TagTableModel::RefreshRows(const QList<int> &rows, const SongList &songs, c
   QStringList tag_fields = EditableFields();
   tag_fields.removeAll(u"filename"_s);
 
+  int first_row = -1;
+  int last_row = -1;
   QSet<std::pair<int, QString>> file_changes;
   for (qsizetype i = 0; i < rows.count() && i < songs.count(); ++i) {
     const int row = rows.at(i);
@@ -623,8 +661,12 @@ void TagTableModel::RefreshRows(const QList<int> &rows, const SongList &songs, c
       if ((changed_in_file && mark_changed) || e.changed_in_file.contains(field)) refreshed.changed_in_file << field;
     }
     e = refreshed;
-    Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1));
-    Q_EMIT headerDataChanged(Qt::Vertical, row, row);
+    first_row = first_row == -1 ? row : qMin(first_row, row);
+    last_row = qMax(last_row, row);
+  }
+  if (first_row != -1) {
+    Q_EMIT dataChanged(index(first_row, 0), index(last_row, ColumnCount - 1));
+    Q_EMIT headerDataChanged(Qt::Vertical, first_row, last_row);
   }
 
   if (file_changes.isEmpty()) return;
@@ -663,8 +705,17 @@ int TagTableModel::ChangedInFileCount() const {
 void TagTableModel::DiscardChanges() {
 
   // Not with the undo history, after saving some of the files failed it also has the changes of the files which were saved.
+  // The views are told once, and not for each row.
+  bool changed = false;
   for (int row = 0; row < entries_.count(); ++row) {
-    if (IsModified(row)) ResetRow(row, Song(entries_.at(row).original));
+    if (!IsModified(row)) continue;
+    const Song song = entries_.at(row).original;
+    entries_[row] = Entry{song, song, QString(), QStringList()};
+    changed = true;
+  }
+  if (changed) {
+    Q_EMIT dataChanged(index(0, 0), index(rowCount() - 1, ColumnCount - 1));
+    Q_EMIT headerDataChanged(Qt::Vertical, 0, rowCount() - 1);
   }
   undo_stack_->clear();
 

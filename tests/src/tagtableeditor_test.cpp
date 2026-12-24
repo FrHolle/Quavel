@@ -24,6 +24,8 @@
 #include <memory>
 #include <utility>
 
+#include <iostream>
+
 #include <QFile>
 #include <QDir>
 #include <QTemporaryDir>
@@ -32,6 +34,7 @@
 #include <QElapsedTimer>
 #include <QTimer>
 #include <QTableView>
+#include <QTest>
 #include <QHeaderView>
 #include <QStandardItemModel>
 #include <QComboBox>
@@ -104,6 +107,7 @@ class TagTableEditorTestAccess {
   static bool CanUndoLastSave(const TagTableEditor &editor) { return editor.action_undo_save_->isEnabled(); }
   static void UndoLastSave(TagTableEditor &editor) { editor.action_undo_save_->trigger(); }
   static void ApplyIdentifiedSongs(TagTableEditor &editor, const QList<std::pair<Song, Song>> &songs) { editor.ApplyIdentifiedSongs(songs); }
+  static void ShowSongs(TagTableEditor &editor, const SongList &songs) { editor.ShowSongs(songs); }
   static bool IsSaving(const TagTableEditor &editor) { return editor.save_pending_ > 0; }
   // Opens the menu and clicks on the check, returns the text it had in the menu.
   static QString ToggleCheck(TagTableEditor &editor, const TagTableFilterModel::Check check) {
@@ -2073,6 +2077,216 @@ TEST_F(TagTableEditorTest, IdentifiedSongs) {
   EXPECT_EQ(old_title, model->Value(0, u"title"_s));
   EXPECT_FALSE(model->IsModified(0));
   EXPECT_EQ(u"Own album artist"_s, model->Value(1, u"albumartist"_s));
+
+}
+
+// The value of a field is applied to all selected files when the field is left or enter is pressed, as one step.
+TEST_F(TagTableEditorTest, FieldsApplyWhenLeft) {
+
+  SongList songs;
+  for (int i = 0; i < 3; ++i) songs << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"%1.mp3"_s.arg(i)));
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  editor.show();
+  editor.activateWindow();
+  ASSERT_TRUE(QTest::qWaitForWindowActive(&editor));
+  TagTableModel *model = Model(&editor);
+  QTableView *table = editor.findChild<QTableView*>();
+  // The settings can have a sorted column from another test.
+  table->sortByColumn(-1, Qt::AscendingOrder);
+  table->selectRow(0);
+  table->selectAll();
+  QComboBox *title = TagTableEditorTestAccess::FieldCombo(editor, u"title"_s);
+  QComboBox *album = TagTableEditorTestAccess::FieldCombo(editor, u"album"_s);
+  QComboBox *year = TagTableEditorTestAccess::FieldCombo(editor, u"year"_s);
+  const QString old_title = model->Value(0, u"title"_s);
+  const auto type = [](QComboBox *combo, const QString &text) {
+    combo->setFocus();
+    combo->lineEdit()->selectAll();
+    QTest::keyClicks(combo, text);
+  };
+
+  // Leaving the field.
+  type(title, u"Left"_s);
+  EXPECT_EQ(old_title, model->Value(0, u"title"_s));
+  album->setFocus();
+  for (int row = 0; row < 3; ++row) EXPECT_EQ(u"Left"_s, model->Value(row, u"title"_s));
+  EXPECT_EQ(1, model->undo_stack()->index());
+  // Leaving a field which was not changed is not a step.
+  year->setFocus();
+  title->setFocus();
+  EXPECT_EQ(1, model->undo_stack()->index());
+
+  // Enter, and the undo shortcut after it.
+  type(title, u"Enter"_s);
+  QTest::keyClick(title, Qt::Key_Return);
+  EXPECT_EQ(u"Enter"_s, model->Value(2, u"title"_s));
+  EXPECT_EQ(2, model->undo_stack()->index());
+  EXPECT_TRUE(editor.isVisible());
+  QTest::keyClick(title, Qt::Key_Z, Qt::ControlModifier);
+  EXPECT_EQ(1, model->undo_stack()->index());
+  EXPECT_EQ(u"Left"_s, title->currentText());
+
+  // Escape shows the value of the files again, and doesn't close the window.
+  type(title, u"Escape"_s);
+  QTest::keyClick(title, Qt::Key_Escape);
+  EXPECT_TRUE(editor.isVisible());
+  EXPECT_EQ(u"Left"_s, title->currentText());
+  album->setFocus();
+  EXPECT_EQ(u"Left"_s, model->Value(0, u"title"_s));
+
+  // Another selection, the value is for the files which were selected before.
+  type(title, u"Selection"_s);
+  table->selectRow(1);
+  EXPECT_EQ(u"Selection"_s, model->Value(0, u"title"_s));
+  EXPECT_EQ(u"Selection"_s, model->Value(2, u"title"_s));
+
+  // Save while the field still has the focus.
+  type(title, u"Saved"_s);
+  SaveAndWait(&editor);
+  EXPECT_EQ(u"Saved"_s, ReadSong(songs.at(1).url().toLocalFile()).title());
+  EXPECT_EQ(u"Selection"_s, ReadSong(songs.at(0).url().toLocalFile()).title());
+
+}
+
+// A text which can't be used stays in the field, and is reported before it would be lost.
+TEST_F(TagTableEditorTest, InvalidFieldKeepsText) {
+
+  SongList songs;
+  for (int i = 0; i < 3; ++i) songs << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"%1.mp3"_s.arg(i)));
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  editor.show();
+  editor.activateWindow();
+  ASSERT_TRUE(QTest::qWaitForWindowActive(&editor));
+  TagTableModel *model = Model(&editor);
+  QTableView *table = editor.findChild<QTableView*>();
+  // The settings can have a sorted column from another test.
+  table->sortByColumn(-1, Qt::AscendingOrder);
+  table->selectRow(0);
+  QComboBox *title = TagTableEditorTestAccess::FieldCombo(editor, u"title"_s);
+  QComboBox *year = TagTableEditorTestAccess::FieldCombo(editor, u"year"_s);
+  Change(&editor, 0, u"year"_s, u"1999"_s);
+
+  year->setFocus();
+  year->lineEdit()->selectAll();
+  QTest::keyClicks(year, u"no year"_s);
+  title->setFocus();
+  EXPECT_EQ(u"no year"_s, year->currentText());
+  EXPECT_FALSE(year->lineEdit()->toolTip().isEmpty());
+  EXPECT_EQ(u"1999"_s, model->Value(0, u"year"_s));
+  // Another field still works.
+  title->lineEdit()->selectAll();
+  QTest::keyClicks(title, u"Title"_s);
+  QTest::keyClick(title, Qt::Key_Return);
+  EXPECT_EQ(u"Title"_s, model->Value(0, u"title"_s));
+  EXPECT_EQ(u"no year"_s, year->currentText());
+
+  MessageBoxAnswer answer(QMessageBox::Yes);
+  table->selectRow(2);
+  EXPECT_EQ(u"no year"_s, year->currentText());
+  QTest::qWait(100);
+  EXPECT_EQ(1, answer.warnings());
+  ASSERT_EQ(1, table->selectionModel()->selectedRows().count());
+  EXPECT_EQ(0, table->selectionModel()->selectedRows().first().row());
+  EXPECT_EQ(u"no year"_s, year->currentText());
+  EXPECT_EQ(u"1999"_s, model->Value(0, u"year"_s));
+
+  // Nothing is written with it.
+  for (QAction *action : editor.findChildren<QAction*>()) {
+    if (action->shortcut() == QKeySequence(QKeySequence::Save)) action->trigger();
+  }
+  EXPECT_EQ(2, answer.warnings());
+  EXPECT_FALSE(TagTableEditorTestAccess::IsSaving(editor));
+
+  year->lineEdit()->selectAll();
+  QTest::keyClicks(year, u"2001"_s);
+  EXPECT_TRUE(year->lineEdit()->toolTip().isEmpty());
+  QTest::keyClick(year, Qt::Key_Return);
+  EXPECT_EQ(u"2001"_s, model->Value(0, u"year"_s));
+  table->selectRow(2);
+  EXPECT_EQ(2, answer.warnings());
+  EXPECT_NE(u"2001"_s, model->Value(2, u"year"_s));
+
+}
+
+// Applying a field to thousands of files must not take noticeable time.
+TEST_F(TagTableEditorTest, FieldsWithManyFiles) {
+
+  constexpr int kFiles = 5000;
+  SongList songs;
+  for (int i = 0; i < kFiles; ++i) {
+    Song song(Song::Source::LocalFile);
+    song.set_url(QUrl::fromLocalFile(dir_.filePath(u"%1.mp3"_s.arg(i))));
+    song.set_basefilename(u"%1.mp3"_s.arg(i));
+    song.set_filetype(Song::FileType::MPEG);
+    song.set_valid(true);
+    song.set_title(u"Title %1"_s.arg(i));
+    song.set_artist(u"Artist %1"_s.arg(i % 700));
+    songs << song;
+  }
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableEditorTestAccess::ShowSongs(editor, songs);
+  editor.show();
+  QTableView *table = editor.findChild<QTableView*>();
+  TagTableModel *model = Model(&editor);
+  QElapsedTimer timer;
+  const auto measure = [&timer](const char *name) {
+    const qint64 elapsed = timer.restart();
+    std::cout << name << ": " << elapsed << " ms" << std::endl;
+    EXPECT_LT(elapsed, 5000) << name;
+  };
+  timer.start();
+  table->selectAll();
+  measure("select all");
+  QComboBox *album = TagTableEditorTestAccess::FieldCombo(editor, u"album"_s);
+  album->setEditText(u"Album"_s);
+  measure("type");
+  QTest::keyClick(album, Qt::Key_Return);
+  measure("apply");
+  EXPECT_EQ(kFiles, model->ModifiedCount());
+  EXPECT_EQ(1, model->undo_stack()->index());
+  timer.restart();
+  model->undo_stack()->undo();
+  measure("undo");
+  EXPECT_FALSE(model->HasChanges());
+  model->undo_stack()->redo();
+  timer.restart();
+  table->sortByColumn(TagTableModel::Column_Album, Qt::AscendingOrder);
+  album->setEditText(u"Other album"_s);
+  QTest::keyClick(album, Qt::Key_Return);
+  measure("apply sorted");
+  EXPECT_EQ(u"Other album"_s, model->Value(kFiles - 1, u"album"_s));
+  timer.restart();
+  model->DiscardChanges();
+  measure("discard");
+  EXPECT_FALSE(model->HasChanges());
+
+}
+
+// Every field is found as a change, and only when its value is different.
+TEST(TagTableModelTest, IsModified) {
+
+  Song song;
+  song.set_url(QUrl::fromLocalFile(u"/music/a.flac"_s));
+  song.set_filetype(Song::FileType::FLAC);
+  song.set_rating(-1.0F);
+  song.set_track(-1);
+  TagTableModel model;
+  model.SetSongs(SongList() << song);
+  const QStringList fields = TagTableModel::EditableFields();
+  for (const QString &field : fields) {
+    SCOPED_TRACE(field.toStdString());
+    model.ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, field, field == "compilation"_L1 ? u"1"_s : u"3"_s}, u"test"_s);
+    EXPECT_TRUE(model.IsFieldModified(0, field));
+    EXPECT_TRUE(model.IsModified(0));
+    if (field != "filename"_L1) {
+      model.ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, field, QString()}, u"test"_s);
+      EXPECT_FALSE(model.IsModified(0));
+    }
+    model.DiscardChanges();
+    EXPECT_FALSE(model.IsModified(0));
+  }
 
 }
 

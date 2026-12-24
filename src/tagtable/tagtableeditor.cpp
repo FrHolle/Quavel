@@ -69,6 +69,9 @@
 #include <QDropEvent>
 #include <QContextMenuEvent>
 #include <QMouseEvent>
+#include <QKeyEvent>
+#include <QFocusEvent>
+#include <QPalette>
 #include <QBuffer>
 #include <QImageReader>
 #include <QDirIterator>
@@ -118,6 +121,8 @@ using std::make_shared;
 namespace {
 
 constexpr char kSettingsGroup[] = "TagTableEditor";
+// The field of the combo boxes of the field panel.
+constexpr char kFieldProperty[] = "tag_field";
 constexpr char kColumnsState[] = "columns_state_2";
 // The state from before the table had the additional fields, versions without them still use it.
 constexpr char kColumnsStateWithoutAdditional[] = "columns_state";
@@ -190,6 +195,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       button_check_again_(new QToolButton(this)),
       button_show_all_(new QToolButton(this)),
       label_checks_(new QLabel(this)),
+      restoring_selection_(false),
       button_more_fields_(new QToolButton(this)),
       panel_more_fields_(new QWidget(this)),
       label_cover_(new QLabel(this)),
@@ -199,6 +205,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       updating_checks_(false),
       save_pending_(0),
       close_after_save_(false),
+      updating_rows_(false),
       saved_without_undo_(0),
       undone_files_(0) {
 
@@ -399,8 +406,15 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
     QObject::connect(combo, &QComboBox::editTextChanged, this, [this, field]() {
       if (updating_field_panel_) return;
       if (!field_panel_dirty_.contains(field)) field_panel_dirty_ << field;
+      MarkFieldError(field, QString());
+      // The text is applied before saving.
+      if (save_pending_ == 0) action_save_->setEnabled(true);
     });
-    QObject::connect(combo->lineEdit(), &QLineEdit::returnPressed, this, &TagTableEditor::ApplyFieldPanel);
+    // Queued, since the values of the list are set again when the value is applied.
+    QObject::connect(combo, &QComboBox::activated, this, [this, field]() { FinishField(field, false); }, Qt::QueuedConnection);
+    // The combo box has the focus, and gives the events to its line edit.
+    combo->setProperty(kFieldProperty, field);
+    combo->installEventFilter(this);
   }
   panel_layout->addLayout(form);
   button_more_fields_->setObjectName(u"button_more_fields"_s);
@@ -417,10 +431,6 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   });
   panel_layout->addWidget(button_more_fields_);
   panel_layout->addWidget(panel_more_fields_);
-  QPushButton *button_apply = new QPushButton(tr("Apply to selected files"), panel);
-  button_apply->setToolTip(tr("Applies the fields which were changed above to all selected files, press Save to write them."));
-  QObject::connect(button_apply, &QPushButton::clicked, this, &TagTableEditor::ApplyFieldPanel);
-  panel_layout->addWidget(button_apply);
 
   label_cover_->setFixedSize(kCoverSize, kCoverSize);
   // The labels show file names and tags, they are never interpreted as rich text.
@@ -522,10 +532,15 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   bottom->addWidget(button_close);
   layout->addLayout(bottom);
 
-  QObject::connect(table_->selectionModel(), &QItemSelectionModel::selectionChanged, this, &TagTableEditor::SelectionChanged);
-  QObject::connect(model_, &TagTableModel::dataChanged, this, &TagTableEditor::UpdateStatus);
+  QObject::connect(table_->selectionModel(), &QItemSelectionModel::selectionChanged, this, &TagTableEditor::TableSelectionChanged);
+  // When many rows are changed one after the other, the status is updated once at the end.
+  QObject::connect(model_, &TagTableModel::dataChanged, this, [this]() { if (save_pending_ == 0 && !updating_rows_) UpdateStatus(); });
   QObject::connect(model_, &TagTableModel::modelReset, this, &TagTableEditor::UpdateStatus);
   QObject::connect(model_->undo_stack(), &QUndoStack::indexChanged, this, &TagTableEditor::SongsChanged);
+
+  // Enter is for the fields and the cells, it must not click on a button like Close.
+  const QList<QPushButton*> buttons = findChildren<QPushButton*>();
+  for (QPushButton *button : buttons) button->setAutoDefault(false);
 
   LoadSettings();
   UpdateStatus();
@@ -631,6 +646,8 @@ SongList TagTableEditor::SongsWithNewUrls(const SongList &songs) const {
 
 void TagTableEditor::ShowSongs(const SongList &table_songs) {
 
+  field_panel_dirty_.clear();
+  field_panel_rows_.clear();
   // The checks were selected for the previous files.
   ShowAllFiles();
   model_->SetSongs(table_songs);
@@ -841,6 +858,14 @@ void TagTableEditor::ShowAllFiles() {
 
 void TagTableEditor::ApplyChecks() {
 
+  // The selected files can be hidden by the checks.
+  if (!ApplyInput()) {
+    const QList<TagTableFilterModel::Check> previous_checks = proxy_->checks();
+    const QList<QAction*> check_actions = menu_checks_->actions();
+    for (QAction *action : check_actions) action->setChecked(previous_checks.contains(static_cast<TagTableFilterModel::Check>(action->data().toInt())));
+    return;
+  }
+
   QList<TagTableFilterModel::Check> checks;
   const QList<QAction*> actions = menu_checks_->actions();
   for (const QAction *action : actions) {
@@ -853,26 +878,75 @@ void TagTableEditor::ApplyChecks() {
     updating_checks_ = true;
     table_->clearSelection();
     proxy_->SetChecks(checks);
-    QList<int> proxy_rows;
-    for (const int row : rows) {
-      const QModelIndex idx = proxy_->mapFromSource(model_->index(row, 0));
-      if (idx.isValid()) proxy_rows << idx.row();
-    }
-    std::sort(proxy_rows.begin(), proxy_rows.end());
-    // Adjacent rows are selected as one range, so it's also fast when many files are selected.
-    QItemSelection selection;
-    for (int first = 0; first < proxy_rows.count();) {
-      int last = first;
-      while (last + 1 < proxy_rows.count() && proxy_rows.at(last + 1) == proxy_rows.at(last) + 1) ++last;
-      selection.select(proxy_->index(proxy_rows.at(first), 0), proxy_->index(proxy_rows.at(last), 0));
-      first = last + 1;
-    }
-    table_->selectionModel()->select(selection, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    SelectRows(rows);
     updating_checks_ = false;
     SelectionChanged();
   }
 
   UpdateStatus();
+
+}
+
+void TagTableEditor::SelectRows(const QList<int> &rows) {
+
+  QList<int> proxy_rows;
+  for (const int row : rows) {
+    const QModelIndex idx = proxy_->mapFromSource(model_->index(row, 0));
+    if (idx.isValid()) proxy_rows << idx.row();
+  }
+  std::sort(proxy_rows.begin(), proxy_rows.end());
+  // Adjacent rows are selected as one range, so it's also fast when many files are selected.
+  QItemSelection selection;
+  for (int first = 0; first < proxy_rows.count();) {
+    int last = first;
+    while (last + 1 < proxy_rows.count() && proxy_rows.at(last + 1) == proxy_rows.at(last) + 1) ++last;
+    selection.select(proxy_->index(proxy_rows.at(first), 0), proxy_->index(proxy_rows.at(last), 0));
+    first = last + 1;
+  }
+  table_->selectionModel()->select(selection, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+
+}
+
+void TagTableEditor::TableSelectionChanged() {
+
+  if (updating_checks_) return;
+
+  if (!field_panel_dirty_.isEmpty()) {
+    if (!FieldPanelError().isEmpty()) {
+      // The files are selected again after the table is done with the selection.
+      if (!restoring_selection_) {
+        restoring_selection_ = true;
+        QTimer::singleShot(0, this, &TagTableEditor::RestoreFieldPanelSelection);
+      }
+      return;
+    }
+    ApplyFieldPanel();
+  }
+  SelectionChanged();
+
+}
+
+void TagTableEditor::RestoreFieldPanelSelection() {
+
+  restoring_selection_ = false;
+  const QString error = FieldPanelError();
+  if (error.isEmpty()) {
+    TableSelectionChanged();
+    return;
+  }
+
+  updating_checks_ = true;
+  SelectRows(field_panel_rows_);
+  updating_checks_ = false;
+  UpdateStatus();
+  for (const QString &field : std::as_const(field_panel_dirty_)) {
+    if (FieldError(field).isEmpty()) continue;
+    field_combos_.value(field)->setFocus();
+    field_combos_.value(field)->lineEdit()->selectAll();
+    MarkFieldError(field, FieldError(field));
+    break;
+  }
+  PlainTextMessageBox::Warning(this, tr("Edit tags"), error);
 
 }
 
@@ -899,11 +973,13 @@ void TagTableEditor::SongsChanged() {
 
 void TagTableEditor::UpdateFieldPanel(const QList<int> &rows) {
 
+  field_panel_rows_ = rows;
   updating_field_panel_ = true;
   for (auto it = field_combos_.constBegin(); it != field_combos_.constEnd(); ++it) {
     const QString &field = it.key();
     if (field_panel_dirty_.contains(field)) continue;
     QComboBox *combo = it.value();
+    MarkFieldError(field, QString());
     combo->clear();
     // Only the files whose format has the field can get a value.
     QList<int> field_rows;
@@ -913,11 +989,9 @@ void TagTableEditor::UpdateFieldPanel(const QList<int> &rows) {
     combo->setEnabled(!field_rows.isEmpty());
     if (field_rows.isEmpty()) continue;
 
-    QStringList values;
-    for (const int row : std::as_const(field_rows)) {
-      const QString value = model_->Value(row, field);
-      if (!values.contains(value)) values << value;
-    }
+    QSet<QString> unique_values;
+    for (const int row : std::as_const(field_rows)) unique_values << model_->Value(row, field);
+    const QStringList values = unique_values.values();
     const bool same = values.count() == 1;
     combo->addItem(KeepText());
     combo->addItem(BlankText());
@@ -960,7 +1034,7 @@ std::optional<QString> TagTableEditor::FieldPanelValue(const QString &field) con
 
 bool TagTableEditor::FieldPanelHasChanges() const {
 
-  const QList<int> rows = SelectedRows();
+  const QList<int> &rows = field_panel_rows_;
   for (const QString &field : field_panel_dirty_) {
     const std::optional<QString> value = FieldPanelValue(field);
     if (!value.has_value()) continue;
@@ -974,17 +1048,59 @@ bool TagTableEditor::FieldPanelHasChanges() const {
 
 QString TagTableEditor::FieldPanelError() const {
 
-  const QList<int> rows = SelectedRows();
-  if (rows.isEmpty()) return QString();
-
   for (const QString &field : field_panel_dirty_) {
-    const std::optional<QString> value = FieldPanelValue(field);
-    if (!value.has_value() || value->isEmpty()) continue;
-    if (field == "filename"_L1 && rows.count() > 1) return SameFilenameText();
-    const QString error = ValueError(field, value.value());
+    const QString error = FieldError(field);
     if (!error.isEmpty()) return error;
   }
   return QString();
+
+}
+
+QString TagTableEditor::FieldError(const QString &field) const {
+
+  if (field_panel_rows_.isEmpty()) return QString();
+
+  const std::optional<QString> value = FieldPanelValue(field);
+  if (!value.has_value() || value->isEmpty()) return QString();
+  // The same name for several files in one directory would overwrite them when renaming.
+  if (field == "filename"_L1 && field_panel_rows_.count() > 1) return SameFilenameText();
+  return ValueError(field, value.value());
+
+}
+
+void TagTableEditor::MarkFieldError(const QString &field, const QString &error) {
+
+  QLineEdit *lineedit = field_combos_.value(field)->lineEdit();
+  if (lineedit->toolTip() == error) return;
+  lineedit->setToolTip(error);
+  QPalette palette;
+  if (!error.isEmpty()) palette.setColor(QPalette::Text, Qt::red);
+  lineedit->setPalette(palette);
+
+}
+
+void TagTableEditor::FinishField(const QString &field, const bool show_warning) {
+
+  // The rows are set again after saving.
+  if (save_pending_ > 0 || !field_panel_dirty_.contains(field)) return;
+
+  const QString error = FieldError(field);
+  if (error.isEmpty()) {
+    ApplyFields(QStringList() << field);
+    return;
+  }
+  MarkFieldError(field, error);
+  label_status_->setText(error);
+  if (show_warning) PlainTextMessageBox::Warning(this, tr("Edit tags"), error);
+
+}
+
+void TagTableEditor::FinishFieldsWithoutFocus() {
+
+  const QStringList fields = field_panel_dirty_;
+  for (const QString &field : fields) {
+    if (!field_combos_.value(field)->hasFocus()) FinishField(field, false);
+  }
 
 }
 
@@ -1026,27 +1142,28 @@ bool TagTableEditor::CommitCellEditor() {
 }
 
 void TagTableEditor::ApplyFieldPanel() {
+  ApplyFields(QStringList(field_panel_dirty_));
+}
 
-  const QList<int> rows = SelectedRows();
-  if (rows.isEmpty() || field_panel_dirty_.isEmpty()) return;
+void TagTableEditor::ApplyFields(const QStringList &fields) {
 
+  if (fields.isEmpty()) return;
+
+  const QList<int> rows = field_panel_rows_;
   QList<TagTableModel::Change> changes;
-  for (const QString &field : std::as_const(field_panel_dirty_)) {
+  for (const QString &field : fields) {
+    field_panel_dirty_.removeAll(field);
     const std::optional<QString> value = FieldPanelValue(field);
-    if (!value.has_value()) continue;
-    // The same name for several files in one directory would overwrite them when renaming.
-    if (field == "filename"_L1 && rows.count() > 1) {
-      PlainTextMessageBox::Warning(this, tr("Edit tags"), SameFilenameText());
-      continue;
-    }
+    if (!value.has_value() || (field == "filename"_L1 && rows.count() > 1)) continue;
     for (const int row : rows) {
-      changes << TagTableModel::Change{row, field, value.value()};
+      if (model_->Value(row, field) != value.value()) changes << TagTableModel::Change{row, field, value.value()};
     }
   }
-  field_panel_dirty_.clear();
 
+  // The fields are updated when the undo history changes, otherwise they show the values of the files again.
+  const int undo_index = model_->undo_stack()->index();
   model_->ApplyChanges(changes, tr("Edit %n file(s)", "", static_cast<int>(rows.count())));
-  SelectionChanged();
+  if (model_->undo_stack()->index() == undo_index) SongsChanged();
 
 }
 
@@ -1116,7 +1233,7 @@ void TagTableEditor::UpdateStatus() {
   const int changed_in_file = model_->ChangedInFileCount();
   if (changed_in_file > 0) status += u", "_s + tr("%n of them changed in the file too", "", changed_in_file);
   label_status_->setText(status);
-  action_save_->setEnabled(modified > 0 && save_pending_ == 0);
+  action_save_->setEnabled((modified > 0 || !field_panel_dirty_.isEmpty()) && save_pending_ == 0);
   // The title shows the folder the files were opened from.
   const QString title = folder_.isEmpty() ? tr("Edit tags") : tr("Edit tags - %1").arg(QDir::toNativeSeparators(folder_));
   setWindowTitle(modified > 0 ? title + u" *"_s : title);
@@ -1125,6 +1242,7 @@ void TagTableEditor::UpdateStatus() {
 
 void TagTableEditor::RunConverter(const TagConverterDialog::Mode mode) {
 
+  if (!ApplyInput()) return;
   const QList<int> rows = SelectedOrAllRows();
   if (rows.isEmpty()) return;
 
@@ -1474,6 +1592,44 @@ bool TagTableEditor::eventFilter(QObject *o, QEvent *e) {
     }
   }
 
+  const QString field = o->property(kFieldProperty).toString();
+  if (!field.isEmpty()) {
+    QLineEdit *lineedit = field_combos_.value(field)->lineEdit();
+    switch (e->type()) {
+      case QEvent::FocusOut:{
+        // Not when only another window or the menu of the field is opened.
+        const Qt::FocusReason reason = static_cast<QFocusEvent*>(e)->reason();
+        if (reason != Qt::ActiveWindowFocusReason && reason != Qt::PopupFocusReason && reason != Qt::MenuBarFocusReason) FinishField(field, false);
+        break;
+      }
+      case QEvent::ShortcutOverride:{
+        // The line edit takes the shortcuts also when it has nothing to undo, then they are for the changes of the table.
+        QKeyEvent *key_event = static_cast<QKeyEvent*>(e);
+        if ((key_event->matches(QKeySequence::Undo) && !lineedit->isUndoAvailable()) || (key_event->matches(QKeySequence::Redo) && !lineedit->isRedoAvailable())) {
+          key_event->ignore();
+          return true;
+        }
+        break;
+      }
+      case QEvent::KeyPress:
+        if (static_cast<QKeyEvent*>(e)->key() == Qt::Key_Return || static_cast<QKeyEvent*>(e)->key() == Qt::Key_Enter) {
+          FinishField(field, true);
+          lineedit->selectAll();
+          return true;
+        }
+        // Shows the values of the files again, instead of closing the window.
+        if (static_cast<QKeyEvent*>(e)->key() == Qt::Key_Escape && field_panel_dirty_.contains(field)) {
+          field_panel_dirty_.removeAll(field);
+          SongsChanged();
+          lineedit->selectAll();
+          return true;
+        }
+        break;
+      default:
+        break;
+    }
+  }
+
   return QDialog::eventFilter(o, e);
 
 }
@@ -1693,6 +1849,7 @@ void TagTableEditor::RemoveCover() {
 
 void TagTableEditor::Actions() {
 
+  if (!ApplyInput()) return;
   const QList<int> rows = SelectedOrAllRows();
   if (rows.isEmpty()) return;
 
@@ -1705,6 +1862,7 @@ void TagTableEditor::Actions() {
 
 void TagTableEditor::QuickAction() {
 
+  if (!ApplyInput()) return;
   const QList<int> rows = SelectedOrAllRows();
   if (rows.isEmpty()) return;
 
@@ -1719,6 +1877,7 @@ void TagTableEditor::QuickAction() {
 
 void TagTableEditor::EstimateTempo() {
 
+  if (!ApplyInput()) return;
   const QList<int> rows = SelectedOrAllRows();
   if (rows.isEmpty() || save_pending_ > 0) return;
 
@@ -1737,6 +1896,7 @@ void TagTableEditor::EstimateTempo() {
 
 void TagTableEditor::RunActionGroup(const int index) {
 
+  if (!ApplyInput()) return;
   const QList<TagActions::Group> groups = TagActions::LoadGroups();
   if (index < 0 || index >= groups.count()) return;
   const QList<int> rows = SelectedOrAllRows();
@@ -2011,9 +2171,11 @@ void TagTableEditor::SubEditorAccepted(const SongEditor *editor) {
 
 void TagTableEditor::ReloadRows(const QList<int> &rows) {
 
+  updating_rows_ = true;
   for (const int row : rows) {
     model_->ResetRow(row, ReloadTableSong(model_->entry(row).original));
   }
+  updating_rows_ = false;
   model_->undo_stack()->clear();
   SelectionChanged();
   UpdateStatus();
@@ -2050,10 +2212,8 @@ void TagTableEditor::Reload() {
 
 void TagTableEditor::Save() {
 
-  if (save_pending_ > 0 || !CommitCellEditor()) return;
-
   // Changes typed in the field panel which were not applied yet are applied first.
-  ApplyFieldPanel();
+  if (save_pending_ > 0 || !ApplyInput()) return;
 
   if (!model_->HasChanges()) return;
 
@@ -2244,6 +2404,7 @@ void TagTableEditor::SaveFinished() {
   saved_collection_songs_.clear();
 
   SongsChanged();
+  FinishFieldsWithoutFocus();
   UpdateUndoLastSave();
   if (saved_files > 0) {
     QString status = tr("%n file(s) saved.", "", saved_files);
@@ -2469,6 +2630,7 @@ void TagTableEditor::UndoLastSaveFinished() {
   saved_rated_files_.clear();
   saved_collection_songs_.clear();
 
+  FinishFieldsWithoutFocus();
   UpdateUndoLastSave();
   label_status_->setText(tr("The last save was taken back for %n file(s).", "", undone_files_));
   if (!save_errors_.isEmpty()) PlainTextMessageBox::Warning(this, tr("Take back last save"), save_errors_.join(u"\n"_s));

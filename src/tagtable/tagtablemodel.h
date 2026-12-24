@@ -160,6 +160,8 @@ class TagTableModel : public QAbstractTableModel {
  private:
   friend class TagTableUndoCommand;
   // Sets the value without the undo stack, used by the undo commands.
+  // Sets the values, the views are told once for each field, and not for each row, so it's also fast with thousands of files.
+  void SetValuesInternal(const QList<Change> &changes);
   void SetValueInternal(const int row, const QString &field, const QString &value);
 
   QList<Entry> entries_;

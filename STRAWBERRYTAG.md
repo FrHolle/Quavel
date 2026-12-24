@@ -16,8 +16,9 @@ nicht lesen lassen, bleiben weg.
 - Eine Zeile pro Datei, Zellen direkt editierbar (Doppelklick oder F2),
   Spalten sortierbar, ein- und ausblendbar, verschiebbar.
 - Feld-Panel links für alle markierten Dateien: unterschiedliche Werte stehen
-  als `<keep>`, `<blank>` leert ein Feld. Mit Enter oder **Apply to selected
-  files** werden die Werte übernommen.
+  als `<keep>`, `<blank>` leert ein Feld. Mit Enter oder beim Verlassen des
+  Feldes landet der Wert in allen markierten Dateien, als ein Schritt, der
+  sich mit Strg+Z zurücknehmen lässt. Esc verwirft die Eingabe.
 - Geänderte Felder sind fett und rot, geänderte Zeilen haben ein `*`.
 - **Save** (Strg+S) schreibt nur die geänderten Felder, alle anderen Tags
   bleiben unverändert. Rückgängig/Wiederherstellen (Strg+Z / Strg+Umschalt+Z)

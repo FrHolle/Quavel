@@ -138,8 +138,12 @@ class TagTableEditor : public QDialog {
 
  private Q_SLOTS:
   void SelectionChanged();
+  // The user selected other files: what was typed in the fields is applied to the previous files, or they are selected again when it can't be used.
+  void TableSelectionChanged();
+  void RestoreFieldPanelSelection();
   // The songs were changed, but not the selection, so values typed in the field panel are kept.
   void SongsChanged();
+  // Applies the changed fields to the files they are shown for, as one step.
   void ApplyFieldPanel();
   void Save();
   // Takes back the last saving, the tags and the names of the files, changes which are not saved are kept.
@@ -230,6 +234,15 @@ class TagTableEditor : public QDialog {
   bool FieldPanelHasChanges() const;
   // Returns why a value typed in the field panel can't be applied, empty when all can be applied.
   QString FieldPanelError() const;
+  // Returns why the text of the field can't be used, or an empty string.
+  QString FieldError(const QString &field) const;
+  void ApplyFields(const QStringList &fields);
+  // The field was left, or enter was pressed in it, its value is applied to the selected files. A text which can't be used stays in the field and is marked.
+  void FinishField(const QString &field, const bool show_warning);
+  // Finishes the fields which were left while the files were saved.
+  void FinishFieldsWithoutFocus();
+  void MarkFieldError(const QString &field, const QString &error);
+  void SelectRows(const QList<int> &rows);
   // Returns why the value can't be used for the field, empty when it can be used.
   QString ValueError(const QString &field, const QString &value) const;
   // Takes over the text of a cell which is still being edited, returns false after a warning when it can't be used, then the cell keeps its value.
@@ -278,6 +291,9 @@ class TagTableEditor : public QDialog {
   QToolButton *button_show_all_;
   QLabel *label_checks_;
   QMap<QString, QComboBox*> field_combos_;
+  // The files the fields are shown for.
+  QList<int> field_panel_rows_;
+  bool restoring_selection_;
   QToolButton *button_more_fields_;
   QWidget *panel_more_fields_;
   QStringList field_panel_dirty_;
@@ -297,6 +313,7 @@ class TagTableEditor : public QDialog {
   int save_pending_;
   // Close the window when the running saving is finished without errors.
   bool close_after_save_;
+  bool updating_rows_;
   // The action which waits for the running saving, called when it's finished without errors.
   std::function<void()> after_save_;
   // The new URLs of the files renamed by the last saving.
