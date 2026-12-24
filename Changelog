@@ -2,6 +2,17 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel 5.3.0 (2026.12.24):
+
+  Bugfixes:
+    * Fixed not exiting when it's closed while a track was just started
+    * Fixed the order of several genres or composers in WMA files changing with each saving
+
+  Enhancements:
+    * The tracks of a CUE sheet can be edited, their tags are saved in the CUE sheet, the audio file is not changed
+    * "Take back last save" also restores the tags of WMA files
+    * Added a name for screen readers to the list of the settings pages
+
 Quavel 5.2.0 (2026.12.24):
 
   Enhancements:

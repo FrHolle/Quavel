@@ -4899,10 +4899,6 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Die Titeldetails sind schon geöffnet und haben ungespeicherte Änderungen. Diese verwerfen und die Dateien öffnen?</translation>
     </message>
     <message>
-      <source>The tracks of a CUE sheet share one file, so their tags can&apos;t be edited.</source>
-      <translation>Die Titel eines CUE-Sheets teilen sich eine Datei, ihre Tags lassen sich nicht bearbeiten.</translation>
-    </message>
-    <message>
       <source>Edit tags</source>
       <translation>Tags bearbeiten</translation>
     </message>
@@ -4937,6 +4933,10 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Jellyfin</source>
       <translation>Jellyfin</translation>
+    </message>
+    <message>
+      <source>Edit CUE sheet</source>
+      <translation>CUE-Sheet bearbeiten</translation>
     </message>
 </context>
   <context>
@@ -7942,6 +7942,10 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>No settings found</source>
       <translation>Keine Einstellungen gefunden</translation>
+    </message>
+    <message>
+      <source>Settings pages</source>
+      <translation>Einstellungsseiten</translation>
     </message>
   </context>
   <context>
@@ -12198,8 +12202,8 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>Synchronisation</translation>
       </message>
       <message>
-        <source>Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that Syncthing, a Nextcloud or OpenCloud client or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them.</source>
-        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts mit deinen anderen Geräten ab, über einen Ordner, den Syncthing, ein Nextcloud- oder OpenCloud-Client oder eine NAS-Freigabe überall gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen, dafür gibt es den Export der Einstellungen.</translation>
+        <source>Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them.</source>
+        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts mit deinen anderen Geräten ab, über einen Ordner, den ein Synchronisationsprogramm oder eine NAS-Freigabe überall gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen, dafür gibt es den Export der Einstellungen.</translation>
       </message>
       <message>
         <source>State</source>
@@ -13748,6 +13752,104 @@ Möchten Sie fortfahren?</translation>
     <message>
       <source>Removable disk (%1)</source>
       <translation>Wechseldatenträger (%1)</translation>
+    </message>
+  </context>
+  <context>
+    <name>CueSheet</name>
+    <message>
+      <source>Could not open CUE sheet %1: %2</source>
+      <translation>CUE-Sheet %1 konnte nicht geöffnet werden: %2</translation>
+    </message>
+    <message>
+      <source>The CUE sheet %1 is too large.</source>
+      <translation>Das CUE-Sheet %1 ist zu groß.</translation>
+    </message>
+    <message>
+      <source>The CUE sheet %1 has no tracks.</source>
+      <translation>Das CUE-Sheet %1 enthält keine Titel.</translation>
+    </message>
+    <message>
+      <source>The CUE sheet %1 was changed by something else since it was opened, it was not saved.</source>
+      <translation>Das CUE-Sheet %1 wurde seit dem Öffnen von etwas anderem geändert, es wurde nicht gespeichert.</translation>
+    </message>
+    <message>
+      <source>Could not save CUE sheet %1: %2</source>
+      <translation>CUE-Sheet %1 konnte nicht gespeichert werden: %2</translation>
+    </message>
+  </context>
+  <context>
+    <name>CueSheetDialog</name>
+    <message>
+      <source>Edit CUE sheet – %1</source>
+      <translation>CUE-Sheet bearbeiten – %1</translation>
+    </message>
+    <message>
+      <source>The tracks share one audio file, so their tags are saved in the CUE sheet, the audio file is not changed. An empty artist, composer, genre or year is taken from the album.</source>
+      <translation>Die Titel teilen sich eine Audiodatei, deshalb stehen ihre Tags im CUE-Sheet, die Audiodatei bleibt unverändert. Sind Interpret, Komponist, Genre oder Jahr leer, gilt die Angabe des Albums.</translation>
+    </message>
+    <message>
+      <source>The CUE sheet has an older encoding, it&apos;s saved as UTF-8.</source>
+      <translation>Das CUE-Sheet hat eine ältere Zeichenkodierung, es wird als UTF-8 gespeichert.</translation>
+    </message>
+    <message>
+      <source>Album:</source>
+      <translation>Album:</translation>
+    </message>
+    <message>
+      <source>Album artist:</source>
+      <translation>Album-Interpret:</translation>
+    </message>
+    <message>
+      <source>Composer:</source>
+      <translation>Komponist:</translation>
+    </message>
+    <message>
+      <source>Genre:</source>
+      <translation>Genre:</translation>
+    </message>
+    <message>
+      <source>Year:</source>
+      <translation>Jahr:</translation>
+    </message>
+    <message>
+      <source>Disc:</source>
+      <translation>CD-Nr.:</translation>
+    </message>
+    <message>
+      <source>Tracks of the CUE sheet</source>
+      <translation>Titel des CUE-Sheets</translation>
+    </message>
+    <message>
+      <source>Track</source>
+      <translation>Nr.</translation>
+    </message>
+    <message>
+      <source>Title</source>
+      <translation>Titel</translation>
+    </message>
+    <message>
+      <source>Artist</source>
+      <translation>Interpret</translation>
+    </message>
+    <message>
+      <source>Composer</source>
+      <translation>Komponist</translation>
+    </message>
+    <message>
+      <source>Genre</source>
+      <translation>Genre</translation>
+    </message>
+    <message>
+      <source>Year</source>
+      <translation>Jahr</translation>
+    </message>
+    <message>
+      <source>Edit CUE sheet</source>
+      <translation>CUE-Sheet bearbeiten</translation>
+    </message>
+    <message>
+      <source>The changes are not saved. Close the window anyway?</source>
+      <translation>Die Änderungen sind nicht gespeichert. Fenster trotzdem schließen?</translation>
     </message>
   </context>
 </TS>

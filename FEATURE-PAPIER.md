@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.2.0 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.3.0 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -401,6 +401,13 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.3.0
+
+Release-Notes: `releases/release-notes-5.3.0.md`. Titel eines CUE-Sheets lassen sich bearbeiten
+(`src/tagtable/cuesheet.cpp`, `src/tagtable/cuesheetdialog.cpp`). Tags von WMA-Dateien lassen sich zurücknehmen, dafür
+werden die Attribute der Datei selbst gemerkt (`TaggerTagLib::ReadRawTags()`). Das Programm beendet sich auch, wenn
+gerade ein Titel gestartet wurde.
 
 ### Quavel 5.2.0
 

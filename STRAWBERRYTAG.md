@@ -25,8 +25,11 @@ für Screenreader.
 
 Rechtsklick in der Bibliothek oder Playlist → **Tags bearbeiten …**, für die
 markierten Titel der Playlist auch Strg+E. Sind nur Streams markiert, öffnet
-Strg+E die Titeldetails. Titel eines CUE-Sheets teilen sich eine Datei, ihre
-Tags lassen sich nicht bearbeiten.
+Strg+E die Titeldetails. Titel eines CUE-Sheets teilen sich eine
+Datei, ihre Tags stehen im CUE-Sheet: Sind nur solche Titel markiert, öffnet
+sich ein Fenster für das CUE-Sheet. Oben stehen die Angaben zum Album, darunter
+Titel, Interpret, Komponist, Genre und Jahr jedes Titels. Die Audiodatei bleibt
+unverändert.
 
 Im selben Menü sammelt **Datei**, was die Datei selbst betrifft: in der
 Dateiverwaltung anzeigen, organisieren, kopieren, umwandeln, neu einlesen und
@@ -61,7 +64,7 @@ nicht lesen lassen, bleiben weg.
   Dateien und gibt ihnen die vorherigen Namen, solange die Dateien geöffnet
   sind. Auch Cover, ersetzte oder gelöschte Cover-Dateien, Songtexte und
   LRC-Dateien kommen zurück. Was inzwischen anderswo geändert wurde, bleibt
-  stehen. Bei WMA (ASF) lassen sich die Tags nicht zurücknehmen.
+  stehen.
 - Sortierfelder, Zusammenstellung und Bewertung stehen unter **Mehr** und als
   Spalten, die anfangs ausgeblendet sind. Dort stehen auch alle übrigen Tags,
   die ID3v2-Version, Dateidetails und die Wiedergabestatistik, die sich
