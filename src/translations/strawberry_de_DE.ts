@@ -6798,16 +6798,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Nach unten</translation>
     </message>
     <message>
-      <source>Ctrl+Up</source>
-      <translation>Strg+Oben</translation>
-    </message>
-    <message>
       <source>Move up</source>
       <translation>Nach oben</translation>
-    </message>
-    <message>
-      <source>Ctrl+Down</source>
-      <translation>Strg+Down</translation>
     </message>
     <message>
       <source>Remove</source>
@@ -6816,10 +6808,6 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Clear</source>
       <translation>Leeren</translation>
-    </message>
-    <message>
-      <source>Ctrl+K</source>
-      <translation>Strg+K</translation>
     </message>
   </context>
   <context>
