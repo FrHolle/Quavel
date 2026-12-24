@@ -103,6 +103,7 @@ constexpr int GST_PLAY_FLAG_BUFFERING = 0x00000100;
 constexpr int GST_PLAY_FLAG_SOFT_VOLUME = 0x00000010;
 
 constexpr int kGstStateTimeoutNanosecs = 10000000;
+constexpr GstClockTime kSeekPrerollTimeoutNanosecs = 500 * GST_MSECOND;
 constexpr std::chrono::milliseconds kFaderFudgeMsec = 2000ms;
 constexpr std::chrono::milliseconds kFaderTimeoutMsec = 3000ms;
 
@@ -2856,7 +2857,14 @@ QFuture<GstStateChangeReturn> GstEnginePipeline::ApplyState(const GstState reque
     watcher->deleteLater();
     SetStateFinishedSlot(state, state_change_return);
   });
-  QFuture<GstStateChangeReturn> future = QtConcurrent::run(&state_threadpool_, &gst_element_set_state, pipeline_, state);
+  GstElement *pipeline = pipeline_;
+  QFuture<GstStateChangeReturn> future = QtConcurrent::run(&state_threadpool_, [pipeline, state]() {
+    // Pausing while a flushing seek is prerolling again, like for buffering, can restore the running time from before the seek, the position is then wrong by the time played so far until the next seek.
+    if (state == GST_STATE_PAUSED) {
+      gst_element_get_state(pipeline, nullptr, nullptr, kSeekPrerollTimeoutNanosecs);
+    }
+    return gst_element_set_state(pipeline, state);
+  });
   watcher->setFuture(future);
 
   // Track this future so the destructor can wait for it and so it counts as a state change in progress.

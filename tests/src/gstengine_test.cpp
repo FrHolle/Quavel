@@ -918,6 +918,26 @@ TEST_F(GstEngineSeekTest, PlaybackRate) {
 
 }
 
+// Regression test: the pause for buffering right after a seek restored the running time from before the seek, the position was then wrong by the time played so far.
+TEST_F(GstEngineSeekTest, SeekWhilePlayingKeepsThePosition) {
+
+  ASSERT_TRUE(Load());
+  GstEngineTest::SetSinkSync(*engine_);
+  ASSERT_TRUE(engine_->Play(false, 0));
+  ASSERT_TRUE(WaitForPipeline([this]() { return engine_->position_nanosec() > 50 * kNsecPerMsec; }));
+
+  // It only happened for some of the seeks.
+  for (int i = 0; i < 20; ++i) {
+    ProcessEventsFor(150);
+    QElapsedTimer timer;
+    timer.start();
+    engine_->Seek(100 * kNsecPerMsec);
+    ProcessEventsFor(50);
+    ASSERT_LE(engine_->position_nanosec() / kNsecPerMsec, 100 + timer.elapsed() + 20) << "Seek " << i;
+  }
+
+}
+
 // A seek right after another one waits, and is applied after the seek delay.
 TEST_F(GstEngineSeekTest, WaitingSeekIsApplied) {
 

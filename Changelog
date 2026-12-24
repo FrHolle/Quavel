@@ -2,6 +2,11 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel 5.0.2 (unreleased):
+
+  Bugfixes:
+    * Fixed the position sometimes being wrong after seeking or changing the playback speed
+
 Quavel 5.0.1 (2026.12.23):
 
   This version contains security and stability improvements.
