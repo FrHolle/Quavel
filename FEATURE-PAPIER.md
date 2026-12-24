@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.0.1 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.0.2 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -399,6 +399,17 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.0.2
+
+Release-Notes: `releases/release-notes-5.0.2.md`. Kleine Verbesserungen: Die Tag-Tabelle bietet beim Schließen das Speichern
+an, die Einstellungen lassen sich durchsuchen (Strg+F), der Miniplayer hat einen Knopf neben den Wiedergabeknöpfen. Die
+Position stimmt nach Sprüngen und Änderungen der Geschwindigkeit wieder.
+
+### Android 0.5.2
+
+Tag `android-v0.5.2`. „Rückgängig“ nach dem Einreihen, geöffnete Seite und Auswahl bleiben beim Drehen, Menü bei langem
+Druck auf Alben und Gruppen, „Als Nächstes“ auch bei Zufallswiedergabe direkt nach dem laufenden Titel.
 
 ### Quavel 5.0.1
 
