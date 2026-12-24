@@ -1625,6 +1625,137 @@ TEST_F(TagTableEditorTest, OnlineSearchKeepsUnsavedChanges) {
 
 }
 
+// Processes events until the saving is finished, and the action which waited for it was continued.
+void WaitForSaving(TagTableEditor *editor) {
+  QElapsedTimer timer;
+  timer.start();
+  while (TagTableEditorTestAccess::IsSaving(*editor) && timer.elapsed() < 10000) {
+    QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+  }
+  ASSERT_FALSE(TagTableEditorTestAccess::IsSaving(*editor));
+  for (int i = 0; i < 5; ++i) QCoreApplication::processEvents(QEventLoop::AllEvents, 10);
+}
+
+// Answers the question with save, and closes the extended tags, which are counted.
+class ExtendedTagsAnswer {
+ public:
+  ExtendedTagsAnswer() : dialogs_(0), warnings_(0) {
+    timer_.setInterval(10);
+    QObject::connect(&timer_, &QTimer::timeout, &timer_, [this]() {
+      QDialog *dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+      if (!dialog) return;
+      QMessageBox *message_box = qobject_cast<QMessageBox*>(dialog);
+      if (message_box && message_box->button(QMessageBox::Save)) {
+        message_box->button(QMessageBox::Save)->click();
+        return;
+      }
+      if (message_box) ++warnings_;
+      if (dialog->inherits("ExtendedTagsDialog")) ++dialogs_;
+      dialog->reject();
+    });
+    timer_.start();
+  }
+  int dialogs() const { return dialogs_; }
+  int warnings() const { return warnings_; }
+
+ private:
+  QTimer timer_;
+  int dialogs_;
+  int warnings_;
+};
+
+// The extended tags open by themselves after the changes were saved, but not when saving failed.
+TEST_F(TagTableEditorTest, ActionContinuesAfterSaving) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableModel *model = Model(&editor);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+
+  TagTableEditorTestAccess::FieldCombo(editor, u"title"_s)->setEditText(u"New title"_s);
+  {
+    ExtendedTagsAnswer answer;
+    ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "ExtendedTags"));
+    WaitForSaving(&editor);
+    EXPECT_EQ(answer.dialogs(), 1);
+    EXPECT_EQ(answer.warnings(), 0);
+    EXPECT_EQ(ReadSong(file).title(), u"New title"_s);
+  }
+
+  const QString moved = dir_.filePath(u"moved"_s);
+  ASSERT_TRUE(QFile::rename(file, moved));
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"Other title"_s}, u"test"_s);
+  {
+    ExtendedTagsAnswer answer;
+    ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "ExtendedTags"));
+    WaitForSaving(&editor);
+    EXPECT_EQ(answer.dialogs(), 0);
+    EXPECT_EQ(answer.warnings(), 1);
+    EXPECT_TRUE(model->HasChanges());
+  }
+
+  // Saving later doesn't continue the action which failed.
+  ASSERT_TRUE(QFile::rename(moved, file));
+  ExtendedTagsAnswer answer;
+  SaveAndWait(&editor);
+  WaitForSaving(&editor);
+  EXPECT_EQ(answer.dialogs(), 0);
+  EXPECT_EQ(ReadSong(file).title(), u"Other title"_s);
+
+}
+
+// A value which can't be used stays in the field panel, nothing is saved and the action is not continued.
+TEST_F(TagTableEditorTest, ActionDoesNotContinueWithInvalidValue) {
+
+  const QString file = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file)));
+  editor.show();
+  TagTableEditorTestAccess::FieldCombo(editor, u"year"_s)->setEditText(u"no year"_s);
+  ExtendedTagsAnswer answer;
+  ASSERT_TRUE(QMetaObject::invokeMethod(&editor, "ExtendedTags"));
+  WaitForSaving(&editor);
+  EXPECT_EQ(answer.dialogs(), 0);
+  EXPECT_EQ(answer.warnings(), 1);
+  EXPECT_EQ(TagTableEditorTestAccess::FieldCombo(editor, u"year"_s)->currentText(), u"no year"_s);
+
+}
+
+// The other songs are opened after saving, also a file which was renamed by the saving.
+TEST_F(TagTableEditorTest, OtherFilesOpenAfterSaving) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  TagTableModel *model = Model(&editor);
+  int opened = 0;
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a), [&opened]() { ++opened; }));
+  EXPECT_EQ(opened, 1);
+  editor.show();
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"title"_s, u"New title"_s} << TagTableModel::Change{0, u"filename"_s, u"c"_s}, u"test"_s);
+
+  MessageBoxAnswer answer(QMessageBox::Save);
+  EXPECT_FALSE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b), [&opened]() { ++opened; }));
+  WaitForSaving(&editor);
+  EXPECT_EQ(answer.questions(), 1);
+  EXPECT_EQ(answer.warnings(), 0);
+  EXPECT_EQ(opened, 2);
+  ASSERT_EQ(model->rowCount(), 2);
+  EXPECT_EQ(model->entry(0).original.url().toLocalFile(), dir_.filePath(u"c.mp3"_s));
+  EXPECT_EQ(model->Value(0, u"title"_s), u"New title"_s);
+  EXPECT_EQ(model->entry(1).original.url().toLocalFile(), file_b);
+
+  // Only renamed, then the saving is finished right away.
+  model->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{0, u"filename"_s, u"d"_s}, u"test"_s);
+  EXPECT_FALSE(editor.SetSongs(SongList() << ReadSong(file_b), [&opened]() { ++opened; }));
+  WaitForSaving(&editor);
+  EXPECT_EQ(opened, 3);
+  ASSERT_EQ(model->rowCount(), 1);
+  EXPECT_TRUE(QFile::exists(dir_.filePath(u"d.mp3"_s)));
+
+}
+
 }  // namespace
 
 TEST_F(TagTableEditorTest, AudioFilesInFolder) {

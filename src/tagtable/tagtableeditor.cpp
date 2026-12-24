@@ -35,6 +35,7 @@
 #include <QItemSelection>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QTimer>
 #include <QAbstractItemDelegate>
 #include <QLabel>
 #include <QPushButton>
@@ -504,10 +505,9 @@ bool TagTableEditor::IsSupported(const Song &song) {
   return song.IsEditable() && song.url().isLocalFile() && !song.has_cue() && !song.is_stream();
 }
 
-bool TagTableEditor::SetSongs(const SongList &songs) {
+bool TagTableEditor::SetSongs(const SongList &songs, const std::function<void()> &opened) {
 
-  if (save_pending_ > 0) return false;
-  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening other files?"))) return false;
+  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening other files?"), [this, songs, opened]() { SetSongs(SongsWithNewUrls(songs), opened); })) return false;
 
   SongList supported;
   QSet<QString> filenames;
@@ -528,8 +528,22 @@ bool TagTableEditor::SetSongs(const SongList &songs) {
   if (left_out > 0) {
     label_status_->setText(label_status_->text() + u", "_s + tr("%n left out, only local files can be edited here, no streams and no tracks of a cue sheet", "", left_out));
   }
+  if (opened) opened();
 
   return true;
+
+}
+
+SongList TagTableEditor::SongsWithNewUrls(const SongList &songs) const {
+
+  SongList new_songs = songs;
+  for (Song &song : new_songs) {
+    const QUrl url = renamed_files_.value(song.url());
+    if (url.isEmpty()) continue;
+    song.set_url(url);
+    song.set_basefilename(QFileInfo(url.toLocalFile()).fileName());
+  }
+  return new_songs;
 
 }
 
@@ -602,8 +616,7 @@ void TagTableEditor::OpenFolder() {
 
 bool TagTableEditor::OpenFolder(const QString &directory, const bool subdirectories) {
 
-  if (save_pending_ > 0) return false;
-  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening other files?"))) return false;
+  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before opening other files?"), [this, directory, subdirectories]() { OpenFolder(directory, subdirectories); })) return false;
 
   QStringList filenames = AudioFilesInFolder(directory, subdirectories, kMaxFolderFiles + 1);
   if (filenames.isEmpty()) {
@@ -1051,7 +1064,13 @@ bool TagTableEditor::ApplyInput() {
 
 }
 
-bool TagTableEditor::MaybeSave(const QString &question) {
+bool TagTableEditor::MaybeSave(const QString &question, const std::function<void()> &continue_action) {
+
+  if (save_pending_ > 0) {
+    // Only the last action is continued.
+    after_save_ = continue_action;
+    return false;
+  }
 
   if (!CommitCellEditor()) return false;
   if (!HasUnsavedChanges()) return true;
@@ -1065,8 +1084,15 @@ bool TagTableEditor::MaybeSave(const QString &question) {
     return true;
   }
 
+  // Values which can't be used stay in the field panel, so they can be corrected.
+  if (!ApplyInput()) return false;
+  if (!model_->HasChanges()) return true;
+
+  // Saving is asynchronous, SaveFinished() continues the action when everything was saved.
+  after_save_ = continue_action;
   Save();
-  // Saving the tags is asynchronous, the action continues when it's finished, the user can start it again.
+  // The saving was not started because a file can't be renamed.
+  if (save_pending_ == 0 && model_->HasChanges()) after_save_ = nullptr;
   return false;
 
 }
@@ -1075,7 +1101,7 @@ void TagTableEditor::ExtendedTags() {
 
   const QList<int> rows = SelectedOrAllRows();
   if (rows.isEmpty()) return;
-  if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before editing the extended tags. Save them now?"))) return;
+  if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before editing the extended tags. Save them now?"), [this]() { ExtendedTags(); })) return;
 
   QStringList filenames;
   for (const int row : rows) {
@@ -1690,7 +1716,7 @@ void TagTableEditor::CreatePlaylist() {
   if (rows.isEmpty()) return;
 
   // The files are read again by the playlist, unsaved changes are not in it.
-  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before creating the playlist?"))) return;
+  if (!MaybeSave(tr("The tag table has unsaved changes. Save them before creating the playlist?"), [this]() { CreatePlaylist(); })) return;
 
   QList<QUrl> urls;
   for (const int row : rows) urls << model_->entry(row).original.url();
@@ -1759,7 +1785,7 @@ void TagTableEditor::EditCoverAndDetails() {
 
   const QList<int> rows = SelectedRows();
   if (rows.isEmpty()) return;
-  if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before editing the cover. Save them now?"))) return;
+  if (!MaybeSave(tr("The tag table has unsaved changes. They need to be saved before editing the cover. Save them now?"), [this]() { EditCoverAndDetails(); })) return;
 
   if (!tag_editor_) {
     tag_editor_.reset(new TagEditor(network_, tagger_client_, collection_backend_, albumcover_loader_, current_albumcover_loader_, cover_providers_, lyrics_providers_, streaming_services_, credentials_manager_, this));
@@ -1985,6 +2011,9 @@ void TagTableEditor::SaveFinished() {
   // Reset before a warning is shown, so only the saving started when closing closes the window.
   const bool close_window = close_after_save_ && save_errors_.isEmpty();
   close_after_save_ = false;
+  std::function<void()> continue_action;
+  std::swap(continue_action, after_save_);
+  if (!save_errors_.isEmpty()) continue_action = nullptr;
   save_pending_ = 0;
   setEnabled(true);
   table_->setEnabled(true);
@@ -2005,14 +2034,21 @@ void TagTableEditor::SaveFinished() {
     PlainTextMessageBox::Warning(this, tr("Tag table"), save_errors_.join(u"\n"_s));
   }
 
+  renamed_files_.clear();
+  for (qsizetype i = 0; i < saved_songs_.count(); ++i) {
+    if (saved_songs_.at(i).url() != saved_old_urls_.at(i)) renamed_files_.insert(saved_old_urls_.at(i), saved_songs_.at(i).url());
+  }
+
   saved_old_urls_.clear();
   saved_songs_.clear();
   saved_collection_songs_.clear();
 
-  SelectionChanged();
-  UpdateStatus();
+  SongsChanged();
 
   if (close_window && !HasUnsavedChanges()) CloseWindow();
+
+  // From the event loop, the action can open a dialog, and this is called while the reply of the tagger is handled.
+  if (continue_action) QTimer::singleShot(0, this, continue_action);
 
 }
 

@@ -3579,9 +3579,11 @@ void MainWindow::OpenInTagTable(const SongList &songs, Playlist *playlist) {
 
   // There is one tag table, so it can be open already behind this window, with changes it asks for.
   if (tag_table_editor_->isVisible()) ShowTagTableWindow();
-  if (!tag_table_editor_->SetSongs(songs)) return;
-  tag_table_playlist_ = playlist;
-  ShowTagTableWindow();
+  // The songs are set later when the user chooses to save the changes first.
+  tag_table_editor_->SetSongs(songs, [this, playlist = QPointer<Playlist>(playlist)]() {
+    tag_table_playlist_ = playlist;
+    ShowTagTableWindow();
+  });
 
 }
 

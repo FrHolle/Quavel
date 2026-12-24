@@ -20,11 +20,13 @@
 #ifndef TAGTABLEEDITOR_H
 #define TAGTABLEEDITOR_H
 
+#include <functional>
 #include <optional>
 
 #include <QDialog>
 #include <QList>
 #include <QMap>
+#include <QHash>
 #include <QUrl>
 #include <QString>
 #include <QStringList>
@@ -85,13 +87,14 @@ class TagTableEditor : public QDialog {
   // Returns whether a song can be edited in the tag table: a local file which is not part of a cue sheet.
   static bool IsSupported(const Song &song);
 
-  // Sets the songs to edit, returns false when the current songs have unsaved changes and the user cancelled.
+  // Sets the songs to edit, returns false when the current songs have unsaved changes and the user cancelled, or chose to save them.
+  // When they are saved, the songs are set after saving without errors. opened is called when the songs are set, also when it's later.
   // Songs which are not supported are left out, the status shows how many.
-  bool SetSongs(const SongList &songs);
+  bool SetSongs(const SongList &songs, const std::function<void()> &opened = std::function<void()>());
 
   // Asks for a folder and opens its audio files, without adding them to the collection.
   void OpenFolder();
-  // Opens the audio files in the directory, and in its subdirectories with subdirectories, returns false when there are none or the user cancelled.
+  // Opens the audio files in the directory, and in its subdirectories with subdirectories, returns false when there are none, the user cancelled, or they are opened after saving the current files.
   bool OpenFolder(const QString &directory, const bool subdirectories);
 
   // The audio files in the directory, sorted like a file manager does, at most max_files.
@@ -174,8 +177,11 @@ class TagTableEditor : public QDialog {
   // Shows the songs which were read for the tag table.
   void ShowSongs(const SongList &table_songs);
   void RunConverter(const TagConverterDialog::Mode mode);
-  // Asks to save unsaved changes before an action which reads the files again, returns false when cancelled.
-  bool MaybeSave(const QString &question);
+  // Asks to save unsaved changes before an action, returns whether the action can continue now.
+  // Saving is asynchronous, so when the user chose to save, it returns false and continue_action is called when everything was saved without errors.
+  bool MaybeSave(const QString &question, const std::function<void()> &continue_action);
+  // The songs with the new URLs of the files which were renamed by the last saving.
+  SongList SongsWithNewUrls(const SongList &songs) const;
   // Reads the tags of a song again from its file, keeping the collection data like the ID and the play count.
   // The result has the text of the fields as the tagger reads it, also for a song of the tag table with the values joined with the separator.
   // When properties is set, it gets the text tags of the file from the same reading, for TableSong().
@@ -260,6 +266,10 @@ class TagTableEditor : public QDialog {
   int save_pending_;
   // Close the window when the running saving is finished without errors.
   bool close_after_save_;
+  // The action which waits for the running saving, called when it's finished without errors.
+  std::function<void()> after_save_;
+  // The new URLs of the files renamed by the last saving.
+  QHash<QUrl, QUrl> renamed_files_;
   QStringList save_errors_;
   QList<QUrl> saved_old_urls_;
   SongList saved_songs_;
