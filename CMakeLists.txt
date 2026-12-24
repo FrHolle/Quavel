@@ -905,6 +905,7 @@ set(SOURCES
   src/tagtable/tagtablefiltermodel.cpp
   src/tagtable/tagtableeditor.cpp
   src/tagtable/tageditorswitch.cpp
+  src/tagtable/tagsaveundo.cpp
   src/tagtable/tagconverterdialog.cpp
   src/tagtable/tagtempodialog.cpp
   src/tagtable/tempotapper.cpp

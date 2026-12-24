@@ -175,6 +175,8 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       action_save_(nullptr),
       action_undo_(nullptr),
       action_redo_(nullptr),
+      action_undo_save_(nullptr),
+      button_undo_save_(new QToolButton(this)),
       menu_checks_(new QMenu(this)),
       button_checks_(new QToolButton(this)),
       button_check_again_(new QToolButton(this)),
@@ -186,7 +188,9 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       updating_field_panel_(false),
       updating_checks_(false),
       save_pending_(0),
-      close_after_save_(false) {
+      close_after_save_(false),
+      saved_without_undo_(0),
+      undone_files_(0) {
 
   setWindowTitle(tr("Edit tags"));
   setWindowFlags(windowFlags() | Qt::WindowMaximizeButtonHint | Qt::WindowMinimizeButtonHint);
@@ -231,6 +235,18 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   action_undo_->setIcon(IconLoader::Load(u"edit-undo"_s));
   action_undo_->setShortcut(QKeySequence::Undo);
   toolbar_->addAction(action_undo_);
+  // Not with the shortcut of undo, which only changes the table, this writes to the files.
+  action_undo_save_ = new QAction(IconLoader::Load(u"edit-undo"_s), tr("Take back last save"), this);
+  action_undo_save_->setObjectName(u"action_undo_save"_s);
+  action_undo_save_->setToolTip(UndoLastSaveToolTip());
+  QObject::connect(action_undo_save_, &QAction::triggered, this, &TagTableEditor::UndoLastSave);
+  if (QToolButton *button_undo = qobject_cast<QToolButton*>(toolbar_->widgetForAction(action_undo_))) {
+    QMenu *menu_undo = new QMenu(button_undo);
+    menu_undo->setToolTipsVisible(true);
+    menu_undo->addAction(action_undo_save_);
+    button_undo->setMenu(menu_undo);
+    button_undo->setPopupMode(QToolButton::MenuButtonPopup);
+  }
   action_redo_ = model_->undo_stack()->createRedoAction(this, tr("Redo"));
   action_redo_->setIcon(IconLoader::Load(u"edit-redo"_s));
   action_redo_->setShortcut(QKeySequence::Redo);
@@ -444,6 +460,10 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
 
   QHBoxLayout *bottom = new QHBoxLayout;
   bottom->addWidget(label_status_, 1);
+  button_undo_save_->setObjectName(u"button_undo_save"_s);
+  button_undo_save_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  button_undo_save_->setDefaultAction(action_undo_save_);
+  bottom->addWidget(button_undo_save_);
   QPushButton *button_tag_editor = new QPushButton(IconLoader::Load(u"edit-rename"_s), tr("Edit track details..."), this);
   button_tag_editor->setObjectName(u"button_tag_editor"_s);
   button_tag_editor->setAutoDefault(false);
@@ -562,6 +582,11 @@ void TagTableEditor::ShowSongs(const SongList &table_songs) {
   for (int column = 0; column < TagTableModel::ColumnCount; ++column) {
     if (table_->columnWidth(column) > 320) table_->setColumnWidth(column, 320);
   }
+  // The last saving can only be taken back as long as its files are open.
+  QSet<QUrl> urls;
+  for (const Song &song : table_songs) urls << song.url();
+  if (!std::all_of(undo_save_items_.begin(), undo_save_items_.end(), [&urls](const TagSaveUndo::Item &item) { return urls.contains(item.new_url); })) undo_save_items_.clear();
+  UpdateUndoLastSave();
   if (model_->rowCount() > 0) table_->selectRow(0);
   SelectionChanged();
   UpdateStatus();
@@ -1879,7 +1904,7 @@ void TagTableEditor::ReloadRows(const QList<int> &rows) {
 
 }
 
-SongList TagTableEditor::RefreshRows(const QList<int> &rows, const SongList &base_songs) {
+SongList TagTableEditor::RefreshRows(const QList<int> &rows, const SongList &base_songs, const bool mark_changed) {
 
   SongList songs;
   SongList table_songs;
@@ -1888,7 +1913,7 @@ SongList TagTableEditor::RefreshRows(const QList<int> &rows, const SongList &bas
     table_songs << ReloadTableSong(i < base_songs.count() ? base_songs.at(i) : model_->entry(rows.at(i)).original, &song);
     songs << song;
   }
-  model_->RefreshRows(rows, table_songs);
+  model_->RefreshRows(rows, table_songs, mark_changed);
   SongsChanged();
   return songs;
 
@@ -1917,6 +1942,8 @@ void TagTableEditor::Save() {
   if (!model_->HasChanges()) return;
 
   save_errors_.clear();
+  saving_undo_items_.clear();
+  saved_without_undo_ = 0;
   saved_old_urls_.clear();
   saved_songs_.clear();
   saved_collection_songs_.clear();
@@ -1967,7 +1994,7 @@ void TagTableEditor::Save() {
     const QString filename = e.original.url().toLocalFile();
 
     // Renames the file after the tags were written, and updates the row.
-    const auto finish = [this, row](const bool tags_success, const QString &error) {
+    const auto finish = [this, row](const bool tags_success, const QString &error, TagSaveUndo::Item undo_item) {
       TagTableModel::Entry entry = model_->entry(row);
       const QUrl old_url = entry.original.url();
       Song song = entry.original;
@@ -1987,6 +2014,12 @@ void TagTableEditor::Save() {
           }
         }
         model_->ResetRow(row, ReloadTableSong(song, &song));
+        undo_item.old_url = old_url;
+        undo_item.new_url = song.url();
+        undo_item.length_nanosec = song.length_nanosec();
+        undo_item.samplerate = song.samplerate();
+        TagSaveUndo::SetFileState(&undo_item);
+        if (!undo_item.empty()) saving_undo_items_ << undo_item;
         saved_old_urls_ << old_url;
         saved_songs_ << song;
         if (song.is_local_collection_song()) saved_collection_songs_ << song;
@@ -1997,7 +2030,7 @@ void TagTableEditor::Save() {
 
     if (item.changed_fields.isEmpty()) {
       // Only renamed.
-      finish(true, QString());
+      finish(true, QString(), TagSaveUndo::Item());
       continue;
     }
 
@@ -2006,6 +2039,9 @@ void TagTableEditor::Save() {
     const QStringList changed_fields = item.changed_fields;
     // The fields with several values are set as one text with the song, they are set as separate values again in the same write,
     // with the values the file had before saving for the unchanged fields.
+    // Set in the tagger thread before the reply is finished.
+    SharedPtr<TagSaveUndo::Item> undo_item = make_shared<TagSaveUndo::Item>();
+    SharedPtr<bool> undo_available = make_shared<bool>(false);
     TaggerReplyPtr reply = tagger_client_->UpdateFileAsync(filename, [current, changed_fields](Song &song) {
       for (const QString &field : changed_fields) {
         TagTableModel::SetFieldValue(&song, field, TagTableModel::FieldValue(current, field));
@@ -2015,10 +2051,18 @@ void TagTableEditor::Save() {
       const bool values_changed = TagMultiValues::UpdateProperties(current, changed_fields, properties_before, properties);
       const bool bpm_changed = TagMultiValues::UpdateBpm(current, changed_fields, properties);
       return values_changed || bpm_changed;
+    }, [undo_item, undo_available, filetype = current.filetype()](const TagSaveUndo::Properties &properties_before, const TagSaveUndo::Properties &properties_after) {
+      // TagLib joins several artists of ASF files to one, and doesn't keep the order of other values, so the previous tags can't be written again.
+      if (filetype == Song::FileType::ASF) return;
+      undo_item->before = properties_before;
+      undo_item->after = properties_after;
+      TagSaveUndo::KeepChanged(&undo_item->before, &undo_item->after);
+      *undo_available = true;
     });
     SharedPtr<QMetaObject::Connection> connection = make_shared<QMetaObject::Connection>();
-    *connection = QObject::connect(&*reply, &TaggerReply::Finished, this, [reply, finish, connection]() {
-      finish(reply->success(), reply->error());
+    *connection = QObject::connect(&*reply, &TaggerReply::Finished, this, [this, reply, finish, connection, undo_item, undo_available]() {
+      if (reply->success() && !*undo_available) ++saved_without_undo_;
+      finish(reply->success(), reply->error(), *undo_item);
       QObject::disconnect(*connection);
     }, Qt::QueuedConnection);
   }
@@ -2058,15 +2102,210 @@ void TagTableEditor::SaveFinished() {
     if (saved_songs_.at(i).url() != saved_old_urls_.at(i)) renamed_files_.insert(saved_old_urls_.at(i), saved_songs_.at(i).url());
   }
 
+  const int saved_files = static_cast<int>(saved_songs_.count());
+  // Only the last saving can be taken back, also when it's one which can't be taken back.
+  if (saved_files > 0) undo_save_items_ = saving_undo_items_;
+  saving_undo_items_.clear();
+
   saved_old_urls_.clear();
   saved_songs_.clear();
   saved_collection_songs_.clear();
 
   SongsChanged();
+  UpdateUndoLastSave();
+  if (saved_files > 0) {
+    QString status = tr("%n file(s) saved.", "", saved_files);
+    if (saved_without_undo_ > 0) status += u' ' + tr("The tags of %n file(s) can't be taken back, not with this file format.", "", saved_without_undo_);
+    label_status_->setText(status);
+  }
 
   if (close_window && !HasUnsavedChanges()) CloseWindow();
 
   // From the event loop, the action can open a dialog, and this is called while the reply of the tagger is handled.
+  if (continue_action) QTimer::singleShot(0, this, continue_action);
+
+}
+
+QString TagTableEditor::UndoLastSaveToolTip() {
+  return tr("Writes the previous tags to the files again and gives them their previous names. Tags which were changed by something else since are kept. Covers and lyrics are not taken back.");
+}
+
+void TagTableEditor::UpdateUndoLastSave() {
+
+  const bool available = !undo_save_items_.isEmpty();
+  action_undo_save_->setEnabled(available && save_pending_ == 0);
+  button_undo_save_->setVisible(available);
+
+}
+
+void TagTableEditor::UndoLastSave() {
+
+  if (save_pending_ > 0 || undo_save_items_.isEmpty() || !CommitCellEditor()) return;
+
+  save_errors_.clear();
+  saving_undo_items_.clear();
+  saved_old_urls_.clear();
+  saved_songs_.clear();
+  saved_collection_songs_.clear();
+  undone_files_ = 0;
+
+  // All files are checked first, before anything is written.
+  QList<TagSaveUndo::Item> items;
+  for (const TagSaveUndo::Item &item : std::as_const(undo_save_items_)) {
+    const QString filename = item.new_url.toLocalFile();
+    QString error;
+    if (!QFileInfo(filename).isFile()) {
+      error = tr("the file doesn't exist anymore");
+    }
+    else {
+      Song song;
+      if (TagSaveUndo::IsOtherFile(item, undo_save_items_) || !tagger_client_->ReadFileBlocking(filename, song).success() || song.length_nanosec() != item.length_nanosec || song.samplerate() != item.samplerate) {
+        error = tr("another file has this name now");
+      }
+    }
+    if (error.isEmpty()) {
+      items << item;
+    }
+    else {
+      save_errors_ << tr("%1 was not changed: %2").arg(filename, error);
+      saving_undo_items_ << item;
+    }
+  }
+
+  table_->setEnabled(false);
+  // One more, so it's not finished before all files are started.
+  save_pending_ = static_cast<int>(items.count()) + 1;
+  UpdateStatus();
+  UpdateUndoLastSave();
+
+  for (const TagSaveUndo::Item &item : std::as_const(items)) {
+    if (!item.tags_changed()) {
+      UndoSaveItemFinished(item, UndoSaveResult(), true, QString());
+      continue;
+    }
+    // Set in the tagger thread before the reply is finished.
+    SharedPtr<UndoSaveResult> result = make_shared<UndoSaveResult>();
+    TaggerReplyPtr reply = tagger_client_->UpdatePropertiesAsync(item.new_url.toLocalFile(), [item, result](const TagSaveUndo::Properties&, TagSaveUndo::Properties *properties) {
+      result->restored = TagSaveUndo::Restore(item, properties, &result->skipped);
+      return !result->restored.isEmpty();
+    }, [result](const TagSaveUndo::Properties&, const TagSaveUndo::Properties &properties_after) {
+      result->properties = properties_after;
+      result->written = true;
+    });
+    SharedPtr<QMetaObject::Connection> connection = make_shared<QMetaObject::Connection>();
+    *connection = QObject::connect(&*reply, &TaggerReply::Finished, this, [this, item, result, reply, connection]() {
+      UndoSaveItemFinished(item, *result, reply->success(), reply->error());
+      QObject::disconnect(*connection);
+    }, Qt::QueuedConnection);
+  }
+
+  --save_pending_;
+  if (save_pending_ <= 0) UndoLastSaveFinished();
+
+}
+
+void TagTableEditor::UndoSaveItemFinished(const TagSaveUndo::Item &item, const UndoSaveResult &result, const bool success, const QString &error) {
+
+  const QString filename = item.new_url.toLocalFile();
+  TagSaveUndo::Item remaining = item;
+  // Like when saving, the file is only renamed when its tags were written.
+  if (!success) {
+    save_errors_ << tr("Could not write metadata to %1: %2").arg(filename, error);
+  }
+  else {
+    QStringList failed;
+    TagSaveUndo::Properties before;
+    TagSaveUndo::Properties after;
+    for (const QString &key : result.skipped) {
+      if (item.before.contains(key)) before.insert(key, item.before.value(key));
+      if (item.after.contains(key)) after.insert(key, item.after.value(key));
+    }
+    for (const QString &key : result.restored) {
+      // Checked in the file, not that a tag is lost without noticing it.
+      if (result.written && result.properties.contains(key) == item.before.contains(key) && result.properties.value(key) == item.before.value(key)) continue;
+      failed << key;
+      if (item.before.contains(key)) before.insert(key, item.before.value(key));
+      if (result.properties.contains(key)) after.insert(key, result.properties.value(key));
+    }
+    remaining.before = before;
+    remaining.after = after;
+    if (!result.skipped.isEmpty()) save_errors_ << tr("%1: these tags were changed by something else since and are kept: %2").arg(filename, result.skipped.join(u", "_s));
+    if (!failed.isEmpty()) save_errors_ << tr("%1: these tags could not be taken back: %2").arg(filename, failed.join(u", "_s));
+
+    bool renamed = false;
+    if (item.renamed()) {
+      const QString rename_error = TagSaveUndo::RenameBack(item);
+      renamed = rename_error.isEmpty();
+      if (renamed) {
+        remaining.new_url = item.old_url;
+      }
+      else {
+        save_errors_ << tr("Could not rename %1 to %2").arg(filename, item.old_url.fileName()) + u": "_s + rename_error;
+      }
+    }
+
+    if (renamed || !result.restored.isEmpty()) {
+      ++undone_files_;
+      TagSaveUndo::SetFileState(&remaining);
+      saved_old_urls_ << item.new_url;
+      Song song;
+      song.set_url(remaining.new_url);
+      saved_songs_ << song;
+    }
+  }
+  if (!remaining.empty()) saving_undo_items_ << remaining;
+
+  --save_pending_;
+  if (save_pending_ <= 0) UndoLastSaveFinished();
+
+}
+
+void TagTableEditor::UndoLastSaveFinished() {
+
+  save_pending_ = 0;
+  setEnabled(true);
+  table_->setEnabled(true);
+  undo_save_items_ = saving_undo_items_;
+  saving_undo_items_.clear();
+  std::function<void()> continue_action;
+  std::swap(continue_action, after_save_);
+
+  // The rows are read again from the files, changes which are not saved are kept.
+  QHash<QUrl, QUrl> new_urls;
+  for (qsizetype i = 0; i < saved_songs_.count(); ++i) new_urls.insert(saved_old_urls_.at(i), saved_songs_.at(i).url());
+  saved_old_urls_.clear();
+  saved_songs_.clear();
+  renamed_files_.clear();
+  QList<int> rows;
+  SongList base_songs;
+  for (int row = 0; row < model_->rowCount(); ++row) {
+    Song song = model_->entry(row).original;
+    const QUrl old_url = song.url();
+    if (!new_urls.contains(old_url)) continue;
+    const QUrl new_url = new_urls.value(old_url);
+    if (new_url != old_url) {
+      song.set_url(new_url);
+      song.set_basefilename(QFileInfo(new_url.toLocalFile()).fileName());
+      renamed_files_.insert(old_url, new_url);
+    }
+    rows << row;
+    base_songs << song;
+    saved_old_urls_ << old_url;
+  }
+  const SongList songs = RefreshRows(rows, base_songs, false);
+
+  for (const Song &song : songs) {
+    if (song.is_local_collection_song()) saved_collection_songs_ << song;
+  }
+  if (!saved_collection_songs_.isEmpty()) collection_backend_->AddOrUpdateSongsAsync(saved_collection_songs_);
+  if (!songs.isEmpty()) Q_EMIT SongsSaved(saved_old_urls_, songs);
+  saved_old_urls_.clear();
+  saved_collection_songs_.clear();
+
+  UpdateUndoLastSave();
+  label_status_->setText(tr("The last save was taken back for %n file(s).", "", undone_files_));
+  if (!save_errors_.isEmpty()) PlainTextMessageBox::Warning(this, tr("Take back last save"), save_errors_.join(u"\n"_s));
+
   if (continue_action) QTimer::singleShot(0, this, continue_action);
 
 }

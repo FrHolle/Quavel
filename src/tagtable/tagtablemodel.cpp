@@ -468,10 +468,9 @@ void TagTableModel::ResetRow(const int row, const Song &song) {
 
 }
 
-void TagTableModel::RefreshRows(const QList<int> &rows, const SongList &songs) {
+void TagTableModel::RefreshRows(const QList<int> &rows, const SongList &songs, const bool mark_changed) {
 
   QStringList tag_fields = EditableFields();
-  // The file is read again from the same path, so its name is the same.
   tag_fields.removeAll(u"filename"_s);
 
   QSet<std::pair<int, QString>> file_changes;
@@ -480,13 +479,15 @@ void TagTableModel::RefreshRows(const QList<int> &rows, const SongList &songs) {
     if (row < 0 || row >= entries_.count()) continue;
     Entry &e = entries_[row];
     const Song &song = songs.at(i);
-    Entry refreshed{song, song, e.new_basename, QStringList()};
+    // The file can have another name when it was renamed back.
+    if (BaseName(song) != BaseName(e.original)) file_changes.insert(std::make_pair(row, u"filename"_s));
+    Entry refreshed{song, song, e.new_basename == BaseName(song) ? QString() : e.new_basename, QStringList()};
     for (const QString &field : std::as_const(tag_fields)) {
       const bool changed_in_file = FieldValue(song, field) != FieldValue(e.original, field);
       if (changed_in_file) file_changes.insert(std::make_pair(row, field));
       if (!IsFieldModified(row, field)) continue;
       SetFieldValue(&refreshed.current, field, FieldValue(e.current, field));
-      if (changed_in_file || e.changed_in_file.contains(field)) refreshed.changed_in_file << field;
+      if ((changed_in_file && mark_changed) || e.changed_in_file.contains(field)) refreshed.changed_in_file << field;
     }
     e = refreshed;
     Q_EMIT dataChanged(index(row, 0), index(row, ColumnCount - 1));

@@ -9175,6 +9175,17 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Es gibt ungespeicherte Änderungen. Vor dem Öffnen der Tag-Tabelle speichern?</translation>
     </message>
 </context>
+<context>
+    <name>TagSaveUndo</name>
+    <message>
+      <source>the previous name is in another folder</source>
+      <translation>der vorherige Name liegt in einem anderen Ordner</translation>
+    </message>
+    <message>
+      <source>the file %1 exists already</source>
+      <translation>die Datei %1 gibt es schon</translation>
+    </message>
+</context>
   <context>
     <name>TagTableEditor</name>
     <message>
@@ -9653,6 +9664,55 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>The tag table has unsaved changes. Save them before opening the track details?</source>
       <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Öffnen der Titeldetails speichern?</translation>
+    </message>
+    <message>
+      <source>Take back last save</source>
+      <translation>Letztes Speichern zurücknehmen</translation>
+    </message>
+    <message>
+      <source>Writes the previous tags to the files again and gives them their previous names. Tags which were changed by something else since are kept. Covers and lyrics are not taken back.</source>
+      <translation>Schreibt die vorherigen Tags wieder in die Dateien und gibt ihnen ihre vorherigen Namen zurück. Tags, die inzwischen anderswo geändert wurden, bleiben stehen. Cover und Songtexte werden nicht zurückgenommen.</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n file(s) saved.</source>
+      <translation>
+        <numerusform>%n Datei gespeichert.</numerusform>
+        <numerusform>%n Dateien gespeichert.</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>The tags of %n file(s) can&apos;t be taken back, not with this file format.</source>
+      <translation>
+        <numerusform>Die Tags von %n Datei lassen sich bei diesem Dateiformat nicht zurücknehmen.</numerusform>
+        <numerusform>Die Tags von %n Dateien lassen sich bei diesem Dateiformat nicht zurücknehmen.</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>the file doesn&apos;t exist anymore</source>
+      <translation>die Datei gibt es nicht mehr</translation>
+    </message>
+    <message>
+      <source>another file has this name now</source>
+      <translation>diesen Namen hat jetzt eine andere Datei</translation>
+    </message>
+    <message>
+      <source>%1 was not changed: %2</source>
+      <translation>%1 wurde nicht geändert: %2</translation>
+    </message>
+    <message>
+      <source>%1: these tags were changed by something else since and are kept: %2</source>
+      <translation>%1: Diese Tags wurden inzwischen anderswo geändert und bleiben stehen: %2</translation>
+    </message>
+    <message>
+      <source>%1: these tags could not be taken back: %2</source>
+      <translation>%1: Diese Tags ließen sich nicht zurücknehmen: %2</translation>
+    </message>
+    <message numerus="yes">
+      <source>The last save was taken back for %n file(s).</source>
+      <translation>
+        <numerusform>Das letzte Speichern wurde für %n Datei zurückgenommen.</numerusform>
+        <numerusform>Das letzte Speichern wurde für %n Dateien zurückgenommen.</numerusform>
+      </translation>
     </message>
 </context>
   <context>

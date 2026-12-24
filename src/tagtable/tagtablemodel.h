@@ -122,7 +122,8 @@ class TagTableModel : public QAbstractTableModel {
   void ResetRow(const int row, const Song &song);
   // Replaces the original songs of the rows after their files were read again, the changed fields and the new file names are kept.
   // The undo history is kept unless one of its fields was changed in a file, undoing would bring back a value which is not in the file anymore.
-  void RefreshRows(const QList<int> &rows, const SongList &songs);
+  // The changed fields which were changed in the file too are marked, unless mark_changed is false.
+  void RefreshRows(const QList<int> &rows, const SongList &songs, const bool mark_changed = true);
   // Returns whether the field has a change which is not saved, and was changed in the file too.
   bool IsChangedInFile(const int row, const QString &field) const;
   bool IsChangedInFile(const int row) const;

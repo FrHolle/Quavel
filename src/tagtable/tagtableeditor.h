@@ -35,6 +35,7 @@
 #include "includes/scoped_ptr.h"
 #include "core/song.h"
 #include "tagconverterdialog.h"
+#include "tagsaveundo.h"
 
 class QTableView;
 class QComboBox;
@@ -138,6 +139,8 @@ class TagTableEditor : public QDialog {
   void SongsChanged();
   void ApplyFieldPanel();
   void Save();
+  // Takes back the last saving, the tags and the names of the files, changes which are not saved are kept.
+  void UndoLastSave();
   void Reload();
   void FilenameToTag();
   void TagToFilename();
@@ -198,8 +201,21 @@ class TagTableEditor : public QDialog {
   // Reads the files again after something was written to them, and keeps the changes which are not saved.
   // Returns the songs as they are in the files, without the changes and with the text of the fields as the tagger reads it, for the collection and the playlist.
   // The data which is not from the files, like the lyrics in the database, is from base_songs when set, otherwise from the original songs of the rows.
-  SongList RefreshRows(const QList<int> &rows, const SongList &base_songs = SongList());
+  // The changes which are not saved are marked when their fields were changed in the files too, unless mark_changed is false.
+  SongList RefreshRows(const QList<int> &rows, const SongList &base_songs = SongList(), const bool mark_changed = true);
   void SaveFinished();
+  // Takes back what is possible for the file after its tags were written, and keeps the rest for another try.
+  struct UndoSaveResult {
+    QStringList restored;
+    QStringList skipped;
+    // The text tags of the file after writing it.
+    TagSaveUndo::Properties properties;
+    bool written = false;
+  };
+  void UndoSaveItemFinished(const TagSaveUndo::Item &item, const UndoSaveResult &result, const bool success, const QString &error);
+  void UndoLastSaveFinished();
+  void UpdateUndoLastSave();
+  static QString UndoLastSaveToolTip();
   // The value of a field in the field panel, nothing when the values of the files are kept.
   std::optional<QString> FieldPanelValue(const QString &field) const;
   // Returns whether values were typed in the field panel which are not applied to the selected files yet.
@@ -246,6 +262,8 @@ class TagTableEditor : public QDialog {
   QAction *action_save_;
   QAction *action_undo_;
   QAction *action_redo_;
+  QAction *action_undo_save_;
+  QToolButton *button_undo_save_;
   QMenu *menu_checks_;
   QToolButton *button_checks_;
   QToolButton *button_check_again_;
@@ -277,6 +295,14 @@ class TagTableEditor : public QDialog {
   QList<QUrl> saved_old_urls_;
   SongList saved_songs_;
   SongList saved_collection_songs_;
+
+  // The last saving, to take it back.
+  QList<TagSaveUndo::Item> undo_save_items_;
+  // The running saving, or what is left of the last saving while it's taken back.
+  QList<TagSaveUndo::Item> saving_undo_items_;
+  // The number of files whose tags can't be taken back.
+  int saved_without_undo_;
+  int undone_files_;
 };
 
 #endif  // TAGTABLEEDITOR_H

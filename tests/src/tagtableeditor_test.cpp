@@ -73,6 +73,8 @@
 #include "core/settings.h"
 #include "core/networkaccessmanager.h"
 #include "tagger/taggerclient.h"
+#include "tagger/savetagcoverdata.h"
+#include "tagger/tagid3v2version.h"
 #include "tagtable/tagtableeditor.h"
 #include "tagtable/tagmultivalues.h"
 #include "tagtable/tagtablemodel.h"
@@ -99,6 +101,8 @@ class TagTableEditorTestAccess {
   static void ShowAllFiles(TagTableEditor &editor) { editor.ShowAllFiles(); }
   static QComboBox *FieldCombo(const TagTableEditor &editor, const QString &field) { return editor.field_combos_.value(field); }
   static QString StatusText(const TagTableEditor &editor) { return editor.label_status_->text(); }
+  static bool CanUndoLastSave(const TagTableEditor &editor) { return editor.action_undo_save_->isEnabled(); }
+  static void UndoLastSave(TagTableEditor &editor) { editor.action_undo_save_->trigger(); }
   static bool IsSaving(const TagTableEditor &editor) { return editor.save_pending_ > 0; }
   // Opens the menu and clicks on the check, returns the text it had in the menu.
   static QString ToggleCheck(TagTableEditor &editor, const TagTableFilterModel::Check check) {
@@ -191,6 +195,30 @@ class TagTableEditorTest : public ::testing::Test {
       }
     }
     loop.exec();
+  }
+
+  static void UndoLastSaveAndWait(TagTableEditor *editor) {
+    TagTableEditorTestAccess::UndoLastSave(*editor);
+    QElapsedTimer timer;
+    timer.start();
+    while (TagTableEditorTestAccess::IsSaving(*editor) && timer.elapsed() < 10000) {
+      QCoreApplication::processEvents(QEventLoop::AllEvents, 50);
+    }
+    ASSERT_FALSE(TagTableEditorTestAccess::IsSaving(*editor));
+  }
+
+  QMap<QString, QStringList> ReadProperties(const QString &filename) const {
+    QMap<QString, QStringList> properties;
+    EXPECT_TRUE(tagger_client_->ReadPropertiesBlocking(filename, &properties).success());
+    return properties;
+  }
+
+  void WriteProperties(const QString &filename, const QMap<QString, QStringList> &properties) const {
+    ASSERT_TRUE(tagger_client_->WritePropertiesBlocking(filename, properties).success());
+  }
+
+  static void Change(TagTableEditor *editor, const int row, const QString &field, const QString &value) {
+    Model(editor)->ApplyChanges(QList<TagTableModel::Change>() << TagTableModel::Change{row, field, value}, u"test"_s);
   }
 
   // Closes the window like the user does, and waits until a saving started by it is finished.
@@ -1753,6 +1781,367 @@ TEST_F(TagTableEditorTest, OtherFilesOpenAfterSaving) {
   EXPECT_EQ(opened, 3);
   ASSERT_EQ(model->rowCount(), 1);
   EXPECT_TRUE(QFile::exists(dir_.filePath(u"d.mp3"_s)));
+
+}
+
+// The files have their previous tags again after the last saving is taken back, with all values of a field and the full date.
+TEST_F(TagTableEditorTest, UndoLastSaveRestoresTags) {
+
+  struct TestFile {
+    QString resource;
+    TagID3v2Version id3v2_version;
+  };
+  const QList<TestFile> test_files = QList<TestFile>() << TestFile{u"mp3"_s, TagID3v2Version::V3}
+                                                       << TestFile{u"mp3"_s, TagID3v2Version::V4}
+                                                       << TestFile{u"flac"_s, TagID3v2Version::Default}
+                                                       << TestFile{u"ogg"_s, TagID3v2Version::Default}
+                                                       << TestFile{u"opus"_s, TagID3v2Version::Default}
+                                                       << TestFile{u"m4a"_s, TagID3v2Version::Default}
+                                                       << TestFile{u"wav"_s, TagID3v2Version::Default};
+  QStringList filenames;
+  for (const TestFile &test_file : test_files) {
+    // The first has all fields, the second no tags.
+    for (const bool empty : {false, true}) {
+      const QString filename = CopyResource(u":/audio/strawberry."_s + test_file.resource, u"%1."_s.arg(filenames.count()) + test_file.resource);
+      QMap<QString, QStringList> properties;
+      if (!empty) {
+        properties.insert(u"TITLE"_s, QStringList() << u"Title"_s);
+        properties.insert(u"ARTIST"_s, QStringList() << u"Artist A"_s << u"Artist B"_s);
+        properties.insert(u"ALBUMARTIST"_s, QStringList() << u"Album artist"_s);
+        properties.insert(u"GENRE"_s, QStringList() << u"Own genre"_s << u"Rock"_s);
+        properties.insert(u"COMPOSER"_s, QStringList() << u"Composer A"_s << u"Composer B"_s);
+        properties.insert(u"DATE"_s, QStringList() << u"2001-05-06"_s);
+        properties.insert(u"TRACKNUMBER"_s, QStringList() << u"3/12"_s);
+        properties.insert(u"BPM"_s, QStringList() << u"120"_s);
+        properties.insert(u"COMMENT"_s, QStringList() << u"Comment"_s);
+        properties.insert(u"ISRC"_s, QStringList() << u"DEA620900001"_s);
+      }
+      WriteProperties(filename, properties);
+      if (test_file.id3v2_version != TagID3v2Version::Default) {
+        ASSERT_TRUE(tagger_client_->WriteFileBlocking(filename, ReadSong(filename), SaveTagsOption::Tags, SaveTagCoverData(), test_file.id3v2_version).success());
+        // The values were joined by writing them with the song.
+        WriteProperties(filename, properties);
+      }
+      filenames << filename;
+    }
+  }
+  QList<QMap<QString, QStringList>> original_properties;
+  SongList songs;
+  for (const QString &filename : std::as_const(filenames)) {
+    original_properties << ReadProperties(filename);
+    songs << ReadSong(filename);
+  }
+  EXPECT_EQ(QStringList() << u"2001-05-06"_s, original_properties.first().value(u"DATE"_s));
+
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  TagTableModel *model = Model(&editor);
+  EXPECT_FALSE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+
+  QStringList fields = TagTableModel::EditableFields();
+  fields.removeAll(u"filename"_s);
+  // Once with new values in all fields, once with all fields cleared.
+  for (const bool clear : {false, true}) {
+    SCOPED_TRACE(clear ? "clear" : "set");
+    QStringList values_before;
+    for (int row = 0; row < model->rowCount(); ++row) {
+      for (const QString &field : std::as_const(fields)) {
+        values_before << model->Value(row, field);
+        const bool number = field == "track"_L1 || field == "disc"_L1 || field == "year"_L1 || field == "bpm"_L1;
+        Change(&editor, row, field, clear ? QString() : number ? u"77"_s : field == "genre"_L1 ? u"New A\\\\New B"_s : u"New"_s);
+      }
+    }
+    SaveAndWait(&editor);
+    ASSERT_FALSE(model->HasChanges());
+    for (qsizetype i = 0; i < filenames.count(); ++i) {
+      if (!clear || i % 2 == 0) {
+        EXPECT_NE(original_properties.at(i), ReadProperties(filenames.at(i))) << filenames.at(i).toStdString();
+      }
+    }
+    ASSERT_TRUE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+
+    MessageBoxAnswer answer(QMessageBox::Yes);
+    UndoLastSaveAndWait(&editor);
+    EXPECT_EQ(0, answer.warnings());
+    EXPECT_EQ(0, answer.questions());
+    EXPECT_FALSE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+    EXPECT_FALSE(model->HasChanges());
+    QStringList values_after;
+    for (int row = 0; row < model->rowCount(); ++row) {
+      for (const QString &field : std::as_const(fields)) values_after << model->Value(row, field);
+    }
+    EXPECT_EQ(values_before, values_after);
+    for (qsizetype i = 0; i < filenames.count(); ++i) {
+      EXPECT_EQ(original_properties.at(i), ReadProperties(filenames.at(i))) << filenames.at(i).toStdString();
+    }
+  }
+
+}
+
+// Only the last saving is taken back, and only the tags it changed, tags which were changed by something else since are kept.
+TEST_F(TagTableEditorTest, UndoLastSaveKeepsOtherChanges) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s);
+  const QString old_title = ReadSong(file_a).title();
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b)));
+  TagTableModel *model = Model(&editor);
+
+  Change(&editor, 0, u"album"_s, u"First save"_s);
+  SaveAndWait(&editor);
+  Change(&editor, 0, u"title"_s, u"Saved title"_s);
+  Change(&editor, 0, u"artist"_s, u"Saved artist"_s);
+  Change(&editor, 1, u"title"_s, u"Saved title B"_s);
+  SaveAndWait(&editor);
+
+  QMap<QString, QStringList> properties = ReadProperties(file_a);
+  properties.insert(u"ARTIST"_s, QStringList() << u"Other artist"_s);
+  properties.insert(u"ISRC"_s, QStringList() << u"DEA620900001"_s);
+  WriteProperties(file_a, properties);
+
+  // Changes which are not saved are kept too, also when they are for a field which is taken back.
+  Change(&editor, 1, u"title"_s, u"Unsaved title B"_s);
+  Change(&editor, 1, u"comment"_s, u"Unsaved comment B"_s);
+
+  {
+    MessageBoxAnswer answer(QMessageBox::Yes);
+    UndoLastSaveAndWait(&editor);
+    EXPECT_EQ(1, answer.warnings());
+  }
+  const QMap<QString, QStringList> restored = ReadProperties(file_a);
+  EXPECT_EQ(QStringList() << old_title, restored.value(u"TITLE"_s));
+  EXPECT_EQ(QStringList() << u"Other artist"_s, restored.value(u"ARTIST"_s));
+  EXPECT_EQ(QStringList() << u"DEA620900001"_s, restored.value(u"ISRC"_s));
+  EXPECT_EQ(QStringList() << u"First save"_s, restored.value(u"ALBUM"_s));
+  EXPECT_EQ(u"Other artist"_s, model->Value(0, u"artist"_s));
+  EXPECT_EQ(u"Unsaved title B"_s, model->Value(1, u"title"_s));
+  EXPECT_EQ(u"Unsaved comment B"_s, model->Value(1, u"comment"_s));
+  EXPECT_TRUE(model->IsFieldModified(1, u"title"_s));
+  EXPECT_FALSE(model->IsChangedInFile(1));
+  EXPECT_EQ(old_title, ReadSong(file_b).title());
+
+  // The artist is kept for another try, which works when the file has the saved value again.
+  ASSERT_TRUE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+  properties = ReadProperties(file_a);
+  properties.insert(u"ARTIST"_s, QStringList() << u"Saved artist"_s);
+  WriteProperties(file_a, properties);
+  MessageBoxAnswer answer(QMessageBox::Yes);
+  UndoLastSaveAndWait(&editor);
+  EXPECT_EQ(0, answer.warnings());
+  EXPECT_NE(u"Saved artist"_s, ReadSong(file_a).artist());
+  EXPECT_FALSE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+
+}
+
+TEST_F(TagTableEditorTest, UndoLastSaveRenamesBack) {
+
+  const QStringList names = QStringList() << u"a"_s << u"b"_s << u"c"_s << u"d"_s << u"e"_s;
+  SongList songs;
+  for (const QString &name : names) songs << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, name + u".mp3"_s));
+  const QString old_title = songs.first().title();
+  const auto path = [this](const QString &name) { return dir_.filePath(name + u".mp3"_s); };
+
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  TagTableModel *model = Model(&editor);
+  for (int row = 0; row < names.count(); ++row) {
+    Change(&editor, row, u"filename"_s, names.at(row) + u"2"_s);
+    // The first is only renamed.
+    if (row > 0) Change(&editor, row, u"title"_s, u"Title "_s + names.at(row));
+  }
+  SaveAndWait(&editor);
+  for (const QString &name : names) {
+    ASSERT_TRUE(QFile::exists(path(name + u"2"_s)));
+    ASSERT_FALSE(QFile::exists(path(name)));
+  }
+
+  // The previous name of b is used by another file, c was moved, and d is a link to nothing now.
+  {
+    QFile file(path(u"b"_s));
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write("other");
+  }
+  ASSERT_TRUE(QFile::rename(path(u"c2"_s), path(u"moved"_s)));
+#ifdef Q_OS_UNIX
+  ASSERT_TRUE(QFile::link(dir_.filePath(u"missing"_s), path(u"d"_s)));
+#endif
+
+  QList<QUrl> old_urls;
+  SongList saved_songs;
+  QObject::connect(&editor, &TagTableEditor::SongsSaved, &editor, [&old_urls, &saved_songs](const QList<QUrl> &u, const SongList &s) {
+    old_urls = u;
+    saved_songs = s;
+  });
+  {
+    MessageBoxAnswer answer(QMessageBox::Yes);
+    UndoLastSaveAndWait(&editor);
+    EXPECT_EQ(1, answer.warnings());
+  }
+  EXPECT_TRUE(QFile::exists(path(u"a"_s)));
+  EXPECT_FALSE(QFile::exists(path(u"a2"_s)));
+  EXPECT_TRUE(QFile::exists(path(u"e"_s)));
+  EXPECT_FALSE(QFile::exists(path(u"e2"_s)));
+  EXPECT_EQ(old_title, ReadSong(path(u"e"_s)).title());
+  // The tags of b are taken back, the other file is not replaced.
+  EXPECT_EQ(QFileInfo(path(u"b"_s)).size(), 5);
+  EXPECT_EQ(old_title, ReadSong(path(u"b2"_s)).title());
+  EXPECT_EQ(u"Title c"_s, ReadSong(path(u"moved"_s)).title());
+  EXPECT_FALSE(QFile::exists(path(u"c"_s)));
+#ifdef Q_OS_UNIX
+  EXPECT_TRUE(QFile::exists(path(u"d2"_s)));
+  EXPECT_TRUE(QFileInfo(path(u"d"_s)).isSymLink());
+  EXPECT_FALSE(QFile::exists(dir_.filePath(u"missing"_s)));
+#endif
+  EXPECT_EQ(u"a"_s, model->Value(0, u"filename"_s));
+  EXPECT_EQ(u"b2"_s, model->Value(1, u"filename"_s));
+  EXPECT_EQ(u"e"_s, model->Value(4, u"filename"_s));
+  EXPECT_FALSE(model->HasChanges());
+  ASSERT_EQ(4, saved_songs.count());
+  EXPECT_EQ(QUrl::fromLocalFile(path(u"a2"_s)), old_urls.first());
+  EXPECT_EQ(QUrl::fromLocalFile(path(u"a"_s)), saved_songs.first().url());
+
+  // What is left works when the reason is gone.
+  ASSERT_TRUE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+  ASSERT_TRUE(QFile::remove(path(u"b"_s)));
+  QFile::remove(path(u"d"_s));
+  ASSERT_TRUE(QFile::rename(path(u"moved"_s), path(u"c2"_s)));
+  MessageBoxAnswer answer(QMessageBox::Yes);
+  UndoLastSaveAndWait(&editor);
+  EXPECT_EQ(0, answer.warnings());
+  for (const QString &name : names) {
+    EXPECT_TRUE(QFile::exists(path(name))) << name.toStdString();
+    EXPECT_FALSE(QFile::exists(path(name + u"2"_s))) << name.toStdString();
+    EXPECT_EQ(old_title, ReadSong(path(name)).title());
+  }
+  EXPECT_FALSE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+
+}
+
+// The names of two files were swapped by something else after saving, neither the tags nor the names are changed then.
+TEST_F(TagTableEditorTest, UndoLastSaveSwappedFiles) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.mp3"_s, u"b.mp3"_s);
+  const QString file_c = CopyResource(u":/audio/strawberry.mp3"_s, u"c.mp3"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b) << ReadSong(file_c)));
+  Change(&editor, 0, u"filename"_s, u"a2"_s);
+  Change(&editor, 0, u"genre"_s, u"Same genre"_s);
+  Change(&editor, 0, u"comment"_s, QString(3000, u'a'));
+  Change(&editor, 1, u"filename"_s, u"b2"_s);
+  Change(&editor, 1, u"genre"_s, u"Same genre"_s);
+  Change(&editor, 2, u"genre"_s, u"Same genre"_s);
+  SaveAndWait(&editor);
+  const QString file_a2 = dir_.filePath(u"a2.mp3"_s);
+  const QString file_b2 = dir_.filePath(u"b2.mp3"_s);
+  ASSERT_TRUE(QFile::rename(file_a2, dir_.filePath(u"tmp.mp3"_s)));
+  ASSERT_TRUE(QFile::rename(file_b2, file_a2));
+  ASSERT_TRUE(QFile::rename(dir_.filePath(u"tmp.mp3"_s), file_b2));
+  // Another recording has the name of the third file.
+  ASSERT_TRUE(QFile::remove(file_c));
+  CopyResource(u":/audio/strawberry.wav"_s, u"c.mp3"_s);
+  const auto data = [](const QString &filename) {
+    QFile file(filename);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+  };
+  const QByteArray data_a2 = data(file_a2);
+  const QByteArray data_b2 = data(file_b2);
+  const QByteArray data_c = data(file_c);
+
+  MessageBoxAnswer answer(QMessageBox::Yes);
+  UndoLastSaveAndWait(&editor);
+  EXPECT_EQ(1, answer.warnings());
+  EXPECT_EQ(data_a2, data(file_a2));
+  EXPECT_EQ(data_b2, data(file_b2));
+  EXPECT_EQ(data_c, data(file_c));
+  EXPECT_FALSE(QFile::exists(file_a));
+  EXPECT_FALSE(QFile::exists(file_b));
+
+}
+
+// Only the files which were saved are taken back, and a file which can't be written keeps its tags and its name.
+TEST_F(TagTableEditorTest, UndoLastSaveAfterErrors) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.flac"_s, u"b.flac"_s);
+  const QString old_title = ReadSong(file_a).title();
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a) << ReadSong(file_b)));
+  TagTableModel *model = Model(&editor);
+  Change(&editor, 0, u"title"_s, u"Title A"_s);
+  Change(&editor, 0, u"filename"_s, u"a2"_s);
+  Change(&editor, 1, u"title"_s, u"Title B"_s);
+
+  const QString hidden_b = dir_.filePath(u"hidden"_s);
+  ASSERT_TRUE(QFile::rename(file_b, hidden_b));
+  {
+    MessageBoxAnswer answer(QMessageBox::Yes);
+    SaveAndWait(&editor);
+    EXPECT_EQ(1, answer.warnings());
+  }
+  ASSERT_TRUE(QFile::rename(hidden_b, file_b));
+  ASSERT_TRUE(model->IsModified(1));
+
+  // The tags of a file which can't be read or written now are not changed, and it's not renamed.
+  const QString file_a2 = dir_.filePath(u"a2.mp3"_s);
+  const QString hidden_a = dir_.filePath(u"hidden_a"_s);
+  ASSERT_TRUE(QFile::rename(file_a2, hidden_a));
+  {
+    QFile file(file_a2);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write("not audio");
+  }
+  {
+    MessageBoxAnswer answer(QMessageBox::Yes);
+    UndoLastSaveAndWait(&editor);
+    EXPECT_EQ(1, answer.warnings());
+  }
+  EXPECT_EQ(9, QFileInfo(file_a2).size());
+  EXPECT_FALSE(QFile::exists(file_a));
+
+  ASSERT_TRUE(QFile::remove(file_a2));
+  ASSERT_TRUE(QFile::rename(hidden_a, file_a2));
+  ASSERT_TRUE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+  MessageBoxAnswer answer(QMessageBox::Yes);
+  UndoLastSaveAndWait(&editor);
+  EXPECT_EQ(0, answer.warnings());
+  EXPECT_EQ(old_title, ReadSong(file_a).title());
+  EXPECT_EQ(old_title, ReadSong(file_b).title());
+  // The file which was not saved keeps its change.
+  EXPECT_EQ(u"Title B"_s, model->Value(1, u"title"_s));
+  EXPECT_TRUE(model->IsModified(1));
+
+}
+
+// The last saving can be taken back as long as the files are open, also when the window was closed and opened again with them.
+TEST_F(TagTableEditorTest, UndoLastSaveOnlyForOpenFiles) {
+
+  const QString file_a = CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s);
+  const QString file_b = CopyResource(u":/audio/strawberry.asf"_s, u"b.asf"_s);
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a)));
+  editor.show();
+  Change(&editor, 0, u"title"_s, u"New title"_s);
+  SaveAndWait(&editor);
+  EXPECT_TRUE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+  editor.close();
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_a)));
+  EXPECT_TRUE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(file_b)));
+  EXPECT_FALSE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+
+  // Not offered for ASF files, only a new name can be taken back.
+  Change(&editor, 0, u"title"_s, u"New title"_s);
+  SaveAndWait(&editor);
+  EXPECT_EQ(u"New title"_s, ReadSong(file_b).title());
+  EXPECT_FALSE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+  Change(&editor, 0, u"filename"_s, u"b2"_s);
+  Change(&editor, 0, u"title"_s, u"Newer title"_s);
+  SaveAndWait(&editor);
+  EXPECT_TRUE(TagTableEditorTestAccess::CanUndoLastSave(editor));
+  UndoLastSaveAndWait(&editor);
+  EXPECT_EQ(u"Newer title"_s, ReadSong(file_b).title());
 
 }
 
