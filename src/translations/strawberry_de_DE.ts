@@ -2389,7 +2389,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>LyricsTab</name>
     <message>
       <source>Complete lyrics automatically</source>
-      <translation type="unfinished">Complete lyrics automatically</translation>
+      <translation>Songtexte automatisch ergänzen</translation>
     </message>
     <message>
       <source>Lyrics</source>
@@ -2479,6 +2479,66 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Could not write the file %1.</source>
       <translation>Die Datei %1 konnte nicht geschrieben werden.</translation>
     </message>
+    <message>
+      <source>Save lyrics to</source>
+      <translation>Songtext speichern in</translation>
+    </message>
+    <message>
+      <source>Where the lyrics are saved: the collection database only or the tags of the file</source>
+      <translation>Wo der Songtext gespeichert wird: nur in der Datenbank der Sammlung oder in den Tags der Datei</translation>
+    </message>
+    <message>
+      <source>Search for</source>
+      <translation>Suchen nach</translation>
+    </message>
+    <message>
+      <source>Whether to search for lyrics, synchronized lyrics or both</source>
+      <translation>Ob nach Songtexten, synchronisierten Songtexten oder beidem gesucht wird</translation>
+    </message>
+    <message>
+      <source>Use the best lyrics found for each selected song which is missing them</source>
+      <translation>Den besten gefundenen Songtext für jeden ausgewählten Titel verwenden, dem er fehlt</translation>
+    </message>
+    <message>
+      <source>Search all lyrics providers and choose the lyrics to use</source>
+      <translation>Alle Songtext-Anbieter durchsuchen und den gewünschten Songtext auswählen</translation>
+    </message>
+    <message>
+      <source>Search for lyrics...</source>
+      <translation>Songtexte suchen …</translation>
+    </message>
+    <message>
+      <source>Database</source>
+      <translation>Datenbank</translation>
+    </message>
+    <message>
+      <source>Tag</source>
+      <translation>Tag</translation>
+    </message>
+    <message>
+      <source>Save synced lyrics to</source>
+      <translation>Synchronisierten Songtext speichern in</translation>
+    </message>
+    <message>
+      <source>Where the synchronized lyrics are saved: the collection database only, the tags of the file or an LRC file next to it</source>
+      <translation>Wo der synchronisierte Songtext gespeichert wird: nur in der Datenbank der Sammlung, in den Tags der Datei oder in einer LRC-Datei daneben</translation>
+    </message>
+    <message>
+      <source>Save the synchronized lyrics to the collection database only, to the tags of the file or to an LRC file next to it</source>
+      <translation>Den synchronisierten Songtext nur in der Datenbank der Sammlung, in den Tags der Datei oder in einer LRC-Datei daneben speichern</translation>
+    </message>
+    <message>
+      <source>Save the lyrics to the collection database only or to the tags of the file</source>
+      <translation>Den Songtext nur in der Datenbank der Sammlung oder in den Tags der Datei speichern</translation>
+    </message>
+    <message>
+      <source>Synced lyrics</source>
+      <translation>Synchronisierte Songtexte</translation>
+    </message>
+    <message>
+      <source>Both lyrics and synced lyrics</source>
+      <translation>Beides</translation>
+    </message>
   </context>
   <context>
     <name>ResumeManager</name>
@@ -2514,7 +2574,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Select a single song to search for its lyrics, use &quot;Complete lyrics automatically&quot; for several songs</source>
-      <translation>Nur einen Song auswählen, um nach seinem Songtext zu suchen. Für mehrere Songs „Complete lyrics automatically“ verwenden</translation>
+      <translation>Nur einen Song auswählen, um nach seinem Songtext zu suchen. Für mehrere Songs „Songtexte automatisch ergänzen“ verwenden</translation>
     </message>
     <message>
       <source>The lyrics of the selected song can&apos;t be saved</source>
@@ -9011,69 +9071,6 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
   </context>
   <context>
-    <name>ExtendedTagsDialog</name>
-    <message>
-      <source>Add field...</source>
-      <translation>Feld hinzufügen...</translation>
-    </message>
-    <message>
-      <source>Remove field</source>
-      <translation>Feld entfernen</translation>
-    </message>
-    <message>
-      <source>Extended tags</source>
-      <translation>Erweiterte Tags</translation>
-    </message>
-    <message>
-      <source>Field</source>
-      <translation>Feld</translation>
-    </message>
-    <message>
-      <source>Value</source>
-      <translation>Wert</translation>
-    </message>
-    <message>
-      <source>Multiple values of a field are separated by %1. Embedded covers and synchronized lyrics are not shown here, they are kept.</source>
-      <translation>Mehrere Werte eines Feldes werden durch %1 getrennt. Eingebettete Cover und synchronisierte Songtexte werden hier nicht angezeigt, sie bleiben erhalten.</translation>
-    </message>
-    <message>
-      <source>Reading tags...</source>
-      <translation>Tags werden gelesen...</translation>
-    </message>
-    <message>
-      <source>Cancel</source>
-      <translation>Abbrechen</translation>
-    </message>
-    <message>
-      <source>%1 files selected</source>
-      <translation>%1 Dateien ausgewählt</translation>
-    </message>
-    <message>
-      <source>Could not read: %1</source>
-      <translation>Konnte nicht gelesen werden: %1</translation>
-    </message>
-    <message>
-      <source>Add field</source>
-      <translation>Feld hinzufügen</translation>
-    </message>
-    <message>
-      <source>Field name (any name can be entered):</source>
-      <translation>Feldname (beliebiger Name möglich):</translation>
-    </message>
-    <message>
-      <source>Writing tags...</source>
-      <translation>Tags werden geschrieben...</translation>
-    </message>
-    <message>
-      <source>Could not write the tags of these files:</source>
-      <translation>Die Tags dieser Dateien konnten nicht geschrieben werden:</translation>
-    </message>
-    <message>
-      <source>These fields are not supported by the tag format of some files and were not saved: %1</source>
-      <translation>Diese Felder werden vom Tag-Format einiger Dateien nicht unterstützt und wurden nicht gespeichert: %1</translation>
-    </message>
-  </context>
-  <context>
     <name>TagConverterDialog</name>
     <message>
       <source>Converter: Filename - Tag</source>
@@ -9157,33 +9154,6 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
 </context>
 <context>
-    <name>TagEditorSwitch</name>
-    <message>
-      <source>Edit track details</source>
-      <translation>Titeldetails bearbeiten</translation>
-    </message>
-    <message>
-      <source>Edit tags...</source>
-      <translation>Tags bearbeiten …</translation>
-    </message>
-    <message>
-      <source>Edit tags</source>
-      <translation>Tags bearbeiten</translation>
-    </message>
-    <message>
-      <source>Closes this window and opens the same songs in the tag table, for example to rename the files or search the tags online.</source>
-      <translation>Schließt dieses Fenster und öffnet dieselben Titel in der Tag-Tabelle, zum Beispiel um Dateien umzubenennen oder Tags online zu suchen.</translation>
-    </message>
-    <message>
-      <source>Only local files can be edited in the tag table, no streams and no tracks of a cue sheet.</source>
-      <translation>In der Tag-Tabelle lassen sich nur lokale Dateien bearbeiten, keine Streams und keine Titel eines CUE-Sheets.</translation>
-    </message>
-    <message>
-      <source>There are unsaved changes. Save them before opening the tag table?</source>
-      <translation>Es gibt ungespeicherte Änderungen. Vor dem Öffnen der Tag-Tabelle speichern?</translation>
-    </message>
-</context>
-<context>
     <name>TagSaveUndo</name>
     <message>
       <source>the previous name is in another folder</source>
@@ -9192,6 +9162,10 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>the file %1 exists already</source>
       <translation>die Datei %1 gibt es schon</translation>
+    </message>
+    <message>
+      <source>the file was changed by something else since</source>
+      <translation>die Datei wurde inzwischen anderswo geändert</translation>
     </message>
 </context>
   <context>
@@ -9209,12 +9183,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>%1 konnte nicht geöffnet werden: %2</translation>
     </message>
     <message>
-      <source>Could not remove the cover from %1: %2</source>
-      <translation>Das Titelbild konnte nicht aus %1 entfernt werden: %2</translation>
-    </message>
-    <message>
       <source>Cover</source>
-      <translation>Titelbild</translation>
+      <translation>Cover</translation>
     </message>
     <message>
       <source>Load cover from file</source>
@@ -9231,17 +9201,6 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Remove embedded cover</source>
       <translation>Eingebettetes Titelbild entfernen</translation>
-    </message>
-    <message numerus="yes">
-      <source>Remove the embedded cover from %n file(s)? Cover files in the album folders are kept.</source>
-      <translation>
-        <numerusform>Das eingebettete Titelbild aus %n Datei entfernen? Titelbild-Dateien in den Albumordnern bleiben erhalten.</numerusform>
-        <numerusform>Das eingebettete Titelbild aus %n Dateien entfernen? Titelbild-Dateien in den Albumordnern bleiben erhalten.</numerusform>
-      </translation>
-    </message>
-    <message>
-      <source>Right click to change the cover, double click to open the cover and details, or drop an image here.</source>
-      <translation>Rechtsklick ändert das Titelbild, Doppelklick öffnet Titelbild und Details, oder ein Bild hierher ziehen.</translation>
     </message>
     <message>
       <source>Save cover to file</source>
@@ -9304,18 +9263,6 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Konverter</translation>
     </message>
     <message>
-      <source>Extended tags...</source>
-      <translation>Erweiterte Tags...</translation>
-    </message>
-    <message>
-      <source>Lyrics...</source>
-      <translation>Songtexte …</translation>
-    </message>
-    <message>
-      <source>Cover and details...</source>
-      <translation>Cover und Details...</translation>
-    </message>
-    <message>
       <source>Columns</source>
       <translation>Spalten</translation>
     </message>
@@ -9368,14 +9315,6 @@ Möchten Sie wirklich fortfahren?</translation>
       </translation>
     </message>
     <message>
-      <source>The tag table has unsaved changes. They need to be saved before editing the extended tags. Save them now?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor dem Bearbeiten der erweiterten Tags gespeichert werden. Jetzt speichern?</translation>
-    </message>
-    <message>
-      <source>The tag table has unsaved changes. They need to be saved before editing the cover. Save them now?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Sie müssen vor dem Bearbeiten des Covers gespeichert werden. Jetzt speichern?</translation>
-    </message>
-    <message>
       <source>Discard the unsaved changes and read the files again?</source>
       <translation>Ungespeicherte Änderungen verwerfen und die Dateien neu einlesen?</translation>
     </message>
@@ -9384,28 +9323,12 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Die Datei %1 kann nicht in %2 umbenannt werden, die Datei existiert bereits.</translation>
     </message>
     <message>
-      <source>Could not write metadata to %1: %2</source>
-      <translation>Metadaten konnten nicht nach %1 geschrieben werden: %2</translation>
-    </message>
-    <message>
-      <source>Could not rename %1 to %2</source>
-      <translation>%1 konnte nicht in %2 umbenannt werden</translation>
-    </message>
-    <message>
       <source>The tag table has unsaved changes. Save them before closing?</source>
       <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Schließen speichern?</translation>
     </message>
     <message>
       <source>&quot;%1&quot; can&apos;t be used for the field %2.</source>
       <translation>„%1“ kann für das Feld %2 nicht verwendet werden.</translation>
-    </message>
-    <message>
-      <source>Writing tags...</source>
-      <translation>Tags werden geschrieben...</translation>
-    </message>
-    <message>
-      <source>Could not embed the cover in %1: %2</source>
-      <translation>Cover konnte nicht in %1 eingebettet werden: %2</translation>
     </message>
     <message>
       <source>Could not save the cover to %1</source>
@@ -9626,48 +9549,12 @@ Möchten Sie wirklich fortfahren?</translation>
       </translation>
     </message>
     <message>
-      <source>A cover is written to the files right away, other changes only when saving.</source>
-      <translation>Ein Cover wird sofort in die Dateien geschrieben, andere Änderungen erst beim Speichern.</translation>
-    </message>
-    <message>
-      <source>The cover was written to the files, the other changes are not saved yet.</source>
-      <translation>Das Cover wurde in die Dateien geschrieben, die anderen Änderungen sind noch nicht gespeichert.</translation>
-    </message>
-    <message>
-      <source>The cover was written to the files.</source>
-      <translation>Das Cover wurde in die Dateien geschrieben.</translation>
-    </message>
-    <message>
-      <source>The cover is removed from the files right away, other changes are only written when saving.</source>
-      <translation>Das Cover wird sofort aus den Dateien entfernt, andere Änderungen werden erst beim Speichern geschrieben.</translation>
-    </message>
-    <message>
       <source>Edit tags</source>
       <translation>Tags bearbeiten</translation>
     </message>
     <message>
-      <source>Edit track details...</source>
-      <translation>Titeldetails bearbeiten …</translation>
-    </message>
-    <message>
-      <source>Edit track details</source>
-      <translation>Titeldetails bearbeiten</translation>
-    </message>
-    <message>
-      <source>Closes this window and opens all its files in the editor with the cover, the rating, the statistics and the fields for sorting.</source>
-      <translation>Schließt dieses Fenster und öffnet alle seine Dateien im Editor mit Cover, Bewertung, Statistik und Sortierfeldern.</translation>
-    </message>
-    <message>
-      <source>The tag table has unsaved changes. Save them before opening the track details?</source>
-      <translation>Die Tag-Tabelle hat ungespeicherte Änderungen. Vor dem Öffnen der Titeldetails speichern?</translation>
-    </message>
-    <message>
       <source>Take back last save</source>
       <translation>Letztes Speichern zurücknehmen</translation>
-    </message>
-    <message>
-      <source>Writes the previous tags to the files again and gives them their previous names. Tags which were changed by something else since are kept. Covers and lyrics are not taken back.</source>
-      <translation>Schreibt die vorherigen Tags wieder in die Dateien und gibt ihnen ihre vorherigen Namen zurück. Tags, die inzwischen anderswo geändert wurden, bleiben stehen. Cover und Songtexte werden nicht zurückgenommen.</translation>
     </message>
     <message numerus="yes">
       <source>%n file(s) saved.</source>
@@ -9695,28 +9582,12 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>%1 was not changed: %2</source>
       <translation>%1 wurde nicht geändert: %2</translation>
     </message>
-    <message>
-      <source>%1: these tags were changed by something else since and are kept: %2</source>
-      <translation>%1: Diese Tags wurden inzwischen anderswo geändert und bleiben stehen: %2</translation>
-    </message>
-    <message>
-      <source>%1: these tags could not be taken back: %2</source>
-      <translation>%1: Diese Tags ließen sich nicht zurücknehmen: %2</translation>
-    </message>
     <message numerus="yes">
       <source>The last save was taken back for %n file(s).</source>
       <translation>
         <numerusform>Das letzte Speichern wurde für %n Datei zurückgenommen.</numerusform>
         <numerusform>Das letzte Speichern wurde für %n Dateien zurückgenommen.</numerusform>
       </translation>
-    </message>
-    <message>
-      <source>More fields</source>
-      <translation>Weitere Felder</translation>
-    </message>
-    <message>
-      <source>Shows the fields for sorting, the compilation and the rating.</source>
-      <translation>Zeigt die Sortierfelder, die Zusammenstellung und die Bewertung.</translation>
     </message>
     <message>
       <source>The number of stars, from 0.5 to 5.</source>
@@ -9785,6 +9656,181 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>%1 (a link to %2)</source>
       <translation>%1 (eine Verknüpfung mit %2)</translation>
+    </message>
+    <message>
+      <source>The cover file %1 was not deleted, it changed since you confirmed deleting it.</source>
+      <translation>Die Titelbild-Datei %1 wurde nicht gelöscht, sie hat sich seit der Bestätigung des Löschens geändert.</translation>
+    </message>
+    <message>
+      <source>Failed to delete cover file %1: %2</source>
+      <translation>Titelbild-Datei %1 konnte nicht gelöscht werden: %2</translation>
+    </message>
+    <message>
+      <source>Extended tags</source>
+      <translation>Erweiterte Tags</translation>
+    </message>
+    <message>
+      <source>Right click to change the cover, double click to open the tab with the cover, or drop an image here.</source>
+      <translation>Rechtsklick ändert das Titelbild, Doppelklick öffnet den Reiter dazu, oder ein Bild hierher ziehen.</translation>
+    </message>
+    <message>
+      <source>Right click to change the cover, or drop an image here.</source>
+      <translation>Rechtsklick ändert das Titelbild, oder ein Bild hierher ziehen.</translation>
+    </message>
+    <message>
+      <source>The files have no tags which can be edited.</source>
+      <translation>Die Dateien haben keine Tags, die sich bearbeiten lassen.</translation>
+    </message>
+    <message>
+      <source>Tags</source>
+      <translation>Tags</translation>
+    </message>
+    <message>
+      <source>Lyrics</source>
+      <translation>Lyrics</translation>
+    </message>
+    <message>
+      <source>More</source>
+      <translation>Mehr</translation>
+    </message>
+    <message>
+      <source>Has changes which are not saved yet</source>
+      <translation>Hat Änderungen, die noch nicht gespeichert sind</translation>
+    </message>
+    <message>
+      <source>%1, changed</source>
+      <translation>%1, geändert</translation>
+    </message>
+    <message>
+      <source>New cover, embedded and as cover file when saving</source>
+      <translation>Neues Titelbild, wird beim Speichern eingebettet und als Datei abgelegt</translation>
+    </message>
+    <message>
+      <source>New cover, embedded when saving</source>
+      <translation>Neues Titelbild, wird beim Speichern eingebettet</translation>
+    </message>
+    <message>
+      <source>New cover, saved as cover file when saving</source>
+      <translation>Neues Titelbild, wird beim Speichern als Datei abgelegt</translation>
+    </message>
+    <message>
+      <source>The cover and its files are deleted when saving.</source>
+      <translation>Das Titelbild und seine Dateien werden beim Speichern gelöscht.</translation>
+    </message>
+    <message>
+      <source>The embedded cover is removed when saving.</source>
+      <translation>Das eingebettete Titelbild wird beim Speichern entfernt.</translation>
+    </message>
+    <message>
+      <source>The cover is unset in the collection when saving.</source>
+      <translation>Das Titelbild wird in der Sammlung beim Speichern ausgeblendet.</translation>
+    </message>
+    <message>
+      <source>The cover chosen in the collection is reset when saving.</source>
+      <translation>Das in der Sammlung gewählte Titelbild wird beim Speichern zurückgesetzt.</translation>
+    </message>
+    <message>
+      <source>The cover is unset in the collection.</source>
+      <translation>Das Titelbild ist in der Sammlung ausgeblendet.</translation>
+    </message>
+    <message>
+      <source>Embedded cover</source>
+      <translation>Eingebettetes Titelbild</translation>
+    </message>
+    <message>
+      <source>Cover file: %1</source>
+      <translation>Titelbild-Datei: %1</translation>
+    </message>
+    <message>
+      <source>Select files in the table.</source>
+      <translation>Dateien in der Tabelle auswählen.</translation>
+    </message>
+    <message>
+      <source>No cover</source>
+      <translation>Kein Cover</translation>
+    </message>
+    <message>
+      <source>Change cover</source>
+      <translation>Titelbild ändern</translation>
+    </message>
+    <message>
+      <source>Some files can&apos;t have an embedded cover, their cover is saved as file in the album folder. Press Save to write the changes.</source>
+      <translation>Einige Dateien können kein eingebettetes Titelbild haben, ihres wird als Datei im Albumordner gespeichert. „Speichern“ schreibt die Änderungen.</translation>
+    </message>
+    <message>
+      <source>The cover was added to the changes, press Save to write it.</source>
+      <translation>Das Titelbild ist vorgemerkt, „Speichern“ schreibt es.</translation>
+    </message>
+    <message>
+      <source>Load cover from URL...</source>
+      <translation>Titelbild von Adresse laden …</translation>
+    </message>
+    <message>
+      <source>Show in full size</source>
+      <translation>In Originalgröße anzeigen</translation>
+    </message>
+    <message>
+      <source>Unset cover</source>
+      <translation>Kein Titelbild anzeigen</translation>
+    </message>
+    <message>
+      <source>Reset cover</source>
+      <translation>Titelbild zurücksetzen</translation>
+    </message>
+    <message>
+      <source>Delete cover files...</source>
+      <translation>Titelbild-Dateien löschen …</translation>
+    </message>
+    <message>
+      <source>Removes the cover from the files, cover files in the album folders are kept.</source>
+      <translation>Entfernt das Titelbild aus den Dateien, Titelbild-Dateien in den Albumordnern bleiben.</translation>
+    </message>
+    <message>
+      <source>Shows no cover for the songs in the collection, the files are not changed.</source>
+      <translation>Zeigt für die Titel in der Sammlung kein Titelbild an, die Dateien bleiben unverändert.</translation>
+    </message>
+    <message>
+      <source>Forgets the cover which was chosen or unset in the collection, the cover of the files is shown again.</source>
+      <translation>Verwirft das in der Sammlung gewählte oder ausgeblendete Titelbild, das der Dateien wird wieder angezeigt.</translation>
+    </message>
+    <message>
+      <source>Removes the embedded cover and deletes the cover files of the songs.</source>
+      <translation>Entfernt das eingebettete Titelbild und löscht die Titelbild-Dateien der Titel.</translation>
+    </message>
+    <message>
+      <source>The search needs the artist and the album of the first selected file.</source>
+      <translation>Die Suche braucht Interpret und Album der ersten ausgewählten Datei.</translation>
+    </message>
+    <message>
+      <source>Delete cover files</source>
+      <translation>Titelbild-Dateien löschen</translation>
+    </message>
+    <message>
+      <source>Different covers would be saved to the same file %1. Embed the covers in the files instead, or use one cover for all files of the folder.</source>
+      <translation>Verschiedene Titelbilder würden in dieselbe Datei %1 gespeichert. Die Titelbilder stattdessen in die Dateien einbetten oder ein Titelbild für alle Dateien des Ordners verwenden.</translation>
+    </message>
+    <message>
+      <source>The synced lyrics of %1 are not valid, each line needs its time like [01:23.45].</source>
+      <translation>Die synchronisierten Songtexte von %1 sind ungültig, jede Zeile braucht ihre Zeit wie [01:23.45].</translation>
+    </message>
+    <message>
+      <source>These fields are not supported by the tag format of some files and were not saved: %1</source>
+      <translation>Diese Felder werden vom Tag-Format einiger Dateien nicht unterstützt und wurden nicht gespeichert: %1</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n cover(s) can&apos;t be taken back, there are too many or they are too large.</source>
+      <translation>
+        <numerusform>%n Titelbild kann nicht zurückgenommen werden, es ist zu groß.</numerusform>
+        <numerusform>%n Titelbilder können nicht zurückgenommen werden, es sind zu viele oder sie sind zu groß.</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>Writes the previous tags to the files again and gives them their previous names. Covers, cover files and lyrics are taken back too. What was changed by something else since is kept.</source>
+      <translation>Schreibt die vorherigen Tags wieder in die Dateien und gibt ihnen ihre vorherigen Namen zurück. Titelbilder, Titelbild-Dateien und Songtexte werden auch zurückgenommen. Was inzwischen anderswo geändert wurde, bleibt.</translation>
+    </message>
+    <message>
+      <source>Could not take back the cover file %1: %2</source>
+      <translation>Die Titelbild-Datei %1 ließ sich nicht zurücknehmen: %2</translation>
     </message>
 </context>
   <context>
@@ -9944,6 +9990,50 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Files of this format don&apos;t have this field.</source>
       <translation>Dateien dieses Formats haben dieses Feld nicht.</translation>
+    </message>
+    <message>
+      <source>Storage of the lyrics</source>
+      <translation>Speicherort des Songtexts</translation>
+    </message>
+    <message>
+      <source>Synced lyrics</source>
+      <translation>Synchronisierte Songtexte</translation>
+    </message>
+    <message>
+      <source>Storage of the synced lyrics</source>
+      <translation>Speicherort der synchronisierten Songtexte</translation>
+    </message>
+    <message>
+      <source>ID3v2 version</source>
+      <translation>ID3v2-Version</translation>
+    </message>
+    <message>
+      <source>Play statistics</source>
+      <translation>Wiedergabestatistik</translation>
+    </message>
+    <message>
+      <source>Cover file</source>
+      <translation>Titelbild-Datei</translation>
+    </message>
+    <message>
+      <source>Removed</source>
+      <translation>Entfernt</translation>
+    </message>
+    <message>
+      <source>Unset</source>
+      <translation>Ausgeblendet</translation>
+    </message>
+    <message>
+      <source>Reset</source>
+      <translation>Zurückgesetzt</translation>
+    </message>
+    <message>
+      <source>Deleted</source>
+      <translation>Gelöscht</translation>
+    </message>
+    <message>
+      <source>%1 was changed in the file too. Saving writes the value from the table.</source>
+      <translation>%1 wurde auch in der Datei geändert. Beim Speichern wird der Wert aus der Tabelle geschrieben.</translation>
     </message>
   </context>
   <context>
@@ -10371,8 +10461,8 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Kein Schlüsselbund des Systems verfügbar, der Token wird verschleiert in der Einstellungsdatei gespeichert.</translation>
     </message>
     <message>
-      <source>The cover is written right away, the tags when you save in the table.</source>
-      <translation>Das Cover wird sofort geschrieben, die Tags erst beim Speichern in der Tabelle.</translation>
+      <source>The cover and the tags are written when you save in the table.</source>
+      <translation>Cover und Tags werden beim Speichern in der Tabelle geschrieben.</translation>
     </message>
   </context>
   <context>
@@ -10428,6 +10518,10 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>Select the field to remove.</source>
       <translation>Bitte das zu entfernende Feld auswählen.</translation>
+    </message>
+    <message>
+      <source>Placeholders like %artist%, %title% and %track2% and functions like $if(%disc%,%disc%-) or $caps(%title%) can be used.</source>
+      <translation>Platzhalter wie %artist%, %title% und %track2% und Funktionen wie $if(%disc%,%disc%-) oder $caps(%title%) können verwendet werden.</translation>
     </message>
   </context>
   <context>
@@ -11896,4 +11990,381 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Anzeigeoptionen</translation>
     </message>
 </context>
+  <context>
+    <name>TagCoverTab</name>
+    <message>
+      <source>Embed in the files</source>
+      <translation>In die Dateien einbetten</translation>
+    </message>
+    <message>
+      <source>Save as cover file in the album folder</source>
+      <translation>Als Titelbild-Datei im Albumordner speichern</translation>
+    </message>
+    <message>
+      <source>Cover</source>
+      <translation>Cover</translation>
+    </message>
+    <message>
+      <source>A new cover is saved here:</source>
+      <translation>Ein neues Titelbild wird hier gespeichert:</translation>
+    </message>
+  </context>
+  <context>
+    <name>TagLyricsPanel</name>
+    <message>
+      <source>Lyrics</source>
+      <translation>Songtexte</translation>
+    </message>
+    <message>
+      <source>Synced lyrics</source>
+      <translation>Synchronisierte Songtexte</translation>
+    </message>
+    <message>
+      <source>Edit synced lyrics</source>
+      <translation>Synchronisierte Songtexte bearbeiten</translation>
+    </message>
+    <message>
+      <source>Edit lyrics</source>
+      <translation>Songtexte bearbeiten</translation>
+    </message>
+    <message>
+      <source>Select files in the table.</source>
+      <translation>Dateien in der Tabelle auswählen.</translation>
+    </message>
+    <message>
+      <source>The lyrics of these files can&apos;t be saved.</source>
+      <translation>Die Songtexte dieser Dateien können nicht gespeichert werden.</translation>
+    </message>
+    <message>
+      <source>The lyrics of the selected files are different. Typing here replaces all of them.</source>
+      <translation>Die Songtexte der ausgewählten Dateien sind verschieden. Eine Eingabe hier ersetzt sie alle.</translation>
+    </message>
+    <message>
+      <source>Different</source>
+      <translation>Verschieden</translation>
+    </message>
+    <message>
+      <source>Select a single file to search for its lyrics, use &quot;Complete lyrics automatically&quot; for several files</source>
+      <translation>Zum Suchen eines Songtexts eine einzelne Datei auswählen, für mehrere Dateien „Songtexte automatisch ergänzen“ verwenden</translation>
+    </message>
+    <message>
+      <source>Search all lyrics providers and choose the lyrics to use</source>
+      <translation>Alle Songtext-Anbieter durchsuchen und den gewünschten Songtext auswählen</translation>
+    </message>
+    <message>
+      <source>The song already has lyrics.</source>
+      <translation>Der Titel hat schon einen Songtext.</translation>
+    </message>
+    <message>
+      <source>The selected songs already have lyrics.</source>
+      <translation>Die ausgewählten Titel haben schon Songtexte.</translation>
+    </message>
+    <message>
+      <source>loading...</source>
+      <translation>Lädt …</translation>
+    </message>
+    <message>
+      <source>Complete lyrics automatically</source>
+      <translation>Songtexte automatisch ergänzen</translation>
+    </message>
+    <message>
+      <source>loading... (%1 of %2)</source>
+      <translation>Lädt … (%1 von %2)</translation>
+    </message>
+    <message>
+      <source>Not found.</source>
+      <translation>Nicht gefunden.</translation>
+    </message>
+    <message>
+      <source>Found lyrics for %1 of %2 songs.</source>
+      <translation>Songtexte für %1 von %2 Titeln gefunden.</translation>
+    </message>
+    <message>
+      <source>Search for lyrics</source>
+      <translation>Songtexte suchen</translation>
+    </message>
+  </context>
+  <context>
+    <name>TagMoreTab</name>
+    <message>
+      <source>Remove field</source>
+      <translation>Feld entfernen</translation>
+    </message>
+    <message>
+      <source>ID3v2 version:</source>
+      <translation>ID3v2-Version:</translation>
+    </message>
+    <message>
+      <source>Reset play statistics</source>
+      <translation>Wiedergabestatistik zurücksetzen</translation>
+    </message>
+    <message>
+      <source>All tags of the files</source>
+      <translation>Alle Tags der Dateien</translation>
+    </message>
+    <message>
+      <source>Field</source>
+      <translation>Feld</translation>
+    </message>
+    <message>
+      <source>Value</source>
+      <translation>Wert</translation>
+    </message>
+    <message>
+      <source>Add field...</source>
+      <translation>Feld hinzufügen...</translation>
+    </message>
+    <message>
+      <source>Multiple values of a field are separated by %1. Covers and lyrics are not shown here, they have their own tabs.</source>
+      <translation>Mehrere Werte eines Feldes werden mit %1 getrennt. Titelbilder und Songtexte stehen nicht hier, sie haben eigene Reiter.</translation>
+    </message>
+    <message>
+      <source>File details</source>
+      <translation>Dateidetails</translation>
+    </message>
+    <message>
+      <source>Play statistics</source>
+      <translation>Wiedergabestatistik</translation>
+    </message>
+    <message>
+      <source>Different</source>
+      <translation>Verschieden</translation>
+    </message>
+    <message>
+      <source>The field is removed when saving.</source>
+      <translation>Das Feld wird beim Speichern entfernt.</translation>
+    </message>
+    <message>
+      <source>Edit %1</source>
+      <translation>%1 bearbeiten</translation>
+    </message>
+    <message>
+      <source>The lyrics are edited in the tab &quot;Lyrics&quot;.</source>
+      <translation>Songtexte werden im Reiter „Lyrics“ bearbeitet.</translation>
+    </message>
+    <message>
+      <source>Add field</source>
+      <translation>Feld hinzufügen</translation>
+    </message>
+    <message>
+      <source>Field name (any name can be entered):</source>
+      <translation>Feldname (beliebiger Name möglich):</translation>
+    </message>
+    <message>
+      <source>Length</source>
+      <translation>Länge</translation>
+    </message>
+    <message>
+      <source>File type</source>
+      <translation>Dateityp</translation>
+    </message>
+    <message>
+      <source>Bitrate</source>
+      <translation>Bitrate</translation>
+    </message>
+    <message>
+      <source>kbps</source>
+      <translation>kbit/s</translation>
+    </message>
+    <message>
+      <source>Sample rate</source>
+      <translation>Abtastrate</translation>
+    </message>
+    <message>
+      <source>Bit depth</source>
+      <translation>Bittiefe</translation>
+    </message>
+    <message>
+      <source>EBU R 128 integrated loudness</source>
+      <translation>EBU R 128 Integrierte Lautheit</translation>
+    </message>
+    <message>
+      <source>EBU R 128 loudness range</source>
+      <translation>EBU R 128 Lautheitsbereich</translation>
+    </message>
+    <message>
+      <source>File size</source>
+      <translation>Dateigröße</translation>
+    </message>
+    <message>
+      <source>Date modified</source>
+      <translation>Geändert</translation>
+    </message>
+    <message>
+      <source>Date created</source>
+      <translation>Erstellt</translation>
+    </message>
+    <message>
+      <source>Filename</source>
+      <translation>Dateiname</translation>
+    </message>
+    <message>
+      <source>Path</source>
+      <translation>Pfad</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n selected file(s)</source>
+      <translation>
+        <numerusform>%n ausgewählte Datei</numerusform>
+        <numerusform>%n ausgewählte Dateien</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>Total length</source>
+      <translation>Gesamtlänge</translation>
+    </message>
+    <message>
+      <source>Total size</source>
+      <translation>Gesamtgröße</translation>
+    </message>
+    <message>
+      <source>Play count</source>
+      <translation>Wiedergabezähler</translation>
+    </message>
+    <message>
+      <source>Skip count</source>
+      <translation>Übersprungzähler</translation>
+    </message>
+    <message>
+      <source>Last played</source>
+      <translation>Zuletzt gespielt</translation>
+    </message>
+    <message>
+      <source>Never</source>
+      <translation>Nie</translation>
+    </message>
+    <message>
+      <source>The play statistics are reset when saving.</source>
+      <translation>Die Wiedergabestatistik wird beim Speichern zurückgesetzt.</translation>
+    </message>
+    <message>
+      <source>Only songs in the collection have play statistics.</source>
+      <translation>Nur Titel in der Sammlung haben eine Wiedergabestatistik.</translation>
+    </message>
+  </context>
+  <context>
+    <name>TagSaveJob</name>
+    <message>
+      <source>Could not write metadata to %1: %2</source>
+      <translation>Metadaten konnten nicht nach %1 geschrieben werden: %2</translation>
+    </message>
+    <message>
+      <source>the file doesn&apos;t exist anymore</source>
+      <translation>die Datei gibt es nicht mehr</translation>
+    </message>
+    <message>
+      <source>Could not embed the cover in %1: %2</source>
+      <translation>Cover konnte nicht in %1 eingebettet werden: %2</translation>
+    </message>
+    <message>
+      <source>Could not remove the cover from %1: %2</source>
+      <translation>Das Titelbild konnte nicht aus %1 entfernt werden: %2</translation>
+    </message>
+    <message>
+      <source>Could not save the synchronized lyrics of %1: %2</source>
+      <translation>Die synchronisierten Songtexte von %1 konnten nicht gespeichert werden: %2</translation>
+    </message>
+    <message>
+      <source>Could not save the lyrics of %1: %2</source>
+      <translation>Der Songtext von %1 konnte nicht gespeichert werden: %2</translation>
+    </message>
+    <message>
+      <source>Could not rename %1 to %2</source>
+      <translation>%1 konnte nicht in %2 umbenannt werden</translation>
+    </message>
+  </context>
+  <context>
+    <name>TagUndoJob</name>
+    <message>
+      <source>Could not write metadata to %1: %2</source>
+      <translation>Metadaten konnten nicht nach %1 geschrieben werden: %2</translation>
+    </message>
+    <message>
+      <source>%1: these tags were changed by something else since and are kept: %2</source>
+      <translation>%1: Diese Tags wurden inzwischen anderswo geändert und bleiben stehen: %2</translation>
+    </message>
+    <message>
+      <source>%1: these tags could not be taken back: %2</source>
+      <translation>%1: Diese Tags ließen sich nicht zurücknehmen: %2</translation>
+    </message>
+    <message>
+      <source>%1: the cover in the collection was changed by something else since and is kept.</source>
+      <translation>%1: Das Titelbild in der Sammlung wurde inzwischen anderswo geändert und bleibt.</translation>
+    </message>
+    <message>
+      <source>%1: the embedded cover was changed by something else since and is kept.</source>
+      <translation>%1: Das eingebettete Titelbild wurde inzwischen anderswo geändert und bleibt.</translation>
+    </message>
+    <message>
+      <source>Could not take back the cover of %1: %2</source>
+      <translation>Das Titelbild von %1 ließ sich nicht zurücknehmen: %2</translation>
+    </message>
+    <message>
+      <source>%1 were changed by something else since</source>
+      <translation>%1 wurden inzwischen anderswo geändert</translation>
+    </message>
+    <message>
+      <source>Could not take back the synchronized lyrics of %1: %2</source>
+      <translation>Die synchronisierten Songtexte von %1 ließen sich nicht zurücknehmen: %2</translation>
+    </message>
+    <message>
+      <source>Could not take back the lyrics of %1: %2</source>
+      <translation>Der Songtext von %1 ließ sich nicht zurücknehmen: %2</translation>
+    </message>
+    <message>
+      <source>Could not rename %1 to %2</source>
+      <translation>%1 konnte nicht in %2 umbenannt werden</translation>
+    </message>
+  </context>
+  <context>
+    <name>LyricsSearchDialog</name>
+    <message>
+      <source>Search for lyrics</source>
+      <translation>Songtexte suchen</translation>
+    </message>
+    <message>
+      <source>Artist</source>
+      <translation>Interpret</translation>
+    </message>
+    <message>
+      <source>Album</source>
+      <translation>Album</translation>
+    </message>
+    <message>
+      <source>Title</source>
+      <translation>Titel</translation>
+    </message>
+    <message>
+      <source>Search</source>
+      <translation>Suchen</translation>
+    </message>
+    <message>
+      <source>Provider</source>
+      <translation>Anbieter</translation>
+    </message>
+    <message>
+      <source>Lyrics</source>
+      <translation>Songtexte</translation>
+    </message>
+    <message>
+      <source>Synchronized lyrics</source>
+      <translation>Synchronisierte Songtexte</translation>
+    </message>
+    <message>
+      <source>Search for synchronized lyrics</source>
+      <translation>Synchronisierte Songtexte suchen</translation>
+    </message>
+    <message>
+      <source>Searching...</source>
+      <translation>Suche läuft …</translation>
+    </message>
+    <message>
+      <source>No synchronized lyrics found.</source>
+      <translation>Keine synchronisierten Songtexte gefunden.</translation>
+    </message>
+    <message>
+      <source>No lyrics found.</source>
+      <translation>Keine Songtexte gefunden.</translation>
+    </message>
+  </context>
 </TS>

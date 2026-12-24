@@ -12,7 +12,7 @@ from html import escape
 TS_FILE = 'src/translations/strawberry_de_DE.ts'
 
 # The contexts of the Quavel code, all their strings are added.
-OWN_CONTEXTS = {'PlayerImporter', 'ImportDialog', 'ClementineSmartPlaylist', 'SettingsTransfer', 'TagTableModel', 'TagTableEditor', 'TagTableFilterModel', 'TagConverterDialog', 'ExtendedTagsDialog', 'TagSourceDialog', 'TagSourceSearch', 'TagActions', 'TagActionEditDialog', 'TagActionsDialog', 'MiniPlayer', 'MiniPlayerLyrics'}
+OWN_CONTEXTS = {'PlayerImporter', 'ImportDialog', 'ClementineSmartPlaylist', 'SettingsTransfer', 'TagTableModel', 'TagTableEditor', 'TagTableFilterModel', 'TagConverterDialog', 'TagCoverTab', 'TagLyricsPanel', 'TagMoreTab', 'TagSaveJob', 'TagUndoJob', 'TagSaveUndo', 'TagSourceDialog', 'TagSourceSearch', 'TagActions', 'TagActionEditDialog', 'TagActionsDialog', 'MiniPlayer', 'MiniPlayerLyrics'}
 # Strings of Quavel in shared contexts.
 SHARED_STRINGS = {
   'Transcoder': {'Could not copy all tags to %1: %2',
@@ -536,6 +536,122 @@ DE.update({
   'No lyrics': 'Kein Songtext',
 })
 
+# The tabs of the tag table
+DE.update({
+  'The cover and the tags are written when you save in the table.': 'Cover und Tags werden beim Speichern in der Tabelle geschrieben.',
+  'Placeholders like %artist%, %title% and %track2% and functions like $if(%disc%,%disc%-) or $caps(%title%) can be used.': 'Platzhalter wie %artist%, %title% und %track2% und Funktionen wie $if(%disc%,%disc%-) oder $caps(%title%) können verwendet werden.',
+  'Embed in the files': 'In die Dateien einbetten',
+  'Save as cover file in the album folder': 'Als Titelbild-Datei im Albumordner speichern',
+  'A new cover is saved here:': 'Ein neues Titelbild wird hier gespeichert:',
+  'Synced lyrics': 'Synchronisierte Songtexte',
+  'Edit synced lyrics': 'Synchronisierte Songtexte bearbeiten',
+  'Edit lyrics': 'Songtexte bearbeiten',
+  'Select files in the table.': 'Dateien in der Tabelle auswählen.',
+  "The lyrics of these files can't be saved.": 'Die Songtexte dieser Dateien können nicht gespeichert werden.',
+  'The lyrics of the selected files are different. Typing here replaces all of them.': 'Die Songtexte der ausgewählten Dateien sind verschieden. Eine Eingabe hier ersetzt sie alle.',
+  'Different': 'Verschieden',
+  'Select a single file to search for its lyrics, use "Complete lyrics automatically" for several files': 'Zum Suchen eines Songtexts eine einzelne Datei auswählen, für mehrere Dateien „Songtexte automatisch ergänzen“ verwenden',
+  'Search all lyrics providers and choose the lyrics to use': 'Alle Songtext-Anbieter durchsuchen und den gewünschten Songtext auswählen',
+  'The song already has lyrics.': 'Der Titel hat schon einen Songtext.',
+  'The selected songs already have lyrics.': 'Die ausgewählten Titel haben schon Songtexte.',
+  'loading...': 'Lädt …',
+  'Complete lyrics automatically': 'Songtexte automatisch ergänzen',
+  'loading... (%1 of %2)': 'Lädt … (%1 von %2)',
+  'Not found.': 'Nicht gefunden.',
+  'Found lyrics for %1 of %2 songs.': 'Songtexte für %1 von %2 Titeln gefunden.',
+  'Search for lyrics': 'Songtexte suchen',
+  'ID3v2 version:': 'ID3v2-Version:',
+  'ID3v2 version': 'ID3v2-Version',
+  'Reset play statistics': 'Wiedergabestatistik zurücksetzen',
+  'All tags of the files': 'Alle Tags der Dateien',
+  'Multiple values of a field are separated by %1. Covers and lyrics are not shown here, they have their own tabs.': 'Mehrere Werte eines Feldes werden mit %1 getrennt. Titelbilder und Songtexte stehen nicht hier, sie haben eigene Reiter.',
+  'File details': 'Dateidetails',
+  'Play statistics': 'Wiedergabestatistik',
+  'The field is removed when saving.': 'Das Feld wird beim Speichern entfernt.',
+  'The lyrics are edited in the tab "Lyrics".': 'Songtexte werden im Reiter „Lyrics“ bearbeitet.',
+  'Bitrate': 'Bitrate',
+  'kbps': 'kbit/s',
+  'Bit depth': 'Bittiefe',
+  'EBU R 128 integrated loudness': 'EBU R 128 Integrierte Lautheit',
+  'EBU R 128 loudness range': 'EBU R 128 Lautheitsbereich',
+  'File size': 'Dateigröße',
+  'Date modified': 'Geändert',
+  'Date created': 'Erstellt',
+  'Total length': 'Gesamtlänge',
+  'Total size': 'Gesamtgröße',
+  'Play count': 'Wiedergabezähler',
+  'Skip count': 'Übersprungzähler',
+  'Last played': 'Zuletzt gespielt',
+  'Never': 'Nie',
+  'The play statistics are reset when saving.': 'Die Wiedergabestatistik wird beim Speichern zurückgesetzt.',
+  'Only songs in the collection have play statistics.': 'Nur Titel in der Sammlung haben eine Wiedergabestatistik.',
+  "the file doesn't exist anymore": 'die Datei gibt es nicht mehr',
+  'Could not remove the cover from %1: %2': 'Das Titelbild konnte nicht aus %1 entfernt werden: %2',
+  'Could not save the synchronized lyrics of %1: %2': 'Die synchronisierten Songtexte von %1 konnten nicht gespeichert werden: %2',
+  'Could not save the lyrics of %1: %2': 'Der Songtext von %1 konnte nicht gespeichert werden: %2',
+  'the previous name is in another folder': 'der vorherige Name liegt in einem anderen Ordner',
+  'the file %1 exists already': 'die Datei %1 gibt es schon',
+  'the file was changed by something else since': 'die Datei wurde inzwischen anderswo geändert',
+  'The cover file %1 was not deleted, it changed since you confirmed deleting it.': 'Die Titelbild-Datei %1 wurde nicht gelöscht, sie hat sich seit der Bestätigung des Löschens geändert.',
+  'Failed to delete cover file %1: %2': 'Titelbild-Datei %1 konnte nicht gelöscht werden: %2',
+  'Right click to change the cover, double click to open the tab with the cover, or drop an image here.': 'Rechtsklick ändert das Titelbild, Doppelklick öffnet den Reiter dazu, oder ein Bild hierher ziehen.',
+  'Right click to change the cover, or drop an image here.': 'Rechtsklick ändert das Titelbild, oder ein Bild hierher ziehen.',
+  'The files have no tags which can be edited.': 'Die Dateien haben keine Tags, die sich bearbeiten lassen.',
+  'Tags': 'Tags',
+  'More': 'Mehr',
+  'Has changes which are not saved yet': 'Hat Änderungen, die noch nicht gespeichert sind',
+  '%1, changed': '%1, geändert',
+  'New cover, embedded and as cover file when saving': 'Neues Titelbild, wird beim Speichern eingebettet und als Datei abgelegt',
+  'New cover, embedded when saving': 'Neues Titelbild, wird beim Speichern eingebettet',
+  'New cover, saved as cover file when saving': 'Neues Titelbild, wird beim Speichern als Datei abgelegt',
+  'The cover and its files are deleted when saving.': 'Das Titelbild und seine Dateien werden beim Speichern gelöscht.',
+  'The embedded cover is removed when saving.': 'Das eingebettete Titelbild wird beim Speichern entfernt.',
+  'The cover is unset in the collection when saving.': 'Das Titelbild wird in der Sammlung beim Speichern ausgeblendet.',
+  'The cover chosen in the collection is reset when saving.': 'Das in der Sammlung gewählte Titelbild wird beim Speichern zurückgesetzt.',
+  'The cover is unset in the collection.': 'Das Titelbild ist in der Sammlung ausgeblendet.',
+  'Embedded cover': 'Eingebettetes Titelbild',
+  'Cover file: %1': 'Titelbild-Datei: %1',
+  'Change cover': 'Titelbild ändern',
+  "Some files can't have an embedded cover, their cover is saved as file in the album folder. Press Save to write the changes.": 'Einige Dateien können kein eingebettetes Titelbild haben, ihres wird als Datei im Albumordner gespeichert. „Speichern“ schreibt die Änderungen.',
+  'The cover was added to the changes, press Save to write it.': 'Das Titelbild ist vorgemerkt, „Speichern“ schreibt es.',
+  'Load cover from URL...': 'Titelbild von Adresse laden …',
+  'Show in full size': 'In Originalgröße anzeigen',
+  'Unset cover': 'Kein Titelbild anzeigen',
+  'Reset cover': 'Titelbild zurücksetzen',
+  'Delete cover files...': 'Titelbild-Dateien löschen …',
+  'Delete cover files': 'Titelbild-Dateien löschen',
+  'Removes the cover from the files, cover files in the album folders are kept.': 'Entfernt das Titelbild aus den Dateien, Titelbild-Dateien in den Albumordnern bleiben.',
+  'Shows no cover for the songs in the collection, the files are not changed.': 'Zeigt für die Titel in der Sammlung kein Titelbild an, die Dateien bleiben unverändert.',
+  'Forgets the cover which was chosen or unset in the collection, the cover of the files is shown again.': 'Verwirft das in der Sammlung gewählte oder ausgeblendete Titelbild, das der Dateien wird wieder angezeigt.',
+  'Removes the embedded cover and deletes the cover files of the songs.': 'Entfernt das eingebettete Titelbild und löscht die Titelbild-Dateien der Titel.',
+  'The search needs the artist and the album of the first selected file.': 'Die Suche braucht Interpret und Album der ersten ausgewählten Datei.',
+  'Different covers would be saved to the same file %1. Embed the covers in the files instead, or use one cover for all files of the folder.': 'Verschiedene Titelbilder würden in dieselbe Datei %1 gespeichert. Die Titelbilder stattdessen in die Dateien einbetten oder ein Titelbild für alle Dateien des Ordners verwenden.',
+  'The synced lyrics of %1 are not valid, each line needs its time like [01:23.45].': 'Die synchronisierten Songtexte von %1 sind ungültig, jede Zeile braucht ihre Zeit wie [01:23.45].',
+  'Writes the previous tags to the files again and gives them their previous names. Covers, cover files and lyrics are taken back too. What was changed by something else since is kept.': 'Schreibt die vorherigen Tags wieder in die Dateien und gibt ihnen ihre vorherigen Namen zurück. Titelbilder, Titelbild-Dateien und Songtexte werden auch zurückgenommen. Was inzwischen anderswo geändert wurde, bleibt.',
+  'Could not take back the cover file %1: %2': 'Die Titelbild-Datei %1 ließ sich nicht zurücknehmen: %2',
+  'Storage of the lyrics': 'Speicherort des Songtexts',
+  'Storage of the synced lyrics': 'Speicherort der synchronisierten Songtexte',
+  'Cover file': 'Titelbild-Datei',
+  'Removed': 'Entfernt',
+  'Unset': 'Ausgeblendet',
+  'Reset': 'Zurückgesetzt',
+  'Deleted': 'Gelöscht',
+  '%1 was changed in the file too. Saving writes the value from the table.': '%1 wurde auch in der Datei geändert. Beim Speichern wird der Wert aus der Tabelle geschrieben.',
+  '%1: these tags were changed by something else since and are kept: %2': '%1: Diese Tags wurden inzwischen anderswo geändert und bleiben stehen: %2',
+  '%1: these tags could not be taken back: %2': '%1: Diese Tags ließen sich nicht zurücknehmen: %2',
+  '%1: the cover in the collection was changed by something else since and is kept.': '%1: Das Titelbild in der Sammlung wurde inzwischen anderswo geändert und bleibt.',
+  '%1: the embedded cover was changed by something else since and is kept.': '%1: Das eingebettete Titelbild wurde inzwischen anderswo geändert und bleibt.',
+  'Could not take back the cover of %1: %2': 'Das Titelbild von %1 ließ sich nicht zurücknehmen: %2',
+  '%1 were changed by something else since': '%1 wurden inzwischen anderswo geändert',
+  'Could not take back the synchronized lyrics of %1: %2': 'Die synchronisierten Songtexte von %1 ließen sich nicht zurücknehmen: %2',
+  'Could not take back the lyrics of %1: %2': 'Der Songtext von %1 ließ sich nicht zurücknehmen: %2',
+})
+DE_NUMERUS.update({
+  '%n selected file(s)': ('%n ausgewählte Datei', '%n ausgewählte Dateien'),
+  "%n cover(s) can't be taken back, there are too many or they are too large.": ('%n Titelbild kann nicht zurückgenommen werden, es ist zu groß.', '%n Titelbilder können nicht zurückgenommen werden, es sind zu viele oder sie sind zu groß.'),
+})
+
+
 def xml_escape(text):
   return escape(text, quote=False).replace('"', '&quot;').replace("'", '&apos;')
 
@@ -567,13 +683,14 @@ def main():
           continue
         messages.append(f'    <message>\n      <source>{xml_escape(source)}</source>\n      <translation>{xml_escape(DE[source])}</translation>\n    </message>\n')
 
-    context_match = re.search(r'  <context>\n    <name>' + re.escape(name) + r'</name>\n(.*?)  </context>\n', ts, re.S)
+    # The contexts of lupdate are not indented like the ones added here.
+    context_match = re.search(r'( *)<context>\n *<name>' + re.escape(name) + r'</name>\n(.*?) *</context>\n', ts, re.S)
     if context_match:
-      body = context_match.group(1)
+      body = context_match.group(2)
       new_messages = [m for m in messages if re.search(r'<source>(.*?)</source>', m).group(0) not in body]
       if not new_messages:
         continue
-      insert_at = context_match.end() - len('  </context>\n')
+      insert_at = context_match.end(2)
       ts = ts[:insert_at] + ''.join(new_messages) + ts[insert_at:]
     elif messages:
       block = f'  <context>\n    <name>{name}</name>\n' + ''.join(messages) + '  </context>\n'
