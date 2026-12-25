@@ -29,6 +29,10 @@
 #include <QEvent>
 #include <QKeyEvent>
 #include <QMouseEvent>
+#include <QPaintEvent>
+#include <QPainter>
+#include <QPalette>
+#include <QColor>
 #include <QWheelEvent>
 #include <QEnterEvent>
 
@@ -41,7 +45,9 @@ TrackSliderSlider::TrackSliderSlider(QWidget *parent)
     : QSlider(parent),
       popup_(new TrackSliderPopup(window())),
       mouse_hover_seconds_(0),
-      wheel_accumulator_(0) {
+      wheel_accumulator_(0),
+      loop_start_(-1),
+      loop_end_(-1) {
 
   setMouseTracking(true);
 
@@ -63,6 +69,51 @@ void TrackSliderSlider::changeEvent(QEvent *e) {
   }
 
   QSlider::changeEvent(e);
+
+}
+
+void TrackSliderSlider::SetLoop(const int start, const int end) {
+
+  loop_start_ = start;
+  loop_end_ = end;
+  update();
+
+}
+
+void TrackSliderSlider::paintEvent(QPaintEvent *e) {
+
+  QSlider::paintEvent(e);
+
+  if (loop_start_ < 0 || maximum() <= minimum()) return;
+
+  // The same positions as the handle, see mouseMoveEvent().
+  QStyleOptionSlider opt;
+  initStyleOption(&opt);
+  const QRect groove = style()->subControlRect(QStyle::CC_Slider, &opt, QStyle::SC_SliderGroove, this);
+  const int handle_width = style()->subControlRect(QStyle::CC_Slider, &opt, QStyle::SC_SliderHandle, this).width();
+  const auto position_x = [this, &groove, handle_width](const int value) {
+    return groove.x() + handle_width / 2 + QStyle::sliderPositionFromValue(minimum(), maximum(), value, groove.width() - handle_width);
+  };
+
+  constexpr int kLineWidth = 2;
+  constexpr int kBracketWidth = 5;
+  const QColor color = palette().color(QPalette::Highlight);
+  const int start_x = position_x(loop_start_);
+  QPainter p(this);
+
+  if (loop_end_ >= 0) {
+    const int end_x = position_x(loop_end_);
+    QColor fill_color(color);
+    fill_color.setAlpha(70);
+    p.fillRect(QRect(QPoint(start_x, 0), QPoint(end_x, height() - 1)), fill_color);
+    p.fillRect(end_x - kLineWidth + 1, 0, kLineWidth, height(), color);
+    p.fillRect(end_x - kBracketWidth + 1, 0, kBracketWidth, kLineWidth, color);
+    p.fillRect(end_x - kBracketWidth + 1, height() - kLineWidth, kBracketWidth, kLineWidth, color);
+  }
+
+  p.fillRect(start_x, 0, kLineWidth, height(), color);
+  p.fillRect(start_x, 0, kBracketWidth, kLineWidth, color);
+  p.fillRect(start_x, height() - kLineWidth, kBracketWidth, kLineWidth, color);
 
 }
 

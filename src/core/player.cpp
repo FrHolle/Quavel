@@ -78,6 +78,8 @@ constexpr char kPlaybackPlaylist[] = "playback_playlist";
 constexpr char kPlaybackPosition[] = "playback_position";
 // Playing a track this long resets the count of errors that stops playback when repeating tracks that fail.
 constexpr int kErrorResetPlayingSec = 5;
+// A track in a loop which ended has to play at least this long after restarting it, to restart it again.
+constexpr qint64 kMinLoopRestartMsec = 500;
 }  // namespace
 
 Player::Player(const SharedPtr<TaskManager> task_manager, const SharedPtr<UrlHandlers> url_handlers, const SharedPtr<PlaylistManager> playlist_manager, QObject *parent)
@@ -89,12 +91,14 @@ Player::Player(const SharedPtr<TaskManager> task_manager, const SharedPtr<UrlHan
       analyzer_(nullptr),
       equalizer_(nullptr),
       timer_save_volume_(new QTimer(this)),
+      timer_loop_(new QTimer(this)),
 #if defined(HAVE_DBUS) && !defined(Q_OS_MACOS)
       sleep_inhibitor_(new SleepInhibitor(this)),
 #endif
       playlists_loaded_(false),
       skip_resume_playback_(false),
       play_requested_(false),
+      loop_played_(false),
       pause_(false),
       stream_change_type_(EngineBase::TrackChangeType::First),
       autoscroll_(Playlist::AutoScroll::Maybe),
@@ -116,6 +120,10 @@ Player::Player(const SharedPtr<TaskManager> task_manager, const SharedPtr<UrlHan
   timer_save_volume_->setSingleShot(true);
   timer_save_volume_->setInterval(5s);
   QObject::connect(timer_save_volume_, &QTimer::timeout, this, &Player::SaveVolume);
+
+  timer_loop_->setSingleShot(true);
+  timer_loop_->setTimerType(Qt::PreciseTimer);
+  QObject::connect(timer_loop_, &QTimer::timeout, this, &Player::CheckLoop);
 
   QObject::connect(&*url_handlers, &UrlHandlers::Registered, this, &Player::UrlHandlerRegistered);
   QObject::connect(&*url_handlers, &UrlHandlers::UnRegistered, this, &Player::UrlHandlerUnregistered);
@@ -469,6 +477,9 @@ void Player::TrackPositionChanged(const int position) {
 
   if (play_end_sec_ <= 0 || play_end_sec_ > position) return;
 
+  // The section is repeated until the loop is removed.
+  if (ab_loop_.is_active()) return;
+
   // The track played its scan window, which can be shorter than the time that resets the error count.
   nb_errors_received_ = 0;
 
@@ -598,6 +609,19 @@ void Player::TrackEnded() {
 
   // The track played, so it's not a series of errors.
   nb_errors_received_ = 0;
+
+  // The track was shorter than its length, so it ended before the end of the loop.
+  // The loop is removed when the track ends again right away, otherwise it would be restarted over and over without playing anything.
+  const int loop_row = playlist_manager_->active()->current_row();
+  if (ab_loop_.is_active() && loop_row != -1 && loop_restarted_.isValid() && (loop_restarted_.elapsed() < kMinLoopRestartMsec || !loop_played_)) {
+    ClearLoop();
+  }
+  if (ab_loop_.is_active() && loop_row != -1) {
+    loop_restarted_.start();
+    loop_played_ = false;
+    PlayAt(loop_row, false, static_cast<quint64>(ab_loop_.start_nanosec()), EngineBase::TrackChangeFlags(EngineBase::TrackChangeType::Auto) | EngineBase::TrackChangeType::Restart, Playlist::AutoScroll::Never, false);
+    return;
+  }
 
   if (current_item_ && current_item_->IsLocalCollectionItem() && current_item_->EffectiveMetadata().id() != -1) {
     playlist_manager_->collection_backend()->IncrementPlayCountAsync(current_item_->EffectiveMetadata().id());
@@ -756,6 +780,7 @@ void Player::Stop(const bool stop_after) {
   playlist_manager_->active()->set_current_row(-1);
   playlist_manager_->active()->reset_played_indexes();
   current_item_.reset();
+  ClearLoop();
   pause_time_ = QDateTime();
   play_offset_nanosec_ = 0;
 
@@ -844,6 +869,8 @@ void Player::EngineStateChanged(const EngineBase::State state) {
   }
 
   last_state_ = state;
+
+  CheckLoop();
 
 }
 
@@ -956,6 +983,9 @@ void Player::PlayAt(const int index, const bool pause, const quint64 offset_nano
   Playlist *active_playlist = playlist_manager_->active();
   current_item_ = active_playlist->current_item();
 
+  // The loop is only for this track, it's kept when the track is restarted or repeated.
+  if (!same_item) ClearLoop();
+
   // The hook can hold the track to ask first, it doesn't ask when the track starts paused anyway.
   bool hold = pause;
   if (play_offset_hook_ && current_item_) {
@@ -980,6 +1010,8 @@ void Player::PlayAt(const int index, const bool pause, const quint64 offset_nano
       play_end_sec_ = end_time_s;
     }
   }
+
+  ab_loop_.Seeked(static_cast<qint64>(play_offset_nanosec_));
 
   // The track ID for MPRIS is the same when the current track is played again, so the position is only taken as changed when it's seeked, otherwise the clients keep counting from the previous position.
   if (same_item) {
@@ -1063,6 +1095,8 @@ void Player::SeekToNanosec(const quint64 nanosec) {
 
   const qint64 position_nanosec = nanosec > static_cast<quint64>(length_nanosec) ? length_nanosec : static_cast<qint64>(nanosec);
   engine_->Seek(static_cast<quint64>(position_nanosec));
+  ab_loop_.Seeked(position_nanosec);
+  CheckLoop();
 
   qLog(Debug) << "Track seeked to" << position_nanosec << "ns - updating scrobble point";
   playlist_manager_->active()->UpdateScrobblePoint(position_nanosec);
@@ -1082,6 +1116,75 @@ void Player::SeekForward() {
 void Player::SeekBackward() {
   // Seek to the start instead of wrapping around when seeking back further than the start.
   SeekTo(static_cast<quint64>(std::max<qint64>(0, engine()->position_nanosec() / kNsecPerSec - seek_step_sec_)));
+}
+
+bool Player::CanLoop() const {
+
+  // The engine still plays the previous track while the current track is loading.
+  return current_item_ && current_track_loading_url_.isEmpty() && !(current_item_->options() & PlaylistItem::Option::SeekDisabled) && (last_state_ == EngineBase::State::Playing || last_state_ == EngineBase::State::Paused) && engine_->length_nanosec() > 0;
+
+}
+
+void Player::SetLoopStart() {
+
+  if (!CanLoop()) return;
+
+  ab_loop_.SetStart(engine_->position_nanosec());
+  LoopUpdated();
+
+}
+
+void Player::SetLoopEnd() {
+
+  if (!CanLoop()) return;
+
+  if (ab_loop_.SetEnd(engine_->position_nanosec(), engine_->length_nanosec())) {
+    LoopUpdated();
+  }
+
+}
+
+void Player::ClearLoop() {
+
+  if (!ab_loop_.has_start()) return;
+
+  ab_loop_.Clear();
+  LoopUpdated();
+
+}
+
+void Player::LoopUpdated() {
+
+  loop_restarted_.invalidate();
+  Q_EMIT LoopChanged(ab_loop_.start_nanosec(), ab_loop_.end_nanosec());
+  CheckLoop();
+
+}
+
+void Player::CheckLoop() {
+
+  timer_loop_->stop();
+
+  if (!ab_loop_.is_active() || last_state_ != EngineBase::State::Playing) return;
+
+  qint64 remaining_nanosec = 0;
+  if (CanLoop()) {
+    const qint64 position_nanosec = engine_->position_nanosec();
+    if (position_nanosec >= ab_loop_.start_nanosec() + kMinLoopRestartMsec * kNsecPerMsec) loop_played_ = true;
+    if (ab_loop_.ShouldJump(position_nanosec)) {
+      // Not SeekToNanosec(), which starts counting for the scrobble again, the track would be scrobbled with every repetition.
+      engine_->Seek(static_cast<quint64>(ab_loop_.start_nanosec()));
+      Q_EMIT Looped(ab_loop_.start_nanosec() / 1000);
+    }
+    else {
+      remaining_nanosec = ab_loop_.end_nanosec() - position_nanosec;
+    }
+  }
+
+  // Checked again before the end is reached, the position can change by seeking and the playback speed by the user, and exactly at the end.
+  // The end is already reached while seeking or loading.
+  timer_loop_->start(remaining_nanosec > 0 ? static_cast<int>(std::clamp<qint64>(remaining_nanosec / kNsecPerMsec, 5, 200)) : 50);
+
 }
 
 void Player::EngineMetadataReceived(const EngineMetadata &engine_metadata) {
@@ -1197,6 +1300,9 @@ void Player::TrackAboutToEnd() {
 
   // It's the previous track which is about to end, the current track starts when it's loaded.
   if (!current_track_loading_url_.isEmpty()) return;
+
+  // The loop continues before the track ends, crossfading or preloading would leave the track.
+  if (ab_loop_.is_active()) return;
 
   // Playback stops when this track ended, so let it play to the end, without crossfading into the next track or preloading it.
   if (playlist_manager_->active()->stop_after_current()) return;

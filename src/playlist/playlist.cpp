@@ -197,6 +197,7 @@ Playlist::Playlist(const SharedPtr<TaskManager> task_manager,
       save_last_played_(false),
       current_is_paused_(false),
       current_virtual_index_(-1),
+      current_from_queue_(false),
       playlist_sequence_(nullptr),
       ignore_sorting_(false),
       undo_stack_(new QUndoStack(this)),
@@ -837,6 +838,11 @@ int Playlist::next_row(const bool ignore_repeat_track) {
     return queue_->PeekNext();
   }
 
+  // The current track is put back in the queue when it's left, it's the only one there.
+  if (RepeatMode() == PlaylistSequence::RepeatMode::Queue && current_from_queue_ && current_item_index_.isValid()) {
+    return current_item_index_.row();
+  }
+
   int next_virtual_index = NextVirtualIndex(current_virtual_index_, ignore_repeat_track);
   if (next_virtual_index >= virtual_items_.count()) {
     // We've gone off the end of the playlist.
@@ -844,6 +850,7 @@ int Playlist::next_row(const bool ignore_repeat_track) {
     switch (RepeatMode()) {
       case PlaylistSequence::RepeatMode::Off:
       case PlaylistSequence::RepeatMode::Scan:
+      case PlaylistSequence::RepeatMode::Queue:
         return -1;
       case PlaylistSequence::RepeatMode::Track:
         // The current item was removed, so there is nothing to repeat.
@@ -921,6 +928,7 @@ int Playlist::take_previous_row(const bool ignore_repeat_track) {
 void Playlist::set_current_row(const int i, const AutoScroll autoscroll, const bool is_stopping, const bool force_inform) {
 
   const QPersistentModelIndex old_current_item_index = current_item_index_;
+  const bool old_from_queue = current_from_queue_;
   QPersistentModelIndex new_current_item_index;
   if (i != -1) new_current_item_index = QPersistentModelIndex(index(i, 0, QModelIndex()));
 
@@ -941,6 +949,15 @@ void Playlist::set_current_row(const int i, const AutoScroll autoscroll, const b
   // If the given item is the first in the queue, remove it from the queue
   if (current_item_index_.isValid() && current_item_index_.row() == queue_->PeekNext()) {
     queue_->TakeNext();
+    current_from_queue_ = true;
+  }
+  else if (current_item_index_ != old_current_item_index) {
+    current_from_queue_ = false;
+  }
+
+  // After taking the next track from the queue, so the order is kept.
+  if (old_from_queue && current_item_index_ != old_current_item_index && RepeatMode() == PlaylistSequence::RepeatMode::Queue) {
+    queue_->Append(old_current_item_index);
   }
 
   if (current_item_index_ == old_current_item_index && !force_inform) {

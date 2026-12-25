@@ -30,6 +30,7 @@
 #include <QObject>
 #include <QMap>
 #include <QDateTime>
+#include <QElapsedTimer>
 #include <QString>
 #include <QUrl>
 
@@ -41,6 +42,7 @@
 #include "playlist/playlistitem.h"
 #include "constants/behavioursettings.h"
 #include "playerinterface.h"
+#include "abloop.h"
 
 class QTimer;
 class Song;
@@ -76,6 +78,9 @@ class Player : public PlayerInterface {
 
   void SetAnalyzer(AnalyzerContainer *analyzer) { analyzer_ = analyzer; }
   void SetEqualizer(SharedPtr<Equalizer> equalizer) { equalizer_ = equalizer; }
+
+  // Repeats a section of the current track until it's removed or another track is played.
+  const ABLoop &ab_loop() const { return ab_loop_; }
 
   // Called regularly with the position while playing.
   void TrackPositionChanged(const int position);
@@ -116,6 +121,10 @@ class Player : public PlayerInterface {
   void SeekToNanosec(const quint64 nanosec);
   void SeekForward() override;
   void SeekBackward() override;
+  // Both use the current position.
+  void SetLoopStart();
+  void SetLoopEnd();
+  void ClearLoop();
 
   void CurrentMetadataChanged(const Song &metadata) override;
 
@@ -148,6 +157,8 @@ class Player : public PlayerInterface {
   void ValidSongRequested(const QUrl &url);
   void InvalidSongRequested(const QUrl &url);
 
+  void CheckLoop();
+
   void HandleLoadResult(const UrlHandler::LoadResult &result);
 
  private:
@@ -170,6 +181,10 @@ class Player : public PlayerInterface {
 
   void SetMuted(const bool mute);
 
+  // Whether the engine plays the current track and it can be seeked.
+  bool CanLoop() const;
+  void LoopUpdated();
+
  private:
   const SharedPtr<TaskManager> task_manager_;
   const SharedPtr<UrlHandlers> url_handlers_;
@@ -178,6 +193,7 @@ class Player : public PlayerInterface {
   AnalyzerContainer *analyzer_;
   SharedPtr<Equalizer> equalizer_;
   QTimer *timer_save_volume_;
+  QTimer *timer_loop_;
 #if defined(HAVE_DBUS) && !defined(Q_OS_MACOS)
   SleepInhibitor *sleep_inhibitor_;
 #endif
@@ -189,6 +205,9 @@ class Player : public PlayerInterface {
   bool play_requested_;
 
   PlaylistItemPtr current_item_;
+  ABLoop ab_loop_;
+  QElapsedTimer loop_restarted_;  // When the track was last restarted because it ended in the loop.
+  bool loop_played_;  // The track was played for a while since then, loading it can take longer.
 
   bool pause_;
   EngineBase::TrackChangeFlags stream_change_type_;

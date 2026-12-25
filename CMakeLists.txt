@@ -522,6 +522,7 @@ set(SOURCES
   src/core/application.cpp
   src/core/playerinterface.cpp
   src/core/player.cpp
+  src/core/abloop.cpp
   src/core/commandlineoptions.cpp
   src/core/database.cpp
   src/core/memorydatabase.cpp

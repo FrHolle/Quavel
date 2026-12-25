@@ -79,6 +79,7 @@ PlaylistSequence::PlaylistSequence(QWidget *parent, SettingsProvider *settings)
   repeat_group->addAction(ui_->action_repeat_track);
   repeat_group->addAction(ui_->action_repeat_album);
   repeat_group->addAction(ui_->action_repeat_playlist);
+  repeat_group->addAction(ui_->action_repeat_queue);
   repeat_group->addAction(ui_->action_repeat_onebyone);
   repeat_group->addAction(ui_->action_repeat_scan);
   repeat_menu_->addActions(repeat_group->actions());
@@ -174,6 +175,7 @@ void PlaylistSequence::RepeatActionTriggered(QAction *action) {
   if (action == ui_->action_repeat_track) mode = RepeatMode::Track;
   if (action == ui_->action_repeat_album) mode = RepeatMode::Album;
   if (action == ui_->action_repeat_playlist) mode = RepeatMode::Playlist;
+  if (action == ui_->action_repeat_queue) mode = RepeatMode::Queue;
   if (action == ui_->action_repeat_onebyone) mode = RepeatMode::OneByOne;
   if (action == ui_->action_repeat_scan) mode = RepeatMode::Scan;
 
@@ -202,6 +204,7 @@ void PlaylistSequence::SetRepeatMode(const RepeatMode mode) {
     case RepeatMode::Track:    ui_->action_repeat_track->setChecked(true);    break;
     case RepeatMode::Album:    ui_->action_repeat_album->setChecked(true);    break;
     case RepeatMode::Playlist: ui_->action_repeat_playlist->setChecked(true); break;
+    case RepeatMode::Queue:    ui_->action_repeat_queue->setChecked(true);    break;
     case RepeatMode::OneByOne: ui_->action_repeat_onebyone->setChecked(true); break;
     case RepeatMode::Scan:     ui_->action_repeat_scan->setChecked(true);     break;
 
@@ -271,7 +274,8 @@ void PlaylistSequence::CycleRepeatMode() {
     case RepeatMode::Off:       mode = RepeatMode::Track;     break;
     case RepeatMode::Track:     mode = RepeatMode::Album;     break;
     case RepeatMode::Album:     mode = RepeatMode::Playlist;  break;
-    case RepeatMode::Playlist:  mode = RepeatMode::OneByOne;  break;
+    case RepeatMode::Playlist:  mode = RepeatMode::Queue;     break;
+    case RepeatMode::Queue:     mode = RepeatMode::OneByOne;  break;
     case RepeatMode::OneByOne:  mode = RepeatMode::Scan;   break;
     case RepeatMode::Scan:
       break;

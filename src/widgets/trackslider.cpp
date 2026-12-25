@@ -24,6 +24,7 @@
 #include <algorithm>
 
 #include <QtGlobal>
+#include <QList>
 #include <QWidget>
 #include <QVariant>
 #include <QString>
@@ -420,6 +421,21 @@ void TrackSlider::SetStopped() {
 
 void TrackSlider::SetCanSeek(const bool can_seek) {
   ui_->slider->setEnabled(can_seek);
+}
+
+void TrackSlider::SetLoop(const qint64 start_nanosec, const qint64 end_nanosec) {
+  ui_->slider->SetLoop(start_nanosec < 0 ? -1 : static_cast<int>(start_nanosec / kNsecPerMsec), end_nanosec < 0 ? -1 : static_cast<int>(end_nanosec / kNsecPerMsec));
+}
+
+void TrackSlider::AddMenuActions(const QList<QAction*> &actions) {
+
+#if defined(HAVE_MOODBAR) || defined(HAVE_WAVEFORM)
+  seekbar_menu_->addSeparator();
+  seekbar_menu_->addActions(actions);
+#else
+  Q_UNUSED(actions)
+#endif
+
 }
 
 void TrackSlider::Seek(const int gap) {

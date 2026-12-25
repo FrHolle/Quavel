@@ -146,6 +146,7 @@ Mpris2::Mpris2(const SharedPtr<Player> player,
   QObject::connect(&*player_->engine(), &EngineBase::StateChanged, this, &Mpris2::EngineStateChanged);
   QObject::connect(&*player_, &Player::VolumeChanged, this, &Mpris2::VolumeChanged);
   QObject::connect(&*player_, &Player::Seeked, this, &Mpris2::Seeked);
+  QObject::connect(&*player_, &Player::Looped, this, &Mpris2::Seeked);
 
   QObject::connect(&*playlist_manager_, &PlaylistManager::PlaylistManagerInitialized, this, &Mpris2::PlaylistManagerInitialized);
   QObject::connect(&*playlist_manager_, &PlaylistManager::AllPlaylistsLoaded, this, &Mpris2::AllPlaylistsLoaded);
@@ -362,6 +363,7 @@ QString Mpris2::LoopStatus() const {
   switch (playlist_manager_->active() ? playlist_manager_->active()->RepeatMode() : playlist_manager_->sequence()->repeat_mode()) {
     case PlaylistSequence::RepeatMode::Off: return u"None"_s;
     case PlaylistSequence::RepeatMode::Album:
+    case PlaylistSequence::RepeatMode::Queue:
     case PlaylistSequence::RepeatMode::Playlist: return u"Playlist"_s;
     case PlaylistSequence::RepeatMode::Track: return u"Track"_s;
     default: return u"None"_s;

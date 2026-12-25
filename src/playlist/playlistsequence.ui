@@ -107,6 +107,17 @@
     <string>Repeat playlist</string>
    </property>
   </action>
+  <action name="action_repeat_queue">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Repeat queue</string>
+   </property>
+   <property name="toolTip">
+    <string>Puts played tracks back at the end of the queue</string>
+   </property>
+  </action>
   <action name="action_repeat_onebyone">
    <property name="checkable">
     <bool>true</bool>

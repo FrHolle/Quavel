@@ -451,6 +451,14 @@
     <property name="title">
      <string>&amp;Music</string>
     </property>
+    <widget class="QMenu" name="menu_loop">
+     <property name="title">
+      <string>A-B loop</string>
+     </property>
+     <addaction name="action_loop_start"/>
+     <addaction name="action_loop_end"/>
+     <addaction name="action_loop_clear"/>
+    </widget>
     <addaction name="action_open_file"/>
     <addaction name="action_open_cd"/>
     <addaction name="separator"/>
@@ -458,6 +466,8 @@
     <addaction name="action_play_pause"/>
     <addaction name="action_stop"/>
     <addaction name="action_next_track"/>
+    <addaction name="separator"/>
+    <addaction name="menu_loop"/>
     <addaction name="separator"/>
     <addaction name="action_mute"/>
     <addaction name="separator"/>
@@ -807,6 +817,48 @@
    </property>
    <property name="shortcut">
     <string>Ctrl+M</string>
+   </property>
+  </action>
+  <action name="action_loop_start">
+   <property name="enabled">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Set start of the loop (A)</string>
+   </property>
+   <property name="toolTip">
+    <string>Starts the loop at the current position</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">F9</string>
+   </property>
+  </action>
+  <action name="action_loop_end">
+   <property name="enabled">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Set end of the loop (B)</string>
+   </property>
+   <property name="toolTip">
+    <string>Ends the loop at the current position and repeats it</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">F10</string>
+   </property>
+  </action>
+  <action name="action_loop_clear">
+   <property name="enabled">
+    <bool>false</bool>
+   </property>
+   <property name="text">
+    <string>Remove loop</string>
+   </property>
+   <property name="toolTip">
+    <string>Continues playing without repeating</string>
+   </property>
+   <property name="shortcut">
+    <string notr="true">F11</string>
    </property>
   </action>
   <action name="action_full_collection_scan">

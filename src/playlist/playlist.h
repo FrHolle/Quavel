@@ -513,6 +513,7 @@ class Playlist : public QAbstractListModel {
   QPersistentModelIndex stop_after_;
   bool current_is_paused_;
   int current_virtual_index_;
+  bool current_from_queue_;  // The current track was taken from the queue, to put it back when the queue is repeated.
 
   // Metadata of the current item if it was removed from the playlist, used to find the next track on the same album.
   Song removed_current_item_metadata_;

@@ -4938,6 +4938,34 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Edit CUE sheet</source>
       <translation>CUE-Sheet bearbeiten</translation>
     </message>
+    <message>
+      <source>A-B loop</source>
+      <translation>A-B-Schleife</translation>
+    </message>
+    <message>
+      <source>Set start of the loop (A)</source>
+      <translation>Anfang der Schleife setzen (A)</translation>
+    </message>
+    <message>
+      <source>Starts the loop at the current position</source>
+      <translation>Beginnt die Schleife an der aktuellen Stelle</translation>
+    </message>
+    <message>
+      <source>Set end of the loop (B)</source>
+      <translation>Ende der Schleife setzen (B)</translation>
+    </message>
+    <message>
+      <source>Ends the loop at the current position and repeats it</source>
+      <translation>Beendet die Schleife an der aktuellen Stelle und wiederholt sie</translation>
+    </message>
+    <message>
+      <source>Remove loop</source>
+      <translation>Schleife entfernen</translation>
+    </message>
+    <message>
+      <source>Continues playing without repeating</source>
+      <translation>Spielt ohne Wiederholung weiter</translation>
+    </message>
 </context>
   <context>
     <name>MessageDialog</name>
@@ -5460,6 +5488,10 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Scan tracks</source>
       <translation>Titel anspielen</translation>
+    </message>
+    <message>
+      <source>Repeat queue</source>
+      <translation>Warteschlange wiederholen</translation>
     </message>
   </context>
   <context>
@@ -6268,6 +6300,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Scan tracks</source>
       <translation>Titel anspielen</translation>
+    </message>
+    <message>
+      <source>Repeat queue</source>
+      <translation>Warteschlange wiederholen</translation>
+    </message>
+    <message>
+      <source>Puts played tracks back at the end of the queue</source>
+      <translation>Stellt gespielte Titel wieder ans Ende der Warteschlange</translation>
     </message>
   </context>
   <context>

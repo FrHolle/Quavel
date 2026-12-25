@@ -625,6 +625,13 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(ui_->action_quit, &QAction::triggered, this, &MainWindow::Exit);
   QObject::connect(ui_->action_stop_after_this_track, &QAction::triggered, this, &MainWindow::StopAfterCurrent);
   QObject::connect(ui_->action_mute, &QAction::triggered, &*app_->player(), &Player::Mute);
+  QObject::connect(ui_->action_loop_start, &QAction::triggered, &*app_->player(), &Player::SetLoopStart);
+  QObject::connect(ui_->action_loop_end, &QAction::triggered, &*app_->player(), &Player::SetLoopEnd);
+  QObject::connect(ui_->action_loop_clear, &QAction::triggered, &*app_->player(), &Player::ClearLoop);
+  QObject::connect(&*app_->player(), &Player::LoopChanged, this, [this](const qint64 start_nanosec, const qint64 end_nanosec) {
+    ui_->track_slider->SetLoop(start_nanosec, end_nanosec);
+    ui_->action_loop_clear->setEnabled(start_nanosec >= 0);
+  });
 
   QObject::connect(ui_->action_clear_playlist, &QAction::triggered, this, &MainWindow::PlaylistClearCurrent);
   QObject::connect(ui_->action_remove_duplicates, &QAction::triggered, &*app_->playlist_manager(), &PlaylistManager::RemoveDuplicatesCurrent);
@@ -824,6 +831,7 @@ MainWindow::MainWindow(Application *app,
     QObject::connect(&*app_->playlist_manager(), &PlaylistManager::CurrentSongChanged, smtc_, &WinSystemMediaTransportControls::CurrentSongChanged);
     QObject::connect(&*app_->current_albumcover_loader(), &CurrentAlbumCoverLoader::AlbumCoverLoaded, smtc_, &WinSystemMediaTransportControls::AlbumCoverLoaded);
     QObject::connect(&*app_->player(), &Player::Seeked, smtc_, &WinSystemMediaTransportControls::Seeked);
+    QObject::connect(&*app_->player(), &Player::Looped, smtc_, &WinSystemMediaTransportControls::Seeked);
   }
 #endif
 
@@ -1005,6 +1013,7 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(&*app_->player(), &Player::Playing, context_view_, &ContextView::Playing);
   QObject::connect(&*app_->player(), &Player::Paused, context_view_, &ContextView::Paused);
   QObject::connect(&*app_->player(), &Player::Seeked, context_view_, &ContextView::Seeked);
+  QObject::connect(&*app_->player(), &Player::Looped, context_view_, &ContextView::Seeked);
   QObject::connect(&*app_->player(), &Player::Stopped, context_view_, &ContextView::Stopped);
   QObject::connect(this, &MainWindow::AlbumCoverReady, context_view_, &ContextView::AlbumCoverLoaded);
   QObject::connect(this, &MainWindow::AlbumCoverFrame, context_view_, &ContextView::AlbumCoverFrame);
@@ -1023,6 +1032,7 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(ui_->multi_loading_indicator, &MultiLoadingIndicator::TaskCountChange, this, &MainWindow::TaskCountChanged);
 
   ui_->track_slider->Init();
+  ui_->track_slider->AddMenuActions(ui_->menu_loop->actions());
 
 #ifdef HAVE_MOODBAR
   QObject::connect(&*app_->moodbar_controller(), &MoodbarController::CurrentMoodbarDataChanged, ui_->track_slider->moodbar_proxy_style(), &MoodbarProxyStyle::SetMoodbarData);
@@ -1078,6 +1088,7 @@ MainWindow::MainWindow(Application *app,
   ui_->menu_tools->addAction(action_mini_player);
   // The shortcut only works in the windows the action was added to, the main window is hidden while the mini player is shown.
   mini_player_->addAction(action_mini_player);
+  mini_player_->addActions(ui_->menu_loop->actions());
   QObject::connect(action_mini_player, &QAction::triggered, this, &MainWindow::ToggleMiniPlayer);
   // The same action as button in the player controls, the tooltip of an action doesn't show the shortcut on its own.
   action_mini_player->setToolTip(tr("Mini player") + u" ("_s + action_mini_player->shortcut().toString(QKeySequence::NativeText) + u')');
@@ -1966,7 +1977,7 @@ void MainWindow::PlaylistDoubleClick(const QModelIndex &idx) {
       // When the track was removed from the queue, and the queue is empty now, nothing is played.
       if (app_->player()->GetState() != EngineBase::State::Playing && !app_->playlist_manager()->current()->queue()->is_empty()) {
         app_->playlist_manager()->SetActiveToCurrent();
-        app_->player()->PlayAt(app_->playlist_manager()->current()->queue()->TakeNext(), false, 0, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Never, true);
+        app_->player()->PlayAt(app_->playlist_manager()->current()->queue()->PeekNext(), false, 0, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Never, true);
       }
       break;
   }

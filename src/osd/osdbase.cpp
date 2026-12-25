@@ -350,6 +350,7 @@ void OSDBase::RepeatModeChanged(const PlaylistSequence::RepeatMode mode) {
       case PlaylistSequence::RepeatMode::Track:    current_mode = tr("Repeat track");   break;
       case PlaylistSequence::RepeatMode::Album:    current_mode = tr("Repeat album"); break;
       case PlaylistSequence::RepeatMode::Playlist: current_mode = tr("Repeat playlist"); break;
+      case PlaylistSequence::RepeatMode::Queue: current_mode = tr("Repeat queue"); break;
       case PlaylistSequence::RepeatMode::OneByOne: current_mode = tr("Stop after every track"); break;
       case PlaylistSequence::RepeatMode::Scan: current_mode = tr("Scan tracks"); break;
     }

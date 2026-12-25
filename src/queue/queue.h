@@ -51,6 +51,8 @@ class Queue : public QAbstractProxyModel {
 
   // Modify the queue
   int TakeNext();
+  // Adds the track at the end, unless it is already in the queue.
+  void Append(const QModelIndex &source_index);
   void ToggleTracks(const QModelIndexList &source_indexes);
   void InsertFirst(const QModelIndexList &source_indexes);
   void Clear();

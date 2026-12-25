@@ -51,7 +51,8 @@ class PlaylistSequence : public QWidget {
     Album = 2,
     Playlist = 3,
     OneByOne = 4,
-    Scan = 5
+    Scan = 5,
+    Queue = 6
   };
   enum class ShuffleMode {
     Off = 0,

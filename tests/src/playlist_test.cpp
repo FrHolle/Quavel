@@ -438,6 +438,47 @@ TEST_F(PlaylistTest, RepeatTrack) {
 
 }
 
+TEST_F(PlaylistTest, RepeatQueue) {
+
+  playlist_.InsertItems(PlaylistItemPtrList() << MakeMockItemP(u"One"_s) << MakeMockItemP(u"Two"_s) << MakeMockItemP(u"Three"_s) << MakeMockItemP(u"Four"_s));
+  playlist_.sequence()->SetRepeatMode(PlaylistSequence::RepeatMode::Queue);
+
+  // Without a queue it's the same as not repeating.
+  playlist_.set_current_row(3);
+  EXPECT_EQ(-1, playlist_.next_row());
+
+  playlist_.queue()->ToggleTracks(QModelIndexList() << playlist_.index(2, 0) << playlist_.index(0, 0));
+  for (int i = 0; i < 3; ++i) {
+    EXPECT_EQ(2, playlist_.next_row());
+    playlist_.set_current_row(2);
+    EXPECT_EQ(0, playlist_.next_row());
+    playlist_.set_current_row(0);
+  }
+
+  // The last one is repeated on its own.
+  playlist_.queue()->Clear();
+  EXPECT_EQ(0, playlist_.next_row());
+  playlist_.set_current_row(0);
+  EXPECT_EQ(0, playlist_.next_row());
+
+  // Stopping keeps the queue.
+  playlist_.set_current_row(-1);
+  EXPECT_EQ(1, playlist_.queue()->ItemCount());
+  EXPECT_EQ(0, playlist_.next_row());
+
+}
+
+TEST_F(PlaylistTest, QueueIsNotRepeatedInOtherModes) {
+
+  playlist_.InsertItems(PlaylistItemPtrList() << MakeMockItemP(u"One"_s) << MakeMockItemP(u"Two"_s) << MakeMockItemP(u"Three"_s));
+  playlist_.sequence()->SetRepeatMode(PlaylistSequence::RepeatMode::Playlist);
+  playlist_.queue()->ToggleTracks(QModelIndexList() << playlist_.index(2, 0));
+  playlist_.set_current_row(2);
+  playlist_.set_current_row(0);
+  EXPECT_TRUE(playlist_.queue()->is_empty());
+
+}
+
 TEST_F(PlaylistTest, RepeatAlbum) {
 
   playlist_.InsertItems(PlaylistItemPtrList()

@@ -104,6 +104,10 @@ class PlayerInterface : public QObject {
   void TrackSkipped(PlaylistItemPtr old_track);
   // Emitted when there's a manual change to the current's track position.
   void Seeked(const qint64 microseconds);
+  // Emitted instead of Seeked() when the A-B loop continues at its start, it's not a change by the user, and short loops emit it often.
+  void Looped(const qint64 microseconds);
+  // The start and end of the A-B loop, -1 when they are not set.
+  void LoopChanged(const qint64 start_nanosec, const qint64 end_nanosec);
 
   // Emitted when Player has processed a request to play another song.
   // This contains the URL of the song and a flag saying whether it was able to play the song.

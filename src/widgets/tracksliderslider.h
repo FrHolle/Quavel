@@ -30,6 +30,7 @@ class QWidget;
 class QEvent;
 class QKeyEvent;
 class QMouseEvent;
+class QPaintEvent;
 class QWheelEvent;
 class QEnterEvent;
 
@@ -42,6 +43,9 @@ class TrackSliderSlider : public QSlider {
  public:
   explicit TrackSliderSlider(QWidget *parent = nullptr);
 
+  // The start and end of the A-B loop in the unit of the slider, -1 when they are not set.
+  void SetLoop(const int start, const int end);
+
  Q_SIGNALS:
   void SeekForward();
   void SeekBackward();
@@ -50,6 +54,7 @@ class TrackSliderSlider : public QSlider {
 
  protected:
   void changeEvent(QEvent *e) override;
+  void paintEvent(QPaintEvent *e) override;
   void mousePressEvent(QMouseEvent *e) override;
   void mouseReleaseEvent(QMouseEvent *e) override;
   void mouseMoveEvent(QMouseEvent *e) override;
@@ -74,6 +79,9 @@ class TrackSliderSlider : public QSlider {
   int mouse_hover_seconds_;
 
   int wheel_accumulator_;
+
+  int loop_start_;
+  int loop_end_;
 };
 
 #endif  // TRACKSLIDERSLIDER_H

@@ -500,6 +500,17 @@ int Queue::TakeNext() {
 
 }
 
+void Queue::Append(const QModelIndex &source_index) {
+
+  if (!source_index.isValid() || mapFromSource(source_index).isValid()) return;
+
+  const int row = static_cast<int>(source_indexes_.count());
+  beginInsertRows(QModelIndex(), row, row);
+  source_indexes_ << QPersistentModelIndex(source_index);
+  endInsertRows();
+
+}
+
 QVariant Queue::headerData(int section, Qt::Orientation orientation, int role) const {
   Q_UNUSED(section);
   Q_UNUSED(orientation);

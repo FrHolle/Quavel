@@ -29,6 +29,7 @@
 #include <QMetaObject>
 #include <QScopeGuard>
 #include <QSignalSpy>
+#include <QTest>
 #include <QString>
 #include <QTemporaryDir>
 #include <QThread>
@@ -110,10 +111,13 @@ class TestEngine : public EngineBase {
   void Unpause() override {
     if (current_state == State::Paused) current_state = State::Playing;
   }
-  void Seek(const quint64 offset_nanosec) override { Q_UNUSED(offset_nanosec) }
+  void Seek(const quint64 offset_nanosec) override {
+    seeks << offset_nanosec;
+    current_position = static_cast<qint64>(offset_nanosec);
+  }
   void SetVolumeSW(const uint percent) override { Q_UNUSED(percent) }
   void SetMuteSW(const bool mute) override { Q_UNUSED(mute) }
-  qint64 position_nanosec() const override { return 1'000'000'000LL; }
+  qint64 position_nanosec() const override { return current_position; }
   qint64 length_nanosec() const override { return 10'000'000'000LL; }
   OutputDetailsList GetOutputsList() const override { return OutputDetailsList(); }
   bool ValidOutput(const QString &output) override {
@@ -139,6 +143,8 @@ class TestEngine : public EngineBase {
   }
 
   State current_state = State::Playing;
+  qint64 current_position = 1'000'000'000LL;
+  QList<quint64> seeks;
   bool played_paused = false;
   quint64 played_offset_nanosec = 0;
   QList<QUrl> played_urls;
@@ -281,6 +287,27 @@ class PlayerTest : public ::testing::Test {
     player_->engine_ = engine;
     return engine;
   }
+
+  // Plays the first track, which has a loop from 2 to 4 seconds, and is at 3 seconds.
+  SharedPtr<TestEngine> PlayFirstTrackWithLoop() {
+    const SharedPtr<TestEngine> engine = UseTestEngine();
+    PlayTrackLoadingAsynchronously(0);
+    LoadSucceeded(QUrl(u"tidal:first"_s), QUrl(u"https://example.com/first"_s));
+    EngineStateChanged(EngineBase::State::Playing);
+    engine->current_position = 2'000'000'000LL;
+    player_->SetLoopStart();
+    engine->current_position = 4'000'000'000LL;
+    player_->SetLoopEnd();
+    EXPECT_TRUE(player_->ab_loop().is_active());
+    // Setting the end continues at the start right away.
+    EXPECT_EQ(QList<quint64>() << 2'000'000'000ULL, engine->seeks);
+    engine->current_position = 3'000'000'000LL;
+    player_->CheckLoop();
+    engine->seeks.clear();
+    return engine;
+  }
+
+  void CheckLoop() { player_->CheckLoop(); }
 
   void SecondTrackLoaded() { LoadSucceeded(QUrl(u"tidal:second"_s), QUrl(u"https://example.com/second"_s)); }
 
@@ -966,6 +993,133 @@ TEST_F(PlayerTest, ChangingTrackDoesNotEmitSeeked) {
   if (HasFatalFailure()) return;
 
   EXPECT_EQ(0, spy_seeked.count());
+
+}
+
+// Every repetition would scrobble the track again when the scrobble point was updated like for a seek by the user.
+TEST_F(PlayerTest, LoopContinuesAtStartWithoutScrobblingAgain) {
+
+  const SharedPtr<TestEngine> engine = PlayFirstTrackWithLoop();
+  playlist_manager_->active()->set_scrobbled(true);
+  QSignalSpy spy_seeked(&*player_, &Player::Seeked);
+  QSignalSpy spy_looped(&*player_, &Player::Looped);
+
+  for (int i = 0; i < 3; ++i) {
+    engine->current_position = 4'000'000'000LL;
+    CheckLoop();
+    CheckLoop();
+  }
+
+  EXPECT_EQ(3, engine->seeks.count());
+  EXPECT_EQ(3, spy_looped.count());
+  EXPECT_EQ(2'000'000, spy_looped.first().first().toLongLong());
+  EXPECT_EQ(0, spy_seeked.count());
+  EXPECT_TRUE(playlist_manager_->active()->scrobbled());
+
+}
+
+// The timer checks the position on its own.
+TEST_F(PlayerTest, LoopIsCheckedWhilePlaying) {
+
+  const SharedPtr<TestEngine> engine = PlayFirstTrackWithLoop();
+  engine->current_position = 4'000'000'000LL;
+  EXPECT_TRUE(QTest::qWaitFor([&engine]() { return !engine->seeks.isEmpty(); }, 2000));
+
+  EngineStateChanged(EngineBase::State::Paused);
+  engine->seeks.clear();
+  engine->current_position = 4'000'000'000LL;
+  QTest::qWait(300);
+  EXPECT_TRUE(engine->seeks.isEmpty());
+
+}
+
+TEST_F(PlayerTest, LoopDoesNotPreloadNextTrack) {
+
+  PlayFirstTrackWithLoop();
+  url_handler_.started_urls.clear();
+  TrackAboutToEnd();
+  EXPECT_TRUE(url_handler_.started_urls.isEmpty());
+
+  player_->ClearLoop();
+  TrackAboutToEnd();
+  EXPECT_FALSE(url_handler_.started_urls.isEmpty());
+
+}
+
+TEST_F(PlayerTest, LoopRestartsTrackWhichEndedEarly) {
+
+  PlayFirstTrackWithLoop();
+  TrackEnded();
+  EXPECT_EQ(0, playlist_manager_->active()->current_row());
+  EXPECT_TRUE(player_->ab_loop().is_active());
+
+  // It ends again right away, so the next track is played instead of restarting it over and over.
+  LoadSucceeded(QUrl(u"tidal:first"_s), QUrl(u"https://example.com/first"_s));
+  TrackEnded();
+  EXPECT_FALSE(player_->ab_loop().has_start());
+  EXPECT_EQ(1, playlist_manager_->active()->current_row());
+
+}
+
+// Loading the track can take a while, so only the time since restarting it doesn't say whether it played.
+TEST_F(PlayerTest, LoopIsKeptOnlyWhenRestartedTrackPlayed) {
+
+  const SharedPtr<TestEngine> engine = PlayFirstTrackWithLoop();
+  TrackEnded();
+  LoadSucceeded(QUrl(u"tidal:first"_s), QUrl(u"https://example.com/first"_s));
+  QTest::qWait(600);
+  EngineStateChanged(EngineBase::State::Playing);
+  engine->current_position = 3'000'000'000LL;
+  CheckLoop();
+  TrackEnded();
+  EXPECT_TRUE(player_->ab_loop().is_active());
+
+  engine->current_position = 0;
+  QTest::qWait(600);
+  TrackEnded();
+  EXPECT_FALSE(player_->ab_loop().has_start());
+
+}
+
+// The end of the track is handled like without a loop when the track isn't in the playlist anymore.
+TEST_F(PlayerTest, LoopOfRemovedTrackEnds) {
+
+  const SharedPtr<TestEngine> engine = PlayFirstTrackWithLoop();
+  playlist_manager_->active()->removeRow(0);
+  TrackEnded();
+  EXPECT_FALSE(player_->ab_loop().has_start());
+
+}
+
+// The user left the loop, so the track plays to its end and the next one follows.
+TEST_F(PlayerTest, SeekingBehindLoopContinuesWithNextTrack) {
+
+  const SharedPtr<TestEngine> engine = PlayFirstTrackWithLoop();
+  player_->SeekTo(6);
+  engine->seeks.clear();
+  CheckLoop();
+  EXPECT_TRUE(engine->seeks.isEmpty());
+  TrackEnded();
+  EXPECT_EQ(1, playlist_manager_->active()->current_row());
+
+}
+
+TEST_F(PlayerTest, LoopIsRemovedWithAnotherTrackAndWhenStopped) {
+
+  PlayFirstTrackWithLoop();
+  QSignalSpy spy(&*player_, &Player::LoopChanged);
+  PlayTrackLoadingAsynchronously(1);
+  EXPECT_FALSE(player_->ab_loop().has_start());
+  ASSERT_EQ(1, spy.count());
+  EXPECT_EQ(-1, spy.first().first().toLongLong());
+
+  // The second track is still loading, the engine has the position of the first one.
+  player_->SetLoopStart();
+  EXPECT_FALSE(player_->ab_loop().has_start());
+
+  PlayFirstTrackWithLoop();
+  player_->Stop();
+  EXPECT_FALSE(player_->ab_loop().has_start());
 
 }
 

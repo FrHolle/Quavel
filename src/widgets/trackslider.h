@@ -24,7 +24,9 @@
 
 #include "config.h"
 
+#include <QtGlobal>
 #include <QObject>
+#include <QList>
 #include <QWidget>
 #include <QString>
 #include <QSize>
@@ -74,6 +76,9 @@ class TrackSlider : public QWidget {
   WaveformProxyStyle *waveform_proxy_style() const { return waveform_proxy_style_; }
 #endif
 
+  // Adds the actions to the context menu, after the ones for the look of the seekbar.
+  void AddMenuActions(const QList<QAction*> &actions);
+
   void SetSeekbarMode(const SeekbarMode seekbar_mode);
 
   // Re-resolves the active seekbar mode from the proxy styles' (already refreshed) show state.
@@ -84,6 +89,8 @@ class TrackSlider : public QWidget {
   void SetValue(const int elapsed, const int total);
   void SetStopped();
   void SetCanSeek(const bool can_seek);
+  // Marks the A-B loop, -1 when the start or the end is not set.
+  void SetLoop(const qint64 start_nanosec, const qint64 end_nanosec);
   void Seek(const int gap);
 
  Q_SIGNALS:
