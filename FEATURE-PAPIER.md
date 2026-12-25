@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-25 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.3.1 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-25 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.4.0 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -195,6 +195,14 @@ dem Titel; Export als SRT, WebVTT, LRC, Text. Beide Plattformen prüfen `tests/d
 Konzept: `releases/KONZEPT-hoerpositionen.md`. Umsetzung: `src/resume/`, Einhängepunkt
 `Player::SetPlayOffsetHook()`; Android: `android/…/resume/` (gleiche Schlüssel und Regeln, gleiche
 Testfälle in `tests/src/resume_test.cpp` und `ResumeLogicTest.kt`).
+
+### 3.13 A-B-Schleife und Wiederholen
+Wiederholt einen Abschnitt des laufenden Titels (F9 Anfang, F10 Ende, F11 entfernen, `ABLoop` in
+`src/core/abloop.cpp`). `Player::CheckLoop()` prüft die Position beim Abspielen und springt mit
+`EngineBase::Seek()`. Dabei wird `Player::Looped()` statt `Seeked()` gemeldet und der Scrobble-Punkt nicht neu
+gesetzt, sonst zählte jede Wiederholung. Solange die Schleife gilt, wird der nächste Titel nicht vorgeladen oder
+überblendet. „Warteschlange wiederholen“ (`PlaylistSequence::RepeatMode::Queue`) stellt gespielte Titel beim
+Verlassen wieder ans Ende der Warteschlange.
 
 ## 4. Querschnittsanforderungen
 
@@ -401,6 +409,11 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.4.0
+
+Release-Notes: `releases/release-notes-5.4.0.md`. A-B-Schleife (F9, F10, F11) und „Warteschlange wiederholen“, siehe 3.13.
+Der Import der Einstellungen anderer Player ist robuster.
 
 ### Quavel 5.3.1
 

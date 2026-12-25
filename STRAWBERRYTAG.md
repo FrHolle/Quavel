@@ -329,6 +329,39 @@ die Schreibweise auf Wunsch beachten.
   bleiben außerdem Lyrics in mehreren Sprachen und alle Kommentare erhalten,
   solange sie nicht geändert werden.
 
+## Wiederholen und A-B-Schleife
+
+### A-B-Schleife zum Üben
+
+**Musik → A-B-Schleife** wiederholt einen Abschnitt des laufenden Titels, bis
+er entfernt wird. Dieselben Befehle stehen im Rechtsklick-Menü der
+Positionsleiste, die Tasten gelten auch im Miniplayer.
+
+- **F9** setzt den Anfang (A), **F10** das Ende (B), jeweils an der aktuellen
+  Stelle. Mit B springt die Wiedergabe sofort zurück zu A. **F11** entfernt die
+  Schleife.
+- Der Abschnitt ist auf der Positionsleiste markiert. A und B lassen sich
+  jederzeit neu setzen. Ohne A beginnt die Schleife am Anfang des Titels,
+  kürzer als eine halbe Sekunde kann sie nicht sein.
+- Wer hinter B springt, verlässt die Schleife: Der Titel läuft normal weiter.
+  Springt man wieder vor B, gilt sie wieder.
+- Beim nächsten Titel ist die Schleife weg, beim Wiederholen desselben Titels
+  bleibt sie. Dateien werden nicht geändert, und die Wiederholungen zählen
+  beim Scrobbeln nicht mehrfach.
+- Der Sprung zurück ist nicht völlig nahtlos, je nach Format ist eine kurze
+  Lücke zu hören.
+
+### Titel und Warteschlange wiederholen
+
+Der Knopf **Wiederholen** unter der Wiedergabeliste kennt neben Album und
+Wiedergabeliste auch:
+
+- **Titel wiederholen**: Der laufende Titel beginnt immer wieder von vorn.
+  Titel in der Warteschlange kommen trotzdem zuerst dran.
+- **Warteschlange wiederholen**: Gespielte Titel kommen wieder ans Ende der
+  Warteschlange, sie läuft so im Kreis. Ohne Warteschlange läuft die
+  Wiedergabeliste einmal durch.
+
 ## Miniplayer
 
 **Werkzeuge → Miniplayer** (Strg+Umschalt+M) blendet das Hauptfenster aus

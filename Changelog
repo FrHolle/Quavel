@@ -2,6 +2,19 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel 5.4.0 (2026.12.25):
+
+  Enhancements:
+    * Added an A-B loop for practising, which repeats a section of a track: set the start with F9 and the end with F10, remove it with F11, the section is marked in the seekbar
+    * Added the repeat mode "Repeat queue", which puts played tracks back at the end of the queue
+    * More robust import of the settings of other players
+
+Quavel Android 0.8.0 (2026.12.25):
+
+  Enhancements:
+    * Added an A-B loop for practising, which repeats a section of a track, also with the screen off
+    * The repeat button says whether the queue or the track is repeated, also for screen readers
+
 Quavel 5.3.1 (2026.12.25):
 
   Bugfixes:
