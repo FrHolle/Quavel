@@ -100,7 +100,11 @@
     <string name="repeat_off">Repeat off</string>
     <string name="repeat_queue">Repeat queue</string>
     <string name="repeat_track">Repeat track</string>
+    <string name="repeat_off_hint">Repeat off: Playback stops after the last track</string>
+    <string name="repeat_queue_hint">Repeat queue: After the last track it starts again from the beginning</string>
+    <string name="repeat_track_hint">Repeat track: The current track plays over and over again</string>
     <string name="ab_loop_short">A–B</string>
+    <string name="ab_loop_hint">Repeats a section, for example to practise. Set A first, then B.</string>
     <string name="ab_loop">A–B loop</string>
     <string name="ab_loop_off">Off</string>
     <string name="ab_loop_only_start">Start at %1$s</string>

@@ -100,7 +100,11 @@
     <string name="repeat_off">Wiederholen aus</string>
     <string name="repeat_queue">Warteschlange wiederholen</string>
     <string name="repeat_track">Titel wiederholen</string>
+    <string name="repeat_off_hint">Wiederholen aus: Nach dem letzten Titel ist Schluss</string>
+    <string name="repeat_queue_hint">Warteschlange wiederholen: Nach dem letzten Titel geht es wieder von vorn los</string>
+    <string name="repeat_track_hint">Titel wiederholen: Der laufende Titel beginnt immer wieder von vorn</string>
     <string name="ab_loop_short">A–B</string>
+    <string name="ab_loop_hint">Wiederholt einen Abschnitt, zum Beispiel zum Üben. Erst A, dann B setzen.</string>
     <string name="ab_loop">A-B-Schleife</string>
     <string name="ab_loop_off">Aus</string>
     <string name="ab_loop_only_start">Anfang bei %1$s</string>

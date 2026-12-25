@@ -68,6 +68,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -144,6 +146,13 @@ fun NowPlayingScreen(
     val say = { text: Int ->
         toast?.cancel()
         toast = Toast.makeText(context, resources.getString(text), Toast.LENGTH_SHORT).also { it.show() }
+    }
+    // Kein Toast: Der zeigt höchstens zwei Zeilen, bei großer Schrift fehlte das Ende des Hinweises.
+    val hints = remember { SnackbarHostState() }
+    val hintScope = rememberCoroutineScope()
+    val explainRepeat = { mode: Int ->
+        hints.currentSnackbarData?.dismiss()
+        hintScope.launch { hints.showSnackbar(resources.getString(repeatModeHint(mode))) }
     }
     var speedDialog by remember { mutableStateOf(false) }
     val spokenWork by AppResume.currentWork.collectAsState()
@@ -264,7 +273,7 @@ fun NowPlayingScreen(
                 PlayButton(state.isPlaying, player::togglePlay)
                 IconButton(onClick = player::next, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), Modifier.size(36.dp)) }
                 val repeatName = stringResource(repeatModeName(state.repeatMode))
-                IconButton(onClick = { player.cycleRepeat()?.let { say(repeatModeName(it)) } }, Modifier.semantics { stateDescription = repeatName }) {
+                IconButton(onClick = { player.cycleRepeat()?.let { explainRepeat(it) } }, Modifier.semantics { stateDescription = repeatName }) {
                     Icon(
                         if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, stringResource(R.string.repeat),
                         tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) colors.primary else colors.onSurfaceVariant,
@@ -290,6 +299,10 @@ fun NowPlayingScreen(
                         },
                     ) { loopMenu = true }
                     DropdownMenu(loopMenu, { loopMenu = false }) {
+                        Text(
+                            stringResource(R.string.ab_loop_hint), Modifier.widthIn(max = 280.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+                        )
                         // Bleibt nach A offen, damit B im richtigen Moment nur einen Tipp entfernt ist.
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.ab_loop_set_start)) },
@@ -330,6 +343,12 @@ fun NowPlayingScreen(
                 controls()
             }
         }
+        // Oben, damit der Hinweis die Bedienung nicht verdeckt.
+        SnackbarHost(
+            hints,
+            Modifier.align(Alignment.TopCenter).statusBarsPadding()
+                .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)),
+        )
     }
 
     if (speedDialog) SpeedDialog(state.speed, player::setSpeed) { speedDialog = false }
@@ -352,6 +371,12 @@ private fun repeatModeName(mode: Int): Int = when (mode) {
     Player.REPEAT_MODE_ONE -> R.string.repeat_track
     Player.REPEAT_MODE_ALL -> R.string.repeat_queue
     else -> R.string.repeat_off
+}
+
+private fun repeatModeHint(mode: Int): Int = when (mode) {
+    Player.REPEAT_MODE_ONE -> R.string.repeat_track_hint
+    Player.REPEAT_MODE_ALL -> R.string.repeat_queue_hint
+    else -> R.string.repeat_off_hint
 }
 
 /** Großer Knopf: abgerundetes Quadrat bei Pause, Kreis während der Wiedergabe. */
