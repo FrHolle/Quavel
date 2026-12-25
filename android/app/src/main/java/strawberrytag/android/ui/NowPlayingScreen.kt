@@ -257,9 +257,13 @@ fun NowPlayingScreen(
                 state.progress, state.isPlaying, onSeek = { player.seekTo((it * state.durationMs).toLong()) },
                 loopStart = loop.startMs?.let { fractionOf(it, state.durationMs) }, loopEnd = loop.endMs?.let { fractionOf(it, state.durationMs) },
             )
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(formatDuration(state.positionMs), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
+                if (spokenWork == null && state.speed != 1f) {
+                    SpeedReset(state.speed, { player.setSpeed(1f) })
+                    Spacer(Modifier.weight(1f))
+                }
                 Text(formatDuration(state.durationMs), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             }
 
@@ -285,7 +289,10 @@ fun NowPlayingScreen(
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 BottomAction(Icons.Rounded.Lyrics, stringResource(R.string.lyrics), panel == Panel.Lyrics) { panel = if (panel == Panel.Lyrics) Panel.Cover else Panel.Lyrics }
                 BottomAction(Icons.Rounded.QueueMusic, stringResource(R.string.queue), showQueue) { showQueue = true }
-                if (spokenWork != null) BottomAction(Icons.Rounded.Speed, formatSpeed(state.speed), state.speed != 1f) { speedDialog = true }
+                BottomAction(
+                    Icons.Rounded.Speed, formatSpeed(state.speed), state.speed != 1f,
+                    description = stringResource(R.string.speed), stateText = formatSpeed(state.speed),
+                ) { speedDialog = true }
                 Box {
                     val from = loop.startMs?.let { formatDuration(it) }
                     val to = loop.endMs?.let { formatDuration(it) }
@@ -351,7 +358,7 @@ fun NowPlayingScreen(
         )
     }
 
-    if (speedDialog) SpeedDialog(state.speed, player::setSpeed) { speedDialog = false }
+    if (speedDialog) SpeedDialog(state.speed, music = spokenWork == null, player::setSpeed) { speedDialog = false }
 
     if (showQueue) {
         // Immer ganz aufgeklappt, damit Meldung und unterer Rand beim Ziehen sichtbar sind.

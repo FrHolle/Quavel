@@ -4,12 +4,13 @@ import android.content.res.Resources
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,9 +60,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -403,12 +406,31 @@ fun ResumePromptCard(prompt: ResumePrompt, modifier: Modifier = Modifier) {
     }
 }
 
+/** Stufen der Geschwindigkeit, dieselben wie am Desktop: unter 1 feiner, zum Üben und Mitschreiben. */
+val SPEEDS = listOf(0.25f, 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1f, 1.25f, 1.5f, 2f)
+
+/** Zeigt, dass Musik nicht in normaler Geschwindigkeit läuft; ein Tipp stellt sie zurück. */
+@Composable
+fun SpeedReset(speed: Float, onReset: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier.clip(RoundedCornerShape(12.dp)).background(colors.tertiaryContainer)
+            .clickable(onClickLabel = stringResource(R.string.speed_reset), role = Role.Button, onClick = onReset)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(formatSpeed(speed), style = MaterialTheme.typography.labelMedium, color = colors.onTertiaryContainer, maxLines = 1)
+        Spacer(Modifier.width(4.dp))
+        Icon(Icons.Rounded.Close, null, Modifier.size(14.dp), tint = colors.onTertiaryContainer)
+    }
+}
+
 fun formatSpeed(speed: Float, locale: Locale = Locale.getDefault()): String =
     NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(speed) + "×"
 
 /** Geschwindigkeit des laufenden Hörwerks, wird pro Werk gemerkt. */
 @Composable
-fun SpeedDialog(speed: Float, onChange: (Float) -> Unit, onDismiss: () -> Unit) {
+fun SpeedDialog(speed: Float, music: Boolean, onChange: (Float) -> Unit, onDismiss: () -> Unit) {
     var value by remember { mutableFloatStateOf(speed) }
     fun set(newValue: Float) { value = newValue; onChange(newValue) }
     AlertDialog(
@@ -416,13 +438,13 @@ fun SpeedDialog(speed: Float, onChange: (Float) -> Unit, onDismiss: () -> Unit) 
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
         title = { Text(stringResource(R.string.speed_title, formatSpeed(value))) },
         text = {
-            Column {
-                Slider(value, { value = (it * 20).roundToInt() / 20f }, valueRange = 0.5f..3f, onValueChangeFinished = { onChange(value) })
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(0.8f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { FilterChip(selected = value == it, onClick = { set(it) }, label = { Text(formatSpeed(it)) }) }
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                if (!music) Slider(value, { value = (it * 20).roundToInt() / 20f }, valueRange = 0.25f..3f, onValueChangeFinished = { onChange(value) })
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SPEEDS.forEach { FilterChip(selected = value == it, onClick = { set(it) }, label = { Text(formatSpeed(it)) }) }
                 }
                 Text(
-                    stringResource(R.string.speed_hint), Modifier.padding(top = 8.dp),
+                    stringResource(if (music) R.string.speed_hint_music else R.string.speed_hint), Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }

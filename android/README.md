@@ -64,6 +64,10 @@ in der Größe veränderbar. Läuft nichts, öffnet ein Tipp die App.
 aktuellen Stelle, der Bereich ist auf der Fortschrittsleiste markiert und läuft auch
 bei ausgeschaltetem Bildschirm, bis die Schleife entfernt wird oder ein anderer Titel
 kommt. Nichts davon wird gespeichert (`playback/AbLoop.kt`, `playback/AbLoopPlayer.kt`).
+**Geschwindigkeit** von 0,25× bis 2× bei gleicher Tonhöhe, auch für Musik, etwa zum Üben oder
+Mitschreiben. Bei Musik gilt sie über Titel hinweg bis zum Zurückstellen oder Beenden und wird
+nicht gespeichert; Hörwerke behalten ihre eigene. Läuft Musik nicht normal schnell, zeigen beide
+Player das an, ein Tipp darauf stellt zurück.
 **Wiederholen** schaltet zwischen aus, Warteschlange und Titel um und nennt den Modus.
 
 **Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den

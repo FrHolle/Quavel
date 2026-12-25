@@ -2,6 +2,7 @@ package strawberrytag.android.playback
 
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -82,6 +83,9 @@ class AbLoopPlayer(
 
     override fun onIsPlayingChanged(isPlaying: Boolean) = update()
 
+    /** Die laufende Wartezeit gilt noch für die alte Geschwindigkeit. */
+    override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) = update()
+
     /**
      * Der Titel war kürzer als angegeben und endete vor B: trotzdem in der Schleife bleiben. Endet er gleich wieder, liegt
      * auch A am oder hinter dem wirklichen Ende. Dann entfällt die Schleife, sonst ginge das ohne Ton endlos weiter.
@@ -89,8 +93,9 @@ class AbLoopPlayer(
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         if (playWhenReady || reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM || !loop.isActive) return
         val time = now()
+        // In Titelzeit: Bei doppelter Geschwindigkeit dauert auch eine richtige Schleife nur halb so lang.
         // Die Zeit allein reicht nicht: Titel vom Server laden nach dem Sprung womöglich länger.
-        val again = restartedAtMs?.let { time - it < AbLoop.MIN_LENGTH_MS } == true
+        val again = restartedAtMs?.let { (time - it) * player.playbackParameters.speed < AbLoop.MIN_LENGTH_MS } == true
         if (again || player.currentPosition - (loop.startMs ?: 0) < AbLoop.MIN_LENGTH_MS) {
             isJumping = false
             clear()

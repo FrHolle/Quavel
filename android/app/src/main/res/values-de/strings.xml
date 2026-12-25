@@ -213,6 +213,9 @@
     <string name="treat_as_automatic">automatisch</string>
     <string name="continue_at">Weiter bei %1$s?</string>
     <string name="continue_countdown">Weiter (%1$d)</string>
+    <string name="speed">Geschwindigkeit</string>
+    <string name="speed_reset">Zurück auf normale Geschwindigkeit</string>
+    <string name="speed_hint_music">Langsamer zum Üben oder Mitschreiben, schneller zum Überfliegen. Die Tonhöhe bleibt gleich. Gilt für alle Musiktitel, bis du es zurückstellst oder die App beendest.</string>
     <string name="speed_title">Geschwindigkeit %1$s</string>
     <string name="speed_hint">Gilt für dieses Hörwerk und wird mit der Hörposition gemerkt.</string>
     <string name="remember_positions">Hörpositionen merken</string>

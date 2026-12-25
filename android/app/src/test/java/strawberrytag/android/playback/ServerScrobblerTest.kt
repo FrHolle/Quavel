@@ -1,6 +1,7 @@
 package strawberrytag.android.playback
 
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import java.lang.reflect.Proxy
 import java.util.concurrent.LinkedBlockingQueue
@@ -21,6 +22,7 @@ class ServerScrobblerTest {
     private val scope = CoroutineScope(Job() + Dispatchers.Default)
     private var item = MediaItem.Builder().setMediaId("m1").build()
     private var playing = false
+    private var speed = 1f
 
     private val player = Proxy.newProxyInstance(Player::class.java.classLoader, arrayOf(Player::class.java)) { _, method, _ ->
         when (method.name) {
@@ -28,6 +30,7 @@ class ServerScrobblerTest {
             "getCurrentMediaItem" -> item
             "isPlaying" -> playing
             "getDuration" -> 60_000L
+            "getPlaybackParameters" -> PlaybackParameters(speed)
             else -> error("nicht nachgebildet: ${method.name}")
         }
     } as Player
@@ -72,6 +75,24 @@ class ServerScrobblerTest {
         playing = false
         scrobbler.onIsPlayingChanged(false)
         assertFalse(scrobbler.isCounting)
+    }
+
+    /** Wie viele Sekunden der einminütige Titel laufen muss, bis er als gehört gilt. */
+    private fun secondsUntilReported(at: Float): Int {
+        speed = at
+        next("s1")
+        assertEquals("s1" to false, take())
+        for (second in 1..1_000) {
+            scrobbler.count()
+            if (sent.poll(20, TimeUnit.MILLISECONDS) == "s1" to true) return second
+        }
+        error("nie gemeldet")
+    }
+
+    @Test fun halfOfTheTrackCountsAtAnySpeed() {
+        assertEquals(15, secondsUntilReported(2f))
+        assertEquals(30, secondsUntilReported(1f))
+        assertEquals(120, secondsUntilReported(0.25f))
     }
 
     @Test fun reportsOnceAfterHalfOfTheTrack() {

@@ -15,7 +15,7 @@ import strawberrytag.android.server.ServerAccess
 /**
  * Meldet Titel vom eigenen Server als gehört (Subsonic `scrobble`), wenn das in den Einstellungen eingeschaltet ist.
  * Regel wie bei Last.fm und am Desktop: mindestens 30 Sekunden lang, gehört zur Hälfte oder 4 Minuten. Gezählt wird
- * die tatsächlich gespielte Zeit, Springen zählt nicht mit. Was sich nicht senden ließ, wird später erneut versucht.
+ * der tatsächlich gespielte Teil des Titels, unabhängig von der Geschwindigkeit; Springen zählt nicht mit. Was sich nicht senden ließ, wird später erneut versucht.
  */
 class ServerScrobbler(
     private val player: Player,
@@ -35,7 +35,7 @@ class ServerScrobbler(
     private var trackId: String? = null
     private var durationMs = 0L
     private var startedMs = 0L
-    private var listenedMs = 0L
+    private var listenedMs = 0.0
     private var submitted = false
     private var ticker: Job? = null
 
@@ -65,7 +65,7 @@ class ServerScrobbler(
         trackId = item?.let(trackIdOf)
         durationMs = item?.mediaMetadata?.extras?.getLong(strawberrytag.android.resume.ResumeTracker.EXTRA_DURATION_MS) ?: 0
         startedMs = System.currentTimeMillis()
-        listenedMs = 0
+        listenedMs = 0.0
         submitted = false
         val id = trackId
         if (id == null) {
@@ -94,9 +94,9 @@ class ServerScrobbler(
 
     /** Eine weitere Sekunde gespielt. */
     internal fun count() {
-        listenedMs += TICK_MS
+        listenedMs += TICK_MS * player.playbackParameters.speed.toDouble()
         val duration = durationMs.takeIf { it > 0 } ?: player.duration.coerceAtLeast(0)
-        if (submitted || !shouldSubmit(duration, listenedMs)) return
+        if (submitted || !shouldSubmit(duration, listenedMs.toLong())) return
         submitted = true
         val id = trackId ?: return
         if (enabled()) queue(Pending(id, startedMs))

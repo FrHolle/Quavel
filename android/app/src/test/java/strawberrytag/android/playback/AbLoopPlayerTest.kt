@@ -34,6 +34,7 @@ class AbLoopPlayerTest {
     private var playing = false
     private var state = Player.STATE_READY
     private var pauseAtEnd = false
+    private var speed = 1f
     private val seeks = mutableListOf<Long>()
     private lateinit var listener: Player.Listener
 
@@ -46,7 +47,7 @@ class AbLoopPlayerTest {
             "getDuration" -> 60_000L
             "getCurrentPosition" -> position
             "getPlaybackState" -> state
-            "getPlaybackParameters" -> PlaybackParameters(1f)
+            "getPlaybackParameters" -> PlaybackParameters(speed)
             "isPlaying" -> playing && state == Player.STATE_READY
             "getPlayWhenReady" -> playing
             "play" -> { playing = true; null }
@@ -159,6 +160,51 @@ class AbLoopPlayerTest {
         endAt(18_000)
         assertEquals(listOf(10_000L), seeks)
         assertRemovedAndPlaying()
+    }
+
+    @Test fun theLimitAfterRestartingIsTrackTime() {
+        // Bei doppelter Geschwindigkeit sind 250 ms schon eine halbe Sekunde des Titels.
+        speed = 2f
+        setLoop(10_000, 20_000)
+        endAt(10_600)
+        now += 250
+        endAt(10_600)
+        assertEquals(AbLoopRange(10_000, 20_000), range.value)
+        now += 249
+        endAt(10_600)
+        assertRemovedAndPlaying()
+
+        speed = 0.25f
+        setLoop(10_000, 20_000)
+        now += 60_000
+        endAt(10_600)
+        now += 2_000
+        endAt(10_600)
+        assertEquals(AbLoopRange(10_000, 20_000), range.value)
+        now += 1_999
+        endAt(10_600)
+        assertRemovedAndPlaying()
+    }
+
+    @Test fun waitsLongerWhenSlowerAndShorterWhenFaster() {
+        assertEquals(160L, AbLoopPlayer.waitMs(40, 0.25f))
+        assertEquals(200L, AbLoopPlayer.waitMs(100, 0.25f))
+        assertEquals(20L, AbLoopPlayer.waitMs(40, 2f))
+        // Höchstens 200 ms: Auch bei 2× kommt die Prüfung vor B nie zu spät.
+        assertEquals(200L, AbLoopPlayer.waitMs(400, 2f))
+        assertEquals(195L, AbLoopPlayer.waitMs(390, 2f))
+    }
+
+    @Test fun jumpsAtEverySpeed() {
+        for (s in listOf(0.25f, 0.5f, 1f, 2f)) {
+            speed = s
+            seeks.clear()
+            setLoop(10_000, 10_500)
+            playAt(10_499)
+            assertEquals(emptyList<Long>(), seeks)
+            playAt(10_500)
+            assertEquals(listOf(10_000L), seeks)
+        }
     }
 
     @Test fun trackEndingAtTheStartRemovesTheLoopEvenAfterLoadingSlowly() {

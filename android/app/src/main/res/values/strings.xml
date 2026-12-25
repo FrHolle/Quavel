@@ -213,6 +213,9 @@
     <string name="treat_as_automatic">automatic</string>
     <string name="continue_at">Continue at %1$s?</string>
     <string name="continue_countdown">Continue (%1$d)</string>
+    <string name="speed">Speed</string>
+    <string name="speed_reset">Back to normal speed</string>
+    <string name="speed_hint_music">Slower for practising or writing along, faster for skimming. The pitch stays the same. Applies to all music until you reset it or close the app.</string>
     <string name="speed_title">Speed %1$s</string>
     <string name="speed_hint">Applies to this title and is remembered with its position.</string>
     <string name="remember_positions">Remember positions</string>

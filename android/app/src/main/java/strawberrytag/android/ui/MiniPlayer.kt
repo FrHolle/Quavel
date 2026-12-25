@@ -33,15 +33,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.res.stringResource
 import strawberrytag.android.R
 import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.playback.PlayerState
+import strawberrytag.android.resume.AppResume
 
 /** Schwebende Leiste über der Navigation; Tippen oder nach oben wischen öffnet den Player, seitlich wischen springt. */
 @Composable
 fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val entry = state.current ?: return
+    val spokenWork by AppResume.currentWork.collectAsState()
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -71,6 +75,9 @@ fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Uni
                         Text(t, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold)
                     }
                     TextWithSource(entry.artist, entry.uri, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (spokenWork == null && state.speed != 1f) {
+                    SpeedReset(state.speed, { player.setSpeed(1f) }, Modifier.padding(horizontal = 8.dp))
                 }
                 FilledIconButton(onClick = player::togglePlay, shape = RoundedCornerShape(if (state.isPlaying) 24.dp else 14.dp)) {
                     Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.isPlaying) stringResource(R.string.pause) else stringResource(R.string.play))

@@ -30,6 +30,7 @@ class ResumeTrackerTest {
         var playing = false
         var shuffle = false
         var speed = 1f
+        var state = Player.STATE_READY
         lateinit var listener: Player.Listener
 
         fun open(newItems: List<MediaItem>, start: Int, pos: Long = 0) {
@@ -72,7 +73,7 @@ class ResumeTrackerTest {
                 "getCurrentPosition" -> position
                 "getDuration" -> 1_000_000L
                 "getPlayWhenReady", "isPlaying" -> playing
-                "getPlaybackState" -> Player.STATE_READY
+                "getPlaybackState" -> state
                 "getShuffleModeEnabled" -> shuffle
                 "setShuffleModeEnabled" -> { changeShuffle(args[0] as Boolean); null }
                 "hasNextMediaItem" -> index + 1 < items.size
@@ -238,6 +239,53 @@ class ResumeTrackerTest {
         fake.open(music, 0)
         assertEquals(1f, fake.speed)
         assertEquals(1.5, store.get(saved.work)!!.speed, 0.0)
+    }
+
+    @Test fun musicKeepsItsOwnSpeed() {
+        val saved = remember(1, 500_000)
+        ask = false
+        fake.open(music, 0)
+        fake.setPlay(true)
+        fake.changeSpeed(0.5f)
+        fake.move(1, 0, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+        assertEquals(0.5f, fake.speed)
+        // Das Hörwerk läuft in seiner Geschwindigkeit, danach gilt wieder die der Musik.
+        fake.open(book, 0)
+        assertEquals(1f, fake.speed)
+        fake.changeSpeed(1.5f)
+        assertEquals(1.5, store.get(saved.work)!!.speed, 0.0)
+        fake.open(music, 0)
+        assertEquals(0.5f, fake.speed)
+        fake.changeSpeed(1f)
+        fake.open(book, 0)
+        assertEquals(1.5f, fake.speed)
+        fake.open(music, 0)
+        assertEquals(1f, fake.speed)
+        assertEquals(1.5, store.get(saved.work)!!.speed, 0.0)
+    }
+
+    @Test fun songsInABookIgnoreTheSpeedOfMusic() {
+        songInBook = 2
+        remember(1, 500_000)
+        ask = false
+        fake.open(music, 0)
+        fake.changeSpeed(0.5f)
+        fake.open(book, 1)
+        assertEquals(1f, fake.speed)
+    }
+
+    @Test fun speedOfAFinishedWorkDoesNotStayForMusic() {
+        remember(5, 500_000)
+        ask = false
+        fake.open(book, 4)
+        fake.setPlay(true)
+        fake.changeSpeed(1.5f)
+        fake.state = Player.STATE_ENDED
+        fake.listener.onIsPlayingChanged(false)
+        fake.changeSpeed(1.25f)
+        fake.state = Player.STATE_READY
+        fake.open(music, 0)
+        assertEquals(1f, fake.speed)
     }
 
     @Test fun noShuffleInWorks() {

@@ -68,6 +68,8 @@ class ResumeTracker(
     private var restoreShuffle = false
     /** Zuletzt selbst gesetzte Geschwindigkeit; eine andere hat der Nutzer gewählt. */
     private var appliedSpeed = 1f
+    /** Für Musik gewählt; gilt über Titel hinweg, bis der Dienst endet, und wird nicht gespeichert. Hörwerke haben ihre eigene. */
+    private var musicSpeed = 1f
 
     fun attach() {
         player.addListener(this)
@@ -98,7 +100,7 @@ class ResumeTracker(
         if (mediaItem == null || nextWork.isEmpty()) {
             current = null
             currentWork.value = null
-            if (cur != null) applySpeed(1f)
+            applySpeed(musicSpeed)
             if (restoreShuffle) { restoreShuffle = false; player.shuffleModeEnabled = true }
             return
         }
@@ -113,13 +115,18 @@ class ResumeTracker(
     private fun applySpeed(cur: Current) =
         applySpeed(if (cur.info.musicTrack && musicNormalSpeed()) 1f else safeSpeed(cur.speed))
 
-    /** Der Nutzer hat die Geschwindigkeit geändert: fürs Werk merken, bei einem Lied in normaler Geschwindigkeit nur für dieses. */
+    /** Der Nutzer hat die Geschwindigkeit geändert: fürs Werk merken, bei Musik bis zum Beenden, bei einem Lied in normaler Geschwindigkeit nur für dieses. */
     override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
         // Der aktuelle Wert statt des gemeldeten: Meldungen können sich überholen, wenn zwei Titel schnell wechseln.
         val speed = player.playbackParameters.speed
         if (abs(speed - appliedSpeed) < 0.001f) return
         appliedSpeed = speed
-        val cur = current ?: return
+        val cur = current
+        if (cur == null) {
+            // Nach dem Ende eines Hörwerks steht es noch im Player; seine Geschwindigkeit gilt nicht für Musik.
+            if (currentWork.value == null) musicSpeed = safeSpeed(speed.toDouble())
+            return
+        }
         if (cur.info.musicTrack && musicNormalSpeed()) return
         cur.speed = speed.toDouble()
         val record = store.find(cur.info.work, cur.info.workAlt)?.takeIf { it.isInProgress } ?: return
