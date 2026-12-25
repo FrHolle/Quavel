@@ -1,0 +1,86 @@
+package strawberrytag.android.playback
+
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import java.lang.reflect.Proxy
+import java.util.concurrent.LinkedBlockingQueue
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** Zählen und Melden gehörter Titel mit einem nachgebildeten Player; IDs mit „s“ sind Titel vom Server. */
+class ServerScrobblerTest {
+    private val scope = CoroutineScope(Job() + Dispatchers.Default)
+    private var item = MediaItem.Builder().setMediaId("m1").build()
+    private var playing = false
+
+    private val player = Proxy.newProxyInstance(Player::class.java.classLoader, arrayOf(Player::class.java)) { _, method, _ ->
+        when (method.name) {
+            "addListener", "removeListener" -> null
+            "getCurrentMediaItem" -> item
+            "isPlaying" -> playing
+            "getDuration" -> 60_000L
+            else -> error("nicht nachgebildet: ${method.name}")
+        }
+    } as Player
+
+    private val sent = LinkedBlockingQueue<Pair<String, Boolean>>()
+    private val scrobbler = ServerScrobbler(
+        player, scope, trackIdOf = { it.mediaId.takeIf { id -> id.startsWith("s") } }, enabled = { true },
+        report = { id, _, submission -> sent.add(id to submission) },
+    ).also { it.attach() }
+
+    @After fun stop() = scope.cancel()
+
+    private fun next(id: String) {
+        item = MediaItem.Builder().setMediaId(id).build()
+        scrobbler.onMediaItemTransition(item, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
+    }
+
+    private fun play() {
+        playing = true
+        scrobbler.onIsPlayingChanged(true)
+    }
+
+    private fun take() = sent.poll(5, TimeUnit.SECONDS)
+
+    @Test fun countsAfterALocalTrackWithoutAGap() {
+        play()
+        assertFalse(scrobbler.isCounting)
+        next("s1")
+        assertTrue(scrobbler.isCounting)
+        assertEquals("s1" to false, take())
+        next("m2")
+        assertFalse(scrobbler.isCounting)
+        next("s2")
+        assertTrue(scrobbler.isCounting)
+    }
+
+    @Test fun pausedDoesNotCount() {
+        next("s1")
+        assertFalse(scrobbler.isCounting)
+        play()
+        assertTrue(scrobbler.isCounting)
+        playing = false
+        scrobbler.onIsPlayingChanged(false)
+        assertFalse(scrobbler.isCounting)
+    }
+
+    @Test fun reportsOnceAfterHalfOfTheTrack() {
+        next("s1")
+        assertEquals("s1" to false, take())
+        repeat(29) { scrobbler.count() }
+        assertNull(sent.poll(100, TimeUnit.MILLISECONDS))
+        repeat(60) { scrobbler.count() }
+        assertEquals("s1" to true, take())
+        assertNull(sent.poll(100, TimeUnit.MILLISECONDS))
+    }
+}

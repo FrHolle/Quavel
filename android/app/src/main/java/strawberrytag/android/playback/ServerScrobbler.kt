@@ -22,6 +22,12 @@ class ServerScrobbler(
     private val scope: CoroutineScope,
     /** Rücksprung einer A-B-Schleife: keine Pause, sonst zählten kurze Schleifen nie eine volle Sekunde. */
     private val loopJumping: () -> Boolean = { false },
+    private val trackIdOf: (MediaItem) -> String? = { it.localConfiguration?.uri?.let(ServerAccess::trackId) },
+    private val enabled: () -> Boolean = { ServerAccess.scrobble },
+    /** Sendet eine Meldung (ID, Zeit, gehört) und gibt zurück, ob das geklappt hat. */
+    private val report: suspend (String, Long, Boolean) -> Boolean = { id, timeMs, submission ->
+        ServerAccess.client()?.let { client -> runCatching { client.scrobble(id, timeMs, submission) }.isSuccess } ?: false
+    },
 ) : Player.Listener {
 
     private data class Pending(val id: String, val timeMs: Long)
@@ -40,7 +46,6 @@ class ServerScrobbler(
     fun attach() {
         player.addListener(this)
         enter(player.currentMediaItem)
-        if (player.isPlaying) startTicker()
     }
 
     fun detach() {
@@ -53,37 +58,48 @@ class ServerScrobbler(
     override fun onIsPlayingChanged(isPlaying: Boolean) {
         if (!isPlaying) {
             if (!loopJumping()) ticker?.cancel()
-        } else if (ticker?.isActive != true) startTicker()
+        } else startTicker()
     }
 
     private fun enter(item: MediaItem?) {
-        val uri = item?.localConfiguration?.uri
-        trackId = uri?.let(ServerAccess::trackId)
+        trackId = item?.let(trackIdOf)
         durationMs = item?.mediaMetadata?.extras?.getLong(strawberrytag.android.resume.ResumeTracker.EXTRA_DURATION_MS) ?: 0
         startedMs = System.currentTimeMillis()
         listenedMs = 0
         submitted = false
-        val id = trackId ?: return
-        if (!ServerAccess.scrobble) return
-        send { it.scrobble(id, startedMs, submission = false) }
+        val id = trackId
+        if (id == null) {
+            ticker?.cancel()
+            return
+        }
+        // Bei lückenlosem Übergang von einem lokalen Titel spielt der Player schon und meldet das nicht noch einmal.
+        if (player.isPlaying) startTicker()
+        if (!enabled()) return
+        val timeMs = startedMs
+        scope.launch(Dispatchers.IO) { report(id, timeMs, false) }
     }
 
+    /** Ob die gespielte Zeit gerade gezählt wird. */
+    internal val isCounting: Boolean get() = ticker?.isActive == true
+
     private fun startTicker() {
-        ticker?.cancel()
-        if (trackId == null) return
+        if (trackId == null || isCounting) return
         ticker = scope.launch {
             while (isActive) {
                 delay(TICK_MS)
-                if (!player.isPlaying) continue
-                listenedMs += TICK_MS
-                val duration = durationMs.takeIf { it > 0 } ?: player.duration.coerceAtLeast(0)
-                if (!submitted && shouldSubmit(duration, listenedMs)) {
-                    submitted = true
-                    val id = trackId ?: break
-                    if (ServerAccess.scrobble) queue(Pending(id, startedMs))
-                }
+                if (player.isPlaying) count()
             }
         }
+    }
+
+    /** Eine weitere Sekunde gespielt. */
+    internal fun count() {
+        listenedMs += TICK_MS
+        val duration = durationMs.takeIf { it > 0 } ?: player.duration.coerceAtLeast(0)
+        if (submitted || !shouldSubmit(duration, listenedMs)) return
+        submitted = true
+        val id = trackId ?: return
+        if (enabled()) queue(Pending(id, startedMs))
     }
 
     private fun queue(p: Pending) {
@@ -96,18 +112,11 @@ class ServerScrobbler(
 
     /** Sendet die gemerkten Meldungen der Reihe nach; bricht beim ersten Fehler ab und versucht es beim nächsten Mal. */
     private suspend fun flush() = sendLock.withLock {
-        val client = ServerAccess.client() ?: return@withLock
         while (true) {
             val next = synchronized(pending) { pending.firstOrNull() } ?: break
-            val ok = runCatching { client.scrobble(next.id, next.timeMs, submission = true) }.isSuccess
-            if (!ok) break
+            if (!report(next.id, next.timeMs, true)) break
             synchronized(pending) { pending.removeFirstOrNull() }
         }
-    }
-
-    private fun send(block: suspend (strawberrytag.android.server.SubsonicClient) -> Unit) {
-        val client = ServerAccess.client() ?: return
-        scope.launch(Dispatchers.IO) { runCatching { block(client) } }
     }
 
     companion object {
