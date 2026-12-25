@@ -17,7 +17,12 @@ import strawberrytag.android.server.ServerAccess
  * Regel wie bei Last.fm und am Desktop: mindestens 30 Sekunden lang, gehört zur Hälfte oder 4 Minuten. Gezählt wird
  * die tatsächlich gespielte Zeit, Springen zählt nicht mit. Was sich nicht senden ließ, wird später erneut versucht.
  */
-class ServerScrobbler(private val player: Player, private val scope: CoroutineScope) : Player.Listener {
+class ServerScrobbler(
+    private val player: Player,
+    private val scope: CoroutineScope,
+    /** Rücksprung einer A-B-Schleife: keine Pause, sonst zählten kurze Schleifen nie eine volle Sekunde. */
+    private val loopJumping: () -> Boolean = { false },
+) : Player.Listener {
 
     private data class Pending(val id: String, val timeMs: Long)
 
@@ -46,7 +51,9 @@ class ServerScrobbler(private val player: Player, private val scope: CoroutineSc
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = enter(mediaItem)
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (isPlaying) startTicker() else ticker?.cancel()
+        if (!isPlaying) {
+            if (!loopJumping()) ticker?.cancel()
+        } else if (ticker?.isActive != true) startTicker()
     }
 
     private fun enter(item: MediaItem?) {

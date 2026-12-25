@@ -46,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -181,6 +182,10 @@ fun WavySeekBar(
     onSeek: (Float) -> Unit,
     modifier: Modifier = Modifier,
     height: Dp = 36.dp,
+    /** Anfang und Ende der A-B-Schleife als Anteil des Titels. */
+    loopStart: Float? = null,
+    loopEnd: Float? = null,
+    loopColor: Color = MaterialTheme.colorScheme.tertiary,
     color: Color = MaterialTheme.colorScheme.primary,
     track: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f),
 ) {
@@ -213,6 +218,16 @@ fun WavySeekBar(
         val wavelength = with(density) { 28.dp.toPx() }
         val cy = size.height / 2
         val x = size.width * shown
+        if (loopStart != null) {
+            val half = stroke * 2.8f
+            val a = size.width * loopStart
+            if (loopEnd != null) {
+                drawRect(loopColor.copy(alpha = 0.25f), Offset(a, cy - half), Size(size.width * loopEnd - a, half * 2))
+            }
+            listOfNotNull(loopStart, loopEnd).forEach {
+                drawLine(loopColor, Offset(size.width * it, cy - half), Offset(size.width * it, cy + half), stroke * 0.6f)
+            }
+        }
         val path = Path().apply {
             moveTo(0f, cy)
             var px = 0f

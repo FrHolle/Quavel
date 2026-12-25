@@ -22,6 +22,9 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.NonCancellable
@@ -52,6 +55,7 @@ class PlaybackService : MediaSessionService() {
     private var resumeTracker: ResumeTracker? = null
     private var scrobbler: ServerScrobbler? = null
     private var queueFile: QueueFile? = null
+    private var abLoop: AbLoopPlayer? = null
     private var saveJob: Job? = null
     private var positionJob: Job? = null
 
@@ -83,6 +87,7 @@ class PlaybackService : MediaSessionService() {
             .build()
         Companion.player = player
         service = this
+        val loop = AbLoopPlayer(player, scope, abLoopFlow).also { abLoop = it }
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (events.containsAny(
@@ -91,11 +96,14 @@ class PlaybackService : MediaSessionService() {
                     )
                 ) updateWidget(player)
                 if (events.containsAny(
-                        Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_IS_PLAYING_CHANGED,
-                        Player.EVENT_POSITION_DISCONTINUITY, Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
+                        Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                        Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED, Player.EVENT_REPEAT_MODE_CHANGED,
                     )
                 ) scheduleSaveQueue()
-                if (events.contains(Player.EVENT_IS_PLAYING_CHANGED)) {
+                // Der Rücksprung einer A-B-Schleife ist weder Pause noch neue Stelle; sonst würde bei jeder Runde gespeichert.
+                if (loop.isJumping && player.playWhenReady) return
+                if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY)) scheduleSaveQueue()
+                if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED)) {
                     if (player.isPlaying) startPositionSaver() else positionJob?.cancel()
                 }
             }
@@ -109,9 +117,12 @@ class PlaybackService : MediaSessionService() {
         resumeTracker = ResumeTracker(player, AppResume.store(this), scope, resolver = { AppWorks.resolver.value },
             ask = { AppResume.askBeforeResume(this) }, prompt = AppResume.prompt,
             enabled = { AppResume.enabled(this) }, musicNormalSpeed = { AppResume.musicNormalSpeed(this) },
-            takeChosenPosition = AppResume::takeChosenPosition, currentWork = AppResume.currentWork).also { it.attach() }
+            takeChosenPosition = AppResume::takeChosenPosition, currentWork = AppResume.currentWork,
+            loopJumping = { loop.isJumping }).also { it.attach() }
         // Gehörte Titel vom eigenen Server melden, falls eingeschaltet.
-        scrobbler = ServerScrobbler(player, scope).also { it.attach() }
+        scrobbler = ServerScrobbler(player, scope, loopJumping = { loop.isJumping }).also { it.attach() }
+        // Nach allen anderen, siehe AbLoopPlayer.isJumping.
+        loop.attach()
         // Nach dem Tracker, damit er den wiederhergestellten Titel wie einen gewählten sieht und die Stelle nicht überschreibt.
         queueFile = QueueFile(this).also { restoreQueue(player, it) }
         // Abgleich der Hörpositionen mit anderen Geräten, falls eingerichtet.
@@ -237,6 +248,8 @@ class PlaybackService : MediaSessionService() {
         resumeTracker = null
         scrobbler?.detach()
         scrobbler = null
+        abLoop?.detach()
+        abLoop = null
         player = null
         scope.cancel()
         PlayerWidget.update(this, WidgetState())
@@ -286,6 +299,14 @@ class PlaybackService : MediaSessionService() {
             private set
 
         private var service: PlaybackService? = null
+
+        private val abLoopFlow = MutableStateFlow(AbLoopRange())
+
+        /** A-B-Schleife des laufenden Titels. */
+        val abLoopRange: StateFlow<AbLoopRange> = abLoopFlow.asStateFlow()
+
+        /** Zum Setzen der Schleife auf dem Hauptthread; null, wenn der Dienst nicht läuft. */
+        val abLoopPlayer: AbLoopPlayer? get() = service?.abLoop
 
         /** Die Oberfläche wurde geschlossen, auf dem Hauptthread aufrufen. */
         fun onAppClosed() {

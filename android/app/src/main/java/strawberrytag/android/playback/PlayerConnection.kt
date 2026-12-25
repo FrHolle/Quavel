@@ -109,7 +109,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             },
             album = meta.albumTitle?.toString().orEmpty(),
             artworkData = meta.artworkData,
-            isPlaying = p.isPlaying,
+            // Beim Rücksprung einer A-B-Schleife soll der Knopf nicht bei jeder Runde kurz auf „Abspielen“ wechseln.
+            isPlaying = p.isPlaying ||
+                (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING && PlaybackService.abLoopRange.value.endMs != null),
             isBuffering = p.playbackState == Player.STATE_BUFFERING,
             positionMs = p.currentPosition,
             durationMs = p.duration.coerceAtLeast(0),
@@ -180,19 +182,25 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         p.play()
     }
 
-    fun togglePlay() = controller?.run { if (isPlaying) pause() else { if (playbackState == Player.STATE_ENDED) seekTo(0); play() } }
+    fun togglePlay() = controller?.run { if (isPlaying || state.value.isPlaying) pause() else { if (playbackState == Player.STATE_ENDED) seekTo(0); play() } }
     fun next() = controller?.seekToNext()
     fun previous() = controller?.seekToPrevious()
     fun seekTo(ms: Long) { controller?.seekTo(ms); _state.update { it.copy(positionMs = ms) } }
     fun skipTo(index: Int) = controller?.run { seekToDefaultPosition(index); play() }
     fun toggleShuffle() = controller?.run { shuffleModeEnabled = !shuffleModeEnabled }
-    fun cycleRepeat() = controller?.run {
-        repeatMode = when (repeatMode) {
-            Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-            Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-            else -> Player.REPEAT_MODE_OFF
-        }
+
+    /** Schaltet weiter und gibt den neuen Modus zurück; null ohne Verbindung. */
+    fun cycleRepeat(): Int? = controller?.run {
+        val next = nextRepeatMode(repeatMode)
+        repeatMode = next
+        next
     }
+
+    /** A-B-Schleife an der aktuellen Stelle setzen; false, wenn das hier nicht geht. */
+    fun setLoopStart(): Boolean = PlaybackService.abLoopPlayer?.setStart() == true
+    fun setLoopEnd(): Boolean = PlaybackService.abLoopPlayer?.setEnd() == true
+    fun clearLoop() = PlaybackService.abLoopPlayer?.clear()
+
     fun setSpeed(speed: Float) = controller?.setPlaybackSpeed(speed)
 
     /** Entfernt den Eintrag; null, wenn es ihn nicht gibt oder er gerade läuft. */
@@ -244,6 +252,13 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         if (minutes == null) return
         sleepJob = scope.launch { delay(minutes * 60_000L); controller?.pause() }
     }
+}
+
+/** Aus → Warteschlange → Titel → aus. */
+internal fun nextRepeatMode(mode: Int): Int = when (mode) {
+    Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
+    Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
+    else -> Player.REPEAT_MODE_OFF
 }
 
 internal const val EXTRA_SONG_ID = "song_id"

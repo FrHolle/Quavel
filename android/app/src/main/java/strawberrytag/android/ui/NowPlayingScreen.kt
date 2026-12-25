@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -37,6 +38,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -45,6 +47,7 @@ import androidx.compose.material.icons.rounded.Bedtime
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Loop
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Pause
@@ -84,6 +87,10 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -96,6 +103,7 @@ import strawberrytag.android.R
 import strawberrytag.android.data.Song
 import strawberrytag.android.data.formatDuration
 import strawberrytag.android.lyrics.LyricsPanel
+import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.playback.PlayerState
 import strawberrytag.android.resume.AppResume
@@ -127,6 +135,16 @@ fun NowPlayingScreen(
     var showQueue by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var sleepMenu by remember { mutableStateOf(false) }
+    var loopMenu by remember { mutableStateOf(false) }
+    val loop by PlaybackService.abLoopRange.collectAsState()
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    var toast by remember { mutableStateOf<Toast?>(null) }
+    // Beim schnellen Tippen gilt nur die letzte Meldung.
+    val say = { text: Int ->
+        toast?.cancel()
+        toast = Toast.makeText(context, resources.getString(text), Toast.LENGTH_SHORT).also { it.show() }
+    }
     var speedDialog by remember { mutableStateOf(false) }
     val spokenWork by AppResume.currentWork.collectAsState()
     val colors = MaterialTheme.colorScheme
@@ -226,7 +244,10 @@ fun NowPlayingScreen(
             }
 
             Spacer(Modifier.height(if (beside) 4.dp else 12.dp))
-            WavySeekBar(state.progress, state.isPlaying, onSeek = { player.seekTo((it * state.durationMs).toLong()) })
+            WavySeekBar(
+                state.progress, state.isPlaying, onSeek = { player.seekTo((it * state.durationMs).toLong()) },
+                loopStart = loop.startMs?.let { fractionOf(it, state.durationMs) }, loopEnd = loop.endMs?.let { fractionOf(it, state.durationMs) },
+            )
             Row(Modifier.fillMaxWidth()) {
                 Text(formatDuration(state.positionMs), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
@@ -242,7 +263,8 @@ fun NowPlayingScreen(
                 IconButton(onClick = player::previous, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous), Modifier.size(36.dp)) }
                 PlayButton(state.isPlaying, player::togglePlay)
                 IconButton(onClick = player::next, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), Modifier.size(36.dp)) }
-                IconButton(onClick = player::cycleRepeat) {
+                val repeatName = stringResource(repeatModeName(state.repeatMode))
+                IconButton(onClick = { player.cycleRepeat()?.let { say(repeatModeName(it)) } }, Modifier.semantics { stateDescription = repeatName }) {
                     Icon(
                         if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, stringResource(R.string.repeat),
                         tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) colors.primary else colors.onSurfaceVariant,
@@ -255,6 +277,37 @@ fun NowPlayingScreen(
                 BottomAction(Icons.Rounded.Lyrics, stringResource(R.string.lyrics), panel == Panel.Lyrics) { panel = if (panel == Panel.Lyrics) Panel.Cover else Panel.Lyrics }
                 BottomAction(Icons.Rounded.QueueMusic, stringResource(R.string.queue), showQueue) { showQueue = true }
                 if (spokenWork != null) BottomAction(Icons.Rounded.Speed, formatSpeed(state.speed), state.speed != 1f) { speedDialog = true }
+                Box {
+                    val from = loop.startMs?.let { formatDuration(it) }
+                    val to = loop.endMs?.let { formatDuration(it) }
+                    BottomAction(
+                        Icons.Rounded.Loop, stringResource(R.string.ab_loop_short), from != null,
+                        description = stringResource(R.string.ab_loop),
+                        stateText = when {
+                            from == null -> stringResource(R.string.ab_loop_off)
+                            to == null -> stringResource(R.string.ab_loop_only_start, from)
+                            else -> stringResource(R.string.ab_loop_range, from, to)
+                        },
+                    ) { loopMenu = true }
+                    DropdownMenu(loopMenu, { loopMenu = false }) {
+                        // Bleibt nach A offen, damit B im richtigen Moment nur einen Tipp entfernt ist.
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.ab_loop_set_start)) },
+                            trailingIcon = from?.let { { Text(it) } },
+                            onClick = { if (!player.setLoopStart()) say(R.string.ab_loop_unavailable) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.ab_loop_set_end)) },
+                            trailingIcon = to?.let { { Text(it) } },
+                            onClick = { if (player.setLoopEnd()) loopMenu = false else say(R.string.ab_loop_too_short) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.ab_loop_remove)) },
+                            enabled = from != null,
+                            onClick = { player.clearLoop(); loopMenu = false },
+                        )
+                    }
+                }
                 BottomAction(Icons.Rounded.Bedtime, stringResource(R.string.timer), false) { sleepMenu = true }
             }
         }
@@ -293,6 +346,14 @@ fun NowPlayingScreen(
     }
 }
 
+private fun fractionOf(ms: Long, durationMs: Long): Float? = if (durationMs > 0) (ms.toFloat() / durationMs).coerceIn(0f, 1f) else null
+
+private fun repeatModeName(mode: Int): Int = when (mode) {
+    Player.REPEAT_MODE_ONE -> R.string.repeat_track
+    Player.REPEAT_MODE_ALL -> R.string.repeat_queue
+    else -> R.string.repeat_off
+}
+
 /** Großer Knopf: abgerundetes Quadrat bei Pause, Kreis während der Wiedergabe. */
 @Composable
 private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
@@ -313,13 +374,25 @@ private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BottomAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean, onClick: () -> Unit) {
+private fun BottomAction(
+    icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean,
+    /** Für Screenreader: ausführlicher Name statt [label] und aktueller Zustand. */
+    description: String? = null,
+    stateText: String? = null,
+    onClick: () -> Unit,
+) {
     Column(
-        Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 6.dp),
+        Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick)
+            .semantics { if (stateText != null) stateDescription = stateText }
+            // Schmaler Rand, damit fünf Knöpfe nebeneinander passen.
+            .widthIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            label, if (description != null) Modifier.semantics { contentDescription = description } else Modifier, maxLines = 1,
+            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

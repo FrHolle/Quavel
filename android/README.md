@@ -60,6 +60,12 @@ und transparent (weiße Schrift mit Schatten, auch auf hellen Hintergründen
 lesbar). Cover, Titel, Interpret, Zurück/Abspielen/Weiter darunter; Standardgröße 4×2,
 in der Größe veränderbar. Läuft nichts, öffnet ein Tipp die App.
 
+**A-B-Schleife** zum Üben: „A–B“ im Vollbild-Player setzt Anfang und Ende an der
+aktuellen Stelle, der Bereich ist auf der Fortschrittsleiste markiert und läuft auch
+bei ausgeschaltetem Bildschirm, bis die Schleife entfernt wird oder ein anderer Titel
+kommt. Nichts davon wird gespeichert (`playback/AbLoop.kt`, `playback/AbLoopPlayer.kt`).
+**Wiederholen** schaltet zwischen aus, Warteschlange und Titel um und nennt den Modus.
+
 **Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den
 Tags. Fehlt er, sucht „Bei LRCLIB suchen“ nach Titel, Interpret, Album und Länge
 (erst genauer Abruf, dann Suche; Treffer mit ±5 s Abweichung, synchronisierte

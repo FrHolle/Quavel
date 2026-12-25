@@ -37,6 +37,8 @@ class ResumeTracker(
     /** Ob die Stelle dieses Starts schon entschieden ist („Weiterhören“, „Von vorn“), siehe [AppResume.choosePosition]. */
     private val takeChosenPosition: () -> Boolean = { false },
     private val currentWork: MutableStateFlow<WorkInfo?> = MutableStateFlow(null),
+    /** Rücksprung einer A-B-Schleife: keine Pause, sonst würde bei jeder Runde gespeichert und abgeglichen. */
+    private val loopJumping: () -> Boolean = { false },
 ) : Player.Listener {
 
     private data class Current(
@@ -56,6 +58,8 @@ class ResumeTracker(
     private var current: Current? = null
     private var ticker: Job? = null
     private var ticksSinceSave = 0
+    /** Seit einem Rücksprung läuft noch kein Ton; eine Pause meldet der Player dann nicht mehr als „spielt nicht“. */
+    private var bridging = false
     private var promptJob: Job? = null
     private var promptStartedMs = 0L
     /** Frage für einen angehaltenen Titel, gestellt erst beim Abspielen. */
@@ -131,7 +135,10 @@ class ResumeTracker(
     }
 
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
-        if (!playWhenReady) return
+        if (!playWhenReady) {
+            if (bridging) paused()
+            return
+        }
         pendingPrompt?.let { start ->
             pendingPrompt = null
             start()
@@ -184,12 +191,18 @@ class ResumeTracker(
     private fun hasMusic() = (0 until player.mediaItemCount).any { infoOf(player.getMediaItemAt(it)) == null }
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (isPlaying) startTicker()
-        else {
-            ticker?.cancel()
-            // Pause, Anruf, Kopfhörer abgezogen, Ende der Warteschlange.
-            if (player.playbackState == Player.STATE_ENDED) leave("") else saveCurrent(commit = true)
-        }
+        if (isPlaying) {
+            bridging = false
+            if (ticker?.isActive != true) startTicker()
+        } else if (loopJumping()) bridging = true
+        else paused()
+    }
+
+    /** Pause, Anruf, Kopfhörer abgezogen, Ende der Warteschlange. */
+    private fun paused() {
+        bridging = false
+        ticker?.cancel()
+        if (player.playbackState == Player.STATE_ENDED) leave("") else saveCurrent(commit = true)
     }
 
     private fun enter(item: MediaItem, index: Int, manual: Boolean) {
@@ -309,6 +322,7 @@ class ResumeTracker(
         ticker = scope.launch {
             while (isActive) {
                 delay(TICK_MS)
+                if (bridging) continue
                 val cur = current ?: continue
                 cur.posMs = player.currentPosition.coerceAtLeast(0)
                 if (player.duration > 0) cur.durMs = player.duration

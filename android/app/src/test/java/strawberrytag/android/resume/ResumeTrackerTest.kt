@@ -105,9 +105,10 @@ class ResumeTrackerTest {
     private val prompt = MutableStateFlow<ResumePrompt?>(null)
     private var ask = true
     private var chosen = false
+    private var loopJumping = false
     /** Nummer des Titels im Buch, der ein Lied ist. */
     private var songInBook = 0
-    private val tracker = ResumeTracker(fake.player, store, scope, ::input, ask = { ask }, prompt = prompt, now = { now }, takeChosenPosition = { chosen.also { chosen = false } }).also { it.attach() }
+    private val tracker = ResumeTracker(fake.player, store, scope, ::input, ask = { ask }, prompt = prompt, now = { now }, takeChosenPosition = { chosen.also { chosen = false } }, loopJumping = { loopJumping }).also { it.attach() }
 
     private fun remember(chapter: Int, posMs: Long): ResumeRecord {
         val info = WorkResolver().resolve(input(book[0])) { book.map(::input) }!!
@@ -134,6 +135,27 @@ class ResumeTrackerTest {
         assertTrue(fake.playing)
         assertNull(prompt.value)
         assertEquals(3, fake.index)
+    }
+
+    @Test fun jumpingBackInALoopIsNoPause() {
+        ask = false
+        val saved = remember(4, 500_000)
+        fake.open(book, 3)
+        fake.setPlay(true)
+        fake.listener.onIsPlayingChanged(true)
+        Thread.sleep(1_200)
+        now += 5_000
+        loopJumping = true
+        fake.listener.onIsPlayingChanged(false)
+        loopJumping = false
+        assertEquals(saved, store.get(saved.work))
+        fake.listener.onIsPlayingChanged(true)
+        assertEquals(saved, store.get(saved.work))
+        // Eine Pause vor dem ersten Ton nach dem Rücksprung wird gespeichert.
+        loopJumping = true
+        fake.listener.onIsPlayingChanged(false)
+        fake.setPlay(false)
+        assertEquals(497_000L, store.get(saved.work)!!.posMs)
     }
 
     @Test fun startsOverAndKeepsThePreviousPosition() {
