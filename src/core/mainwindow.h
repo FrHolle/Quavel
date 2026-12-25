@@ -239,7 +239,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void ToggleShowHide();
   void ToggleHide();
 
-  void ShowMiniPlayer();
+  void ToggleMiniPlayer();
   void ShowMainWindowFromMiniPlayer();
   // Shows the mini player while the main window is minimized or hidden, if it should, and hides it when the main window comes back.
   void UpdateMiniPlayerVisibility();

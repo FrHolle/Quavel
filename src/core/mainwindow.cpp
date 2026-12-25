@@ -1076,7 +1076,9 @@ MainWindow::MainWindow(Application *app,
   QAction *action_mini_player = new QAction(IconLoader::Load(u"view-media-visualization"_s), tr("Mini player"), this);
   action_mini_player->setShortcut(QKeySequence(u"Ctrl+Shift+M"_s));
   ui_->menu_tools->addAction(action_mini_player);
-  QObject::connect(action_mini_player, &QAction::triggered, this, &MainWindow::ShowMiniPlayer);
+  // The shortcut only works in the windows the action was added to, the main window is hidden while the mini player is shown.
+  mini_player_->addAction(action_mini_player);
+  QObject::connect(action_mini_player, &QAction::triggered, this, &MainWindow::ToggleMiniPlayer);
   // The same action as button in the player controls, the tooltip of an action doesn't show the shortcut on its own.
   action_mini_player->setToolTip(tr("Mini player") + u" ("_s + action_mini_player->shortcut().toString(QKeySequence::NativeText) + u')');
   button_mini_player_->setDefaultAction(action_mini_player);
@@ -2004,10 +2006,17 @@ void MainWindow::ToggleHide() {
   if (isVisible()) SetHiddenInTray(true);
 }
 
-void MainWindow::ShowMiniPlayer() {
+void MainWindow::ToggleMiniPlayer() {
+
+  if (mini_player_->isVisible() && (isHidden() || isMinimized())) {
+    ShowMainWindowFromMiniPlayer();
+    return;
+  }
 
   mini_player_->Popup();
   SetHiddenInTray(true);
+  // Without the keyboard focus the mini player can't be closed with the same shortcut.
+  mini_player_->activateWindow();
 
 }
 
