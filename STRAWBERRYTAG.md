@@ -202,7 +202,13 @@ regelmäßig wiederholen. Die Dateien werden dabei nur gelesen.
 - Die Werte landen rückgängig machbar in der Spalte **BPM** der Tabelle und
   werden mit **Speichern** geschrieben.
 
-### Farben der Moodbar
+### Spektrogramm und Moodbar lesen
+
+Das **Spektrogramm** (Rechtsklick auf den Analyzer) hat eine feste Skala: Eine
+Pixelzeile steht für 86 Hz (bei 44,1 kHz), tiefe Töne stehen unten. Bei 36 Pixeln
+Höhe reicht es nur bis 3 kHz, erst ab 257 Pixeln zeigt es alles, z. B. im groß
+gezogenen Miniplayer. Die Farbe zeigt den Pegel, von Grün (leise) über Gelb
+bis Rot (laut).
 
 Die Moodbar mischt ihre Farben aus der Lautstärke in drei Bereichen (bei
 44,1 kHz): Rot bis etwa 1,4 kHz (Bass, Grundtöne), Grün bis etwa 3,1 kHz
@@ -211,6 +217,9 @@ angepasst und die Farbtöne werden neu verteilt, auch im Stil „Normal“. Die
 Farben sind deshalb keine Skala, und zwei Lieder lassen sich damit nicht
 vergleichen. Gut zu sehen ist der Aufbau eines Lieds. Tempo und Töne lassen
 sich daraus nicht ablesen, dafür ist die Moodbar zu grob.
+
+Skala, typische Muster und was Musiker daraus lesen können:
+[Spektrogramm und Moodbar lesen](docs/spektrogramm-und-moodbar.md)
 
 ## Export (CSV/HTML, Vorlagen) und Wiedergabelisten
 

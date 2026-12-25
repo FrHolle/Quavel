@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 420" width="680" height="420" font-family="sans-serif" font-size="13" fill="#222">
+<title>Skala des Spektrogramms: Frequenz nach Höhe und Pegel nach Farbe</title>
+<rect width="680" height="420" rx="8" fill="#fafafa" stroke="#ccc"/>
+<text x="24" y="32" font-weight="bold">Höhe = Frequenz (44,1 kHz)</text>
+<rect x="80" y="84" width="90" height="256" fill="#1c1c1c"/>
+<line x1="74" x2="80" y1="340.0" y2="340.0" stroke="#222"/><text x="70" y="344.0" text-anchor="end">0</text>
+<line x1="74" x2="80" y1="316.8" y2="316.8" stroke="#222"/><text x="70" y="320.8" text-anchor="end">2 kHz</text>
+<line x1="74" x2="80" y1="293.6" y2="293.6" stroke="#222"/><text x="70" y="297.6" text-anchor="end">4 kHz</text>
+<line x1="74" x2="80" y1="270.3" y2="270.3" stroke="#222"/><text x="70" y="274.3" text-anchor="end">6 kHz</text>
+<line x1="74" x2="80" y1="247.1" y2="247.1" stroke="#222"/><text x="70" y="251.1" text-anchor="end">8 kHz</text>
+<line x1="74" x2="80" y1="223.9" y2="223.9" stroke="#222"/><text x="70" y="227.9" text-anchor="end">10 kHz</text>
+<line x1="74" x2="80" y1="200.7" y2="200.7" stroke="#222"/><text x="70" y="204.7" text-anchor="end">12 kHz</text>
+<line x1="74" x2="80" y1="177.5" y2="177.5" stroke="#222"/><text x="70" y="181.5" text-anchor="end">14 kHz</text>
+<line x1="74" x2="80" y1="154.2" y2="154.2" stroke="#222"/><text x="70" y="158.2" text-anchor="end">16 kHz</text>
+<line x1="74" x2="80" y1="131.0" y2="131.0" stroke="#222"/><text x="70" y="135.0" text-anchor="end">18 kHz</text>
+<line x1="74" x2="80" y1="107.8" y2="107.8" stroke="#222"/><text x="70" y="111.8" text-anchor="end">20 kHz</text>
+<line x1="74" x2="80" y1="84.0" y2="84.0" stroke="#222"/><text x="70" y="88.0" text-anchor="end">22 kHz</text>
+<line x1="80" x2="178" y1="305" y2="305" stroke="#d07000" stroke-width="1.5"/><text x="184" y="309">36 Pixel hoch: bis 3,0 kHz</text>
+<line x1="80" x2="178" y1="241" y2="241" stroke="#d07000" stroke-width="1.5"/><text x="184" y="245">100 Pixel hoch: bis 8,5 kHz</text>
+<line x1="80" x2="178" y1="141" y2="141" stroke="#d07000" stroke-width="1.5"/><text x="184" y="145">200 Pixel hoch: bis 17,1 kHz</text>
+<line x1="80" x2="178" y1="84" y2="84" stroke="#d07000" stroke-width="1.5"/><text x="184" y="88">257 Pixel hoch: alles, bis 22 kHz</text>
+<text x="80" y="364">Eine Pixelzeile = 86 Hz</text>
+<text x="430" y="32" font-weight="bold">Farbe = Pegel (ohne Moodbar-Farben)</text>
+<rect x="430" y="84.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="86.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="88.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="90.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="92.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="94.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="96.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="98.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="100.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="102.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="104.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="106.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="108.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="110.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="112.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="114.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="116.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="118.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="120.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="122.0" width="60" height="2.3" fill="#ff0000"/>
+<rect x="430" y="124.0" width="60" height="2.3" fill="#ff1900"/>
+<rect x="430" y="126.0" width="60" height="2.3" fill="#ff2f00"/>
+<rect x="430" y="128.0" width="60" height="2.3" fill="#ff4400"/>
+<rect x="430" y="130.0" width="60" height="2.3" fill="#ff5500"/>
+<rect x="430" y="132.0" width="60" height="2.3" fill="#ff6a00"/>
+<rect x="430" y="134.0" width="60" height="2.3" fill="#ff7b00"/>
+<rect x="430" y="136.0" width="60" height="2.3" fill="#ff8800"/>
+<rect x="430" y="138.0" width="60" height="2.3" fill="#ff9900"/>
+<rect x="430" y="140.0" width="60" height="2.3" fill="#ffa600"/>
+<rect x="430" y="142.0" width="60" height="2.3" fill="#ffb200"/>
+<rect x="430" y="144.0" width="60" height="2.3" fill="#ffbf00"/>
+<rect x="430" y="146.0" width="60" height="2.3" fill="#ffcc00"/>
+<rect x="430" y="148.0" width="60" height="2.3" fill="#ffd900"/>
+<rect x="430" y="150.0" width="60" height="2.3" fill="#ffe100"/>
+<rect x="430" y="152.0" width="60" height="2.3" fill="#ffee00"/>
+<rect x="430" y="154.0" width="60" height="2.3" fill="#fff700"/>
+<rect x="430" y="156.0" width="60" height="2.3" fill="#ffff00"/>
+<rect x="430" y="158.0" width="60" height="2.3" fill="#f7ff00"/>
+<rect x="430" y="160.0" width="60" height="2.3" fill="#eeff00"/>
+<rect x="430" y="162.0" width="60" height="2.3" fill="#e6ff00"/>
+<rect x="430" y="164.0" width="60" height="2.3" fill="#e1ff00"/>
+<rect x="430" y="166.0" width="60" height="2.3" fill="#d9ff00"/>
+<rect x="430" y="168.0" width="60" height="2.3" fill="#d4ff00"/>
+<rect x="430" y="170.0" width="60" height="2.3" fill="#ccff00"/>
+<rect x="430" y="172.0" width="60" height="2.3" fill="#c8ff00"/>
+<rect x="430" y="174.0" width="60" height="2.3" fill="#c3ff00"/>
+<rect x="430" y="176.0" width="60" height="2.3" fill="#bbff00"/>
+<rect x="430" y="178.0" width="60" height="2.3" fill="#b7ff00"/>
+<rect x="430" y="180.0" width="60" height="2.3" fill="#b2ff00"/>
+<rect x="430" y="182.0" width="60" height="2.3" fill="#aeff00"/>
+<rect x="430" y="184.0" width="60" height="2.3" fill="#aaff00"/>
+<rect x="430" y="186.0" width="60" height="2.3" fill="#a6ff00"/>
+<rect x="430" y="188.0" width="60" height="2.3" fill="#a6ff00"/>
+<rect x="430" y="190.0" width="60" height="2.3" fill="#a2ff00"/>
+<rect x="430" y="192.0" width="60" height="2.3" fill="#9dff00"/>
+<rect x="430" y="194.0" width="60" height="2.3" fill="#99ff00"/>
+<rect x="430" y="196.0" width="60" height="2.3" fill="#99ff00"/>
+<rect x="430" y="198.0" width="60" height="2.3" fill="#95ff00"/>
+<rect x="430" y="200.0" width="60" height="2.3" fill="#95ff00"/>
+<rect x="430" y="202.0" width="60" height="2.3" fill="#90ff00"/>
+<rect x="430" y="204.0" width="60" height="2.3" fill="#8cff00"/>
+<rect x="430" y="206.0" width="60" height="2.3" fill="#8cff00"/>
+<rect x="430" y="208.0" width="60" height="2.3" fill="#88ff00"/>
+<rect x="430" y="210.0" width="60" height="2.3" fill="#88ff00"/>
+<rect x="430" y="212.0" width="60" height="2.3" fill="#88ff00"/>
+<rect x="430" y="214.0" width="60" height="2.3" fill="#84ff00"/>
+<rect x="430" y="216.0" width="60" height="2.3" fill="#84ff00"/>
+<rect x="430" y="218.0" width="60" height="2.3" fill="#80ff00"/>
+<rect x="430" y="220.0" width="60" height="2.3" fill="#80ff00"/>
+<rect x="430" y="222.0" width="60" height="2.3" fill="#80ff00"/>
+<rect x="430" y="224.0" width="60" height="2.3" fill="#80ff00"/>
+<rect x="430" y="226.0" width="60" height="2.3" fill="#7bff00"/>
+<rect x="430" y="228.0" width="60" height="2.3" fill="#183900"/>
+<rect x="430" y="230.0" width="60" height="2.3" fill="#1c4400"/>
+<rect x="430" y="232.0" width="60" height="2.3" fill="#204e00"/>
+<rect x="430" y="234.0" width="60" height="2.3" fill="#255800"/>
+<rect x="430" y="236.0" width="60" height="2.3" fill="#286100"/>
+<rect x="430" y="238.0" width="60" height="2.3" fill="#2c6a00"/>
+<rect x="430" y="240.0" width="60" height="2.3" fill="#307300"/>
+<rect x="430" y="242.0" width="60" height="2.3" fill="#337b00"/>
+<rect x="430" y="244.0" width="60" height="2.3" fill="#368200"/>
+<rect x="430" y="246.0" width="60" height="2.3" fill="#398900"/>
+<rect x="430" y="248.0" width="60" height="2.3" fill="#3c9000"/>
+<rect x="430" y="250.0" width="60" height="2.3" fill="#3e9600"/>
+<rect x="430" y="252.0" width="60" height="2.3" fill="#419c00"/>
+<rect x="430" y="254.0" width="60" height="2.3" fill="#43a100"/>
+<rect x="430" y="256.0" width="60" height="2.3" fill="#46a700"/>
+<rect x="430" y="258.0" width="60" height="2.3" fill="#48ac00"/>
+<rect x="430" y="260.0" width="60" height="2.3" fill="#49b000"/>
+<rect x="430" y="262.0" width="60" height="2.3" fill="#4bb500"/>
+<rect x="430" y="264.0" width="60" height="2.3" fill="#4db900"/>
+<rect x="430" y="266.0" width="60" height="2.3" fill="#4fbd00"/>
+<rect x="430" y="268.0" width="60" height="2.3" fill="#50c100"/>
+<rect x="430" y="270.0" width="60" height="2.3" fill="#52c400"/>
+<rect x="430" y="272.0" width="60" height="2.3" fill="#53c700"/>
+<rect x="430" y="274.0" width="60" height="2.3" fill="#55cb00"/>
+<rect x="430" y="276.0" width="60" height="2.3" fill="#56ce00"/>
+<rect x="430" y="278.0" width="60" height="2.3" fill="#57d000"/>
+<rect x="430" y="280.0" width="60" height="2.3" fill="#58d300"/>
+<rect x="430" y="282.0" width="60" height="2.3" fill="#59d500"/>
+<rect x="430" y="284.0" width="60" height="2.3" fill="#5ad800"/>
+<rect x="430" y="286.0" width="60" height="2.3" fill="#5bda00"/>
+<rect x="430" y="288.0" width="60" height="2.3" fill="#5cdc00"/>
+<rect x="430" y="290.0" width="60" height="2.3" fill="#5cde00"/>
+<rect x="430" y="292.0" width="60" height="2.3" fill="#5de000"/>
+<rect x="430" y="294.0" width="60" height="2.3" fill="#5ee200"/>
+<rect x="430" y="296.0" width="60" height="2.3" fill="#5fe300"/>
+<rect x="430" y="298.0" width="60" height="2.3" fill="#5fe500"/>
+<rect x="430" y="300.0" width="60" height="2.3" fill="#60e600"/>
+<rect x="430" y="302.0" width="60" height="2.3" fill="#61e800"/>
+<rect x="430" y="304.0" width="60" height="2.3" fill="#61e900"/>
+<rect x="430" y="306.0" width="60" height="2.3" fill="#61ea00"/>
+<rect x="430" y="308.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="310.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="312.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="314.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="316.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="318.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="320.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="322.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="324.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="326.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="328.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="330.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="332.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="334.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="336.0" width="60" height="2.3" fill="#1c1c1c"/>
+<rect x="430" y="338.0" width="60" height="2.3" fill="#1c1c1c"/>
+<line x1="490" x2="496" y1="124.8" y2="124.8" stroke="#222"/><text x="500" y="128.8" font-size="12">−27 dB: ab hier rot</text>
+<line x1="490" x2="496" y1="157.6" y2="157.6" stroke="#222"/><text x="500" y="161.6" font-size="12">−31 dB: gelb</text>
+<line x1="490" x2="496" y1="228.8" y2="228.8" stroke="#222"/><text x="500" y="232.8" font-size="12">−40 dB: hellgrün</text>
+<line x1="490" x2="496" y1="308.8" y2="308.8" stroke="#222"/><text x="500" y="312.8" font-size="12">−50 dB: ab hier sichtbar</text>
+<text x="24" y="392" font-size="12" fill="#555">Pegel eines reinen Tons, 0 dB = Vollaussteuerung. Der dunkle Grund steht für die Fensterfarbe.</text>
+</svg>
