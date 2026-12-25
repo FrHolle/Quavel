@@ -23,15 +23,21 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -124,6 +130,8 @@ fun NowPlayingScreen(
     var speedDialog by remember { mutableStateOf(false) }
     val spokenWork by AppResume.currentWork.collectAsState()
     val colors = MaterialTheme.colorScheme
+    // Im Querformat bliebe über der Bedienung kein Platz für das Cover.
+    val beside = rememberCompactHeight() && rememberWideWindow()
 
     Box(
         Modifier
@@ -143,10 +151,7 @@ fun NowPlayingScreen(
         }
         Box(Modifier.fillMaxSize().background(coverGradient(colors.primaryContainer.copy(alpha = 0.55f), colors.background.copy(alpha = 0.92f))))
 
-        Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        val header = @Composable {
             Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onCollapse) { Icon(Icons.Rounded.ExpandMore, stringResource(R.string.collapse)) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -175,8 +180,9 @@ fun NowPlayingScreen(
                     }
                 }
             }
-
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        }
+        val panelBox = @Composable { modifier: Modifier ->
+            Box(modifier, contentAlignment = Alignment.Center) {
                 AnimatedContent(panel, transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(250)) }, label = "panel") { p ->
                     when (p) {
                         Panel.Cover -> SwipeCover(
@@ -191,7 +197,8 @@ fun NowPlayingScreen(
                     }
                 }
             }
-
+        }
+        val controls = @Composable {
             // Titel und Tag-Knopf: Bearbeiten ist nur einen Tipp entfernt.
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -218,7 +225,7 @@ fun NowPlayingScreen(
                 }
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(if (beside) 4.dp else 12.dp))
             WavySeekBar(state.progress, state.isPlaying, onSeek = { player.seekTo((it * state.durationMs).toLong()) })
             Row(Modifier.fillMaxWidth()) {
                 Text(formatDuration(state.positionMs), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
@@ -226,7 +233,7 @@ fun NowPlayingScreen(
                 Text(formatDuration(state.durationMs), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
             }
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(if (beside) 4.dp else 12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 // Hörwerke laufen immer in ihrer Reihenfolge.
                 IconButton(onClick = player::toggleShuffle, enabled = spokenWork == null) {
@@ -243,12 +250,31 @@ fun NowPlayingScreen(
                 }
             }
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(if (beside) 4.dp else 16.dp))
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
                 BottomAction(Icons.Rounded.Lyrics, stringResource(R.string.lyrics), panel == Panel.Lyrics) { panel = if (panel == Panel.Lyrics) Panel.Cover else Panel.Lyrics }
                 BottomAction(Icons.Rounded.QueueMusic, stringResource(R.string.queue), showQueue) { showQueue = true }
                 if (spokenWork != null) BottomAction(Icons.Rounded.Speed, formatSpeed(state.speed), state.speed != 1f) { speedDialog = true }
                 BottomAction(Icons.Rounded.Bedtime, stringResource(R.string.timer), false) { sleepMenu = true }
+            }
+        }
+
+        val frame = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
+            .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)).padding(horizontal = 24.dp)
+        if (beside) {
+            Row(frame, verticalAlignment = Alignment.CenterVertically) {
+                panelBox(Modifier.weight(1f).fillMaxHeight().padding(vertical = 8.dp))
+                Spacer(Modifier.width(24.dp))
+                Column(Modifier.weight(1.3f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    header()
+                    controls()
+                }
+            }
+        } else {
+            Column(frame, horizontalAlignment = Alignment.CenterHorizontally) {
+                header()
+                panelBox(Modifier.weight(1f).fillMaxWidth())
+                controls()
             }
         }
     }
@@ -318,7 +344,7 @@ private fun SwipeCover(
     val scale by androidx.compose.animation.core.animateFloatAsState(if (playing) 1f else 0.9f, spring(dampingRatio = 0.6f), label = "scale")
     Box(
         Modifier
-            .fillMaxWidth()
+            // Ohne fillMaxWidth, damit sich das Quadrat auch nach der Höhe richtet.
             .aspectRatio(1f)
             .offset { IntOffset(offset.value.roundToInt(), 0) }
             .graphicsLayer { scaleX = scale; scaleY = scale; alpha = 1f - (abs(offset.value) / 900f).coerceIn(0f, 0.6f) }

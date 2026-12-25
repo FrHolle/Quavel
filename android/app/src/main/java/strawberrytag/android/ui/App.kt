@@ -207,7 +207,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                             windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
                         ) {
                             NavigationRailItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text(stringResource(R.string.library)) })
-                            NavigationRailItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text(stringResource(R.string.workshop), textAlign = TextAlign.Center) })
+                            NavigationRailItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text(stringResource(R.string.workshop), Modifier.padding(horizontal = 8.dp), textAlign = TextAlign.Center) })
                         }
                     }
                     Column(Modifier.weight(1f)) {

@@ -9,6 +9,7 @@ Quavel Android 0.7.2 (2026.12.25):
     * Fixed the player showing no cover and no lyrics in landscape orientation, they are next to the controls there
     * Fixed the keyboard staying open when the tag editor or another page is opened from the search
     * The search says when nothing was found instead of showing an empty page
+
 Quavel 5.3.0 (2026.12.24):
 
   Bugfixes:

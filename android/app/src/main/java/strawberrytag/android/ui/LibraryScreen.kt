@@ -181,7 +181,8 @@ fun LibraryScreen(
                 }
             }
         }
-        if (searching) {
+        // Bei wenig Höhe weichen Suchfeld und Reiter der Auswahl, sonst bliebe kaum ein Titel sichtbar.
+        if (searching && !(compact && selected.isNotEmpty())) {
             val focus = remember { FocusRequester() }
             // Beim Zurückkehren zu einer Suche mit Text bleibt die Tastatur zu.
             LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
@@ -194,7 +195,7 @@ fun LibraryScreen(
             )
         }
         LaunchedEffect(tabs.size) { if (tab >= tabs.size) tab = 0 }
-        if (!compact || selected.isNotEmpty()) tabRow(Modifier)
+        if (!compact) tabRow(Modifier)
         val contentPadding = PaddingValues(start = 8.dp, end = 8.dp, top = 8.dp, bottom = bottomPadding + 16.dp)
         when (tabs.getOrNull(tab)) {
             LibraryTab.Songs -> LazyColumn(contentPadding = contentPadding) {
@@ -395,7 +396,7 @@ fun SongListScreen(
             val details = @Composable {
                 Text(title.ifBlank { stringResource(R.string.unknown) }, style = MaterialTheme.typography.headlineSmall)
                 Text(
-                    "$subtitle · ${pluralStringResource(R.plurals.songs_count, songs.size, songs.size)} · ${formatDuration(songs.sumOf { it.durationMs })}",
+                    listOf(subtitle, pluralStringResource(R.plurals.songs_count, songs.size, songs.size), formatDuration(songs.sumOf { it.durationMs })).filter { it.isNotBlank() }.joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(Modifier.padding(vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
