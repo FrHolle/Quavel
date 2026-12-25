@@ -2,7 +2,7 @@ Strawberry Music Player
 =======================
 Changelog
 
-Quavel 5.3.1 (unreleased):
+Quavel 5.3.1 (2026.12.25):
 
   Bugfixes:
     * Ctrl+Shift+M also closes the mini player and shows the main window again

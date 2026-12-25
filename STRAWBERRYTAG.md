@@ -362,7 +362,8 @@ Wiedergabeknöpfen.
   steht der Analyzer unten, steht der Block mittig über dem Analyzer. Ohne
   Cover ist der Text neben dem Analyzer nur so breit wie nötig (höchstens
   zwei Fünftel der Breite).
-- Doppelklick holt das Hauptfenster zurück, der Miniplayer verschwindet dann.
+- Doppelklick oder noch einmal Strg+Umschalt+M holt das Hauptfenster zurück, der
+  Miniplayer verschwindet dann.
 - Der Analyzer des Miniplayers hat einen eigenen Typ und eine eigene
   Bildrate; „Colors from moodbar“ gilt für beide Analyzer. Der Nyan-Cat-
   Analyzer behält seinen blauen Hintergrund.

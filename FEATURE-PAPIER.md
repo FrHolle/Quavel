@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-24 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.3.0 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-25 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.3.1 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -156,7 +156,7 @@ Cover bzw. Songtext, Titel, Interpret, Album und Wiedergabeknöpfe bilden einen 
 einem runden Cover; Cover und Text teilen sich die Höhe, damit sie sich nicht überdecken. Querformat:
 Block links (höchstens halbe Breite), Analyzer daneben; Hochformat oder „Analyzer unten“: Block mittig
 über dem Analyzer. Ohne Cover ist der Text neben dem Analyzer nur so breit wie nötig. Verschieben per Ziehen, Größe über die Ecke,
-Mausrad = Lautstärke, Doppelklick holt das Hauptfenster zurück. Moodbar-Farben gelten für beide Analyzer.
+Mausrad = Lautstärke, Doppelklick oder Strg+Umschalt+M holt das Hauptfenster zurück. Moodbar-Farben gelten für beide Analyzer.
 Rechtsklick auf den Analyzer zeigt dessen Menü mit allen Analyzern, der Bildrate und „Colors from
 moodbar“, das Miniplayer-Menü oben als Untermenü (vorher fing der Miniplayer den Rechtsklick ab, die
 Analyzer-Auswahl war im Miniplayer nicht erreichbar). Option „Rundes Cover, dreht sich wie eine CD“
@@ -401,6 +401,12 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.3.1
+
+Release-Notes: `releases/release-notes-5.3.1.md`. Strg+Umschalt+M schließt den Miniplayer auch wieder. Die Suche in den
+Einstellungen kennt weitere geläufige Wörter je Seite (`SettingsDialog::SearchKeywords()`) und wählt eine Seite mit
+passendem Namen zuerst aus.
 
 ### Quavel 5.3.0
 
