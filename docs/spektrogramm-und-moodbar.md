@@ -22,39 +22,41 @@ hohe oben, die Farbe zeigt den Pegel.
 
 ### Höhe: die Frequenz
 
-Jede Pixelzeile steht für ein festes Band von 86 Hz (bei 44,1 kHz) oder 94 Hz
-(bei 48 kHz). Die Skala ist linear, jede Oktave braucht also doppelt so viel
-Platz wie die darunter. Das Bild wird **nicht** auf die Höhe des Analyzers
-gestreckt: Ist er niedrig, fehlen die hohen Töne.
+Das Bild zeigt bei jeder Höhe des Analyzers das ganze Spektrum. Unten ist die Skala
+fast gleichmäßig, darüber wird sie nach oben hin enger, ähnlich wie das Gehör
+Tonhöhen unterscheidet. So bleibt für Bass und Stimme genug Platz.
 
-| Höhe des Analyzers | zeigt bei 44,1 kHz | zeigt bei 48 kHz |
+| Höhe im Bild | bei 44,1 kHz | bei 48 kHz |
 |---|---|---|
-| 36 Pixel (kleinste Höhe im Hauptfenster) | bis 3,0 kHz | bis 3,3 kHz |
-| 60 Pixel | bis 5,1 kHz | bis 5,5 kHz |
-| 100 Pixel | bis 8,5 kHz | bis 9,3 kHz |
-| 200 Pixel | bis 17,1 kHz | bis 18,7 kHz |
-| ab 257 Pixel | alles (22 kHz) | alles (24 kHz) |
+| unterer Rand | 0 Hz | 0 Hz |
+| ein Viertel | 1,0 kHz | 1,1 kHz |
+| Mitte | 3,3 kHz | 3,6 kHz |
+| drei Viertel | 8,8 kHz | 9,6 kHz |
+| oberer Rand | 22 kHz | 24 kHz |
 
-Für das ganze Spektrum eignet sich deshalb der Miniplayer, groß gezogen. Gemeint
-sind Pixel der Oberfläche; bei einer Skalierung von 200 % sind es doppelt so
-viele Bildschirmpixel. Ist der Analyzer höher als 257 Pixel, bleibt der Rest
-oben leer.
+Gemessen wird in 256 Bändern von je 86 Hz (bei 44,1 kHz) oder 94 Hz (bei
+48 kHz). Fallen mehrere Bänder in eine Pixelzeile, zählt das lauteste. Sind es weniger
+Bänder als Zeilen, wie im Bass eines hohen Analyzers, wird dazwischen weich
+übergeblendet; genauer wird das Bild dort durch Vergrößern nicht. Mehr Einzelheiten
+zeigt vor allem der Miniplayer, groß gezogen.
 
 ### Farbe: der Pegel
 
-Ohne die Farben der Moodbar gehört zu jeder Farbe ein fester Pegel. Die Werte
-gelten für einen reinen Ton, 0 dB ist die Vollaussteuerung.
+Ohne die Farben der Moodbar gehört zu jeder Farbe ein fester Pegel. Auf
+dunklem Hintergrund wird es mit dem Pegel heller, auf hellem dunkler: Je stärker
+sich die Farbe abhebt, desto lauter. Die Werte gelten für einen reinen Ton, 0 dB ist
+die Vollaussteuerung.
 
-| Farbe | Pegel im Band |
-|---|---|
-| Hintergrund | unter −50 dB |
-| Grün, nach oben hin dunkler | −50 bis −40 dB |
-| Hellgrün bis Gelbgrün | −40 bis −31 dB |
-| Gelb bis Orange | −31 bis −27 dB |
-| Rot | über −27 dB |
+| Pegel im Band | dunkler Hintergrund | heller Hintergrund |
+|---|---|---|
+| unter −70 dB | Hintergrund | Hintergrund |
+| −55 dB | Violett | Hellgelb |
+| −40 dB | Rot | Orange |
+| −25 dB | Orange | Dunkelrosa |
+| ab −10 dB | Hellgelb | Dunkelviolett |
 
-- Dunkelgrün ist also **lauter** als das kräftige Grün am unteren Ende.
-- Rot heißt nicht übersteuert, sondern nur laut in diesem Band.
+- Die hellste oder dunkelste Farbe heißt nicht übersteuert, sondern nur laut in
+  diesem Band.
 - Gemessen wird vor ReplayGain, Equalizer und Lautstärkeregler. Zwei Lieder
   lassen sich deshalb vergleichen, so wie sie in der Datei stehen.
 
@@ -81,12 +83,12 @@ der Moodbar an der aktuellen Stelle. Dann bedeuten:
 
 - **Höhe:** wie oben die Frequenz
 - **Helligkeit:** der Pegel, leise Stellen verlaufen in den Hintergrund, laute
-  werden heller
+  heben sich stärker ab
 - **Farbton:** die Klangfarbe der ganzen Spalte, er wechselt weich mit dem Lied
 
 Man sieht so Abschnitte und Einzelheiten zugleich: Wechselt der Farbton,
-beginnt oft ein neuer Teil. Dafür fällt die feste Pegelskala weg. Für Vergleiche
-von Pegeln schaltet man die Farben besser aus.
+beginnt oft ein neuer Teil. Pegel lassen sich dabei schlechter ablesen, zum
+Vergleichen schaltet man die Farben besser aus.
 
 ### Typische Muster
 
@@ -95,15 +97,12 @@ von Pegeln schaltet man die Farben besser aus.
 | Kurze Säulen ganz unten, regelmäßig | Bassdrum |
 | Senkrechte Striche über viele Zeilen | Schläge wie Snare, Klatschen |
 | Kurze Striche nur weit oben | Becken, Hi-Hat, Zischlaute |
-| Mehrere waagerechte Linien in gleichem Abstand | ein gehaltener Ton mit Obertönen |
+| Mehrere waagerechte Linien übereinander, nach oben enger | ein gehaltener Ton mit Obertönen |
 | Wellige Linien | Vibrato, Gesang |
 | Scharfe Kante oben, darüber nichts | Höhen abgeschnitten, oft durch verlustbehaftete Kompression |
 
 Die scharfe Kante ist nur ein Hinweis: Auch alte oder dumpfe Aufnahmen haben
-wenig Höhen, und unter 200 Pixeln Höhe ist der Bereich gar nicht zu sehen.
-
-Sehr laute Töne ziehen einen senkrechten Schleier über benachbarte Zeilen. Der
-kommt von der Auswertung und ist nicht in der Musik.
+wenig Höhen.
 
 ## Moodbar
 
@@ -158,6 +157,6 @@ gibt es auch das Mitklopfen.
 ### Warum keine Töne
 
 Ein Band ist 86 Hz breit. Um den Kammerton (440 Hz) liegen Halbtöne nur etwa
-26 Hz auseinander, drei bis vier Halbtöne fallen also in dieselbe Zeile. Erst ab
+26 Hz auseinander, drei bis vier Halbtöne fallen also in dasselbe Band. Erst ab
 etwa 1,5 kHz liegen benachbarte Halbtöne ein Band auseinander, dort klingen aber
 überwiegend Obertöne.

@@ -204,11 +204,10 @@ regelmäßig wiederholen. Die Dateien werden dabei nur gelesen.
 
 ### Spektrogramm und Moodbar lesen
 
-Das **Spektrogramm** (Rechtsklick auf den Analyzer) hat eine feste Skala: Eine
-Pixelzeile steht für 86 Hz (bei 44,1 kHz), tiefe Töne stehen unten. Bei 36 Pixeln
-Höhe reicht es nur bis 3 kHz, erst ab 257 Pixeln zeigt es alles, z. B. im groß
-gezogenen Miniplayer. Die Farbe zeigt den Pegel, von Grün (leise) über Gelb
-bis Rot (laut).
+Das **Spektrogramm** (Rechtsklick auf den Analyzer) hat eine feste Skala: Es
+zeigt bei jeder Höhe das ganze Spektrum, tiefe Töne unten, in der Mitte stehen
+3,3 kHz (bei 44,1 kHz). Die Farbe zeigt den Pegel: Je stärker sie sich vom
+Hintergrund abhebt, desto lauter.
 
 Die Moodbar mischt ihre Farben aus der Lautstärke in drei Bereichen (bei
 44,1 kHz): Rot bis etwa 1,4 kHz (Bass, Grundtöne), Grün bis etwa 3,1 kHz

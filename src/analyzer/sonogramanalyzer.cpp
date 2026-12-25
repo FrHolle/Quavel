@@ -22,6 +22,9 @@
  */
 
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
 
 #include <QtGlobal>
 #include <QPainter>
@@ -34,10 +37,97 @@
 
 #include "sonogramanalyzer.h"
 
+namespace {
+
+// A pure tone at full scale has this value in its band.
+constexpr double kFullScale = 512.0;
+
+// The levels shown, in decibels relative to a pure tone at full scale.
+constexpr double kMinDecibels = -70.0;
+constexpr double kMaxDecibels = -10.0;
+
+// The highest frequency divided by the frequency where the scale changes from linear to logarithmic, which is 700 Hz with 44.1 kHz.
+constexpr double kScaleRatio = 22050.0 / 700.0;
+
+// The colors after the window color, ordered by their brightness, so louder is always brighter on dark and always darker on light backgrounds.
+constexpr std::array<QRgb, 4> kColorsOnDark = { 0xff8b2c95, 0xffdd4a3f, 0xfffca50a, 0xfffcffa4 };
+constexpr std::array<QRgb, 4> kColorsOnLight = { 0xfffcd34d, 0xfff07c1e, 0xffc02f5b, 0xff3b0f5e };
+
+bool IsDark(const QColor &color) {
+  return qGray(color.rgb()) < 128;
+}
+
+QColor BlendColors(const QColor &from, const QColor &to, const double f) {
+
+  const auto blend = [f](const int a, const int b) { return a + static_cast<int>(std::lround((b - a) * f)); };
+  return QColor(blend(from.red(), to.red()), blend(from.green(), to.green()), blend(from.blue(), to.blue()), blend(from.alpha(), to.alpha()));
+
+}
+
+}  // namespace
+
 const char *SonogramAnalyzer::kName = QT_TRANSLATE_NOOP("AnalyzerContainer", "Sonogram");
 
 SonogramAnalyzer::SonogramAnalyzer(QWidget *parent)
-    : AnalyzerBase(parent, 9) {}
+    : AnalyzerBase(parent, 9),
+      window_(static_cast<size_t>(fht_->size())) {
+
+  // A Hann window, without it a loud tone spreads over many bands.
+  for (size_t i = 0; i < window_.size(); ++i) {
+    window_[i] = static_cast<float>(0.5 - 0.5 * std::cos(2.0 * M_PI * static_cast<double>(i) / static_cast<double>(window_.size())));
+  }
+
+}
+
+double SonogramAnalyzer::BandAtPosition(const double position, const int bands) {
+
+  return static_cast<double>(bands - 1) * (std::pow(1.0 + kScaleRatio, std::clamp(position, 0.0, 1.0)) - 1.0) / kScaleRatio;
+
+}
+
+float SonogramAnalyzer::RowValue(const std::vector<float> &spectrum, const int row, const int rows) {
+
+  if (spectrum.empty() || rows <= 0) return 0.0F;
+
+  const int bands = static_cast<int>(spectrum.size());
+
+  const double center = BandAtPosition((row + 0.5) / rows, bands);
+  const int left = std::clamp(static_cast<int>(center), 0, bands - 1);
+  const int right = std::min(left + 1, bands - 1);
+  const float f = static_cast<float>(center - left);
+  float value = spectrum[static_cast<size_t>(left)] * (1.0F - f) + spectrum[static_cast<size_t>(right)] * f;
+
+  // The strongest band is used instead of the average, so a single tone is as strong in a row with many bands as in a row with one.
+  const int first = static_cast<int>(std::ceil(BandAtPosition(static_cast<double>(row) / rows, bands)));
+  const int last = std::min(static_cast<int>(std::floor(BandAtPosition(static_cast<double>(row + 1) / rows, bands))), bands - 1);
+  for (int band = std::max(0, first); band <= last; ++band) {
+    value = std::max(value, spectrum[static_cast<size_t>(band)]);
+  }
+
+  return value;
+
+}
+
+double SonogramAnalyzer::Level(const float value) {
+
+  if (!(value > 0.0F)) return 0.0;
+
+  const double decibels = 10.0 * std::log10(static_cast<double>(value) / kFullScale);
+  return std::clamp((decibels - kMinDecibels) / (kMaxDecibels - kMinDecibels), 0.0, 1.0);
+
+}
+
+QColor SonogramAnalyzer::LevelColor(const double level, const QColor &window_color) {
+
+  const std::array<QRgb, 4> &colors = IsDark(window_color) ? kColorsOnDark : kColorsOnLight;
+
+  const double position = std::clamp(level, 0.0, 1.0) * static_cast<double>(colors.size());
+  const size_t index = std::min(static_cast<size_t>(position), colors.size() - 1);
+  const QColor from = index == 0 ? window_color : QColor::fromRgb(colors[index - 1]);
+
+  return BlendColors(from, QColor::fromRgb(colors[index]), position - static_cast<double>(index));
+
+}
 
 void SonogramAnalyzer::resizeEvent(QResizeEvent *e) {
 
@@ -73,39 +163,20 @@ void SonogramAnalyzer::analyze(QPainter &p, const Scope &s, const bool new_frame
   QImage column(1, height(), QImage::Format_ARGB32);
   column.fill(window_color);
 
-  Scope::const_iterator it = s.begin(), end = s.end();
-
-  for (int y = height() - 1; y > 0; --y) {
+  const QColor loud_mood = IsDark(window_color) ? built_mood_.lighter(170) : built_mood_.darker(170);
+  const int rows = height();
+  for (int row = 0; row < rows; ++row) {
+    const double level = Level(RowValue(s, row, rows));
     QColor c;
     if (built_mood_.isValid()) {
-      // Quiet parts fade from the background into the mood color, loud parts glow from it towards white.
-      if (it >= end || *it < .005) {
-        c = window_color;
-      }
-      else {
-        const double level = *it < .05 ? static_cast<double>(*it) / .05 * 0.5 : 0.5 + 0.5 * qMin(1.0, static_cast<double>(*it));
-        const QColor from = level < 0.5 ? window_color : built_mood_;
-        const QColor to = level < 0.5 ? built_mood_ : built_mood_.lighter(170);
-        const double f = level < 0.5 ? level * 2.0 : (level - 0.5) * 2.0;
-        c = QColor(from.red() + static_cast<int>((to.red() - from.red()) * f), from.green() + static_cast<int>((to.green() - from.green()) * f), from.blue() + static_cast<int>((to.blue() - from.blue()) * f), from.alpha() + static_cast<int>((to.alpha() - from.alpha()) * f));
-      }
-    }
-    else if (it >= end || *it < .005) {
-      c = window_color;
-    }
-    else if (*it < .05) {
-      c.setHsv(95, 255, 255 - static_cast<int>(*it * 4000.0));
-    }
-    else if (*it < 1.0) {
-      c.setHsv(95 - static_cast<int>(*it * 90.0), 255, 255);
+      // Quiet parts fade from the background into the mood color, loud parts get brighter on dark and darker on light backgrounds.
+      c = level < 0.5 ? BlendColors(window_color, built_mood_, level * 2.0) : BlendColors(built_mood_, loud_mood, (level - 0.5) * 2.0);
     }
     else {
-      c = Qt::red;
+      c = LevelColor(level, window_color);
     }
 
-    reinterpret_cast<QRgb*>(column.scanLine(y))[0] = c.rgba();
-
-    if (it < end) ++it;
+    reinterpret_cast<QRgb*>(column.scanLine(rows - 1 - row))[0] = c.rgba();
   }
 
   QPainter canvas_painter(&canvas_);
@@ -120,8 +191,13 @@ void SonogramAnalyzer::analyze(QPainter &p, const Scope &s, const bool new_frame
 
 void SonogramAnalyzer::transform(Scope &scope) {
 
+  for (size_t i = 0; i < window_.size() && i < scope.size(); ++i) {
+    scope[i] *= window_[i];
+  }
+
+  // The window halves the amplitude of a tone, so its power is multiplied by 4.
   fht_->power2(scope.data());
-  fht_->scale(scope.data(), 1.0 / 256);
+  fht_->scale(scope.data(), 4.0F / 256.0F);
   scope.resize(static_cast<size_t>(fht_->size() / 2));
 
 }

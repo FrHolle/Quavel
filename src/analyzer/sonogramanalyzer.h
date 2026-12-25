@@ -24,6 +24,8 @@
 #ifndef SONOGRAMANALYZER_H
 #define SONOGRAMANALYZER_H
 
+#include <vector>
+
 #include <QPixmap>
 #include <QColor>
 #include <QPainter>
@@ -38,6 +40,16 @@ class SonogramAnalyzer : public AnalyzerBase {
 
   static const char *kName;
 
+  // The band of the spectrum at a position from 0.0 at the bottom to 1.0 at the top.
+  // The scale is close to linear for low tones and logarithmic above, so the whole spectrum fits in every height and the bass keeps enough room.
+  static double BandAtPosition(const double position, const int bands);
+  // The strongest value of the bands shown in a row, counted from the bottom. Between two bands the value is interpolated.
+  static float RowValue(const std::vector<float> &spectrum, const int row, const int rows);
+  // The level from 0.0, which isn't visible, to 1.0 for a value of the spectrum, linear in decibels.
+  static double Level(const float value);
+  // The color of a level, it starts with the window color and its contrast to it only gets stronger.
+  static QColor LevelColor(const double level, const QColor &window_color);
+
  protected:
   void resizeEvent(QResizeEvent *e) override;
   void paletteChange() override;
@@ -47,6 +59,7 @@ class SonogramAnalyzer : public AnalyzerBase {
 
  private:
   QPixmap canvas_;
+  std::vector<float> window_;  // The window function the samples are multiplied with.
   QColor built_mood_;  // Invalid while the classic colors are used.
 };
 
