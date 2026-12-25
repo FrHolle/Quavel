@@ -136,6 +136,7 @@ class SettingsDialog : public QDialog {
     QScrollArea *scroll_area_;
     SettingsPage *page_;
     QList<SettingsSearch::Entry> search_entries_;
+    QStringList search_keywords_;
   };
 
   // QDialog
@@ -147,6 +148,9 @@ class SettingsDialog : public QDialog {
 
   QTreeWidgetItem *AddCategory(const QString &name);
   void AddPage(const Page id, SettingsPage *page, QTreeWidgetItem *parent = nullptr);
+
+  // Other common words for a page which are not in its texts, so the search finds it by them too.
+  static QString SearchKeywords(const Page id);
 
   void Apply();
   void Save();

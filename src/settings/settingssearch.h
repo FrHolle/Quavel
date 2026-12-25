@@ -44,6 +44,12 @@ QString PlainText(const QString &text);
 // Returns whether the text has all words of the query, in any order and case. An empty query matches nothing.
 bool Matches(const QString &text, const QString &query);
 
+// Returns whether one of the texts matches the query.
+bool MatchesAny(const QStringList &texts, const QString &query);
+
+// The search words of a page from a text where they are separated by commas.
+QStringList Keywords(const QString &text);
+
 // The labels, buttons, groups, tabs, tooltips and the entries of the selection lists of a page.
 // Must be called before the settings are loaded, so names, addresses and other values of the user are never part of it. The text of input fields is not read at all.
 QList<Entry> Index(QWidget *page);

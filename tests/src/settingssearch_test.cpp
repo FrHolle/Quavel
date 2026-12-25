@@ -28,6 +28,7 @@
 #include <QList>
 #include <QPushButton>
 #include <QString>
+#include <QStringList>
 #include <QTabWidget>
 #include <QVBoxLayout>
 #include <QWidget>
@@ -59,6 +60,21 @@ TEST(SettingsSearchTest, Matches) {
   EXPECT_TRUE(SettingsSearch::Matches(u"Überblenden"_s, u"überbl"_s));
   EXPECT_FALSE(SettingsSearch::Matches(u"Show tray icon"_s, QString()));
   EXPECT_FALSE(SettingsSearch::Matches(u"Show tray icon"_s, u"  "_s));
+
+}
+
+TEST(SettingsSearchTest, Keywords) {
+
+  const QStringList keywords = SettingsSearch::Keywords(u"album art,  cover  art, , artwork"_s);
+  EXPECT_EQ(keywords, QStringList() << u"album art"_s << u"cover art"_s << u"artwork"_s);
+  EXPECT_TRUE(SettingsSearch::Keywords(QString()).isEmpty());
+
+  EXPECT_TRUE(SettingsSearch::MatchesAny(keywords, u"COVER"_s));
+  EXPECT_TRUE(SettingsSearch::MatchesAny(keywords, u"art album"_s));
+  // The words of the query have to be in the same search word.
+  EXPECT_FALSE(SettingsSearch::MatchesAny(keywords, u"album cover"_s));
+  EXPECT_FALSE(SettingsSearch::MatchesAny(keywords, u"lyrics"_s));
+  EXPECT_FALSE(SettingsSearch::MatchesAny(keywords, QString()));
 
 }
 

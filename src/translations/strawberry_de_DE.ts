@@ -7947,6 +7947,51 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Settings pages</source>
       <translation>Einstellungsseiten</translation>
     </message>
+    <message>
+      <source>library</source>
+      <comment>Search words for a settings page, separated by commas</comment>
+      <translation>Sammlung, Mediathek</translation>
+    </message>
+    <message>
+      <source>sound, speakers, crossfade</source>
+      <comment>Search words for a settings page, separated by commas</comment>
+      <translation>Sound, Lautsprecher, Crossfade</translation>
+    </message>
+    <message>
+      <source>playlists</source>
+      <comment>Search words for a settings page, separated by commas</comment>
+      <translation>Playlists</translation>
+    </message>
+    <message>
+      <source>album art, cover art, artwork</source>
+      <comment>Search words for a settings page, separated by commas</comment>
+      <translation>Cover, Albumcover, Albumbilder, Artwork</translation>
+    </message>
+    <message>
+      <source>song texts</source>
+      <comment>Search words for a settings page, separated by commas</comment>
+      <translation>Lyrics</translation>
+    </message>
+    <message>
+      <source>conversion, encoder</source>
+      <comment>Search words for a settings page, separated by commas</comment>
+      <translation>Konvertierung, konvertieren, transkodieren, Encoder</translation>
+    </message>
+    <message>
+      <source>theme, look</source>
+      <comment>Search words for a settings page, separated by commas</comment>
+      <translation>Aussehen, Design, Theme</translation>
+    </message>
+    <message>
+      <source>hotkeys, keyboard shortcuts</source>
+      <comment>Search words for a settings page, separated by commas</comment>
+      <translation>Tastenkombinationen, Tastaturkürzel, Shortcuts, Hotkeys</translation>
+    </message>
+    <message>
+      <source>mood bar</source>
+      <comment>Search words for a settings page, separated by commas</comment>
+      <translation>Moodbar</translation>
+    </message>
   </context>
   <context>
     <name>SmartPlaylistQuerySearchPage</name>

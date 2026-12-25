@@ -379,7 +379,36 @@ void SettingsDialog::AddPage(const Page id, SettingsPage *page, QTreeWidgetItem 
   page_data.scroll_area_ = area;
   page_data.page_ = page;
   page_data.search_entries_ = SettingsSearch::Index(page);
+  page_data.search_keywords_ = SettingsSearch::Keywords(SearchKeywords(id));
   pages_[id] = page_data;
+
+}
+
+QString SettingsDialog::SearchKeywords(const Page id) {
+
+  // The translations are the words someone would look for in that language, not a word by word translation.
+  switch (id) {
+    case Page::Collection:
+      return tr("library", "Search words for a settings page, separated by commas");
+    case Page::Backend:
+      return tr("sound, speakers, crossfade", "Search words for a settings page, separated by commas");
+    case Page::Playlist:
+      return tr("playlists", "Search words for a settings page, separated by commas");
+    case Page::Covers:
+      return tr("album art, cover art, artwork", "Search words for a settings page, separated by commas");
+    case Page::Lyrics:
+      return tr("song texts", "Search words for a settings page, separated by commas");
+    case Page::Transcoding:
+      return tr("conversion, encoder", "Search words for a settings page, separated by commas");
+    case Page::Appearance:
+      return tr("theme, look", "Search words for a settings page, separated by commas");
+    case Page::GlobalShortcuts:
+      return tr("hotkeys, keyboard shortcuts", "Search words for a settings page, separated by commas");
+    case Page::Moodbar:
+      return tr("mood bar", "Search words for a settings page, separated by commas");
+    default:
+      return QString();
+  }
 
 }
 
@@ -450,12 +479,16 @@ void SettingsDialog::SearchTextChanged() {
 
   // Hide the pages without a match.
   const QList<PageData> pages = pages_.values();
+  QList<QTreeWidgetItem*> named_items;
   for (const PageData &page : pages) {
-    page.item_->setHidden(!query.isEmpty() && !SettingsSearch::Matches(page.item_->text(0), query) && SettingsSearch::Find(page.search_entries_, page.page_, query).isEmpty());
+    const bool named = SettingsSearch::Matches(page.item_->text(0), query) || SettingsSearch::MatchesAny(page.search_keywords_, query);
+    if (named) named_items << page.item_;
+    page.item_->setHidden(!query.isEmpty() && !named && SettingsSearch::Find(page.search_entries_, page.page_, query).isEmpty());
   }
 
-  // Hide the categories without a page, and select the first page which is found.
+  // Hide the categories without a page, and select the first page which is found, preferably one found by its name instead of by a text on it.
   QTreeWidgetItem *first_item = nullptr;
+  bool first_item_named = false;
   bool found = false;
   for (int i = 0; i < ui_->list->topLevelItemCount(); ++i) {
     QTreeWidgetItem *category = ui_->list->topLevelItem(i);
@@ -464,7 +497,12 @@ void SettingsDialog::SearchTextChanged() {
       QTreeWidgetItem *item = category->child(j);
       if (item->isHidden()) continue;
       category_found = true;
-      if (!first_item && item->flags() & Qt::ItemIsSelectable) first_item = item;
+      if (!(item->flags() & Qt::ItemIsSelectable)) continue;
+      const bool named = named_items.contains(item);
+      if (!first_item || (named && !first_item_named)) {
+        first_item = item;
+        first_item_named = named;
+      }
     }
     category->setHidden(!query.isEmpty() && !category_found);
     if (category_found) found = true;

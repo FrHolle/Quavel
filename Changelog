@@ -6,6 +6,8 @@ Quavel 5.3.1 (unreleased):
 
   Bugfixes:
     * Ctrl+Shift+M also closes the mini player and shows the main window again
+    * The search in the settings also finds pages by other common words, for example "artwork" for the covers and "library" for the collection
+    * The search in the settings selects a page with a matching name before pages which only contain the text
 
 Quavel Android 0.7.2 (2026.12.25):
 

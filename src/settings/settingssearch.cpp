@@ -98,6 +98,27 @@ bool Matches(const QString &text, const QString &query) {
 
 }
 
+bool MatchesAny(const QStringList &texts, const QString &query) {
+
+  for (const QString &text : texts) {
+    if (Matches(text, query)) return true;
+  }
+  return false;
+
+}
+
+QStringList Keywords(const QString &text) {
+
+  QStringList keywords;
+  const QStringList parts = text.split(u',', Qt::SkipEmptyParts);
+  for (const QString &part : parts) {
+    const QString keyword = part.simplified();
+    if (!keyword.isEmpty()) keywords << keyword;
+  }
+  return keywords;
+
+}
+
 QList<Entry> Index(QWidget *page) {
 
   QList<Entry> entries;
@@ -143,11 +164,7 @@ QList<QWidget*> Find(const QList<Entry> &entries, const QWidget *page, const QSt
   QList<QWidget*> widgets;
   for (const Entry &entry : entries) {
     if (!entry.widget || !IsReachable(entry.widget, page)) continue;
-    for (const QString &text : entry.texts) {
-      if (!Matches(text, query)) continue;
-      widgets << entry.widget;
-      break;
-    }
+    if (MatchesAny(entry.texts, query)) widgets << entry.widget;
   }
   return widgets;
 
