@@ -341,11 +341,57 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+      # The installer is also kept alone, SignPath takes it from this workflow artifact.
+      - name: Keep the unsigned installer for signing
+        id: unsigned
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quavel-installer-unsigned
+          path: build/release-files/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
+    outputs:
+      unsigned-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
+
+  # Code signing with SignPath Foundation, the private key stays in their HSM, the workflow never sees it.
+  # Runs only when the repository variable SIGNPATH_ORGANIZATION_ID is set, so releases are built unsigned until SignPath has accepted the project.
+  # Needs the repository secret SIGNPATH_API_TOKEN and the variables SIGNPATH_ORGANIZATION_ID, SIGNPATH_PROJECT_SLUG and SIGNPATH_SIGNING_POLICY_SLUG, see dist/windows/SIGNING.md.
+  sign:
+    name: Sign the installer with SignPath
+    needs: build-windows
+    if: github.repository == 'FrHolle/Quavel' && (github.event_name == 'release' || inputs.upload) && vars.SIGNPATH_ORGANIZATION_ID != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+
+      - name: Submit the signing request
+        uses: signpath/github-action-submit-signing-request@a2c5b60d9c75f073142b653c354b632eedce097b # v3.2
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ needs.build-windows.outputs.unsigned-artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Keep the signed installer
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: quavel-installer-signed
+          path: signed/*-setup.exe
+          if-no-files-found: error
+          retention-days: 7
+
   # Only this job gets write access, so the build steps, the container and the actions above run with a read-only token.
   upload:
     name: Attach to the release
-    needs: build-windows
-    if: github.repository == 'FrHolle/Quavel' && (github.event_name == 'release' || inputs.upload)
+    needs: [build-windows, sign]
+    # The signing job is skipped until SignPath is set up, a failed signing must not release an unsigned installer.
+    if: ${{ !cancelled() && needs.build-windows.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') && github.repository == 'FrHolle/Quavel' && (github.event_name == 'release' || inputs.upload) }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -358,6 +404,28 @@ jobs:
         with:
           name: quavel-windows
           path: release-files
+
+      - name: Get the signed installer
+        if: needs.sign.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: quavel-installer-signed
+          path: signed
+
+      # The checksum of the installer is made again, the signature changes the file.
+      - name: Replace the installer by the signed one
+        if: needs.sign.result == 'success'
+        run: |
+          set -e
+          cd release-files
+          installer="$(ls -1 *-setup.exe)"
+          if [ ! -f "../signed/${installer}" ]; then
+            echo "Signed ${installer} is missing." >&2
+            exit 1
+          fi
+          cp "../signed/${installer}" "${installer}"
+          sha256sum "${installer}" > "${installer}.sha256"
+          cat "${installer}.sha256"
 
       - name: Upload to the release
         env:
