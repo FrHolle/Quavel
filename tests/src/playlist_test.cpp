@@ -48,6 +48,10 @@
 #include <QtDebug>
 #include <QMimeData>
 #include <QUrl>
+#include <QList>
+#include <QToolButton>
+#include <QMenu>
+#include <QAction>
 #include <QByteArray>
 #include <QDataStream>
 #include <QIODevice>
@@ -465,6 +469,24 @@ TEST_F(PlaylistTest, RepeatQueue) {
   playlist_.set_current_row(-1);
   EXPECT_EQ(1, playlist_.queue()->ItemCount());
   EXPECT_EQ(0, playlist_.next_row());
+
+}
+
+// Every repeat mode explains itself in the menu, and the button says which one is used.
+TEST_F(PlaylistTest, RepeatModesAreExplained) {
+
+  PlaylistSequence sequence(nullptr, new DummySettingsProvider);
+  const QToolButton *button = sequence.findChild<QToolButton*>(u"repeat"_s);
+  ASSERT_TRUE(button);
+  EXPECT_TRUE(sequence.repeat_menu()->toolTipsVisible());
+  const QList<QAction*> actions = sequence.repeat_menu()->actions();
+  EXPECT_EQ(7, actions.count());
+  for (QAction *action : actions) {
+    EXPECT_NE(action->text(), action->toolTip()) << action->text().toStdString();
+    action->trigger();
+    EXPECT_EQ(action->text(), button->accessibleName());
+    EXPECT_TRUE(button->toolTip().contains(action->toolTip().toHtmlEscaped()));
+  }
 
 }
 

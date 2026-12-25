@@ -34,6 +34,7 @@
 
 class QMenu;
 class QAction;
+class QActionGroup;
 
 class SettingsProvider;
 class Ui_PlaylistSequence;
@@ -98,6 +99,7 @@ class PlaylistSequence : public QWidget {
 
   QMenu *repeat_menu_;
   QMenu *shuffle_menu_;
+  QActionGroup *repeat_group_;
 
   bool loading_;
   RepeatMode repeat_mode_;

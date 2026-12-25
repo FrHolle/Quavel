@@ -1032,6 +1032,7 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(ui_->multi_loading_indicator, &MultiLoadingIndicator::TaskCountChange, this, &MainWindow::TaskCountChanged);
 
   ui_->track_slider->Init();
+  ui_->menu_loop->setToolTipsVisible(true);
   ui_->track_slider->AddMenuActions(ui_->menu_loop->actions());
 
 #ifdef HAVE_MOODBAR

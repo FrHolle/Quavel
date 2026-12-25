@@ -432,6 +432,7 @@ void TrackSlider::AddMenuActions(const QList<QAction*> &actions) {
 #if defined(HAVE_MOODBAR) || defined(HAVE_WAVEFORM)
   seekbar_menu_->addSeparator();
   seekbar_menu_->addActions(actions);
+  seekbar_menu_->setToolTipsVisible(true);
 #else
   Q_UNUSED(actions)
 #endif

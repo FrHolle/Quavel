@@ -333,7 +333,7 @@ die Schreibweise auf Wunsch beachten.
 
 ### A-B-Schleife zum Üben
 
-**Musik → A-B-Schleife** wiederholt einen Abschnitt des laufenden Titels, bis
+**Wiedergabe → A-B-Schleife** wiederholt einen Abschnitt des laufenden Titels, bis
 er entfernt wird. Dieselben Befehle stehen im Rechtsklick-Menü der
 Positionsleiste, die Tasten gelten auch im Miniplayer.
 
@@ -351,15 +351,20 @@ Positionsleiste, die Tasten gelten auch im Miniplayer.
 - Der Sprung zurück ist nicht völlig nahtlos, je nach Format ist eine kurze
   Lücke zu hören.
 
-### Titel und Warteschlange wiederholen
+### Titel, Album, Wiedergabeliste oder Warteschlange wiederholen
 
-Der Knopf **Wiederholen** unter der Wiedergabeliste kennt neben Album und
-Wiedergabeliste auch:
+Der Knopf **Wiederholen** unter der Wiedergabeliste erklärt jeden Modus, wenn
+der Mauszeiger darauf stehen bleibt. Der Hinweis am Knopf nennt den
+eingestellten Modus.
 
 - **Titel wiederholen**: Der laufende Titel beginnt immer wieder von vorn.
   Titel in der Warteschlange kommen trotzdem zuerst dran.
-- **Warteschlange wiederholen**: Gespielte Titel kommen wieder ans Ende der
-  Warteschlange, sie läuft so im Kreis. Ohne Warteschlange läuft die
+- **Album wiederholen**: Die Titel des laufenden Albums laufen im Kreis.
+- **Wiedergabeliste wiederholen**: Alle Titel der Liste laufen durch, danach
+  geht es oben wieder los. Titel in der Warteschlange kommen nur einmal
+  dazwischen.
+- **Warteschlange wiederholen**: Nur die Titel, die in der Warteschlange stehen
+  (markieren, Strg+D), laufen im Kreis, nicht die ganze Liste. Ohne Warteschlange läuft die
   Wiedergabeliste einmal durch.
 
 ## Miniplayer

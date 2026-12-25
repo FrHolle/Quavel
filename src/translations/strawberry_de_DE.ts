@@ -4323,8 +4323,8 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Quavel</translation>
     </message>
     <message>
-      <source>&amp;Music</source>
-      <translation>&amp;Musik</translation>
+      <source>&amp;Playback</source>
+      <translation>&amp;Wiedergabe</translation>
     </message>
     <message>
       <source>P&amp;laylist</source>
@@ -4947,16 +4947,16 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Anfang der Schleife setzen (A)</translation>
     </message>
     <message>
-      <source>Starts the loop at the current position</source>
-      <translation>Beginnt die Schleife an der aktuellen Stelle</translation>
+      <source>Repeats a section of the track, for example to practise it. Set the start here, then the end</source>
+      <translation>Wiederholt einen Abschnitt des Titels, zum Beispiel zum Üben. Hier den Anfang setzen, danach das Ende</translation>
     </message>
     <message>
       <source>Set end of the loop (B)</source>
       <translation>Ende der Schleife setzen (B)</translation>
     </message>
     <message>
-      <source>Ends the loop at the current position and repeats it</source>
-      <translation>Beendet die Schleife an der aktuellen Stelle und wiederholt sie</translation>
+      <source>Sets the end at the current position, the section from A to B is repeated from now on</source>
+      <translation>Setzt das Ende an die aktuelle Stelle, ab jetzt wird der Abschnitt von A bis B wiederholt</translation>
     </message>
     <message>
       <source>Remove loop</source>
@@ -6306,8 +6306,32 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Warteschlange wiederholen</translation>
     </message>
     <message>
-      <source>Puts played tracks back at the end of the queue</source>
-      <translation>Stellt gespielte Titel wieder ans Ende der Warteschlange</translation>
+      <source>Playback stops after the last track of the playlist</source>
+      <translation>Nach dem letzten Titel der Wiedergabeliste ist Schluss</translation>
+    </message>
+    <message>
+      <source>The current track starts again and again, tracks in the queue are played first</source>
+      <translation>Der laufende Titel beginnt immer wieder von vorn, Titel in der Warteschlange kommen zuerst dran</translation>
+    </message>
+    <message>
+      <source>The tracks of the current album are played again and again</source>
+      <translation>Die Titel des laufenden Albums werden immer wieder gespielt</translation>
+    </message>
+    <message>
+      <source>All tracks of the playlist are played, then it starts again from the top. Tracks in the queue are only played once in between</source>
+      <translation>Alle Titel der Wiedergabeliste werden gespielt, danach geht es oben wieder los. Titel in der Warteschlange kommen nur einmal dazwischen</translation>
+    </message>
+    <message>
+      <source>Only the tracks you added to the queue are played again and again, not the whole playlist</source>
+      <translation>Nur die Titel, die Sie in die Warteschlange gestellt haben, werden immer wieder gespielt, nicht die ganze Wiedergabeliste</translation>
+    </message>
+    <message>
+      <source>Playback stops after each track until you continue</source>
+      <translation>Nach jedem Titel hält die Wiedergabe an, bis Sie weiterspielen</translation>
+    </message>
+    <message>
+      <source>Only a part of each track is played, to get to know them quickly</source>
+      <translation>Von jedem Titel wird nur ein Ausschnitt gespielt, zum schnellen Kennenlernen</translation>
     </message>
   </context>
   <context>

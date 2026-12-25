@@ -53,6 +53,7 @@ PlaylistSequence::PlaylistSequence(QWidget *parent, SettingsProvider *settings)
       settings_(settings ? settings : new DefaultSettingsProvider),
       repeat_menu_(new QMenu(this)),
       shuffle_menu_(new QMenu(this)),
+      repeat_group_(new QActionGroup(this)),
       loading_(false),
       repeat_mode_(RepeatMode::Off),
       shuffle_mode_(ShuffleMode::Off),
@@ -74,15 +75,15 @@ PlaylistSequence::PlaylistSequence(QWidget *parent, SettingsProvider *settings)
 
   settings_->set_group(kSettingsGroup);
 
-  QActionGroup *repeat_group = new QActionGroup(this);
-  repeat_group->addAction(ui_->action_repeat_off);
-  repeat_group->addAction(ui_->action_repeat_track);
-  repeat_group->addAction(ui_->action_repeat_album);
-  repeat_group->addAction(ui_->action_repeat_playlist);
-  repeat_group->addAction(ui_->action_repeat_queue);
-  repeat_group->addAction(ui_->action_repeat_onebyone);
-  repeat_group->addAction(ui_->action_repeat_scan);
-  repeat_menu_->addActions(repeat_group->actions());
+  repeat_group_->addAction(ui_->action_repeat_off);
+  repeat_group_->addAction(ui_->action_repeat_track);
+  repeat_group_->addAction(ui_->action_repeat_album);
+  repeat_group_->addAction(ui_->action_repeat_playlist);
+  repeat_group_->addAction(ui_->action_repeat_queue);
+  repeat_group_->addAction(ui_->action_repeat_onebyone);
+  repeat_group_->addAction(ui_->action_repeat_scan);
+  repeat_menu_->addActions(repeat_group_->actions());
+  repeat_menu_->setToolTipsVisible(true);
   ui_->repeat->setMenu(repeat_menu_);
 
   QActionGroup *shuffle_group = new QActionGroup(this);
@@ -94,7 +95,7 @@ PlaylistSequence::PlaylistSequence(QWidget *parent, SettingsProvider *settings)
   shuffle_menu_->addActions(shuffle_group->actions());
   ui_->shuffle->setMenu(shuffle_menu_);
 
-  QObject::connect(repeat_group, &QActionGroup::triggered, this, &PlaylistSequence::RepeatActionTriggered);
+  QObject::connect(repeat_group_, &QActionGroup::triggered, this, &PlaylistSequence::RepeatActionTriggered);
   QObject::connect(shuffle_group, &QActionGroup::triggered, this, &PlaylistSequence::ShuffleActionTriggered);
 
   ReloadSettings();
@@ -208,6 +209,15 @@ void PlaylistSequence::SetRepeatMode(const RepeatMode mode) {
     case RepeatMode::OneByOne: ui_->action_repeat_onebyone->setChecked(true); break;
     case RepeatMode::Scan:     ui_->action_repeat_scan->setChecked(true);     break;
 
+  }
+
+  // The button only shows whether something is repeated, so its tooltip says what.
+  const QAction *action = repeat_group_->checkedAction();
+  if (action) {
+    ui_->repeat->setToolTip(u"<p><b>"_s + action->text().toHtmlEscaped() + u"</b><br>"_s + action->toolTip().toHtmlEscaped() + u"</p>"_s);
+    // Screen readers get the text without formatting.
+    ui_->repeat->setAccessibleName(action->text());
+    ui_->repeat->setAccessibleDescription(action->toolTip());
   }
 
   if (mode != repeat_mode_) {

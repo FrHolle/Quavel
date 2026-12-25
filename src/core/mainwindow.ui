@@ -449,7 +449,7 @@
    </property>
    <widget class="QMenu" name="menu_music">
     <property name="title">
-     <string>&amp;Music</string>
+     <string>&amp;Playback</string>
     </property>
     <widget class="QMenu" name="menu_loop">
      <property name="title">
@@ -827,7 +827,7 @@
     <string>Set start of the loop (A)</string>
    </property>
    <property name="toolTip">
-    <string>Starts the loop at the current position</string>
+    <string>Repeats a section of the track, for example to practise it. Set the start here, then the end</string>
    </property>
    <property name="shortcut">
     <string notr="true">F9</string>
@@ -841,7 +841,7 @@
     <string>Set end of the loop (B)</string>
    </property>
    <property name="toolTip">
-    <string>Ends the loop at the current position and repeats it</string>
+    <string>Sets the end at the current position, the section from A to B is repeated from now on</string>
    </property>
    <property name="shortcut">
     <string notr="true">F10</string>

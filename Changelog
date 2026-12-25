@@ -7,6 +7,8 @@ Quavel 5.4.0 (2026.12.25):
   Enhancements:
     * Added an A-B loop for practising, which repeats a section of a track: set the start with F9 and the end with F10, remove it with F11, the section is marked in the seekbar
     * Added the repeat mode "Repeat queue", which puts played tracks back at the end of the queue
+    * The repeat modes and the A-B loop explain what they do in their tooltips
+    * Renamed the menu "Music" to "Playback"
     * More robust import of the settings of other players
 
 Quavel Android 0.8.0 (2026.12.25):
