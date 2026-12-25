@@ -421,6 +421,12 @@ TEST_F(PlayerImporterPortableTest, ImportsIntoPortableCopy) {
   EXPECT_FALSE(s.contains(u"Subsonic/password"_s));
   EXPECT_FALSE(s.contains(u"TagTableSources/discogs_token"_s));
   EXPECT_TRUE(QFileInfo::exists(PlayerImporter::TargetDataDir() + u"/albumcovers/0123.jpg"_s));
+#ifdef Q_OS_UNIX
+  // The backup of the previous settings is only for the user.
+  if (!result.backup_dir.isEmpty()) {
+    EXPECT_FALSE(QFileInfo(result.backup_dir).permissions() & (QFileDevice::ReadGroup | QFileDevice::ReadOther | QFileDevice::ExeGroup | QFileDevice::ExeOther));
+  }
+#endif
 
 }
 

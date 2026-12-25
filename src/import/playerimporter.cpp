@@ -45,6 +45,7 @@
 #include "includes/scoped_ptr.h"
 #include "core/logging.h"
 #include "core/settings.h"
+#include "core/settingstransfer.h"
 #include "core/standardpaths.h"
 #include "core/database.h"
 #include "core/song.h"
@@ -906,6 +907,14 @@ QSettings *PlayerImporter::OpenSettings(const Installation &installation) {
 #ifdef Q_OS_MACOS
   return new QSettings(installation.settings_file, QSettings::NativeFormat);
 #else
+  // The same check as for importing exported settings, the import from the command line runs without a QGuiApplication.
+  // Without a file name there are no settings, which is reported as settings that could not be read.
+  if (!QCoreApplication::instance() || !QCoreApplication::instance()->inherits("QGuiApplication")) {
+    QFile file(installation.settings_file);
+    if (!file.open(QIODevice::ReadOnly) || SettingsTransfer::HasValuesNeedingGuiApplication(file.readAll())) {
+      return new QSettings(QString(), QSettings::IniFormat);
+    }
+  }
   return new QSettings(installation.settings_file, QSettings::IniFormat);
 #endif
 
@@ -921,6 +930,8 @@ bool PlayerImporter::BackupSettings(const QString &backup_dir, QString *error) {
     *error = tr("Could not create the backup directory %1.").arg(QDir::toNativeSeparators(backup_dir));
     return false;
   }
+  // Like the settings themselves, the backup is only for the user.
+  QFile::setPermissions(backup_dir, QFileDevice::ReadOwner | QFileDevice::WriteOwner | QFileDevice::ExeOwner);
 
   // A copy of the settings file itself where there is one, and the values as INI file, which also covers the Windows registry.
   if (QFileInfo(s.fileName()).isFile()) {
