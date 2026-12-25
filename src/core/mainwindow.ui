@@ -459,6 +459,14 @@
      <addaction name="action_loop_end"/>
      <addaction name="action_loop_clear"/>
     </widget>
+    <widget class="QMenu" name="menu_speed">
+     <property name="title">
+      <string>Speed</string>
+     </property>
+     <addaction name="action_speed_slower"/>
+     <addaction name="action_speed_faster"/>
+     <addaction name="action_speed_normal"/>
+    </widget>
     <addaction name="action_open_file"/>
     <addaction name="action_open_cd"/>
     <addaction name="separator"/>
@@ -468,6 +476,7 @@
     <addaction name="action_next_track"/>
     <addaction name="separator"/>
     <addaction name="menu_loop"/>
+    <addaction name="menu_speed"/>
     <addaction name="separator"/>
     <addaction name="action_mute"/>
     <addaction name="separator"/>
@@ -859,6 +868,30 @@
    </property>
    <property name="shortcut">
     <string notr="true">F11</string>
+   </property>
+  </action>
+  <action name="action_speed_slower">
+   <property name="text">
+    <string>Slower</string>
+   </property>
+   <property name="toolTip">
+    <string>The next slower speed, for example to practise a difficult part or to write down notes and lyrics</string>
+   </property>
+  </action>
+  <action name="action_speed_faster">
+   <property name="text">
+    <string>Faster</string>
+   </property>
+   <property name="toolTip">
+    <string>The next faster speed</string>
+   </property>
+  </action>
+  <action name="action_speed_normal">
+   <property name="text">
+    <string>Normal speed</string>
+   </property>
+   <property name="toolTip">
+    <string>Goes back to normal speed (1×)</string>
    </property>
   </action>
   <action name="action_full_collection_scan">

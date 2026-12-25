@@ -329,7 +329,7 @@ die Schreibweise auf Wunsch beachten.
   bleiben außerdem Lyrics in mehreren Sprachen und alle Kommentare erhalten,
   solange sie nicht geändert werden.
 
-## Wiederholen und A-B-Schleife
+## Wiederholen, A-B-Schleife und Tempo
 
 ### A-B-Schleife zum Üben
 
@@ -350,6 +350,30 @@ Positionsleiste, die Tasten gelten auch im Miniplayer.
   beim Scrobbeln nicht mehrfach.
 - Der Sprung zurück ist nicht völlig nahtlos, je nach Format ist eine kurze
   Lücke zu hören.
+
+### Langsamer und schneller abspielen
+
+Musik lässt sich mit 0,25×, 0,5×, 0,6×, 0,7×, 0,8×, 0,9×, 1×, 1,25×, 1,5× und 2×
+abspielen, die Tonhöhe bleibt gleich. Das hilft beim Üben und beim Mitschreiben
+von Noten oder Text, besonders zusammen mit der A-B-Schleife.
+
+- Das Tempo steht als Knopf neben den Wiedergabeknöpfen, dieselben Stufen sind
+  unter **Wiedergabe → Tempo**. **Strg+-** schaltet eine Stufe langsamer,
+  **Strg++** eine schneller, **Strg+0** zurück auf 1×. Die Tasten gelten auch im
+  Miniplayer.
+- Ist das Tempo nicht normal, ist der Knopf hervorgehoben. Ein Klick darauf
+  stellt auf 1× zurück, der Pfeil daneben öffnet die Stufen.
+- Das Tempo gilt auch für die nächsten Titel, bis man es zurückstellt oder das
+  Programm beendet. Es wird nicht gespeichert.
+- Hörwerke haben ihr eigenes Tempo, siehe
+  [Hörbücher, Hörspiele und Podcasts](#hörbücher-hörspiele-und-podcasts). Es geht nicht auf Musik über
+  und umgekehrt.
+- Bei Radio geht es nicht, weil live gesendet wird. Knopf und Menü sind dann
+  grau, der Hinweis nennt den Grund.
+- Bei 1× wird Musik wie bisher unverändert ausgegeben. Beim ersten Wechsel des
+  Tempos ist kurz nichts zu hören. Bei verändertem Tempo gibt es keinen
+  lückenlosen Übergang, zwischen zwei Titeln ist etwa eine halbe Sekunde Pause.
+- Fürs Scrobbeln zählt die Stelle im Titel, nicht die Zeit auf der Uhr.
 
 ### Titel, Album, Wiedergabeliste oder Warteschlange wiederholen
 
@@ -456,7 +480,7 @@ zwischendurch Musik hört, verliert die Stelle nicht.
 - **Geschwindigkeit:** Läuft ein Hörwerk, steht neben den Wiedergabeknöpfen
   die Geschwindigkeit (0,25× bis 4×, die Tonhöhe bleibt). Sie wird für jedes
   Werk gemerkt. Lieder in Hörwerken laufen auf Wunsch immer in 1×. Musik
-  wird nicht verändert.
+  hat ihr eigenes Tempo, siehe [oben](#langsamer-und-schneller-abspielen).
 - **Kein Zufall:** Kapitel werden immer der Reihe nach gespielt, auch bei
   eingeschalteter Zufallswiedergabe.
 - **Lyrics** werden für Hörwerke nicht von selbst im Netz gesucht.

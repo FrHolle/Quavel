@@ -59,6 +59,7 @@ JellyfinScrobbler::JellyfinScrobbler(const SharedPtr<ScrobblerSettingsService> s
       playback_reported_(false),
       paused_(false),
       position_nanosec_(0),
+      playback_rate_(1.0),
       resync_position_attempts_(0) {
 
   JellyfinScrobbler::ReloadSettings();
@@ -85,6 +86,7 @@ JellyfinScrobbler::JellyfinScrobbler(const SharedPtr<ScrobblerSettingsService> s
     QObject::connect(&*player_, &Player::Resumed, this, &JellyfinScrobbler::Resumed);
     QObject::connect(&*player_, &Player::Playing, this, &JellyfinScrobbler::Playing);
     QObject::connect(&*player_, &Player::Seeked, this, &JellyfinScrobbler::Seeked);
+    QObject::connect(&*player_, &Player::PlaybackRateChanged, this, &JellyfinScrobbler::PlaybackRateChanged);
     QObject::connect(&*player_, &Player::Stopped, this, &JellyfinScrobbler::PlayerStopped);
   }
 
@@ -230,7 +232,7 @@ qint64 JellyfinScrobbler::PositionNanosec() const {
 
   qint64 position_nanosec = position_nanosec_;
   if (!paused_ && position_timer_.isValid()) {
-    position_nanosec += position_timer_.nsecsElapsed();
+    position_nanosec += static_cast<qint64>(static_cast<double>(position_timer_.nsecsElapsed()) * playback_rate_);
   }
   if (song_playing_.length_nanosec() > 0 && position_nanosec > song_playing_.length_nanosec()) {
     position_nanosec = song_playing_.length_nanosec();
@@ -456,6 +458,15 @@ void JellyfinScrobbler::Seeked(const qint64 microseconds) {
   position_timer_.start();
   timer_playback_progress_.start();
   SendPlaybackProgress();
+
+}
+
+void JellyfinScrobbler::PlaybackRateChanged(const double rate) {
+
+  // The time until now was played with the previous rate.
+  position_nanosec_ = PositionNanosec();
+  if (position_timer_.isValid()) position_timer_.start();
+  playback_rate_ = rate;
 
 }
 

@@ -21,6 +21,7 @@
 #define RESUMEMANAGER_H
 
 #include <QObject>
+#include <QList>
 #include <QString>
 
 #include "includes/shared_ptr.h"
@@ -63,12 +64,24 @@ class ResumeManager : public QObject {
   void PlayWork(const QString &name, const SongList &songs, const int index, const qint64 position_ms);
   // The position to continue the record at, a bit before the saved one.
   static qint64 ResumeMsec(const ResumeRecord &record);
-  // Speed of the current spoken word work, 0 when music is playing.
-  double speed() const { return current_.is_valid() ? SpeedOf(current_.info) : 0.0; }
-  bool supports_speed() const;
-  bool can_change_speed() const;
-  // Changes the speed of the current work and remembers it.
-  void SetSpeed(const double speed);
+  // Why the speed can't be changed.
+  enum class SpeedLimit {
+    None,
+    Unsupported,  // The element for the tempo is missing.
+    Radio,  // A live stream can't be played faster or slower.
+    SongInWork  // A song in an audiobook is played at normal speed.
+  };
+  static constexpr double kMaxMusicSpeed = 2.0;
+  // The speeds to choose from, music is mostly slowed down for practising, works are mostly played faster.
+  static QList<double> SpeedSteps(const bool work);
+  // The next speed of the steps, or the same speed when there is no slower or faster one.
+  static double NextSpeed(const QList<double> &steps, const double speed, const bool faster);
+  // Speed of the current spoken word work, or the speed for music.
+  double speed() const;
+  // Whether the speed belongs to a spoken word work, otherwise it's for music, also when nothing is playing.
+  bool is_work_speed() const { return current_.is_valid(); }
+  SpeedLimit speed_limit() const;
+  bool can_change_speed() const { return speed_limit() == SpeedLimit::None; }
   // Treats the albums of the songs as the kind or as music, an empty mark detects them again.
   void MarkAlbums(const SongList &songs, const QString &mark);
   // The mark all albums of the songs have, or an empty string.
@@ -80,7 +93,7 @@ class ResumeManager : public QObject {
   void PromptFinished();
   // Genres or marks changed, so other albums can be works now.
   void WorksChanged();
-  // The current work or its speed changed, 0 when music is playing.
+  // The speed changed, or it's now for something else, like for music instead of a work.
   void SpeedChanged(const double speed);
 
  public Q_SLOTS:
@@ -88,6 +101,12 @@ class ResumeManager : public QObject {
   void ContinuePrompt();
   // Plays the track that was picked from its start.
   void RestartPrompt();
+
+  // Changes the speed of the current work and remembers it, or the speed for music until quitting.
+  void SetSpeed(const double speed);
+  void SlowDown();
+  void SpeedUp();
+  void ResetSpeed();
 
   void ReloadSettings();
   // Commits the current position and writes the file, when quitting.
@@ -135,6 +154,8 @@ class ResumeManager : public QObject {
 
   // Speed the song is played at.
   double SpeedOf(const WorkInfo &info) const;
+  // Rate of the engine for the song, 0 for music at normal speed, which is played without the element for the tempo.
+  double PlaybackRateOf(const Song &song);
 
   void StartPrompt(const int row, const Song &song, const qint64 position_ms);
   void CancelPrompt();
@@ -159,6 +180,9 @@ class ResumeManager : public QObject {
   bool enabled_;
   bool ask_;
   bool music_normal_speed_;
+  // Speed for music, never saved.
+  double music_speed_;
+  bool radio_playing_;
   bool restarting_;
   // The row that was picked while asking, -1 when not asking.
   int prompt_row_;

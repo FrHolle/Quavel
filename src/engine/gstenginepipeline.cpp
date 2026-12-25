@@ -201,6 +201,7 @@ GstEnginePipeline::GstEnginePipeline(QObject *parent)
       current_state_(GST_STATE_NULL),
       pending_state_(GST_STATE_NULL),
       pending_seek_nanosec_(-1),
+      requested_seek_nanosec_(-1),
       pending_seek_track_changes_(-1),
       pending_seek_ready_previous_state_(GST_STATE_NULL),
       seek_reset_preroll_pending_(false),
@@ -2668,6 +2669,15 @@ qint64 GstEnginePipeline::position() const {
 
 }
 
+qint64 GstEnginePipeline::requested_position() const {
+
+  const qint64 requested_seek = requested_seek_nanosec_.load();
+  if (requested_seek != -1 && (pending_seek_nanosec_.load() != -1 || queued_seeks_.load() > 0)) return requested_seek;
+
+  return position();
+
+}
+
 bool GstEnginePipeline::IsStateNull() const {
 
   if (!pipeline_) return true;
@@ -3245,6 +3255,7 @@ void GstEnginePipeline::SetPendingSeek(const qint64 nanosec, const int expected_
 
   QMutexLocker l(&mutex_pending_seek_);
   pending_seek_track_changes_ = expected_track_changes;
+  requested_seek_nanosec_ = nanosec;
   pending_seek_nanosec_ = nanosec;
   // A queued seek is replaced by this request.
   ++seek_generation_;
@@ -3256,6 +3267,7 @@ bool GstEnginePipeline::SetPendingSeekForNextUriReset(const qint64 nanosec, cons
   // The seek and the request to reset the next uri are set together, so the pad callback, which can run on a streaming thread, doesn't take the seek in between, otherwise the reset finds no seek.
   QMutexLocker l(&mutex_pending_seek_);
   pending_seek_track_changes_ = expected_track_changes;
+  requested_seek_nanosec_ = nanosec;
   pending_seek_nanosec_ = nanosec;
   // A queued seek is replaced by this request.
   ++seek_generation_;

@@ -919,6 +919,48 @@ TEST_F(GstEngineSeekTest, PlaybackRate) {
 
 }
 
+// Changing the rate right after playback started from an offset, or after another change, keeps the position.
+TEST_F(GstEngineSeekTest, PlaybackRateKeepsRequestedPosition) {
+
+  if (!engine_->SupportsPlaybackRate()) GTEST_SKIP() << "Missing the scaletempo element";
+
+  engine_->SetNextPlaybackRate(0.5);
+  ASSERT_TRUE(Load());
+  EXPECT_TRUE(engine_->CanChangePlaybackRate());
+  GstEngineTest::SetSinkSync(*engine_);
+  ASSERT_TRUE(engine_->Play(true, 300 * kNsecPerMsec));
+  EXPECT_EQ(300 * kNsecPerMsec, engine_->position_nanosec());
+  engine_->ChangePlaybackRate(0.6);
+  engine_->ChangePlaybackRate(0.25);
+  EXPECT_EQ(300 * kNsecPerMsec, engine_->position_nanosec());
+  ProcessEventsForSeekDelay();
+  ASSERT_TRUE(WaitForPipeline([this]() { return GstEngineTest::PendingSeek(*engine_) == -1; }));
+  ProcessEventsForSeekDelay();
+  EXPECT_NEAR(300.0, static_cast<double>(engine_->position_nanosec()) / kNsecPerMsec, 5.0);
+
+}
+
+// Music continues without a gap in a pipeline with the element for the tempo at normal speed, but not at another speed.
+TEST_F(GstEngineSeekTest, MusicContinuesInPipelineAtNormalSpeed) {
+
+  if (!engine_->SupportsPlaybackRate()) GTEST_SKIP() << "Missing the scaletempo element";
+
+  const auto load_auto = [this]() {
+    ASSERT_TRUE(engine_->Load(url_, url_, EngineBase::TrackChangeType::Auto, false, 0, 0, std::nullopt));
+  };
+  engine_->SetNextPlaybackRate(1.0);
+  ASSERT_TRUE(Load());
+  engine_->SetNextPlaybackRate(0.0);
+  load_auto();
+  EXPECT_TRUE(GstEngineTest::HasElement(*engine_, "scaletempo"));
+
+  engine_->ChangePlaybackRate(2.0);
+  engine_->SetNextPlaybackRate(0.0);
+  load_auto();
+  EXPECT_FALSE(GstEngineTest::HasElement(*engine_, "scaletempo"));
+
+}
+
 // Regression test: the pause for buffering right after a seek restored the running time from before the seek, the position was then wrong by the time played so far.
 TEST_F(GstEngineSeekTest, SeekWhilePlayingKeepsThePosition) {
 

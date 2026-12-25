@@ -108,6 +108,8 @@ class PlayerInterface : public QObject {
   void Looped(const qint64 microseconds);
   // The start and end of the A-B loop, -1 when they are not set.
   void LoopChanged(const qint64 start_nanosec, const qint64 end_nanosec);
+  // The playback rate of the current track, 1 is normal speed.
+  void PlaybackRateChanged(const double rate);
 
   // Emitted when Player has processed a request to play another song.
   // This contains the URL of the song and a flag saying whether it was able to play the song.

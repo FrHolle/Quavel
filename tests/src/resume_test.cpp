@@ -591,6 +591,27 @@ TEST(ResumeTest, SettingsAndSpeedTexts) {
   EXPECT_EQ(SpeedButton::SpeedText(1.25), u"1.25×"_s);
   EXPECT_EQ(SpeedButton::SpeedText(1.0), u"1×"_s);
 
+  // Every reason has its own text, which also comes first for a work.
+  EXPECT_NE(SpeedButton::ToolTipText(ResumeManager::SpeedLimit::Radio, false, 1.0), SpeedButton::ToolTipText(ResumeManager::SpeedLimit::Unsupported, false, 1.0));
+  EXPECT_NE(SpeedButton::ToolTipText(ResumeManager::SpeedLimit::SongInWork, true, 1.0), SpeedButton::ToolTipText(ResumeManager::SpeedLimit::None, true, 1.0));
+  EXPECT_TRUE(SpeedButton::ToolTipText(ResumeManager::SpeedLimit::None, false, 0.5).contains(u"0.5×"_s));
+
+}
+
+TEST(ResumeTest, SpeedSteps) {
+
+  const QList<double> music = ResumeManager::SpeedSteps(false);
+  EXPECT_EQ(QList<double>() << 0.25 << 0.5 << 0.6 << 0.7 << 0.8 << 0.9 << 1.0 << 1.25 << 1.5 << 2.0, music);
+  EXPECT_DOUBLE_EQ(0.25, ResumeRecord::SafeSpeed(music.first()));
+
+  EXPECT_DOUBLE_EQ(0.9, ResumeManager::NextSpeed(music, 1.0, false));
+  EXPECT_DOUBLE_EQ(1.25, ResumeManager::NextSpeed(music, 1.0, true));
+  EXPECT_DOUBLE_EQ(0.25, ResumeManager::NextSpeed(music, 0.25, false));
+  EXPECT_DOUBLE_EQ(2.0, ResumeManager::NextSpeed(music, 2.0, true));
+  // Between two steps.
+  EXPECT_DOUBLE_EQ(0.7, ResumeManager::NextSpeed(music, 0.75, false));
+  EXPECT_DOUBLE_EQ(0.8, ResumeManager::NextSpeed(music, 0.75, true));
+
 }
 
 TEST(ResumeTest, PromptQuestion) {

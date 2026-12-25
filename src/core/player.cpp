@@ -97,6 +97,7 @@ Player::Player(const SharedPtr<TaskManager> task_manager, const SharedPtr<UrlHan
 #endif
       playlists_loaded_(false),
       skip_resume_playback_(false),
+      last_playback_rate_(1.0),
       play_requested_(false),
       loop_played_(false),
       pause_(false),
@@ -613,7 +614,7 @@ void Player::TrackEnded() {
   // The track was shorter than its length, so it ended before the end of the loop.
   // The loop is removed when the track ends again right away, otherwise it would be restarted over and over without playing anything.
   const int loop_row = playlist_manager_->active()->current_row();
-  if (ab_loop_.is_active() && loop_row != -1 && loop_restarted_.isValid() && (loop_restarted_.elapsed() < kMinLoopRestartMsec || !loop_played_)) {
+  if (ab_loop_.is_active() && loop_row != -1 && loop_restarted_.isValid() && (static_cast<double>(loop_restarted_.elapsed()) * engine_->playback_rate() < static_cast<double>(kMinLoopRestartMsec) || !loop_played_)) {
     ClearLoop();
   }
   if (ab_loop_.is_active() && loop_row != -1) {
@@ -991,7 +992,10 @@ void Player::PlayAt(const int index, const bool pause, const quint64 offset_nano
   if (play_offset_hook_ && current_item_) {
     play_offset_nanosec_ = play_offset_hook_(current_item_->EffectiveMetadata(), active_playlist->current_row(), play_offset_nanosec_, change, &hold);
   }
-  if (engine_) engine_->SetNextPlaybackRate(playback_rate_hook_ && current_item_ ? playback_rate_hook_(current_item_->EffectiveMetadata()) : 0.0);
+  if (engine_) {
+    engine_->SetNextPlaybackRate(playback_rate_hook_ && current_item_ ? playback_rate_hook_(current_item_->EffectiveMetadata()) : 0.0);
+    PlaybackRateUpdated();
+  }
   const bool start_paused = pause || hold;
   if (start_paused) pause_time_ = QDateTime::currentDateTime();
 
@@ -1125,6 +1129,42 @@ bool Player::CanLoop() const {
 
 }
 
+void Player::ChangePlaybackRate(const double rate) {
+
+  if (!engine_ || rate <= 0.0) return;
+
+  // The engine still plays the previous track while the current track is loading, the current track starts with the rate.
+  const bool playing = current_item_ && current_track_loading_url_.isEmpty() && (last_state_ == EngineBase::State::Playing || last_state_ == EngineBase::State::Paused);
+  if (!playing) {
+    engine_->SetNextPlaybackRate(rate);
+  }
+  else if (engine_->CanChangePlaybackRate()) {
+    engine_->ChangePlaybackRate(rate);
+  }
+  else if (rate != 1.0) {
+    const QUrl media_url = engine_->media_url();
+    const QUrl stream_url = engine_->stream_url();
+    const quint64 position_nanosec = static_cast<quint64>(std::max<qint64>(0, engine_->position_nanosec()));
+    qLog(Debug) << "Loading" << Utilities::UrlForLog(stream_url) << "again to play it with rate" << rate;
+    engine_->SetNextPlaybackRate(rate);
+    // Not PlayAt(), it's not a new play of the track, neither for the scrobbler nor for the loop, and it's not crossfaded into itself.
+    engine_->Play(media_url, stream_url, last_state_ == EngineBase::State::Paused, EngineBase::TrackChangeType::First, current_item_->EffectiveMetadata().has_cue(), static_cast<quint64>(current_item_->effective_beginning_nanosec()), current_item_->effective_end_nanosec(), position_nanosec, current_item_->EffectiveMetadata().ebur128_integrated_loudness_lufs());
+  }
+
+  PlaybackRateUpdated();
+  CheckLoop();
+
+}
+
+void Player::PlaybackRateUpdated() {
+
+  const double rate = engine_->playback_rate();
+  if (rate == last_playback_rate_) return;
+  last_playback_rate_ = rate;
+  Q_EMIT PlaybackRateChanged(rate);
+
+}
+
 void Player::SetLoopStart() {
 
   if (!CanLoop()) return;
@@ -1182,8 +1222,11 @@ void Player::CheckLoop() {
   }
 
   // Checked again before the end is reached, the position can change by seeking and the playback speed by the user, and exactly at the end.
+  // The time to the end is shorter when the track is played faster.
   // The end is already reached while seeking or loading.
-  timer_loop_->start(remaining_nanosec > 0 ? static_cast<int>(std::clamp<qint64>(remaining_nanosec / kNsecPerMsec, 5, 200)) : 50);
+  constexpr qint64 kMaxCheckLoopMsec = 200;
+  const double remaining_msec = static_cast<double>(std::min(remaining_nanosec / kNsecPerMsec, kMaxCheckLoopMsec)) / engine_->playback_rate();
+  timer_loop_->start(remaining_nanosec > 0 ? std::clamp(static_cast<int>(remaining_msec), 5, static_cast<int>(kMaxCheckLoopMsec)) : 50);
 
 }
 
@@ -1392,7 +1435,8 @@ bool Player::CanPreloadWithRate(const Song &song) const {
 
   const double current_rate = engine_->next_playback_rate();
   const double rate = playback_rate_hook_ ? playback_rate_hook_(song) : 0.0;
-  return rate == current_rate && (rate == 0.0 || rate == 1.0);
+  // Music can continue in a pipeline with the element for the tempo when it's at normal speed.
+  return (rate == current_rate && (rate == 0.0 || rate == 1.0)) || (current_rate == 1.0 && rate == 0.0);
 
 }
 

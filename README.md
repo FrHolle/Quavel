@@ -42,6 +42,7 @@ Changes are shown before saving and can be undone until you save.
 | **Actions** | Replace, regular expressions, case conversion, format strings, clear field, trim whitespace; action groups | Alt+6, quick action Alt+5 |
 | **Estimate tempo** | Suggests the BPM from the audio, with half, double and tapping along; works offline | Alt+7 |
 | **A-B loop** | Repeats a section of a track for practising, marked in the seekbar | F9 / F10, remove with F11 |
+| **Speed** | Plays music slower or faster (0.25× to 2×) at the same pitch, for practising or writing down notes and lyrics | Ctrl+- / Ctrl++, back to 1× with Ctrl+0 |
 | **Search online** | Identify songs by their sound (fingerprint); search albums on MusicBrainz (no login) and Discogs (your own token); match files ↔ tracks, embed cover or save it as `cover.jpg` | Alt+S |
 | **Export** | Selected or all files as CSV (UTF-8 with BOM), HTML table or with your own templates; new playlist or M3U file from the files | *Export* button |
 | **Lyrics and covers** | Lyrics editor (synced too, LRC/SYLT), cover management, **AVIF** and **JPEG XL** covers | |
@@ -148,6 +149,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 | **Aktionen** | Ersetzen, reguläre Ausdrücke, Groß-/Kleinschreibung, Formatstrings, Feld leeren, Leerzeichen bereinigen; Aktionsgruppen | Alt+6, Schnellaktion Alt+5 |
 | **Tempo schätzen** | Schlägt die BPM anhand des Tons vor, mit Halb, Doppelt und Mitklopfen; ohne Internet | Alt+7 |
 | **A-B-Schleife** | Wiederholt einen Abschnitt eines Titels zum Üben, markiert auf der Positionsleiste | F9 / F10, entfernen mit F11 |
+| **Tempo** | Spielt Musik langsamer oder schneller (0,25× bis 2×) bei gleicher Tonhöhe, zum Üben oder Mitschreiben | Strg+- / Strg++, zurück auf 1× mit Strg+0 |
 | **Online suchen** | Titel am Klang erkennen (Fingerabdruck); Album suchen bei MusicBrainz (ohne Anmeldung) und Discogs (eigener Token); Zuordnung Datei ↔ Titel, Cover einbetten oder als `cover.jpg` speichern | Alt+S |
 | **Export** | Markierte oder alle Dateien als CSV (UTF-8 mit BOM), HTML-Tabelle oder mit eigenen Vorlagen; neue Wiedergabeliste oder M3U-Datei aus den Dateien | Schaltfläche *Export* |
 | **Lyrics und Cover** | Lyrics-Editor (auch synchronisiert, LRC/SYLT), Cover-Verwaltung, Cover-Formate **AVIF** und **JPEG XL** | |

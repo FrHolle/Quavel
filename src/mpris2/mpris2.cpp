@@ -53,6 +53,7 @@
 #include "utilities/urlpolicy.h"
 #include "core/player.h"
 #include "engine/enginebase.h"
+#include "resume/resumerecord.h"
 #include "playlist/playlist.h"
 #include "playlist/playlistitem.h"
 #include "playlist/playlistmanager.h"
@@ -147,6 +148,7 @@ Mpris2::Mpris2(const SharedPtr<Player> player,
   QObject::connect(&*player_, &Player::VolumeChanged, this, &Mpris2::VolumeChanged);
   QObject::connect(&*player_, &Player::Seeked, this, &Mpris2::Seeked);
   QObject::connect(&*player_, &Player::Looped, this, &Mpris2::Seeked);
+  QObject::connect(&*player_, &Player::PlaybackRateChanged, this, [this](const double rate) { EmitNotification(u"Rate"_s, rate); });
 
   QObject::connect(&*playlist_manager_, &PlaylistManager::PlaylistManagerInitialized, this, &Mpris2::PlaylistManagerInitialized);
   QObject::connect(&*playlist_manager_, &PlaylistManager::AllPlaylistsLoaded, this, &Mpris2::AllPlaylistsLoaded);
@@ -401,12 +403,15 @@ void Mpris2::SetLoopStatus(const QString &value) {
 
 }
 
-double Mpris2::Rate() const { return 1.0; }
+double Mpris2::Rate() const { return player_->engine()->playback_rate(); }
 
 void Mpris2::SetRate(double rate) {
 
   if (rate == 0) {
     player_->Pause();
+  }
+  else if (rate >= MinimumRate() && rate <= MaximumRate()) {
+    Q_EMIT RateRequested(rate);
   }
 
 }
@@ -590,9 +595,9 @@ qint64 Mpris2::Position() const {
   return player_->engine()->position_nanosec() / kNsecPerUsec;
 }
 
-double Mpris2::MaximumRate() const { return 1.0; }
+double Mpris2::MaximumRate() const { return player_->engine()->SupportsPlaybackRate() ? ResumeRecord::kMaxSpeed : 1.0; }
 
-double Mpris2::MinimumRate() const { return 1.0; }
+double Mpris2::MinimumRate() const { return player_->engine()->SupportsPlaybackRate() ? ResumeRecord::kMinSpeed : 1.0; }
 
 bool Mpris2::CanGoNext() const {
 

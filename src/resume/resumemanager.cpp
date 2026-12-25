@@ -58,6 +58,9 @@ constexpr int kTicksPerSave = 15;
 constexpr int kPendingJumpTries = 20;
 constexpr int kPendingJumpIntervalMsec = 500;
 
+// A live stream has no length, a file from the internet has one.
+bool IsRadio(const Song &song) { return song.is_radio() && song.length_nanosec() <= 0; }
+
 }  // namespace
 
 ResumeManager::ResumeManager(const SharedPtr<Player> player, const SharedPtr<PlaylistManager> playlist_manager, const SharedPtr<ResumeStore> store, const SharedPtr<CollectionBackend> collection_backend, QObject *parent)
@@ -71,6 +74,8 @@ ResumeManager::ResumeManager(const SharedPtr<Player> player, const SharedPtr<Pla
       enabled_(true),
       ask_(true),
       music_normal_speed_(true),
+      music_speed_(1.0),
+      radio_playing_(false),
       restarting_(false),
       prompt_row_(-1),
       prompt_timer_(new QTimer(this)),
@@ -119,11 +124,7 @@ void ResumeManager::Init() {
     return TrackStarting(song, row, offset_nanosec, change, hold);
   });
 
-  player_->SetPlaybackRateHook([this](const Song &song) {
-    if (!enabled_) return 0.0;
-    const WorkInfo info = resolver_.Resolve(song);
-    return info.is_valid() ? SpeedOf(info) : 0.0;
-  });
+  player_->SetPlaybackRateHook([this](const Song &song) { return PlaybackRateOf(song); });
 
   // Spoken word works are played in order, also with shuffle.
   Playlist::SpokenWorks spoken_works;
@@ -138,7 +139,8 @@ void ResumeManager::Init() {
     tick_timer_->stop();
     CancelPrompt();
     LeaveCurrent(QString());
-    Q_EMIT SpeedChanged(0.0);
+    radio_playing_ = false;
+    Q_EMIT SpeedChanged(speed());
   });
   if (collection_backend_) {
     QObject::connect(&*collection_backend_, &CollectionBackend::SongsAdded, this, [this]() { resolver_.Clear(); });
@@ -165,6 +167,7 @@ void ResumeManager::ReloadSettings() {
   s.endGroup();
 
   Q_EMIT WorksChanged();
+  Q_EMIT SpeedChanged(speed());
 
 }
 
@@ -246,7 +249,13 @@ QString ResumeManager::MarkOfAlbums(const SongList &songs) const {
 quint64 ResumeManager::TrackStarting(const Song &song, const int row, const quint64 offset_nanosec, const EngineBase::TrackChangeFlags change, bool *hold) {
 
   CancelPrompt();
-  if (!enabled_) return offset_nanosec;
+  radio_playing_ = IsRadio(song);
+  if (!enabled_) {
+    // It was turned off while a work was playing, the speed is for music now.
+    LeaveCurrent(QString());
+    Q_EMIT SpeedChanged(speed());
+    return offset_nanosec;
+  }
 
   const WorkInfo info = resolver_.Resolve(song);
   const QString work = info.work;
@@ -257,7 +266,7 @@ quint64 ResumeManager::TrackStarting(const Song &song, const int row, const quin
 
   if (work.isEmpty()) {
     current_ = Current();
-    Q_EMIT SpeedChanged(0.0);
+    Q_EMIT SpeedChanged(speed());
     return offset_nanosec;
   }
 
@@ -453,14 +462,46 @@ double ResumeManager::SpeedOf(const WorkInfo &info) const {
 
 }
 
-bool ResumeManager::supports_speed() const {
-  return player_->engine() && player_->engine()->SupportsPlaybackRate();
+double ResumeManager::PlaybackRateOf(const Song &song) {
+
+  const WorkInfo info = enabled_ ? resolver_.Resolve(song) : WorkInfo();
+  if (info.is_valid()) return SpeedOf(info);
+  return IsRadio(song) || music_speed_ == 1.0 ? 0.0 : music_speed_;
+
 }
 
-bool ResumeManager::can_change_speed() const {
+QList<double> ResumeManager::SpeedSteps(const bool work) {
 
-  // A song in an audiobook is played at normal speed.
-  return current_.is_valid() && !(current_.info.music_track && music_normal_speed_) && supports_speed();
+  if (work) return QList<double>() << 0.75 << 0.9 << 1.0 << 1.1 << 1.25 << 1.5 << 1.75 << 2.0 << 2.5 << 3.0;
+  return QList<double>() << 0.25 << 0.5 << 0.6 << 0.7 << 0.8 << 0.9 << 1.0 << 1.25 << 1.5 << kMaxMusicSpeed;
+
+}
+
+double ResumeManager::NextSpeed(const QList<double> &steps, const double speed, const bool faster) {
+
+  // The speed can be between two steps.
+  constexpr double kTolerance = 0.001;
+  if (faster) {
+    const auto it = std::find_if(steps.begin(), steps.end(), [speed](const double step) { return step > speed + kTolerance; });
+    return it == steps.end() ? speed : *it;
+  }
+  const auto it = std::find_if(steps.rbegin(), steps.rend(), [speed](const double step) { return step < speed - kTolerance; });
+  return it == steps.rend() ? speed : *it;
+
+}
+
+double ResumeManager::speed() const {
+
+  if (current_.is_valid()) return SpeedOf(current_.info);
+  return radio_playing_ ? 1.0 : music_speed_;
+
+}
+
+ResumeManager::SpeedLimit ResumeManager::speed_limit() const {
+
+  if (!player_->engine() || !player_->engine()->SupportsPlaybackRate()) return SpeedLimit::Unsupported;
+  if (current_.is_valid()) return current_.info.music_track && music_normal_speed_ ? SpeedLimit::SongInWork : SpeedLimit::None;
+  return radio_playing_ ? SpeedLimit::Radio : SpeedLimit::None;
 
 }
 
@@ -468,8 +509,15 @@ void ResumeManager::SetSpeed(const double speed) {
 
   if (!can_change_speed()) return;
 
+  if (!current_.is_valid()) {
+    music_speed_ = std::min(ResumeRecord::SafeSpeed(speed), kMaxMusicSpeed);
+    player_->ChangePlaybackRate(music_speed_);
+    Q_EMIT SpeedChanged(music_speed_);
+    return;
+  }
+
   current_.speed = ResumeRecord::SafeSpeed(speed);
-  player_->engine()->ChangePlaybackRate(current_.speed);
+  player_->ChangePlaybackRate(current_.speed);
   ResumeRecord record = store_->Find(current_.info.work, current_.info.work_alt);
   if (record.is_valid() && record.is_in_progress()) {
     record.speed = current_.speed;
@@ -478,6 +526,12 @@ void ResumeManager::SetSpeed(const double speed) {
   Q_EMIT SpeedChanged(current_.speed);
 
 }
+
+void ResumeManager::SlowDown() { SetSpeed(NextSpeed(SpeedSteps(is_work_speed()), speed(), false)); }
+
+void ResumeManager::SpeedUp() { SetSpeed(NextSpeed(SpeedSteps(is_work_speed()), speed(), true)); }
+
+void ResumeManager::ResetSpeed() { SetSpeed(1.0); }
 
 void ResumeManager::Playing() {
 

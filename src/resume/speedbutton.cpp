@@ -23,6 +23,7 @@
 
 #include <QAction>
 #include <QActionGroup>
+#include <QFont>
 #include <QInputDialog>
 #include <QList>
 #include <QLocale>
@@ -31,32 +32,48 @@
 #include "resumemanager.h"
 #include "resumerecord.h"
 
-SpeedButton::SpeedButton(const SharedPtr<ResumeManager> resume_manager, QWidget *parent)
+using namespace Qt::Literals::StringLiterals;
+
+SpeedButton::SpeedButton(const SharedPtr<ResumeManager> resume_manager, QMenu *menu, QWidget *parent)
     : QToolButton(parent),
       resume_manager_(resume_manager),
-      group_(new QActionGroup(this)) {
+      menu_(menu),
+      group_(new QActionGroup(this)),
+      action_other_(new QAction(tr("Other speed..."), this)),
+      work_(false) {
 
+  setObjectName(u"speed_button"_s);
   setAutoRaise(true);
-  setPopupMode(QToolButton::InstantPopup);
   setToolButtonStyle(Qt::ToolButtonTextOnly);
-  setToolTip(tr("Playback speed of this audiobook"));
   setAccessibleName(tr("Playback speed"));
 
-  QMenu *menu = new QMenu(this);
-  const QList<double> speeds = { 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0 };
+  if (!menu_->isEmpty()) menu_->addSeparator();
+  AddSpeeds(false);
+  // Only for works, music has fixed steps.
+  menu_->addAction(action_other_);
+  setMenu(menu_);
+
+  QObject::connect(action_other_, &QAction::triggered, this, &SpeedButton::ChooseSpeed);
+  // Only emitted when the click doesn't open the menu.
+  QObject::connect(this, &QToolButton::clicked, &*resume_manager_, &ResumeManager::ResetSpeed);
+  QObject::connect(&*resume_manager_, &ResumeManager::SpeedChanged, this, &SpeedButton::SpeedChanged);
+  SpeedChanged(resume_manager_->speed());
+
+}
+
+void SpeedButton::AddSpeeds(const bool work) {
+
+  work_ = work;
+  qDeleteAll(group_->actions());
+  const QList<double> speeds = ResumeManager::SpeedSteps(work);
   for (const double speed : speeds) {
-    QAction *action = menu->addAction(SpeedText(speed));
+    QAction *action = new QAction(SpeedText(speed), group_);
     action->setCheckable(true);
     action->setData(speed);
-    group_->addAction(action);
+    menu_->insertAction(menu_->actions().contains(action_other_) ? action_other_ : nullptr, action);
     QObject::connect(action, &QAction::triggered, this, [this, speed]() { resume_manager_->SetSpeed(speed); });
   }
-  menu->addSeparator();
-  menu->addAction(tr("Other speed..."), this, &SpeedButton::ChooseSpeed);
-  setMenu(menu);
-
-  QObject::connect(&*resume_manager_, &ResumeManager::SpeedChanged, this, &SpeedButton::SpeedChanged);
-  hide();
+  action_other_->setVisible(work);
 
 }
 
@@ -69,12 +86,46 @@ QString SpeedButton::SpeedText(const double speed) {
 
 }
 
+QString SpeedButton::ToolTipText(const ResumeManager::SpeedLimit limit, const bool work, const double speed) {
+
+  switch (limit) {
+    case ResumeManager::SpeedLimit::Unsupported:
+      return tr("The speed can't be changed, the GStreamer element scaletempo is missing");
+    case ResumeManager::SpeedLimit::Radio:
+      return tr("The speed can't be changed for radio, it's a live stream");
+    case ResumeManager::SpeedLimit::SongInWork:
+      return tr("Songs in audiobooks are played at normal speed, this can be changed in the settings");
+    case ResumeManager::SpeedLimit::None:
+      break;
+  }
+  if (work) return tr("Playback speed of this audiobook");
+  if (speed != 1.0) return tr("Music is played at %1, click to go back to normal speed").arg(SpeedText(speed));
+  return tr("Plays music slower or faster at the same pitch, for example to practise or to write down notes and lyrics");
+
+}
+
 void SpeedButton::SpeedChanged(const double speed) {
 
-  setVisible(speed > 0.0 && resume_manager_->supports_speed());
-  // A song in an audiobook is played at normal speed.
-  setEnabled(resume_manager_->can_change_speed());
+  const ResumeManager::SpeedLimit limit = resume_manager_->speed_limit();
+  const bool work = resume_manager_->is_work_speed();
+  const bool can_reset = !work && speed != 1.0 && limit == ResumeManager::SpeedLimit::None;
+
+  // Not while one of its actions is triggered, the actions only change with the track.
+  if (work != work_) AddSpeeds(work);
+
+  const QString tooltip = ToolTipText(limit, work, speed);
   setText(SpeedText(speed));
+  setToolTip(tooltip);
+  setEnabled(limit == ResumeManager::SpeedLimit::None);
+  menu_->menuAction()->setEnabled(limit == ResumeManager::SpeedLimit::None);
+  menu_->menuAction()->setToolTip(tooltip);
+  // The shortcuts of the actions also work when the menu is disabled, the manager ignores them then.
+  setPopupMode(can_reset ? QToolButton::MenuButtonPopup : QToolButton::InstantPopup);
+  QFont speed_font = font();
+  speed_font.setBold(speed != 1.0);
+  setFont(speed_font);
+  setCheckable(can_reset);
+  setChecked(can_reset);
 
   const QList<QAction*> actions = group_->actions();
   group_->setExclusionPolicy(QActionGroup::ExclusionPolicy::None);
@@ -89,6 +140,7 @@ void SpeedButton::ChooseSpeed() {
 
   bool ok = false;
   const double speed = QInputDialog::getDouble(this, tr("Playback speed"), tr("Playback speed of this audiobook:"), resume_manager_->speed(), ResumeRecord::kMinSpeed, ResumeRecord::kMaxSpeed, 2, &ok, Qt::WindowFlags(), 0.05);
-  if (ok) resume_manager_->SetSpeed(speed);
+  // Music can have started while the dialog was open.
+  if (ok && resume_manager_->is_work_speed()) resume_manager_->SetSpeed(speed);
 
 }

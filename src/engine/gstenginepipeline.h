@@ -162,6 +162,8 @@ class GstEnginePipeline : public QObject {
   qint64 length() const;
   // Please note that this method (unlike GstEngine's.position()) is multiple-section media unaware.
   qint64 position() const;
+  // The position of a seek which is not applied yet, like the offset playback starts from, otherwise the current position.
+  qint64 requested_position() const;
   qint64 segment_start() const { return segment_start_.load(); }
 
   // Don't allow the user to change the playback state (playing/paused) while the pipeline is buffering.
@@ -444,6 +446,8 @@ class GstEnginePipeline : public QObject {
 
   std::atomic<GstState> pending_state_;
   std::atomic<qint64> pending_seek_nanosec_;
+  // The position of the last requested seek, also when it's queued and not pending anymore.
+  std::atomic<qint64> requested_seek_nanosec_;
   // Set and taken together with the pending seek, under the mutex, -1 when it's not checked.
   QMutex mutex_pending_seek_;
   int pending_seek_track_changes_;

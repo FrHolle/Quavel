@@ -2922,6 +2922,26 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Playback speed of this audiobook:</source>
       <translation>Wiedergabegeschwindigkeit dieses Hörwerks:</translation>
     </message>
+    <message>
+      <source>The speed can't be changed, the GStreamer element scaletempo is missing</source>
+      <translation>Das Tempo lässt sich nicht ändern, das GStreamer-Element scaletempo fehlt</translation>
+    </message>
+    <message>
+      <source>The speed can't be changed for radio, it's a live stream</source>
+      <translation>Bei Radio lässt sich das Tempo nicht ändern, es wird live gesendet</translation>
+    </message>
+    <message>
+      <source>Songs in audiobooks are played at normal speed, this can be changed in the settings</source>
+      <translation>Lieder in Hörwerken laufen in normalem Tempo, das lässt sich in den Einstellungen ändern</translation>
+    </message>
+    <message>
+      <source>Music is played at %1, click to go back to normal speed</source>
+      <translation>Musik läuft mit %1, ein Klick stellt auf normales Tempo zurück</translation>
+    </message>
+    <message>
+      <source>Plays music slower or faster at the same pitch, for example to practise or to write down notes and lyrics</source>
+      <translation>Spielt Musik langsamer oder schneller bei gleicher Tonhöhe, zum Beispiel zum Üben oder um Noten und Text mitzuschreiben</translation>
+    </message>
   </context>
   <context>
     <name>SpokenWorksSettingsPage</name>
@@ -4941,6 +4961,34 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>A-B loop</source>
       <translation>A-B-Schleife</translation>
+    </message>
+    <message>
+      <source>Speed</source>
+      <translation>Tempo</translation>
+    </message>
+    <message>
+      <source>Slower</source>
+      <translation>Langsamer</translation>
+    </message>
+    <message>
+      <source>Faster</source>
+      <translation>Schneller</translation>
+    </message>
+    <message>
+      <source>Normal speed</source>
+      <translation>Normales Tempo</translation>
+    </message>
+    <message>
+      <source>The next slower speed, for example to practise a difficult part or to write down notes and lyrics</source>
+      <translation>Die nächstlangsamere Stufe, zum Beispiel um eine schwierige Stelle zu üben oder Noten und Text mitzuschreiben</translation>
+    </message>
+    <message>
+      <source>The next faster speed</source>
+      <translation>Die nächstschnellere Stufe</translation>
+    </message>
+    <message>
+      <source>Goes back to normal speed (1×)</source>
+      <translation>Stellt auf normales Tempo (1×) zurück</translation>
     </message>
     <message>
       <source>Set start of the loop (A)</source>

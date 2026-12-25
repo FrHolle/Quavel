@@ -6,6 +6,8 @@ Quavel 5.4.0 (2026.12.25):
 
   Enhancements:
     * Added an A-B loop for practising, which repeats a section of a track: set the start with F9 and the end with F10, remove it with F11, the section is marked in the seekbar
+    * Music can be played slower or faster (0.25× to 2×) at the same pitch, for practising or writing down notes and lyrics, with the button in the player controls or "Playback" > "Speed" (Ctrl+-, Ctrl++, Ctrl+0), until it's set back or the program is closed
+    * MPRIS clients see the playback speed and can change it
     * Added the repeat mode "Repeat queue", which puts played tracks back at the end of the queue
     * The repeat modes and the A-B loop explain what they do in their tooltips
     * Renamed the menu "Music" to "Playback"

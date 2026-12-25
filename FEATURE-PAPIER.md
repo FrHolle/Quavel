@@ -187,8 +187,8 @@ Bereich „Hörwerke“ (`src/resume/spokenworksview.*`): „Weiterhören“ mit
 Ein Album, das zu mehr als der Hälfte der Spielzeit gesprochen ist, gehört ganz zum Hörwerk, Lieder darin
 zählen wie Kapitel (`workresolver.*`); Markierungen von Hand (Album, dann Ordner) haben Vorrang. Rückfrage
 „Weiter bei …?“ mit automatischem Fortsetzen nach 5 s (`resumepromptbar.*`), bei Sprüngen bleibt die vorige
-Stelle gemerkt. Geschwindigkeit 0,25–4 je Werk (`speedbutton.*`, GStreamer `scaletempo`, nur bei Hörwerken in
-der Pipeline, damit Musik unverändert bleibt). Keine Zufallswiedergabe und keine automatische Lyrics-Suche
+Stelle gemerkt. Geschwindigkeit 0,25–4 je Werk (`speedbutton.*`, GStreamer `scaletempo`, bei Musik nur
+bei geändertem Tempo in der Pipeline, siehe 3.13). Keine Zufallswiedergabe und keine automatische Lyrics-Suche
 bei Hörwerken. Einstellungsseite für Genres, Ordner, Alben und Fristen (`spokenworkssettingspage.*`).
 Transkripte (`src/utilities/transcriptutils.*`): SRT/WebVTT als synchronisierte Lyrics, auch als Datei neben
 dem Titel; Export als SRT, WebVTT, LRC, Text. Beide Plattformen prüfen `tests/data/transcripts.json`.
@@ -196,12 +196,22 @@ Konzept: `releases/KONZEPT-hoerpositionen.md`. Umsetzung: `src/resume/`, Einhän
 `Player::SetPlayOffsetHook()`; Android: `android/…/resume/` (gleiche Schlüssel und Regeln, gleiche
 Testfälle in `tests/src/resume_test.cpp` und `ResumeLogicTest.kt`).
 
-### 3.13 A-B-Schleife und Wiederholen
+### 3.13 A-B-Schleife, Tempo und Wiederholen
 Wiederholt einen Abschnitt des laufenden Titels (F9 Anfang, F10 Ende, F11 entfernen, `ABLoop` in
 `src/core/abloop.cpp`). `Player::CheckLoop()` prüft die Position beim Abspielen und springt mit
 `EngineBase::Seek()`. Dabei wird `Player::Looped()` statt `Seeked()` gemeldet und der Scrobble-Punkt nicht neu
 gesetzt, sonst zählte jede Wiederholung. Solange die Schleife gilt, wird der nächste Titel nicht vorgeladen oder
-überblendet. „Warteschlange wiederholen“ (`PlaylistSequence::RepeatMode::Queue`) stellt gespielte Titel beim
+überblendet. Zeiten bis zum Ende der Schleife rechnet
+`CheckLoop()` mit dem Tempo um.
+
+Tempo für Musik: Stufen 0,25 · 0,5 · 0,6 · 0,7 · 0,8 · 0,9 · 1 · 1,25 · 1,5 · 2 (`ResumeManager::SpeedSteps()`),
+Strg+-, Strg++, Strg+0, Knopf (`speedbutton.*`) und Menü „Wiedergabe → Tempo“. Gilt bis zum Beenden, wird nicht
+gespeichert, getrennt von den Hörwerken. Bei 1× läuft Musik ohne `scaletempo`; beim ersten Wechsel lädt
+`Player::ChangePlaybackRate()` den Titel an derselben Stelle neu, ohne dass er neu zählt. Bei anderem Tempo wird
+der nächste Titel nicht vorgeladen, daher gibt es dann eine kurze Lücke zwischen den Titeln. Radio und fehlendes `scaletempo`: Knopf und
+Menü aus, mit Grund im Hinweistext. MPRIS meldet und setzt `Rate`.
+
+„Warteschlange wiederholen“ (`PlaylistSequence::RepeatMode::Queue`) stellt gespielte Titel beim
 Verlassen wieder ans Ende der Warteschlange.
 
 ## 4. Querschnittsanforderungen
@@ -269,7 +279,7 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
   Einstellungsdatei, ohne vorher nachzufragen; er zeigt es nur an.
 - Der Abgleich zwischen Geräten (seit tag4.7.0) umfasst nur die Hörpositionen samt Geschwindigkeit, nicht
   die Markierungen „Album behandeln als“ und die Ordner.
-- Die Geschwindigkeit braucht das GStreamer-Element `scaletempo`; fehlt es, gibt es den Knopf nicht.
+- Die Geschwindigkeit braucht das GStreamer-Element `scaletempo`; fehlt es, sind Knopf und Menü ausgegraut.
 - Cover-Formate AVIF und JPEG XL werden nur mitgebaut, wenn `libavif` bzw. `libjxl` beim
   Kompilieren gefunden werden: im Linux-AppImage enthalten, im Windows-Build ab tag4.1.1.
 
@@ -413,6 +423,7 @@ Beschreibung in 3.1, 3.2 und 3.6.
 ### Quavel 5.4.0
 
 Release-Notes: `releases/release-notes-5.4.0.md`. A-B-Schleife (F9, F10, F11) und „Warteschlange wiederholen“, siehe 3.13.
+Tempo für Musik (Strg+-, Strg++, Strg+0), siehe 3.13.
 Der Import der Einstellungen anderer Player ist robuster.
 
 ### Quavel 5.3.1

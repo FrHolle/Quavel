@@ -227,6 +227,8 @@ class Mpris2 : public QObject {
 
   void RaiseMainWindow();
   void ExitApplication();
+  // A client asked to play at another speed.
+  void RateRequested(const double rate);
 
   // Playlist
   void PlaylistChanged(const MprisPlaylist &playlist);

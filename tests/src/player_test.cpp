@@ -33,6 +33,7 @@
 #include <QString>
 #include <QTemporaryDir>
 #include <QThread>
+#include <QTimer>
 #include <QUrl>
 #include <QDateTime>
 
@@ -58,6 +59,8 @@
 #include "playlist/playlistitem.h"
 #include "playlist/playlistmanager.h"
 #include "playlist/playlistsequence.h"
+#include "resume/resumemanager.h"
+#include "resume/resumestore.h"
 #include "tagger/taggerclient.h"
 #include "mock_settingsprovider.h"
 
@@ -96,6 +99,8 @@ class TestEngine : public EngineBase {
   }
   bool Load(const QUrl &media_url, const QUrl &stream_url, const TrackChangeFlags track_change_flags, const bool force_stop_at_end, const quint64 beginning_offset_nanosec, const qint64 end_offset_nanosec, const std::optional<double> ebur128_integrated_loudness_lufs) override {
     played_urls << stream_url;
+    played_flags = track_change_flags;
+    loaded_playback_rate = next_playback_rate_;
     return EngineBase::Load(media_url, stream_url, track_change_flags, force_stop_at_end, beginning_offset_nanosec, end_offset_nanosec, ebur128_integrated_loudness_lufs);
   }
   bool Play(const bool pause, const quint64 offset_nanosec) override {
@@ -114,6 +119,12 @@ class TestEngine : public EngineBase {
   void Seek(const quint64 offset_nanosec) override {
     seeks << offset_nanosec;
     current_position = static_cast<qint64>(offset_nanosec);
+  }
+  bool SupportsPlaybackRate() const override { return supports_playback_rate; }
+  bool CanChangePlaybackRate() const override { return loaded_playback_rate > 0.0; }
+  void ChangePlaybackRate(const double rate) override {
+    next_playback_rate_ = rate;
+    changed_playback_rates << rate;
   }
   void SetVolumeSW(const uint percent) override { Q_UNUSED(percent) }
   void SetMuteSW(const bool mute) override { Q_UNUSED(mute) }
@@ -146,6 +157,11 @@ class TestEngine : public EngineBase {
   qint64 current_position = 1'000'000'000LL;
   QList<quint64> seeks;
   bool played_paused = false;
+  bool supports_playback_rate = true;
+  // The rate the current track was loaded with, 0 without the element for the tempo.
+  double loaded_playback_rate = 0.0;
+  QList<double> changed_playback_rates;
+  TrackChangeFlags played_flags;
   quint64 played_offset_nanosec = 0;
   QList<QUrl> played_urls;
   QList<QUrl> preloaded_urls;
@@ -308,6 +324,7 @@ class PlayerTest : public ::testing::Test {
   }
 
   void CheckLoop() { player_->CheckLoop(); }
+  int LoopTimerInterval() const { return player_->timer_loop_->interval(); }
 
   void SecondTrackLoaded() { LoadSucceeded(QUrl(u"tidal:second"_s), QUrl(u"https://example.com/second"_s)); }
 
@@ -1101,6 +1118,180 @@ TEST_F(PlayerTest, SeekingBehindLoopContinuesWithNextTrack) {
   EXPECT_TRUE(engine->seeks.isEmpty());
   TrackEnded();
   EXPECT_EQ(1, playlist_manager_->active()->current_row());
+
+}
+
+// The time to the end of the loop is shorter when the track is played faster, and the restarted track counts as played by its position.
+TEST_F(PlayerTest, LoopWithPlaybackRate) {
+
+  const SharedPtr<TestEngine> engine = PlayFirstTrackWithLoop();
+  const auto next_check = [this, &engine](const double rate, const qint64 remaining_msec) {
+    engine->SetNextPlaybackRate(rate);
+    engine->current_position = 4'000'000'000LL - remaining_msec * kNsecPerMsec;
+    CheckLoop();
+    return LoopTimerInterval();
+  };
+  EXPECT_EQ(200, next_check(1.0, 1000));
+  EXPECT_EQ(100, next_check(1.0, 100));
+  EXPECT_EQ(100, next_check(2.0, 1000));
+  EXPECT_EQ(50, next_check(2.0, 100));
+  EXPECT_EQ(200, next_check(0.25, 1000));
+  EXPECT_EQ(80, next_check(0.25, 20));
+
+  // Restarted, and played for 600 ms of the track in 300 ms.
+  engine->SetNextPlaybackRate(2.0);
+  player_->SetPlaybackRateHook([](const Song&) { return 2.0; });
+  TrackEnded();
+  LoadSucceeded(QUrl(u"tidal:first"_s), QUrl(u"https://example.com/first"_s));
+  QTest::qWait(300);
+  engine->current_position = 2'600'000'000LL;
+  CheckLoop();
+  TrackEnded();
+  EXPECT_TRUE(player_->ab_loop().is_active());
+
+}
+
+// Music is loaded without the element for the tempo, so it's loaded again at the same position, which isn't a new play.
+TEST_F(PlayerTest, PlaybackRateOfMusicIsChangedAtTheSamePosition) {
+
+  const SharedPtr<TestEngine> engine = PlayFirstTrackWithLoop();
+  playlist_manager_->active()->set_scrobbled(true);
+  engine->played_urls.clear();
+  QSignalSpy spy_rate(&*player_, &Player::PlaybackRateChanged);
+  QSignalSpy spy_seeked(&*player_, &Player::Seeked);
+
+  // Nothing to do at normal speed.
+  player_->ChangePlaybackRate(1.0);
+  EXPECT_TRUE(engine->played_urls.isEmpty());
+
+  player_->ChangePlaybackRate(0.25);
+  EXPECT_EQ(QList<QUrl>() << QUrl(u"https://example.com/first"_s), engine->played_urls);
+  EXPECT_EQ(3'000'000'000ULL, engine->played_offset_nanosec);
+  EXPECT_FALSE(engine->played_paused);
+  EXPECT_EQ(EngineBase::TrackChangeFlags(EngineBase::TrackChangeType::First), engine->played_flags);
+  EXPECT_DOUBLE_EQ(0.25, engine->loaded_playback_rate);
+  EXPECT_TRUE(player_->ab_loop().is_active());
+  EXPECT_TRUE(playlist_manager_->active()->scrobbled());
+  EXPECT_EQ(0, spy_seeked.count());
+
+  // It has the element now.
+  player_->ChangePlaybackRate(2.0);
+  player_->ChangePlaybackRate(1.0);
+  EXPECT_EQ(1, engine->played_urls.count());
+  EXPECT_EQ(QList<double>() << 2.0 << 1.0, engine->changed_playback_rates);
+  ASSERT_EQ(3, spy_rate.count());
+  EXPECT_DOUBLE_EQ(1.0, spy_rate.last().first().toDouble());
+
+}
+
+TEST_F(PlayerTest, PlaybackRateOfPausedMusicKeepsItPaused) {
+
+  const SharedPtr<TestEngine> engine = PlayFirstTrackWithLoop();
+  EngineStateChanged(EngineBase::State::Paused);
+  player_->ChangePlaybackRate(0.5);
+  EXPECT_TRUE(engine->played_paused);
+  EXPECT_EQ(3'000'000'000ULL, engine->played_offset_nanosec);
+
+}
+
+// Without a gap at normal speed, also after going back to it, the next track of a pipeline always starts at normal speed.
+TEST_F(PlayerTest, PreloadsNextTrackOnlyAtNormalSpeed) {
+
+  const SharedPtr<TestEngine> engine = PlayFirstTrackWithLoop();
+  player_->ClearLoop();
+  double next_rate = 0.0;
+  player_->SetPlaybackRateHook([&next_rate](const Song&) { return next_rate; });
+  // The next track is loaded by the URL handler, and then preloaded by the engine.
+  const auto preloads = [this, &engine, &next_rate](const double current, const double next) {
+    engine->SetNextPlaybackRate(current);
+    next_rate = next;
+    engine->preloaded_urls.clear();
+    TrackAboutToEnd();
+    LoadSucceeded(QUrl(u"tidal:second"_s), QUrl(u"https://example.com/second"_s));
+    return !engine->preloaded_urls.isEmpty();
+  };
+  EXPECT_TRUE(preloads(0.0, 0.0));
+  EXPECT_TRUE(preloads(1.0, 1.0));
+  EXPECT_TRUE(preloads(1.0, 0.0));
+  EXPECT_FALSE(preloads(0.0, 1.0));
+  EXPECT_FALSE(preloads(2.0, 2.0));
+  EXPECT_FALSE(preloads(0.5, 0.0));
+
+}
+
+// The speed for music is kept for the next tracks, and neither goes to a work nor comes from one.
+TEST_F(PlayerTest, SpeedOfMusicAndWorksIsSeparate) {
+
+  const SharedPtr<TestEngine> engine = UseTestEngine();
+  Playlist *playlist = playlist_manager_->active();
+  playlist->Clear();
+  const auto item = [](const QString &title, const QString &album, const QString &genre, const Song::Source source, const qint64 length_nanosec) {
+    Song song(source);
+    song.Init(title, u"Artist"_s, album, length_nanosec);
+    song.set_genre(genre);
+    song.set_url(source == Song::Source::Stream ? QUrl(u"https://example.com/"_s + title) : QUrl(u"tidal:"_s + title));
+    return PlaylistItem::NewFromSong(song);
+  };
+  constexpr qint64 kLength = 600 * kNsecPerSec;
+  playlist->InsertItems(PlaylistItemPtrList() << item(u"song1"_s, u"Album"_s, u"Rock"_s, Song::Source::Tidal, kLength)
+                                              << item(u"song2"_s, u"Album"_s, u"Rock"_s, Song::Source::Tidal, kLength)
+                                              << item(u"chapter1"_s, u"Buch"_s, u"Audiobook"_s, Song::Source::Tidal, kLength)
+                                              << item(u"interlude"_s, u"Buch"_s, u"Rock"_s, Song::Source::Tidal, kLength / 10)
+                                              << item(u"radio"_s, u"Radio"_s, u"Rock"_s, Song::Source::Stream, -1));
+
+  ResumeManager resume_manager(player_, playlist_manager_, make_shared<ResumeStore>(temp_dir_.filePath(u"resume.json"_s)), nullptr);
+  resume_manager.Init();
+  const auto play = [this, &engine](const int row, const QUrl &url) {
+    url_handler_.load_asynchronously = true;
+    player_->PlayAt(row, false, 0, EngineBase::TrackChangeType::Manual, Playlist::AutoScroll::Never, false);
+    if (url.scheme() == "tidal"_L1) LoadSucceeded(url, QUrl(u"https://example.com/"_s + url.path()));
+    EngineStateChanged(EngineBase::State::Playing);
+    return engine->loaded_playback_rate;
+  };
+
+  // Also before anything is played.
+  EXPECT_DOUBLE_EQ(1.0, resume_manager.speed());
+  EXPECT_TRUE(resume_manager.can_change_speed());
+  EXPECT_DOUBLE_EQ(0.0, play(0, QUrl(u"tidal:song1"_s)));
+  resume_manager.SetSpeed(0.25);
+  EXPECT_DOUBLE_EQ(0.25, engine->playback_rate());
+  EXPECT_DOUBLE_EQ(0.25, play(1, QUrl(u"tidal:song2"_s)));
+
+  // The work has its own speed.
+  EXPECT_DOUBLE_EQ(1.0, play(2, QUrl(u"tidal:chapter1"_s)));
+  EXPECT_TRUE(resume_manager.is_work_speed());
+  EXPECT_DOUBLE_EQ(1.0, resume_manager.speed());
+  resume_manager.SetSpeed(3.0);
+  EXPECT_DOUBLE_EQ(3.0, engine->playback_rate());
+
+  // A song in the work is played at normal speed, not at the one for music.
+  EXPECT_DOUBLE_EQ(1.0, play(3, QUrl(u"tidal:interlude"_s)));
+  EXPECT_EQ(ResumeManager::SpeedLimit::SongInWork, resume_manager.speed_limit());
+  resume_manager.SetSpeed(0.5);
+  EXPECT_DOUBLE_EQ(1.0, engine->playback_rate());
+
+  EXPECT_DOUBLE_EQ(0.25, play(0, QUrl(u"tidal:song1"_s)));
+  EXPECT_FALSE(resume_manager.is_work_speed());
+
+  // Radio stays at normal speed, and keeps the speed for the next song.
+  EXPECT_DOUBLE_EQ(0.0, play(4, QUrl(u"https://example.com/radio"_s)));
+  EXPECT_EQ(ResumeManager::SpeedLimit::Radio, resume_manager.speed_limit());
+  EXPECT_DOUBLE_EQ(1.0, resume_manager.speed());
+  resume_manager.SetSpeed(2.0);
+  EXPECT_DOUBLE_EQ(0.25, play(1, QUrl(u"tidal:song2"_s)));
+
+  // Kept when playback is stopped, and limited to the highest speed for music.
+  EngineStateChanged(EngineBase::State::Empty);
+  EXPECT_DOUBLE_EQ(0.25, resume_manager.speed());
+  resume_manager.SetSpeed(4.0);
+  EXPECT_DOUBLE_EQ(2.0, resume_manager.speed());
+  resume_manager.ResetSpeed();
+  EXPECT_DOUBLE_EQ(0.0, play(0, QUrl(u"tidal:song1"_s)));
+
+  engine->supports_playback_rate = false;
+  EXPECT_EQ(ResumeManager::SpeedLimit::Unsupported, resume_manager.speed_limit());
+  resume_manager.SetSpeed(0.5);
+  EXPECT_DOUBLE_EQ(1.0, resume_manager.speed());
 
 }
 

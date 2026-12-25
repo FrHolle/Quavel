@@ -69,6 +69,7 @@ class JellyfinScrobbler : public ScrobblerService {
   void Resumed();
   void Playing();
   void Seeked(const qint64 microseconds);
+  void PlaybackRateChanged(const double rate);
   void PlaybackProgressTimeout();
   void ResyncPosition();
   void CurrentSongChanged(const Song &song);
@@ -102,6 +103,7 @@ class JellyfinScrobbler : public ScrobblerService {
   bool playback_reported_;  // Playback start of song_playing_ was reported, and stop was not reported yet.
   bool paused_;
   qint64 position_nanosec_;  // Playback position of the playing track when position_timer_ was started.
+  double playback_rate_;
   QElapsedTimer position_timer_;
   QTimer timer_playback_progress_;
   QTimer timer_resync_position_;

@@ -515,7 +515,7 @@ MainWindow::MainWindow(Application *app,
   if (QVBoxLayout *playlist_layout = qobject_cast<QVBoxLayout*>(ui_->playlist->layout())) {
     playlist_layout->insertWidget(playlist_layout->indexOf(ui_->playlist->view()), new ResumePromptBar(&*app_->resume_manager(), ui_->playlist));
   }
-  ui_->layout_player_controls->insertWidget(ui_->layout_player_controls->indexOf(ui_->widget_love), new SpeedButton(app_->resume_manager(), ui_->player_controls));
+  ui_->layout_player_controls->insertWidget(ui_->layout_player_controls->indexOf(ui_->widget_love), new SpeedButton(app_->resume_manager(), ui_->menu_speed, ui_->player_controls));
   app_->resume_sync()->Init();
 
   const uint volume = app_->player()->GetVolume();
@@ -628,6 +628,13 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(ui_->action_loop_start, &QAction::triggered, &*app_->player(), &Player::SetLoopStart);
   QObject::connect(ui_->action_loop_end, &QAction::triggered, &*app_->player(), &Player::SetLoopEnd);
   QObject::connect(ui_->action_loop_clear, &QAction::triggered, &*app_->player(), &Player::ClearLoop);
+  // The plus key needs Shift on some keyboards, the equals sign is on the same key there.
+  ui_->action_speed_slower->setShortcut(QKeySequence(u"Ctrl+-"_s));
+  ui_->action_speed_faster->setShortcuts(QList<QKeySequence>() << QKeySequence(u"Ctrl++"_s) << QKeySequence(u"Ctrl+="_s));
+  ui_->action_speed_normal->setShortcut(QKeySequence(u"Ctrl+0"_s));
+  QObject::connect(ui_->action_speed_slower, &QAction::triggered, &*app_->resume_manager(), &ResumeManager::SlowDown);
+  QObject::connect(ui_->action_speed_faster, &QAction::triggered, &*app_->resume_manager(), &ResumeManager::SpeedUp);
+  QObject::connect(ui_->action_speed_normal, &QAction::triggered, &*app_->resume_manager(), &ResumeManager::ResetSpeed);
   QObject::connect(&*app_->player(), &Player::LoopChanged, this, [this](const qint64 start_nanosec, const qint64 end_nanosec) {
     ui_->track_slider->SetLoop(start_nanosec, end_nanosec);
     ui_->action_loop_clear->setEnabled(start_nanosec >= 0);
@@ -1033,6 +1040,9 @@ MainWindow::MainWindow(Application *app,
 
   ui_->track_slider->Init();
   ui_->menu_loop->setToolTipsVisible(true);
+  ui_->menu_speed->setToolTipsVisible(true);
+  // Also says why the speed can't be changed.
+  ui_->menu_music->setToolTipsVisible(true);
   ui_->track_slider->AddMenuActions(ui_->menu_loop->actions());
 
 #ifdef HAVE_MOODBAR
@@ -1090,6 +1100,7 @@ MainWindow::MainWindow(Application *app,
   // The shortcut only works in the windows the action was added to, the main window is hidden while the mini player is shown.
   mini_player_->addAction(action_mini_player);
   mini_player_->addActions(ui_->menu_loop->actions());
+  mini_player_->addActions(QList<QAction*>() << ui_->action_speed_slower << ui_->action_speed_faster << ui_->action_speed_normal);
   QObject::connect(action_mini_player, &QAction::triggered, this, &MainWindow::ToggleMiniPlayer);
   // The same action as button in the player controls, the tooltip of an action doesn't show the shortcut on its own.
   action_mini_player->setToolTip(tr("Mini player") + u" ("_s + action_mini_player->shortcut().toString(QKeySequence::NativeText) + u')');

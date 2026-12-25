@@ -134,6 +134,7 @@
 #endif
 
 #include "engine/gststartup.h"
+#include "resume/resumemanager.h"
 
 #include "import/playerimporter.h"
 #include "core/settingstransfer.h"
@@ -611,6 +612,7 @@ int main(int argc, char *argv[]) {
 
 #ifdef HAVE_MPRIS2
   QObject::connect(&mpris2, &Mpris2::RaiseMainWindow, &w, &MainWindow::Raise);
+  QObject::connect(&mpris2, &Mpris2::RateRequested, &*app.resume_manager(), &ResumeManager::SetSpeed);
   QObject::connect(&mpris2, &Mpris2::ExitApplication, &w, &MainWindow::Exit);
 #endif
   QObject::disconnect(messages_connection);

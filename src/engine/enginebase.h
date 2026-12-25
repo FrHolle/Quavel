@@ -106,6 +106,7 @@ class EngineBase : public QObject {
   virtual void SetMuteSW(const bool mute) = 0;
 
   QUrl media_url() const { return media_url_; }
+  QUrl stream_url() const { return stream_url_; }
 
   virtual qint64 position_nanosec() const = 0;
   virtual qint64 length_nanosec() const = 0;
@@ -122,6 +123,10 @@ class EngineBase : public QObject {
   // Playback rate for the next track which is loaded, 0 plays it without the element for the tempo, so music isn't touched by it.
   void SetNextPlaybackRate(const double rate) { next_playback_rate_ = rate; }
   double next_playback_rate() const { return next_playback_rate_; }
+  // The rate of the current track, 1 also without the element for the tempo.
+  double playback_rate() const { return next_playback_rate_ > 0.0 ? next_playback_rate_ : 1.0; }
+  // Whether the current track was loaded with a rate, otherwise it has to be loaded again to change the rate.
+  virtual bool CanChangePlaybackRate() const { return false; }
   // Changes the rate of the current track, only when it was loaded with a rate.
   virtual void ChangePlaybackRate(const double rate) { Q_UNUSED(rate) }
   virtual bool SupportsPlaybackRate() const { return false; }

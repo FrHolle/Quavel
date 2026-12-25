@@ -93,6 +93,9 @@ class Player : public PlayerInterface {
   // Returns the playback rate for a song, or 0 for music, which is played without changing the tempo.
   using PlaybackRateHook = std::function<double(const Song &song)>;
   void SetPlaybackRateHook(const PlaybackRateHook &hook) { playback_rate_hook_ = hook; }
+  // Changes the rate of the current track, the rate of the next track comes from the hook.
+  // A track without the element for the tempo is loaded again at the same position.
+  void ChangePlaybackRate(const double rate);
 
  public Q_SLOTS:
   void ReloadSettings() override;
@@ -184,6 +187,7 @@ class Player : public PlayerInterface {
   // Whether the engine plays the current track and it can be seeked.
   bool CanLoop() const;
   void LoopUpdated();
+  void PlaybackRateUpdated();
 
  private:
   const SharedPtr<TaskManager> task_manager_;
@@ -202,6 +206,7 @@ class Player : public PlayerInterface {
   bool skip_resume_playback_;
   PlayOffsetHook play_offset_hook_;
   PlaybackRateHook playback_rate_hook_;
+  double last_playback_rate_;
   bool play_requested_;
 
   PlaylistItemPtr current_item_;

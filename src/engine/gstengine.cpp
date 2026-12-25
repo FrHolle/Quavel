@@ -247,7 +247,9 @@ bool GstEngine::Load(const QUrl &media_url, const QUrl &stream_url, const Engine
     QMutexLocker l(current_pipeline_->mutex_url());
     // A track with another rate needs a new pipeline, the next track of a pipeline starts at normal speed.
     const double next_playback_rate = SupportsPlaybackRate() ? next_playback_rate_ : 0.0;
-    if (current_pipeline_->stream_url() == stream_url && (next_playback_rate == 0.0 || next_playback_rate == 1.0) && current_pipeline_->playback_rate() == next_playback_rate) {
+    // The element for the tempo doesn't touch the sound at normal speed, so music can also continue in a pipeline which has it.
+    const double current_playback_rate = current_pipeline_->playback_rate();
+    if (current_pipeline_->stream_url() == stream_url && (next_playback_rate == 0.0 || next_playback_rate == 1.0) && (current_playback_rate == next_playback_rate || (current_playback_rate == 1.0 && next_playback_rate == 0.0))) {
       // We're not crossfading, and the pipeline is already playing the URI we want, so just do nothing.
       current_pipeline_->SetEBUR128LoudnessNormalizingGain_dB(ebur128_loudness_normalizing_gain_db_);
       return true;
@@ -549,6 +551,10 @@ bool GstEngine::SupportsPlaybackRate() const {
 
 }
 
+bool GstEngine::CanChangePlaybackRate() const {
+  return current_pipeline_ && current_pipeline_->playback_rate() > 0.0;
+}
+
 void GstEngine::ChangePlaybackRate(const double rate) {
 
   if (rate <= 0.0) return;
@@ -574,7 +580,15 @@ qint64 GstEngine::position_nanosec() const {
 
   if (!current_pipeline_) return 0;
 
-  const qint64 result = current_pipeline_->position() - static_cast<qint64>(beginning_offset_nanosec_);
+  // The pipeline is not started yet while waiting for an exclusive pipeline to finish.
+  if (delayed_state_ == State::Playing || delayed_state_ == State::Paused) return static_cast<qint64>(delayed_state_offset_nanosec_);
+
+  // A seek which waits for the seek delay.
+  if (waiting_to_seek_ && current_pipeline_->id() == seek_pipeline_id_ && current_pipeline_->track_changes() == seek_track_changes_) {
+    return std::max(0LL, static_cast<qint64>(seek_pos_) - static_cast<qint64>(beginning_offset_nanosec_));
+  }
+
+  const qint64 result = current_pipeline_->requested_position() - static_cast<qint64>(beginning_offset_nanosec_);
   return std::max(0LL, result);
 
 }
@@ -768,7 +782,9 @@ void GstEngine::timerEvent(QTimerEvent *e) {
     // Only if we know the length of the current stream...
     if (current_length > 0) {
       const qint64 current_position = position_nanosec();
-      const qint64 remaining = current_length - current_position;
+      // The time left to play it, a fade takes the same time at any rate.
+      const double playback_rate = current_pipeline_->playback_rate();
+      const qint64 remaining = playback_rate > 0.0 ? static_cast<qint64>(static_cast<double>(current_length - current_position) / playback_rate) : current_length - current_position;
       const qint64 fudge = kTimerIntervalNanosec + 100 * kNsecPerMsec;  // Mmm fudge
       const qint64 gap = static_cast<qint64>(buffer_duration_nanosec_) + (autocrossfade_enabled_ ? fadeout_duration_nanosec_ : kPreloadGapNanosec);
       // Emit TrackAboutToEnd when we're a few seconds away from finishing
