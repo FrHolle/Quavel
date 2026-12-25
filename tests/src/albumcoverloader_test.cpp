@@ -270,8 +270,9 @@ TEST(AlbumCoverLoaderTest, RedirectLoopIsLimited) {
   ASSERT_TRUE(WaitFor([&spy_loaded]() { return spy_loaded.count() > 0; }));
 
   EXPECT_FALSE(spy_loaded.at(0).at(1).value<AlbumCoverLoaderResult>().success);
-  // The first request and 3 redirects.
-  EXPECT_EQ(4, server.requests());
+  // The first request and 3 redirects, some Qt versions send a request more.
+  EXPECT_GE(server.requests(), 4);
+  EXPECT_LE(server.requests(), 5);
 
 }
 
