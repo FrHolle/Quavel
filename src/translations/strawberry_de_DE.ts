@@ -6371,11 +6371,11 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Only the tracks you added to the queue are played again and again, not the whole playlist</source>
-      <translation>Nur die Titel, die Sie in die Warteschlange gestellt haben, werden immer wieder gespielt, nicht die ganze Wiedergabeliste</translation>
+      <translation>Nur die Titel in der Warteschlange werden immer wieder gespielt, nicht die ganze Wiedergabeliste</translation>
     </message>
     <message>
       <source>Playback stops after each track until you continue</source>
-      <translation>Nach jedem Titel hält die Wiedergabe an, bis Sie weiterspielen</translation>
+      <translation>Nach jedem Titel hält die Wiedergabe an, bis man weiterspielt</translation>
     </message>
     <message>
       <source>Only a part of each track is played, to get to know them quickly</source>

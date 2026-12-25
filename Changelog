@@ -17,7 +17,12 @@ Quavel Android 0.8.0 (2026.12.25):
 
   Enhancements:
     * Added an A-B loop for practising, which repeats a section of a track, also with the screen off
-    * The repeat button says whether the queue or the track is repeated, also for screen readers
+    * Play music slower or faster (0.25x to 2x) at the same pitch, for practising or writing down notes and lyrics
+    * The repeat button and the A-B loop explain what they do, also for screen readers
+
+  Bugfixes:
+    * Fixed tracks of the server not being reported as played after a local track
+    * Fixed the speed of a finished audiobook being used for music
 
 Quavel 5.3.1 (2026.12.25):
 
