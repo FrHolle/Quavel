@@ -34,6 +34,7 @@
 #include "core/logging.h"
 #include "core/signalchecker.h"
 #include "gstpadutils.h"
+#include "gstmidi.h"
 #include "gstthreadtaskpool.h"
 
 namespace {
@@ -102,6 +103,7 @@ TempoAnalysis::Result TempoAnalysis::Compute(const QString &filename, const std:
 
   GstElement *pipeline = gst_pipeline_new("tempo-pipeline");
   if (!pipeline) return result;
+  GstMidi::Connect(pipeline);
 
   GstElement *src = CreateElement("filesrc", pipeline);
   GstElement *decode = CreateElement("decodebin", pipeline);

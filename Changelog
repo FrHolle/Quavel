@@ -4,6 +4,9 @@ Changelog
 
 Quavel 5.4.2 (unreleased):
 
+  Enhancements:
+    * MIDI and karaoke files (.mid, .midi, .kar) can be added to the collection and played, with a sound font which can be selected in the backend settings
+
   Bugfixes:
     * The sonogram analyzer continues when its size changes, for example when the cover or the album is shown or hidden in the mini player, instead of starting again
 

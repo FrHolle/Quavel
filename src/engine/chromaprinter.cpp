@@ -41,6 +41,7 @@
 #include "chromaprinter.h"
 #include "core/logging.h"
 #include "core/signalchecker.h"
+#include "engine/gstmidi.h"
 #include "engine/gstthreadtaskpool.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -166,6 +167,7 @@ QString Chromaprinter::CreateFingerprintInternal(const bool legacy) {
     set_error(u"Could not create GStreamer pipeline"_s);
     return QString();
   }
+  GstMidi::Connect(pipeline);
 
   GstElement *decode = CreateElement(u"uridecodebin"_s, pipeline);
   GstElement *convert = CreateElement(u"audioconvert"_s, pipeline);

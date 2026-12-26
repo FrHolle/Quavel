@@ -337,6 +337,28 @@ die Schreibweise auf Wunsch beachten.
   bleiben außerdem Lyrics in mehreren Sprachen und alle Kommentare erhalten,
   solange sie nicht geändert werden.
 
+## MIDI-Dateien
+
+Quavel nimmt MIDI- und Karaoke-Dateien (`.mid`, `.midi`, `.kar`) in die Sammlung
+auf und spielt sie ab. Springen, Tempo und A-B-Schleife gehen wie bei anderer
+Musik.
+
+- **Klang:** Eine MIDI-Datei enthält nur die Noten. Die Klänge der Instrumente
+  kommen aus einer SoundFont (SF2 oder SF3), davon hängt der Klang ab. Quavel
+  bringt keine mit und nimmt die des Systems. Eine andere lässt sich unter
+  **Einstellungen → Backend → SoundFont für MIDI-Dateien** wählen, sie gilt ab
+  dem nächsten Titel.
+- **Voraussetzung:** Die GStreamer-Plugins für MIDI und FluidSynth, sie gehören
+  zu den „Bad“-Plugins von GStreamer. Fehlen sie oder eine SoundFont, sagt die
+  Fehlermeldung, was zu tun ist. Unter Windows sind sie voraussichtlich nicht
+  dabei, dann lassen sich MIDI-Dateien dort aufnehmen, aber nicht abspielen.
+- **Tags:** MIDI kennt keine Tags. Titel und Länge liest Quavel aus der Datei,
+  bei Karaoke-Dateien auch den Interpreten, sonst gilt der Dateiname. Beim Umwandeln kommen sie mit.
+  Geschrieben wird in MIDI-Dateien nie, geänderte Tags lassen sich daher nicht
+  speichern.
+- **Grenzen:** Dateien über 8 MB werden nicht gelesen. Der Karaoke-Text wird
+  nicht angezeigt.
+
 ## Wiederholen, A-B-Schleife und Tempo
 
 ### A-B-Schleife zum Üben

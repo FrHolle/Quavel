@@ -40,6 +40,7 @@
 #include "core/signalchecker.h"
 #include "engine/gstpadutils.h"
 #include "engine/gstiopriority.h"
+#include "engine/gstmidi.h"
 #include "engine/gstthreadtaskpool.h"
 #include "utilities/threadutils.h"
 #include "waveform/waveformbuilder.h"
@@ -123,6 +124,7 @@ void WaveformPipeline::Start() {
   }
 
   pipeline_ = gst_pipeline_new("waveform-pipeline");
+  GstMidi::Connect(pipeline_);
 
   GstElement *decodebin = CreateElement("uridecodebin");
   GstElement *convert_element = CreateElement("audioconvert");

@@ -38,6 +38,7 @@ constexpr char kBS2B[] = "bs2b";
 constexpr char kPlaybin3[] = "playbin3";
 constexpr char kHTTP2[] = "http2";
 constexpr char kStrictSSL[] = "strict_ssl";
+constexpr char kMidiSoundFont[] = "midi_sound_font";
 constexpr char kBufferDuration[] = "buffer_duration";
 constexpr char kBufferLowWatermark[] = "buffer_low_watermark";
 constexpr char kBufferHighWatermark[] = "buffer_high_watermark";

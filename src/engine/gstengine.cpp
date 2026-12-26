@@ -44,6 +44,7 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <QFileInfo>
 #include <QTimeLine>
 #include <QEasingCurve>
 #include <QMetaObject>
@@ -91,6 +92,13 @@ constexpr int kDiscoveryTimeoutS = 10;
 constexpr qint64 kTimerIntervalNanosec = 1000 * kNsecPerMsec;  // 1s
 constexpr qint64 kPreloadGapNanosec = 8000 * kNsecPerMsec;     // 8s
 constexpr qint64 kSeekDelayNanosec = 100 * kNsecPerMsec;       // 100msec
+
+// The discoverer has its own pipeline, where the MIDI parser of GStreamer would get the file as it is, instead of the normalized one.
+// It also has nothing to tell about a MIDI file.
+bool CanDiscoverStream(const QUrl &media_url, const QUrl &stream_url) {
+  return media_url.scheme() != u"spotify"_s && Song::FiletypeByExtension(QFileInfo(stream_url.path()).suffix()) != Song::FileType::MIDI;
+}
+
 }  // namespace
 
 #ifdef __clang__
@@ -222,7 +230,7 @@ void GstEngine::StartPreloading(const QUrl &media_url, const QUrl &stream_url, c
     }
     current_pipeline_->PrepareNextUrl(media_url, stream_url, gst_url.url, beginning_offset_nanosec, force_stop_at_end ? end_offset_nanosec : 0);
     // Add request to discover the stream
-    if (discoverer_ && media_url.scheme() != u"spotify"_s) {
+    if (discoverer_ && CanDiscoverStream(media_url, stream_url)) {
       if (!gst_discoverer_discover_uri_async(discoverer_, gst_url.url.constData())) {
         qLog(Error) << "Failed to start stream discovery for" << Utilities::UrlForLog(gst_url.url);
       }
@@ -311,7 +319,7 @@ bool GstEngine::Load(const QUrl &media_url, const QUrl &stream_url, const Engine
   }
 
   // Add request to discover the stream
-  if (discoverer_ && media_url.scheme() != u"spotify"_s) {
+  if (discoverer_ && CanDiscoverStream(media_url, stream_url)) {
     if (!gst_discoverer_discover_uri_async(discoverer_, gst_url.url.constData())) {
       qLog(Error) << "Failed to start stream discovery for" << Utilities::UrlForLog(gst_url.url);
     }

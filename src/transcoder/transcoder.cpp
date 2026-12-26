@@ -54,7 +54,9 @@
 #include "core/signalchecker.h"
 #include "core/settings.h"
 #include "constants/transcodersettings.h"
+#include "engine/gstmidi.h"
 #include "engine/gstpadutils.h"
+#include "tagger/taggermidi.h"
 #include "tagger/taggertaglib.h"
 #include "tagger/taggerresult.h"
 #include "utilities/lrcutils.h"
@@ -652,6 +654,7 @@ bool Transcoder::StartJob(const Job &job) {
   // This should be a scoped_ptr, but scoped_ptr doesn't support custom destructors.
   state->pipeline_ = gst_pipeline_new("pipeline");
   if (!state->pipeline_) return false;
+  GstMidi::Connect(state->pipeline_);
 
   // Create all the elements
   GstElement *src      = CreateElement(u"filesrc"_s, state->pipeline_);
@@ -792,6 +795,7 @@ void Transcoder::CopyTagsAndLyrics(const quint64 job_id, const QString &input, c
   finishing_job.cancel_generation = cancel_generation_;
   // Only static functions with copies of the filenames, so the transcoder can be destroyed meanwhile.
   finishing_job.future = QtConcurrent::run([input, output, copy_tags]() {
+    if (MIDI::IsSupportedFile(input)) return SaveMidiTags(input, output);
     QStringList messages;
     if (copy_tags) messages << CopyTags(input, output);
     messages << CopyLyrics(input, output);
@@ -922,6 +926,26 @@ QStringList Transcoder::CopyTags(const QString &input, const QString &output) {
   }
 
   return messages;
+
+}
+
+QStringList Transcoder::SaveMidiTags(const QString &input, const QString &output) {
+
+  Song input_song;
+  const TaggerResult input_result = MIDI::ReadFile(input, input_song);
+  if (!input_result.success() || (input_song.title().isEmpty() && input_song.artist().isEmpty())) return QStringList();
+
+  const TaggerTagLib tagger;
+  Song output_song;
+  TaggerResult result = tagger.ReadFile(output, output_song);
+  if (result.success()) {
+    if (!input_song.title().isEmpty()) output_song.set_title(input_song.title());
+    if (!input_song.artist().isEmpty()) output_song.set_artist(input_song.artist());
+    result = tagger.WriteFile(output, output_song, SaveTagsOption::Tags, SaveTagCoverData(), TagID3v2Version::Default);
+  }
+  if (result.success()) return QStringList();
+
+  return QStringList() << tr("Could not copy all tags to %1: %2").arg(QDir::toNativeSeparators(output), result.error_string());
 
 }
 

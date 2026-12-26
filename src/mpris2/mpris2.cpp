@@ -332,6 +332,8 @@ QStringList Mpris2::SupportedMimeTypes() const {
                                          << u"audio/x-musepack"_s
                                          << u"audio/x-pn-realaudio"_s
                                          << u"audio/x-scpls"_s
+                                         << u"audio/midi"_s
+                                         << u"audio/x-midi"_s
                                          << u"video/x-ms-asf"_s;
 
   return res;

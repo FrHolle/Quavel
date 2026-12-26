@@ -18,6 +18,7 @@
  */
 
 #include <taglib/fileref.h>
+#include <taglib/tbytevector.h>
 #include <taglib/tfilestream.h>
 #include <taglib/tiostream.h>
 
@@ -46,6 +47,14 @@ TagLib::IOStream *TagLibFileRefFactory::GetReadWriteStream(const QString &filena
 }
 
 TagLib::FileRef *TagLibFileRefFactory::GetFileRef(TagLib::IOStream *iostream) {
+
+  // TagLib doesn't support MIDI, but can take the events for the frames of another format, so these files are never read or written with it.
+  if (iostream && iostream->isOpen()) {
+    iostream->seek(0);
+    const bool is_midi = iostream->readBlock(4) == TagLib::ByteVector("MThd", 4);
+    iostream->seek(0);
+    if (is_midi) return new TagLib::FileRef();
+  }
 
   return new TagLib::FileRef(iostream);
 

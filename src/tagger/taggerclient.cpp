@@ -39,6 +39,7 @@
 
 #include "taggerclient.h"
 #include "taggertaglib.h"
+#include "taggermidi.h"
 #include "taggerresult.h"
 #include "taggerrequest.h"
 #include "taggerismediafilerequest.h"
@@ -230,6 +231,9 @@ void TaggerClient::ProcessRequest(TaggerRequestPtr request) {
     if (UseGMEReader(is_media_file_request->filename, result)) {
       result = gmereader_.IsMediaFile(is_media_file_request->filename);
     }
+    else if (!result.success() && MIDI::IsSupportedFile(is_media_file_request->filename)) {
+      result = TaggerResult::ErrorCode::Success;
+    }
   }
   else if (TaggerReadFileRequestPtr read_file_request = dynamic_pointer_cast<TaggerReadFileRequest>(request)) {
     Song song = read_file_request->song;
@@ -374,7 +378,7 @@ bool TaggerClient::IsMediaFileBlocking(const QString &filename) const {
   Q_ASSERT(QThread::currentThread() != thread());
 
   const TaggerFileLocks::Locker l(&file_locks_, filename, TaggerFileLocks::Mode::Read);
-  return tagger_.IsMediaFile(filename).success() || gmereader_.IsMediaFile(filename).success();
+  return tagger_.IsMediaFile(filename).success() || gmereader_.IsMediaFile(filename).success() || MIDI::IsSupportedFile(filename);
 
 }
 
@@ -406,6 +410,9 @@ TaggerResult TaggerClient::ReadFileBlocking(const QString &filename, Song &song,
   const TaggerResult result = tagger_.ReadFile(filename, song, properties);
   if (UseGMEReader(filename, result)) {
     return gmereader_.ReadFile(filename, song);
+  }
+  if (!result.success() && MIDI::IsSupportedFile(filename)) {
+    return MIDI::ReadFile(filename, song);
   }
 
   return result;

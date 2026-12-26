@@ -28,6 +28,10 @@
 #include <QMetaType>
 #include <QVariant>
 #include <QString>
+#include <QCoreApplication>
+#include <QDir>
+#include <QFileDialog>
+#include <QFileInfo>
 #include <QRegularExpression>
 #include <QFontMetrics>
 #include <QAbstractItemView>
@@ -43,6 +47,7 @@
 #include "backendsettingspage.h"
 
 #include "constants/backendsettings.h"
+#include "constants/filefilterconstants.h"
 #include "core/iconloader.h"
 #include "core/logging.h"
 #include "core/settings.h"
@@ -117,6 +122,7 @@ BackendSettingsPage::BackendSettingsPage(SettingsDialog *dialog, const SharedPtr
   QObject::connect(ui_->checkbox_fadeout_auto, &QCheckBox::toggled, this, &BackendSettingsPage::FadingOptionsChanged);
   QObject::connect(ui_->checkbox_channels, &QCheckBox::toggled, ui_->widget_channels, &QSpinBox::setEnabled);
   QObject::connect(ui_->button_buffer_defaults, &QPushButton::clicked, this, &BackendSettingsPage::BufferDefaults);
+  QObject::connect(ui_->button_midi_sound_font, &QPushButton::clicked, this, &BackendSettingsPage::SelectMidiSoundFont);
 
 #ifdef Q_OS_WIN32
   ui_->widget_exclusive_mode->show();
@@ -186,6 +192,8 @@ void BackendSettingsPage::Load() {
 
   ui_->checkbox_http2->setChecked(s.value(kHTTP2, kDefaultHTTP2).toBool());
   ui_->checkbox_strict_ssl->setChecked(s.value(kStrictSSL, kDefaultStrictSSL).toBool());
+
+  ui_->lineedit_midi_sound_font->setText(QDir::toNativeSeparators(s.value(kMidiSoundFont).toString()));
 
   ui_->spinbox_bufferduration->setValue(s.value(kBufferDuration, kDefaultBufferDuration).toInt());
   ui_->spinbox_low_watermark->setValue(s.value(kBufferLowWatermark, kDefaultBufferLowWatermark).toDouble());
@@ -420,6 +428,8 @@ void BackendSettingsPage::Save() {
 
   s.setValue(kHTTP2, ui_->checkbox_http2->isChecked());
   s.setValue(kStrictSSL, ui_->checkbox_strict_ssl->isChecked());
+
+  s.setValue(kMidiSoundFont, QDir::fromNativeSeparators(ui_->lineedit_midi_sound_font->text().trimmed()));
 
   s.setValue(kBufferDuration, ui_->spinbox_bufferduration->value());
   s.setValue(kBufferLowWatermark, ui_->spinbox_low_watermark->value());
@@ -769,6 +779,16 @@ void BackendSettingsPage::FadingOptionsChanged() {
 
 }
 
+
+void BackendSettingsPage::SelectMidiSoundFont() {
+
+  const QString current = ui_->lineedit_midi_sound_font->text().trimmed();
+  const QString filename = QFileDialog::getOpenFileName(this, tr("Select sound font"), current.isEmpty() ? QString() : QFileInfo(current).path(), tr("Sound fonts (*.sf2 *.sf3)") + u";;"_s + QCoreApplication::translate("FileFilter", kAllFilesFilterSpec));
+  if (filename.isEmpty()) return;
+
+  ui_->lineedit_midi_sound_font->setText(QDir::toNativeSeparators(filename));
+
+}
 
 void BackendSettingsPage::BufferDefaults() {
 

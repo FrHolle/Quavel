@@ -46,6 +46,7 @@
 #include "core/logging.h"
 #include "core/signalchecker.h"
 #include "engine/gstpadutils.h"
+#include "engine/gstmidi.h"
 #include "engine/gstthreadtaskpool.h"
 
 #include "ebur128analysis.h"
@@ -417,6 +418,7 @@ std::optional<EBUR128Measures> EBUR128AnalysisImpl::Compute(const Song &song) {
   if (!pipeline) {
     return std::nullopt;
   }
+  GstMidi::Connect(pipeline);
 
   GstElement *src = CreateElement(u"filesrc"_s, pipeline);
   GstElement *decode = CreateElement(u"decodebin"_s, pipeline);

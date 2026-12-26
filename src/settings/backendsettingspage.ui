@@ -319,6 +319,40 @@
         </property>
        </widget>
       </item>
+      <item>
+       <layout class="QHBoxLayout" name="layout_midi_sound_font">
+        <item>
+         <widget class="QLabel" name="label_midi_sound_font">
+          <property name="text">
+           <string>Sound font for MIDI files</string>
+          </property>
+          <property name="buddy">
+           <cstring>lineedit_midi_sound_font</cstring>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLineEdit" name="lineedit_midi_sound_font">
+          <property name="toolTip">
+           <string>The sound font has the sounds of the instruments, as an SF2 or SF3 file. The setting applies from the next track.</string>
+          </property>
+          <property name="placeholderText">
+           <string>Sound font of the system</string>
+          </property>
+          <property name="clearButtonEnabled">
+           <bool>true</bool>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="button_midi_sound_font">
+          <property name="text">
+           <string>Browse...</string>
+          </property>
+         </widget>
+        </item>
+       </layout>
+      </item>
      </layout>
     </widget>
    </item>
@@ -933,6 +967,8 @@
   <tabstop>checkbox_playbin3</tabstop>
   <tabstop>checkbox_http2</tabstop>
   <tabstop>checkbox_strict_ssl</tabstop>
+  <tabstop>lineedit_midi_sound_font</tabstop>
+  <tabstop>button_midi_sound_font</tabstop>
   <tabstop>spinbox_bufferduration</tabstop>
   <tabstop>spinbox_low_watermark</tabstop>
   <tabstop>spinbox_high_watermark</tabstop>

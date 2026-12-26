@@ -41,6 +41,7 @@
 #include "core/signalchecker.h"
 #include "engine/gstpadutils.h"
 #include "engine/gstiopriority.h"
+#include "engine/gstmidi.h"
 #include "engine/gstthreadtaskpool.h"
 #include "utilities/threadutils.h"
 #include "moodbar/moodbarbuilder.h"
@@ -131,6 +132,7 @@ void MoodbarPipeline::Start() {
   }
 
   pipeline_ = gst_pipeline_new("moodbar-pipeline");
+  GstMidi::Connect(pipeline_);
 
   GstElement *decodebin = CreateElement("uridecodebin");
   GstElement *convert_element = CreateElement("audioconvert");

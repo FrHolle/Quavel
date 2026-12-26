@@ -612,6 +612,7 @@ set(SOURCES
   src/tagger/taglibfilereffactory.cpp
   src/tagger/taggerfilestream.cpp
   src/tagger/taggergme.cpp
+  src/tagger/taggermidi.cpp
   src/tagger/taggerrequest.cpp
   src/tagger/taggerismediafilerequest.cpp
   src/tagger/taggerreadfilerequest.cpp
@@ -671,6 +672,7 @@ set(SOURCES
   src/engine/audiodevicelisters.cpp
   src/engine/audiodevicelister.cpp
   src/engine/gststartup.cpp
+  src/engine/gstmidi.cpp
   src/engine/gstthreadtaskpool.cpp
   src/engine/gstengine.cpp
   src/engine/streammetadataparser.cpp

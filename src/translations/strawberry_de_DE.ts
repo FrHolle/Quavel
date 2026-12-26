@@ -968,6 +968,30 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
       <source>Custom</source>
       <translation>Benutzerdefiniert</translation>
     </message>
+    <message>
+      <source>Sound font for MIDI files</source>
+      <translation>SoundFont für MIDI-Dateien</translation>
+    </message>
+    <message>
+      <source>The sound font has the sounds of the instruments, as an SF2 or SF3 file. The setting applies from the next track.</source>
+      <translation>Die SoundFont enthält die Klänge der Instrumente, als SF2- oder SF3-Datei. Die Einstellung gilt ab dem nächsten Titel.</translation>
+    </message>
+    <message>
+      <source>Sound font of the system</source>
+      <translation>SoundFont des Systems</translation>
+    </message>
+    <message>
+      <source>Select sound font</source>
+      <translation>SoundFont auswählen</translation>
+    </message>
+    <message>
+      <source>Sound fonts (*.sf2 *.sf3)</source>
+      <translation>SoundFonts (*.sf2 *.sf3)</translation>
+    </message>
+    <message>
+      <source>Browse...</source>
+      <translation>Durchsuchen...</translation>
+    </message>
   </context>
   <context>
     <name>BehaviourSettingsPage</name>
@@ -2630,6 +2654,17 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Turn off</source>
       <translation>Abschalten</translation>
+    </message>
+  </context>
+  <context>
+    <name>GstMidi</name>
+    <message>
+      <source>MIDI files can't be played, because the GStreamer plugins for MIDI and FluidSynth are not installed. They are part of the &quot;bad&quot; plugins of GStreamer.</source>
+      <translation>MIDI-Dateien können nicht abgespielt werden, weil die GStreamer-Plugins für MIDI und FluidSynth nicht installiert sind. Sie gehören zu den „bad“-Plugins von GStreamer.</translation>
+    </message>
+    <message>
+      <source>MIDI files can't be played without a sound font, which has the sounds of the instruments. Install a sound font, or select an SF2 or SF3 file in the settings under &quot;Backend&quot;.</source>
+      <translation>MIDI-Dateien können ohne SoundFont, die die Klänge der Instrumente enthält, nicht abgespielt werden. Installiere eine SoundFont oder wähle in den Einstellungen unter „Backend“ eine SF2- oder SF3-Datei aus.</translation>
     </message>
   </context>
   <context>

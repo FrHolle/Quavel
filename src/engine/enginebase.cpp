@@ -36,6 +36,7 @@
 #include "core/settings.h"
 #include "core/networkproxyfactory.h"
 #include "enginebase.h"
+#include "gstmidi.h"
 #include "constants/backendsettings.h"
 #include "constants/networkproxysettings.h"
 #ifdef HAVE_SPOTIFY
@@ -217,6 +218,8 @@ void EngineBase::ReloadSettings() {
   bs2b_enabled_ = s.value(BackendSettings::kBS2B, BackendSettings::kDefaultBS2B).toBool();
 
   strict_ssl_enabled_ = s.value(BackendSettings::kStrictSSL, BackendSettings::kDefaultStrictSSL).toBool();
+
+  GstMidi::SetSoundFont(s.value(BackendSettings::kMidiSoundFont).toString());
 
   s.endGroup();
 

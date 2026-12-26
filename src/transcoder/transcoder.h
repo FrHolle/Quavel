@@ -204,6 +204,8 @@ class Transcoder : public QObject {
   // For MP4 it writes the tags to the track, where TagLib and most players don't read them.
   // Returns the problems for the log.
   static QStringList CopyTags(const QString &input, const QString &output);
+  // Saves the title and artist of a MIDI file, which are not in tags, to the output. Returns the problems for the log.
+  static QStringList SaveMidiTags(const QString &input, const QString &output);
   // Copies the lyrics and synchronized lyrics of the input to the output of a job which finished, the pipeline must be stopped, so the file is closed.
   // Synchronized lyrics in an LRC file next to the input are used when the input has none in its tags.
   // They are saved to an LRC file next to the output when the output format can't store synchronized lyrics in its tags.

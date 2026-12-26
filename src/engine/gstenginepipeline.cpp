@@ -76,6 +76,7 @@
 #include "utilities/strutils.h"
 #include "gstengine.h"
 #include "gstenginepipeline.h"
+#include "gstmidi.h"
 #include "gstbusmessageevent.h"
 #include "gstbufferconsumer.h"
 #include "gstpadutils.h"
@@ -623,6 +624,7 @@ bool GstEnginePipeline::InitFromUrl(const QUrl &media_url, const QUrl &stream_ur
   pad_added_cb_id_ = CHECKED_GCONNECT(G_OBJECT(pipeline_), "pad-added", &PadAddedCallback, this);
   notify_source_cb_id_ = CHECKED_GCONNECT(G_OBJECT(pipeline_), "source-setup", &SourceSetupCallback, this);
   about_to_finish_cb_id_ = CHECKED_GCONNECT(G_OBJECT(pipeline_), "about-to-finish", &AboutToFinishCallback, this);
+  GstMidi::Connect(pipeline_);
 
   if (!InitAudioBin(error)) return false;
 
@@ -2149,6 +2151,12 @@ void GstEnginePipeline::ElementMessageReceived(GstMessage *msg) {
     const QString message = QLatin1String("Missing GStreamer plugin for %1 (%2)").arg(QString::fromLocal8Bit(description)).arg(QString::fromLocal8Bit(detail));
     g_free(description);
     g_free(detail);
+    // The message of GStreamer only has the type of the data, and is the same when only the sound font is missing.
+    if (GstMidi::IsMissingPluginMessage(msg)) {
+      qLog(Error) << message;
+      Q_EMIT Error(id(), static_cast<int>(GST_LIBRARY_ERROR), GST_CORE_ERROR_MISSING_PLUGIN, GstMidi::MissingPluginText(), QString());
+      return;
+    }
     Q_EMIT Error(id(), static_cast<int>(GST_LIBRARY_ERROR), GST_CORE_ERROR_MISSING_PLUGIN, message, QString());
   }
 
