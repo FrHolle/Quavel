@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-26 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.4.1 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-26 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.5.0 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -419,6 +419,13 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.5.0
+
+Release-Notes: `releases/release-notes-5.5.0.md`. MIDI- und Karaoke-Dateien (`src/tagger/taggermidi.cpp`,
+`src/engine/gstmidi.cpp`), „Noten öffnen“ startet das Zusatzprogramm Quavel Noten
+(`src/utilities/sheetmusicutils.cpp`). Das Spektrogramm läuft bei Größenänderungen weiter, und die
+Wiedergabe bleibt nach einem Sprung kurz vor das Titelende nicht mehr stehen.
 
 ### Quavel 5.4.1
 

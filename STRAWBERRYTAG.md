@@ -616,7 +616,7 @@ installierten Strawberry oder Quavel (gemeinsames Profil, auch
 Flatpak) oder von Clementine übernehmen. Der Importer stammt aus dem Fork
 Akousma von Genki (GPLv3).
 
-- **Extras → Aus Strawberry / Clementine importieren …**, Quelle und Teile
+- **Werkzeuge → Aus Strawberry / Clementine importieren …**, Quelle und Teile
   wählen. Quavel startet neu und importiert vor dem Öffnen der
   Bibliothek. Beim ersten Start einer leeren portablen Kopie wird der
   Import einmal angeboten.
@@ -635,7 +635,7 @@ Akousma von Genki (GPLv3).
   nicht der Discogs-Token. Nach dem Import bei den Diensten neu anmelden.
 - Die bisherigen Einstellungen und die Datenbank der portablen Kopie
   werden vorher nach `portable/data/import-backup-<Datum>` gesichert.
-- **Einstellungen → Verhalten → Alle Einstellungen** (auch im Menü Extras):
+- **Einstellungen → Verhalten → Alle Einstellungen** (auch im Menü Werkzeuge):
   Export in eine INI-Datei (ohne Passwörter) geht überall, Import und
   Zurücksetzen nur in einer portablen Kopie. Beim Import werden nur
   bekannte Gruppen übernommen. Änderungen an Servern, Benutzernamen, Proxy
