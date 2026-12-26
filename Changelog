@@ -2,6 +2,11 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel 5.5.1 (unreleased):
+
+  Bugfixes:
+    * "Open sheet music" starts the newest version of Quavel Noten independent of the language settings of the system
+
 Quavel 5.5.0 (2026.12.26):
 
   Enhancements:

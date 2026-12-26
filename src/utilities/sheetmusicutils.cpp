@@ -19,7 +19,6 @@
 
 #include <algorithm>
 
-#include <QCollator>
 #include <QDir>
 #include <QFileInfo>
 #include <QFileInfoList>
@@ -28,10 +27,23 @@
 #include <QStandardPaths>
 #include <QString>
 #include <QStringList>
+#include <QVersionNumber>
 
 #include "sheetmusicutils.h"
 
 using namespace Qt::Literals::StringLiterals;
+
+namespace {
+
+// The version in a filename like "quavel-noten-0.10.0-x86_64.AppImage", null without a version.
+QVersionNumber VersionFromFilename(const QString &filename) {
+
+  const qsizetype prefix_length = "quavel-noten-"_L1.size();
+  return QVersionNumber::fromString(filename.mid(prefix_length));
+
+}
+
+}  // namespace
 
 namespace Utilities {
 
@@ -40,15 +52,13 @@ QString FindSheetMusicProgram(const QStringList &appimage_directories) {
   const QString installed_program = QStandardPaths::findExecutable(u"quavel-noten"_s);
   if (!installed_program.isEmpty()) return installed_program;
 
-  // The version is in the filename, so 0.10.0 has to be newer than 0.9.0.
-  QCollator collator;
-  collator.setNumericMode(true);
   for (const QString &directory : appimage_directories) {
     if (directory.isEmpty()) continue;
     QFileInfoList appimages = QDir(directory).entryInfoList(QStringList() << u"quavel-noten*.appimage"_s, QDir::Files | QDir::Executable);
     if (appimages.isEmpty()) continue;
-    const QFileInfoList::const_iterator newest = std::max_element(appimages.cbegin(), appimages.cend(), [&collator](const QFileInfo &a, const QFileInfo &b) {
-      return collator.compare(a.fileName(), b.fileName()) < 0;
+    // Not by comparing the filenames, 0.10.0 is newer than 0.9.0, and QCollator ignores the numeric mode in the C locale.
+    const QFileInfoList::const_iterator newest = std::max_element(appimages.cbegin(), appimages.cend(), [](const QFileInfo &a, const QFileInfo &b) {
+      return VersionFromFilename(a.fileName()) < VersionFromFilename(b.fileName());
     });
     return newest->absoluteFilePath();
   }
