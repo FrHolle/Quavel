@@ -37,7 +37,7 @@ namespace MIDI {
 constexpr qint64 kMaxFileSize = 8LL * 1024LL * 1024LL;
 
 // A longer length comes from a damaged file, so it is not used.
-constexpr qint64 kMaxLengthSec = 7LL * 24LL * 60LL * 60LL;
+constexpr qint64 kMaxLengthSec = 24LL * 60LL * 60LL;
 
 constexpr int kMaxTextLength = 255;
 
@@ -56,10 +56,10 @@ bool IsSupportedFile(const QString &filename);
 // Returns no value when the data is not a MIDI file or has no track. The tracks of damaged files are read up to the damage.
 std::optional<Info> Parse(const QByteArray &data);
 
-// Returns a MIDI file with the same music, one track and one tempo, or an empty array when the data can't be played.
+// Returns a MIDI file with the same music, one track and one tempo, or an empty array when the data can't be played, or is longer than the maximum length.
 // The MIDI parser of GStreamer before 1.26 applies the last tempo to the whole file, and doesn't play files which are truncated or have the time in frames.
 // It only gets valid events this way.
-QByteArray Normalize(const QByteArray &data);
+QByteArray Normalize(const QByteArray &data, const qint64 max_length_sec = kMaxLengthSec);
 
 // The song has the values for the file already, only the ones from the content are set.
 TaggerResult ReadFile(const QString &filename, Song &song);

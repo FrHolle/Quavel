@@ -233,6 +233,8 @@ const QSet<QString> &ConnectionSettingKeys() {
                                                     << u"OpenTidal/use_custom_api_credentials"_s
                                                     << u"AcoustID/use_custom_api_key"_s
                                                     << u"Backend/strict_ssl"_s
+                                                    // A path can be on a server.
+                                                    << u"Backend/midi_sound_font"_s
                                                     << u"CredentialsManager/backend"_s;
   return keys;
 }

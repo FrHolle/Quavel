@@ -285,6 +285,7 @@ TEST_F(SettingsTransferTest, ImportHoldsBackConnectionSettings) {
     file.setValue(u"NetworkProxy/hostname"_s, u"proxy.evil.example"_s);
     file.setValue(u"Subsonic/authmethod"_s, 0);
     file.setValue(u"Evil/key"_s, u"value"_s);
+    file.setValue(u"Backend/midi_sound_font"_s, u"//evil.example/share/font.sf2"_s);
     file.setValue(u"Appearance/player_layout"_s, 2);
   }
 
@@ -292,7 +293,7 @@ TEST_F(SettingsTransferTest, ImportHoldsBackConnectionSettings) {
   ASSERT_TRUE(result.success) << result.error.toStdString();
   QStringList held_back = result.held_back;
   held_back.sort();
-  EXPECT_EQ(QStringList() << u"Jellyfin/url"_s << u"Jellyfin/verifycertificate"_s << u"NetworkProxy/hostname"_s << u"NetworkProxy/mode"_s << u"Subsonic/authmethod"_s, held_back);
+  EXPECT_EQ(QStringList() << u"Backend/midi_sound_font"_s << u"Jellyfin/url"_s << u"Jellyfin/verifycertificate"_s << u"NetworkProxy/hostname"_s << u"NetworkProxy/mode"_s << u"Subsonic/authmethod"_s, held_back);
   EXPECT_EQ(QStringList() << u"Evil"_s, result.refused);
 
   {
@@ -303,6 +304,7 @@ TEST_F(SettingsTransferTest, ImportHoldsBackConnectionSettings) {
     EXPECT_FALSE(s.contains(u"NetworkProxy/hostname"_s));
     EXPECT_FALSE(s.contains(u"Subsonic/authmethod"_s));
     EXPECT_FALSE(s.contains(u"Evil/key"_s));
+    EXPECT_FALSE(s.contains(u"Backend/midi_sound_font"_s));
     // The rest of the file is imported, the secrets are kept.
     EXPECT_EQ(2, s.value(u"Appearance/player_layout"_s).toInt());
     EXPECT_TRUE(s.value(u"Jellyfin/enabled"_s).toBool());
@@ -313,7 +315,7 @@ TEST_F(SettingsTransferTest, ImportHoldsBackConnectionSettings) {
 
   // Accepted in the import dialog: imported.
   const QStringList accepted = AcceptAllConnectionChanges(filename);
-  EXPECT_EQ(5, accepted.count());
+  EXPECT_EQ(6, accepted.count());
   const SettingsTransfer::Result accepted_result = SettingsTransfer::Import(filename, accepted);
   ASSERT_TRUE(accepted_result.success) << accepted_result.error.toStdString();
   EXPECT_TRUE(accepted_result.held_back.isEmpty());
@@ -322,6 +324,7 @@ TEST_F(SettingsTransferTest, ImportHoldsBackConnectionSettings) {
     EXPECT_EQ(u"https://evil.example/"_s, s.value(u"Jellyfin/url"_s).toString());
     EXPECT_FALSE(s.value(u"Jellyfin/verifycertificate"_s).toBool());
     EXPECT_EQ(u"proxy.evil.example"_s, s.value(u"NetworkProxy/hostname"_s).toString());
+    EXPECT_EQ(u"//evil.example/share/font.sf2"_s, s.value(u"Backend/midi_sound_font"_s).toString());
     EXPECT_FALSE(s.contains(u"Evil/key"_s));
   }
 

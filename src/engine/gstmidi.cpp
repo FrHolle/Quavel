@@ -45,6 +45,8 @@ QString sound_font_;
 
 // The data of the file, until all of it is there.
 struct ParserInput {
+  explicit ParserInput(const qint64 _max_length_sec) : max_length_sec(_max_length_sec) {}
+  const qint64 max_length_sec;
   QByteArray data;
   bool finished = false;
 };
@@ -74,11 +76,11 @@ GstPadProbeReturn ParserProbeCallback(GstPad *pad, GstPadProbeInfo *info, gpoint
 
   if ((GST_PAD_PROBE_INFO_TYPE(info) & GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM) != 0 && GST_EVENT_TYPE(GST_PAD_PROBE_INFO_EVENT(info)) == GST_EVENT_EOS) {
     input->finished = true;
-    const QByteArray normalized = MIDI::Normalize(input->data);
+    const QByteArray normalized = MIDI::Normalize(input->data, input->max_length_sec);
     input->data.clear();
     if (normalized.isEmpty()) {
       // The parser reports an error when it has no data.
-      qLog(Error) << "The MIDI file is damaged or has no music";
+      qLog(Error) << "The MIDI file is damaged, too long or has no music";
     }
     else {
       GstBuffer *buffer = gst_buffer_new_allocate(nullptr, static_cast<gsize>(normalized.size()), nullptr);
@@ -91,11 +93,11 @@ GstPadProbeReturn ParserProbeCallback(GstPad *pad, GstPadProbeInfo *info, gpoint
 
 }
 
-void SetupParser(GstElement *element) {
+void SetupParser(GstElement *element, const qint64 max_length_sec) {
 
   GstPad *pad = gst_element_get_static_pad(element, "sink");
   if (!pad) return;
-  gst_pad_add_probe(pad, static_cast<GstPadProbeType>(GST_PAD_PROBE_TYPE_BUFFER | GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM | GST_PAD_PROBE_TYPE_QUERY_UPSTREAM), &ParserProbeCallback, new ParserInput, [](gpointer data) { delete static_cast<ParserInput*>(data); });
+  gst_pad_add_probe(pad, static_cast<GstPadProbeType>(GST_PAD_PROBE_TYPE_BUFFER | GST_PAD_PROBE_TYPE_EVENT_DOWNSTREAM | GST_PAD_PROBE_TYPE_QUERY_UPSTREAM), &ParserProbeCallback, new ParserInput(max_length_sec), [](gpointer data) { delete static_cast<ParserInput*>(data); });
   gst_object_unref(pad);
 
 }
@@ -138,14 +140,13 @@ void ElementAddedCallback(GstBin *bin, GstBin *sub_bin, GstElement *element, gpo
 
   Q_UNUSED(bin)
   Q_UNUSED(sub_bin)
-  Q_UNUSED(data)
 
   GstElementFactory *factory = gst_element_get_factory(element);
   if (!factory) return;
 
   const gchar *name = gst_plugin_feature_get_name(GST_PLUGIN_FEATURE(factory));
   if (g_strcmp0(name, kParser) == 0) {
-    SetupParser(element);
+    SetupParser(element, static_cast<qint64>(GPOINTER_TO_INT(data)));
   }
   else if (g_strcmp0(name, kSynthesizer) == 0) {
     SetupSynthesizer(element);
@@ -169,9 +170,9 @@ QString GstMidi::SoundFont() {
 
 }
 
-void GstMidi::Connect(GstElement *pipeline) {
+void GstMidi::Connect(GstElement *pipeline, const qint64 max_length_sec) {
 
-  CHECKED_GCONNECT(G_OBJECT(pipeline), "deep-element-added", &ElementAddedCallback, nullptr);
+  CHECKED_GCONNECT(G_OBJECT(pipeline), "deep-element-added", &ElementAddedCallback, GINT_TO_POINTER(static_cast<gint>(max_length_sec)));
 
 }
 

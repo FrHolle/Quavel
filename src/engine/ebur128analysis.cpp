@@ -418,7 +418,7 @@ std::optional<EBUR128Measures> EBUR128AnalysisImpl::Compute(const Song &song) {
   if (!pipeline) {
     return std::nullopt;
   }
-  GstMidi::Connect(pipeline);
+  GstMidi::Connect(pipeline, GstMidi::kMaxAnalysisLengthSec);
 
   GstElement *src = CreateElement(u"filesrc"_s, pipeline);
   GstElement *decode = CreateElement(u"decodebin"_s, pipeline);

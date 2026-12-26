@@ -18,6 +18,7 @@
  */
 
 #include <algorithm>
+#include <array>
 #include <optional>
 #include <utility>
 
@@ -63,11 +64,22 @@ struct TempoChange {
   quint32 tempo;
 };
 
-// An event for the synthesizer, as it is in a file without running status.
+// An event for the synthesizer. A file can have millions of them, so they have no allocated data.
 struct Event {
   quint64 tick;
-  QByteArray data;
+  // Index in the list of the system exclusive messages, only for the status 0xF0.
+  quint32 message;
+  quint8 status;
+  std::array<quint8, 2> values;
 };
+
+struct Events {
+  QList<Event> events;
+  QList<QByteArray> messages;
+};
+
+// Program changes and channel pressure have one value, the other events two.
+constexpr int ValueCount(const quint8 status) { return (status & 0xF0) == 0xC0 || (status & 0xF0) == 0xD0 ? 1 : 2; }
 
 struct Track {
   QString name;
@@ -151,7 +163,7 @@ QString DecodeText(const QByteArray &data) {
 
 // Reads the events up to the end of the track, or up to the first invalid event.
 // The events for the synthesizer are only added when there is a list for them.
-Track ReadTrack(Reader reader, QList<TempoChange> &tempo_changes, QStringList &karaoke_titles, QList<Event> *events) {
+Track ReadTrack(Reader reader, QList<TempoChange> &tempo_changes, QStringList &karaoke_titles, Events *events) {
 
   Track track;
   quint64 tick = 0;
@@ -206,19 +218,17 @@ Track ReadTrack(Reader reader, QList<TempoChange> &tempo_changes, QStringList &k
       tick += delta;
       // Only complete messages, like the ones to reset the synthesizer, not the parts of longer ones.
       if (events && status == 0xF0 && size > 1 && size <= kMaxSystemExclusiveSize && value.endsWith('\xF7') && std::all_of(value.cbegin(), value.cend() - 1, [](const char c) { return static_cast<quint8>(c) < 0x80; })) {
-        *events << Event{tick, QByteArray(1, '\xF0') + static_cast<char>(size) + value};
+        events->events << Event{tick, static_cast<quint32>(events->messages.count()), status, {}};
+        events->messages << value;
       }
     }
     else if (status < 0xF0) {
       running_status = status;
-      const quint8 type = status & 0xF0;
-      // Program changes and channel pressure have one value, the other events two.
-      QByteArray value;
-      if (!reader.ReadData(type == 0xC0 || type == 0xD0 ? 1 : 2, value)) break;
+      std::array<quint8, 2> values{};
+      if (!reader.ReadByte(values[0]) || (ValueCount(status) == 2 && !reader.ReadByte(values[1]))) break;
       tick += delta;
       if (events) {
-        for (char &c : value) c &= 0x7F;
-        *events << Event{tick, static_cast<char>(status) + value};
+        events->events << Event{tick, 0, status, {static_cast<quint8>(values[0] & 0x7F), static_cast<quint8>(values[1] & 0x7F)}};
       }
     }
     else {
@@ -296,7 +306,7 @@ struct Content {
   quint64 ticks = 0;
 };
 
-std::optional<Content> ReadContent(const QByteArray &data, QList<Event> *events) {
+std::optional<Content> ReadContent(const QByteArray &data, Events *events) {
 
   if (!MIDI::HasMidiHeader(data) || data.size() < kChunkHeaderSize + kHeaderDataSize) return std::nullopt;
 
@@ -386,23 +396,23 @@ std::optional<MIDI::Info> MIDI::Parse(const QByteArray &data) {
 
 }
 
-QByteArray MIDI::Normalize(const QByteArray &data) {
+QByteArray MIDI::Normalize(const QByteArray &data, const qint64 max_length_sec) {
 
   if (data.size() > kMaxFileSize) return QByteArray();
 
-  QList<Event> events;
+  Events events;
   const std::optional<Content> content = ReadContent(data, &events);
-  if (!content.has_value() || content->info.length_nanosec <= 0) return QByteArray();
+  if (!content.has_value() || content->info.length_nanosec <= 0 || content->info.length_nanosec > max_length_sec * kNsecPerSec) return QByteArray();
 
   // The events at the same time stay in the order of the tracks.
-  std::stable_sort(events.begin(), events.end(), [](const Event &a, const Event &b) { return a.tick < b.tick; });
+  std::stable_sort(events.events.begin(), events.events.end(), [](const Event &a, const Event &b) { return a.tick < b.tick; });
 
   QByteArray track("\x00\xFF\x51\x03", 4);
   track.append(BigEndian(kDefaultTempo, 3));
 
   Clock clock(content->division, content->tempo_changes);
   quint64 last_tick = 0;
-  const auto append_event = [&track, &clock, &last_tick](const quint64 event_tick, const QByteArray &event_data) {
+  const auto append_delta = [&track, &clock, &last_tick](const quint64 event_tick) {
     const quint64 tick = static_cast<quint64>(clock.Microseconds(event_tick) / kNormalizedMicrosecondsPerTick + 0.5);
     quint64 delta = tick - last_tick;
     last_tick = tick;
@@ -413,12 +423,21 @@ QByteArray MIDI::Normalize(const QByteArray &data) {
       delta -= kMaxDelta;
     }
     AppendNumber(track, static_cast<quint32>(delta));
-    track.append(event_data);
   };
-  for (const Event &event : std::as_const(events)) {
-    append_event(event.tick, event.data);
+  for (const Event &event : std::as_const(events.events)) {
+    append_delta(event.tick);
+    track.append(static_cast<char>(event.status));
+    if (event.status == 0xF0) {
+      const QByteArray &message = events.messages.at(event.message);
+      track.append(static_cast<char>(message.size()));
+      track.append(message);
+    }
+    else {
+      for (int i = 0; i < ValueCount(event.status); ++i) track.append(static_cast<char>(event.values.at(static_cast<size_t>(i))));
+    }
   }
-  append_event(content->ticks, QByteArray("\xFF\x2F\x00", 3));
+  append_delta(content->ticks);
+  track.append("\xFF\x2F\x00", 3);
 
   return "MThd" + BigEndian(kHeaderDataSize, 4) + BigEndian(0, 2) + BigEndian(1, 2) + BigEndian(kNormalizedDivision, 2) + "MTrk" + BigEndian(static_cast<quint32>(track.size()), 4) + track;
 

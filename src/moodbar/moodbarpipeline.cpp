@@ -132,7 +132,7 @@ void MoodbarPipeline::Start() {
   }
 
   pipeline_ = gst_pipeline_new("moodbar-pipeline");
-  GstMidi::Connect(pipeline_);
+  GstMidi::Connect(pipeline_, GstMidi::kMaxAnalysisLengthSec);
 
   GstElement *decodebin = CreateElement("uridecodebin");
   GstElement *convert_element = CreateElement("audioconvert");

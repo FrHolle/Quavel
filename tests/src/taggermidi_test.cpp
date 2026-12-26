@@ -21,6 +21,11 @@
 
 #include <optional>
 
+#include <QtGlobal>
+#ifdef Q_OS_LINUX
+#  include <sys/resource.h>
+#endif
+
 #include "gtest_include.h"
 
 #include <gst/gst.h>
@@ -209,6 +214,47 @@ TEST(TaggerMidiTest, LengthTooLong) {
 
 }
 
+// A small file can have many hours of audio.
+TEST(TaggerMidiTest, MaximumLength) {
+
+  // One tick is one second.
+  const auto file = [](const quint32 seconds) -> QByteArray { return Header(0, 1, 1) + Track(Tempo(0, 1000000) + Note(seconds) + End()); };
+  constexpr quint32 kMaxLengthSec = static_cast<quint32>(MIDI::kMaxLengthSec);
+  EXPECT_DOUBLE_EQ(static_cast<double>(kMaxLengthSec), LengthSec(file(kMaxLengthSec)));
+  EXPECT_FALSE(MIDI::Normalize(file(kMaxLengthSec)).isEmpty());
+  EXPECT_DOUBLE_EQ(0.0, LengthSec(file(kMaxLengthSec + 1)));
+  EXPECT_TRUE(MIDI::Normalize(file(kMaxLengthSec + 1)).isEmpty());
+
+  EXPECT_FALSE(MIDI::Normalize(file(100), 100).isEmpty());
+  EXPECT_TRUE(MIDI::Normalize(file(101), 100).isEmpty());
+
+}
+
+// The largest file, with the shortest possible events.
+TEST(TaggerMidiTest, MemoryForManyEvents) {
+
+  const int count = static_cast<int>((MIDI::kMaxFileSize - 100) / 2);
+  const QByteArray data = Header(0, 1, 480) + Track(QByteArray("\x00\xC0\x01", 3) + QByteArray("\x00\x02", 2).repeated(count) + Number(480) + QByteArray("\xC0\x03") + End());
+  ASSERT_LE(data.size(), MIDI::kMaxFileSize);
+
+#ifdef Q_OS_LINUX
+  struct rusage before{};
+  ASSERT_EQ(0, getrusage(RUSAGE_SELF, &before));
+#endif
+  const QByteArray normalized = MIDI::Normalize(data);
+#ifdef Q_OS_LINUX
+  struct rusage after{};
+  ASSERT_EQ(0, getrusage(RUSAGE_SELF, &after));
+  // In KiB, it was more than 400 MiB with allocated data for each event.
+  EXPECT_LT(after.ru_maxrss - before.ru_maxrss, 256 * 1024);
+#endif
+
+  // Each event has the status again.
+  EXPECT_GT(normalized.size(), 3 * static_cast<qsizetype>(count));
+  EXPECT_DOUBLE_EQ(0.5, LengthSec(normalized));
+
+}
+
 // The number of tracks and the size of the track in the file are wrong.
 TEST(TaggerMidiTest, WrongSizes) {
 
@@ -369,7 +415,7 @@ TEST(GstMidiTest, SoundFontIsSet) {
 namespace {
 
 // Plays the file as fast as possible, returns the length of the audio in seconds, or -1 when there was an error.
-double PlayedLengthSec(const QString &filename, const char *source) {
+double PlayedLengthSec(const QString &filename, const char *source, const qint64 max_length_sec = MIDI::kMaxLengthSec) {
 
   const QByteArray description = QByteArray(source) + " ! decodebin ! audioconvert ! fakesink name=sink sync=false";
   GstElement *pipeline = gst_parse_launch(description.constData(), nullptr);
@@ -377,7 +423,7 @@ double PlayedLengthSec(const QString &filename, const char *source) {
   GstElement *src = gst_bin_get_by_name(GST_BIN(pipeline), "src");
   g_object_set(G_OBJECT(src), "location", QFile::encodeName(filename).constData(), nullptr);
   gst_object_unref(src);
-  GstMidi::Connect(pipeline);
+  GstMidi::Connect(pipeline, max_length_sec);
   gst_element_set_state(pipeline, GST_STATE_PLAYING);
 
   double length = -1.0;
@@ -422,6 +468,10 @@ TEST(GstMidiTest, PlaysWithTheRightLength) {
   const QString filename = WriteFile(dir, u"tempo.mid"_s, Header(1, 2, 100) + Track(Tempo(0, 1000000) + Tempo(200, 250000) + End()) + "MTrk" + BigEndian(1000, 4) + Note(600));
   EXPECT_NEAR(3.0, PlayedLengthSec(filename, "filesrc name=src"), 0.05);
   EXPECT_NEAR(3.0, PlayedLengthSec(filename, "filesrc name=src ! queue"), 0.05);
+
+  // Longer than allowed, like for the analysis in the background.
+  EXPECT_NEAR(3.0, PlayedLengthSec(filename, "filesrc name=src", 3), 0.05);
+  EXPECT_LT(PlayedLengthSec(filename, "filesrc name=src", 2), 0.0);
 
   const QString damaged_filename = WriteFile(dir, u"damaged.mid"_s, Header(0, 1, 480) + "MTrk");
   EXPECT_LT(PlayedLengthSec(damaged_filename, "filesrc name=src"), 0.0);

@@ -356,8 +356,9 @@ Musik.
   bei Karaoke-Dateien auch den Interpreten, sonst gilt der Dateiname. Beim Umwandeln kommen sie mit.
   Geschrieben wird in MIDI-Dateien nie, geänderte Tags lassen sich daher nicht
   speichern.
-- **Grenzen:** Dateien über 8 MB werden nicht gelesen. Der Karaoke-Text wird
-  nicht angezeigt.
+- **Grenzen:** Dateien über 8 MB oder mit mehr als 24 Stunden Musik werden
+  nicht abgespielt. Moodbar, Wellenform und Lautheit gibt es bis 30 Minuten
+  Länge. Der Karaoke-Text wird nicht angezeigt.
 
 ## Wiederholen, A-B-Schleife und Tempo
 
