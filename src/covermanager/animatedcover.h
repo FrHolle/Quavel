@@ -23,6 +23,7 @@
 #include <QObject>
 #include <QByteArray>
 #include <QImage>
+#include <QSize>
 
 class QBuffer;
 class QMovie;
@@ -52,6 +53,9 @@ class AnimatedCover : public QObject {
 
  private Q_SLOTS:
   void MovieFrameChanged();
+
+ private:
+  static bool IsTooLarge(const QSize size);
 
  private:
   QBuffer *buffer_;

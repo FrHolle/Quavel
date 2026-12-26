@@ -159,4 +159,25 @@ TEST(AnimatedCoverStillTest, StillImageIsNotPlayed) {
 
 }
 
+TEST(AnimatedCoverSizeTest, LargeAnimationIsNotPlayed) {
+
+  QByteArray data = ReadResource(u":/covers/animated.gif"_s);
+  ASSERT_GT(data.size(), 10);
+
+  // The size of the canvas and of each frame, 16x16 is replaced with 4096x4096.
+  const QByteArray size = QByteArray::fromHex("10001000");
+  const QByteArray large_size = QByteArray::fromHex("00100010");
+  ASSERT_EQ(size, data.mid(6, 4));
+  data.replace(6, 4, large_size);
+  data.replace(QByteArray(QByteArray::fromHex("2c00000000") + size), QByteArray(QByteArray::fromHex("2c00000000") + large_size));
+
+  AnimatedCover animated_cover;
+  int frames = 0;
+  QObject::connect(&animated_cover, &AnimatedCover::FrameChanged, &animated_cover, [&frames]() { ++frames; });
+  EXPECT_FALSE(animated_cover.SetImageData(data));
+  EXPECT_FALSE(animated_cover.is_playing());
+  EXPECT_EQ(0, frames);
+
+}
+
 }  // namespace

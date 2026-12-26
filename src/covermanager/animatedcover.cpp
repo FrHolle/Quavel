@@ -20,7 +20,9 @@
 #include <QBuffer>
 #include <QByteArray>
 #include <QImage>
+#include <QImageReader>
 #include <QMovie>
+#include <QSize>
 
 #include "utilities/imageutils.h"
 #include "animatedcover.h"
@@ -43,6 +45,10 @@ bool AnimatedCover::IsAnimated(const QByteArray &image_data) {
   return ImageUtils::IsAnimatedImage(image_data);
 }
 
+bool AnimatedCover::IsTooLarge(const QSize size) {
+  return static_cast<qint64>(size.width()) * static_cast<qint64>(size.height()) > kMaxPixels;
+}
+
 bool AnimatedCover::SetImageData(const QByteArray &image_data) {
 
   Clear();
@@ -52,6 +58,13 @@ bool AnimatedCover::SetImageData(const QByteArray &image_data) {
   buffer_ = new QBuffer(this);
   buffer_->setData(image_data);
   if (!buffer_->open(QIODevice::ReadOnly)) {
+    Clear();
+    return false;
+  }
+
+  // The size is read from the header, so a large animation is not decoded at all. Some formats only know it after decoding, see MovieFrameChanged().
+  const QSize size = QImageReader(buffer_).size();
+  if ((size.isValid() && IsTooLarge(size)) || !buffer_->seek(0)) {
     Clear();
     return false;
   }
@@ -99,7 +112,7 @@ void AnimatedCover::MovieFrameChanged() {
   const QImage image = movie_->currentImage();
   if (image.isNull()) return;
 
-  if (static_cast<qint64>(image.width()) * static_cast<qint64>(image.height()) > kMaxPixels) {
+  if (IsTooLarge(image.size())) {
     // The still cover that is already shown stays.
     Clear();
     return;
