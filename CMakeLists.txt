@@ -590,6 +590,7 @@ set(SOURCES
   src/utilities/transliterate.cpp
   src/utilities/xmlutils.cpp
   src/utilities/filemanagerutils.cpp
+  src/utilities/sheetmusicutils.cpp
   src/utilities/coverutils.cpp
   src/utilities/screenutils.cpp
   src/utilities/textencodingutils.cpp

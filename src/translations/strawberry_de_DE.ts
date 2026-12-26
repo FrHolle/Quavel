@@ -4906,6 +4906,22 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Tags bearbeiten …</translation>
     </message>
     <message>
+      <source>Open sheet &amp;music</source>
+      <translation>&amp;Noten öffnen</translation>
+    </message>
+    <message>
+      <source>Open sheet &amp;music (Quavel Noten not found)</source>
+      <translation>&amp;Noten öffnen (Quavel Noten nicht gefunden)</translation>
+    </message>
+    <message>
+      <source>Open sheet music</source>
+      <translation>Noten öffnen</translation>
+    </message>
+    <message>
+      <source>Quavel Noten could not be started.</source>
+      <translation>Quavel Noten konnte nicht gestartet werden.</translation>
+    </message>
+    <message>
       <source>&amp;Import from Strawberry / Clementine...</source>
       <translation>Aus Strawberry / Clementine &amp;importieren …</translation>
     </message>

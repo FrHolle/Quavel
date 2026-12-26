@@ -125,6 +125,7 @@
 #include "core/appearance.h"
 #include "utilities/envutils.h"
 #include "utilities/filemanagerutils.h"
+#include "utilities/sheetmusicutils.h"
 #include "utilities/styleutils.h"
 #include "engine/enginebase.h"
 #include "dialogs/errordialog.h"
@@ -142,6 +143,7 @@
 #include "playlistparsers/cueparser.h"
 #include "tagtable/cuesheet.h"
 #include "tagtable/cuesheetdialog.h"
+#include "tagtable/plaintextmessagebox.h"
 #include "tagtable/tagtableeditor.h"
 #include "tagtable/tagtableplaylist.h"
 #include "songeditor/trackselectiondialog.h"
@@ -652,6 +654,19 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(ui_->action_auto_complete_tags, &QAction::triggered, this, &MainWindow::AutoCompleteTags);
 #endif
   QObject::connect(ui_->action_settings, &QAction::triggered, this, &MainWindow::OpenSettingsDialog);
+#ifdef HAVE_MPRIS2
+  // Quavel Noten is a separate program, which follows the current song with MPRIS. It can be installed or removed while Quavel runs.
+  QAction *action_sheet_music = new QAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Open sheet &music"), this);
+  ui_->menu_tools->insertAction(ui_->action_tag_table, action_sheet_music);
+  const auto update_action_sheet_music = [action_sheet_music]() {
+    const bool found = !Utilities::FindSheetMusicProgram().isEmpty();
+    action_sheet_music->setEnabled(found);
+    action_sheet_music->setText(found ? tr("Open sheet &music") : tr("Open sheet &music (Quavel Noten not found)"));
+  };
+  update_action_sheet_music();
+  QObject::connect(ui_->menu_tools, &QMenu::aboutToShow, this, update_action_sheet_music);
+  QObject::connect(action_sheet_music, &QAction::triggered, this, &MainWindow::OpenSheetMusic);
+#endif
   QAction *action_import = new QAction(IconLoader::Load(u"document-download"_s), tr("&Import from Strawberry / Clementine..."), this);
   ui_->menu_tools->insertAction(ui_->action_settings, action_import);
   QObject::connect(action_import, &QAction::triggered, this, &MainWindow::ShowImportDialog);
@@ -3850,6 +3865,18 @@ void MainWindow::ShowWelcomeDialog() {
   welcome_dialog->show();
 
 }
+
+#ifdef HAVE_MPRIS2
+void MainWindow::OpenSheetMusic() {
+
+  const QString program = Utilities::FindSheetMusicProgram();
+  if (program.isEmpty() || !Utilities::StartOtherProgram(program)) {
+    qLog(Error) << "Could not start Quavel Noten" << program;
+    PlainTextMessageBox::Warning(this, tr("Open sheet music"), tr("Quavel Noten could not be started."));
+  }
+
+}
+#endif  // HAVE_MPRIS2
 
 void MainWindow::ShowImportDialog() {
 

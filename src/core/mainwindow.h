@@ -278,6 +278,9 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void ShowErrorDialog(const QString &message);
   void CheckShowErrorDialog();
   void ShowTranscodeDialog();
+#ifdef HAVE_MPRIS2
+  void OpenSheetMusic();
+#endif
   SettingsDialog *CreateSettingsDialog();
   TagEditor *CreateTagEditor();
   LyricsEditor *CreateLyricsEditor();

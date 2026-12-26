@@ -421,6 +421,16 @@ eingestellten Modus.
   (markieren, Strg+D), laufen im Kreis, nicht die ganze Liste. Ohne Warteschlange läuft die
   Wiedergabeliste einmal durch.
 
+### Noten zum laufenden Titel (Linux)
+
+*Werkzeuge → Noten öffnen* startet das Zusatzprogramm
+[Quavel Noten](https://github.com/FrHolle/Quavel-Noten/releases). Es zeigt die Noten
+zum laufenden Titel und wechselt beim nächsten Titel mit.
+
+Quavel findet es, wenn es installiert ist oder als ausführbares AppImage im Ordner
+`Applications` im persönlichen Ordner liegt. Der Dateiname muss mit `quavel-noten` beginnen.
+Sonst ist der Menüpunkt ausgegraut.
+
 ## Miniplayer
 
 **Werkzeuge → Miniplayer** (Strg+Umschalt+M) blendet das Hauptfenster aus
