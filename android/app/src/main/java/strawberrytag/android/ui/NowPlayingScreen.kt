@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -257,7 +258,8 @@ fun NowPlayingScreen(
                 state.progress, state.isPlaying, onSeek = { player.seekTo((it * state.durationMs).toLong()) },
                 loopStart = loop.startMs?.let { fractionOf(it, state.durationMs) }, loopEnd = loop.endMs?.let { fractionOf(it, state.durationMs) },
             )
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Immer so hoch wie mit der Anzeige der Geschwindigkeit, damit beim Umstellen nichts verrutscht.
+            Row(Modifier.fillMaxWidth().heightIn(min = speedResetHeight()), verticalAlignment = Alignment.CenterVertically) {
                 Text(formatDuration(state.positionMs), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
                 if (spokenWork == null && state.speed != 1f) {

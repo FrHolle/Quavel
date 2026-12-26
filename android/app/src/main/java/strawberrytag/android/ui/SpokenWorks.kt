@@ -62,13 +62,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -425,6 +428,10 @@ fun SpeedReset(speed: Float, onReset: () -> Unit, modifier: Modifier = Modifier)
     }
 }
 
+/** Höhe von [SpeedReset] bei der eingestellten Schriftgröße. */
+@Composable
+fun speedResetHeight(): Dp = with(LocalDensity.current) { MaterialTheme.typography.labelMedium.lineHeight.toDp() } + 8.dp
+
 fun formatSpeed(speed: Float, locale: Locale = Locale.getDefault()): String =
     NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(speed) + "×"
 
@@ -435,6 +442,8 @@ fun SpeedDialog(speed: Float, music: Boolean, onChange: (Float) -> Unit, onDismi
     fun set(newValue: Float) { value = newValue; onChange(newValue) }
     AlertDialog(
         onDismissRequest = onDismiss,
+        // Im Querformat breiter als üblich, sonst passt der Hinweis nicht mehr in die Höhe.
+        properties = DialogProperties(usePlatformDefaultWidth = !rememberCompactHeight()),
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
         title = { Text(stringResource(R.string.speed_title, formatSpeed(value))) },
         text = {
