@@ -40,6 +40,8 @@
 #include "gtest_include.h"
 
 #include <QByteArray>
+#include <QDataStream>
+#include <QIODevice>
 #include <QString>
 #include <QUrl>
 #include <QVariant>
@@ -1486,6 +1488,75 @@ TEST(GstEnginePipelineTest, NextUrlIsSetWithoutHoldingNextUrlLock) {
 
   // playbin3 is still setting up the next stream, setting the pipeline to NULL while it's set up can deadlock in GStreamer, so the pipeline is only deleted after the stream finished.
   EXPECT_TRUE(WaitFor([&end_of_stream]() { return end_of_stream; }));
+
+}
+
+// A silent WAV file (mono, 16 bit) with the duration.
+QByteArray SilentWav(const int duration_msec) {
+
+  constexpr quint32 kSampleRate = 8000;
+  const quint32 data_size = kSampleRate / 1000 * static_cast<quint32>(duration_msec) * 2;
+  QByteArray data;
+  QDataStream stream(&data, QIODevice::WriteOnly);
+  stream.setByteOrder(QDataStream::LittleEndian);
+  stream.writeRawData("RIFF", 4);
+  stream << static_cast<quint32>(36 + data_size);
+  stream.writeRawData("WAVEfmt ", 8);
+  stream << static_cast<quint32>(16) << static_cast<quint16>(1) << static_cast<quint16>(1) << kSampleRate << static_cast<quint32>(kSampleRate * 2) << static_cast<quint16>(2) << static_cast<quint16>(16);
+  stream.writeRawData("data", 4);
+  stream << data_size;
+  data.append(QByteArray(static_cast<qsizetype>(data_size), '\0'));
+
+  return data;
+
+}
+
+// Regression test: playbin holds back the buffering messages after the next URI was set until the next stream starts, so when the next URL was already known, and a seek close to the end started buffering, buffering never finished, and playback stayed paused.
+TEST(GstEnginePipelineTest, SeekNearEndWithNextUrlContinuesPlayback) {
+
+  InitializeGStreamer();
+
+  TemporaryDataFile file(u"wav"_s, SilentWav(19500));
+  TemporaryDataFile next_file(u"wav"_s, SilentWav(8000));
+  const QUrl url = QUrl::fromLocalFile(file.fileName());
+  const QUrl next_url = QUrl::fromLocalFile(next_file.fileName());
+
+  // The order of the buffering messages and setting the next URI differs, so it's tried several times.
+  for (int i = 0; i < 5; ++i) {
+    GstEnginePipeline pipeline;
+    pipeline.set_output_device(u"fakesink"_s, QVariant());
+    // Like the default settings.
+    pipeline.set_buffer_duration_nanosec(4 * kNsecPerSec);
+    pipeline.set_buffer_low_watermark(0.33);
+    pipeline.set_buffer_high_watermark(0.99);
+    QString error;
+    ASSERT_TRUE(pipeline.InitFromUrl(url, url, url.toEncoded(), 0, 0, 0.0, error)) << error.toStdString();
+    GstEnginePipelineTest::SyncAudioSink(pipeline);
+
+    bool next_track_started = false;
+    QObject::connect(&pipeline, &GstEnginePipeline::EndOfStreamReached, &pipeline, [&next_track_started](const int pipeline_id, const bool has_next_track) {
+      Q_UNUSED(pipeline_id)
+      if (has_next_track) next_track_started = true;
+    });
+
+    pipeline.Play(false, 0);
+    ASSERT_TRUE(WaitFor([&pipeline]() { return pipeline.state() == GST_STATE_PLAYING && !pipeline.is_buffering(); }));
+    ASSERT_TRUE(pipeline.Seek(11 * kNsecPerSec, -1));
+    ASSERT_TRUE(WaitFor([&pipeline]() { return pipeline.state() == GST_STATE_PLAYING && !pipeline.is_buffering() && pipeline.position() > 11 * kNsecPerSec + 200 * kNsecPerMsec; }));
+
+    // The next track is preloaded before the current stream is about to finish, like the player does.
+    pipeline.PrepareNextUrl(next_url, next_url, next_url.toEncoded(), 0, 0);
+    ProcessEventsFor(100);
+    ASSERT_TRUE(pipeline.Seek(16 * kNsecPerSec, -1));
+    EXPECT_TRUE(WaitFor([&pipeline]() { return pipeline.position() > 16 * kNsecPerSec + 500 * kNsecPerMsec; }, 3000)) << "Position " << pipeline.position() << " run " << i;
+    EXPECT_FALSE(pipeline.is_buffering());
+
+    // The current track is played to the end, and the next track starts, checked once, since it's played in real time.
+    if (i == 0) {
+      EXPECT_TRUE(WaitFor([&next_track_started]() { return next_track_started; }));
+      EXPECT_TRUE(WaitFor([&pipeline]() { return pipeline.position() > 200 * kNsecPerMsec && pipeline.position() < 8 * kNsecPerSec; }));
+    }
+  }
 
 }
 

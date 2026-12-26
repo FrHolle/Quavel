@@ -2553,6 +2553,14 @@ void GstEnginePipeline::BufferingMessageReceived(GstMessage *msg) {
   int percent = 0;
   gst_message_parse_buffering(msg, &percent);
 
+  // playbin holds back the buffering messages after the next uri was set until the next stream starts, so waiting for the queue to be filled never ends, since the next stream doesn't start while paused for buffering.
+  // The current stream was read to the end when the next uri is set, so there is nothing to wait for.
+  // Not while the next uri is reset for a seek, the current stream is then read again, and its buffering messages are received again.
+  if (next_uri_set_.load() && !next_uri_need_reset_.load()) {
+    FinishBuffering();
+    return;
+  }
+
   const GstState current_state = state();
 
   if (percent < 100 && !buffering_.load()) {
@@ -3835,6 +3843,15 @@ void GstEnginePipeline::SetNextUrl() {
   qLog(Debug) << "Setting next URL to" << Utilities::UrlForLog(next_gst_url);
   g_object_set(G_OBJECT(pipeline_), "uri", next_gst_url.constData(), nullptr);
   about_to_finish_ = false;
+
+  // Buffering which already started, like after a seek close to the end, is finished, no buffering message is received for it any more, see BufferingMessageReceived().
+  // This can run on a streaming thread, so it is finished on the pipeline's own thread, after a buffering message which is being handled.
+  // Not when the next stream started before that, buffering is then for the next stream, and not while the next uri is reset for a seek.
+  QMetaObject::invokeMethod(this, [this]() {
+    if (next_uri_set_.load() && !next_uri_need_reset_.load()) {
+      FinishBuffering();
+    }
+  }, Qt::QueuedConnection);
 
 }
 
