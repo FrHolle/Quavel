@@ -10,8 +10,8 @@ import java.nio.charset.CharacterCodingException
  * Tags zum Schreiben haben sie nicht. Beschädigte Dateien werden bis zur ersten ungültigen Stelle gelesen.
  */
 object MidiFile {
-    /** Größere Dateien werden nicht gelesen, übliche haben weniger als ein MiB. */
-    const val MAX_SIZE = 8 shl 20
+    /** Größere Dateien werden nicht gelesen, übliche haben weniger als ein MiB. Die Ereignisse brauchen ein Vielfaches davon im Speicher. */
+    const val MAX_SIZE = 2 shl 20
     private const val MAX_TEXT = 255
     private const val DEFAULT_TEMPO = 500_000
     /** Bereinigte Dateien haben 50 Mikrosekunden je Tick. */
@@ -20,8 +20,12 @@ object MidiFile {
     /** Größter Abstand zweier Ereignisse, vier Bytes mit je 7 Bit. */
     private const val MAX_DELTA = 0x0FFFFFFFL
     private val EMPTY_TEXT = byteArrayOf(0xFF.toByte(), 1, 0)
+    /** Für die Nummer eines Ereignisses, es hat mindestens zwei Bytes. */
+    private const val INDEX_BITS = 21
+    private const val INDEX_MASK = (1L shl INDEX_BITS) - 1
+    private const val MAX_TICK = Long.MAX_VALUE shr INDEX_BITS
     /** Längeres kommt aus beschädigten Dateien. */
-    private const val MAX_LENGTH_US = 7.0 * 24 * 60 * 60 * 1_000_000
+    private const val MAX_LENGTH_US = 24.0 * 60 * 60 * 1_000_000
 
     /** [lengthUs] ist 0, wenn die Länge unbekannt ist. */
     class Info(val title: String, val artist: String, val lengthUs: Long)
@@ -33,7 +37,29 @@ object MidiFile {
 
     fun isMidi(file: File): Boolean = file.inputStream().use { input -> ByteArray(4).let { input.read(it) == 4 && isMidi(it) } }
 
-    private class Event(val tick: Long, val data: ByteArray)
+    /**
+     * Die Ereignisse für den Synthesizer, ohne eigene Objekte, weil eine Datei sehr viele davon haben kann.
+     * [keys] enthält Tick und Nummer: So bleibt Gleichzeitiges beim Sortieren in der Reihenfolge der Spuren.
+     */
+    private class Events(max: Int) {
+        val keys = LongArray(max)
+        private val data = IntArray(max)
+        var count = 0
+            private set
+        /** Weiter reicht die Zeit in [keys] nicht, das kommt nur in beschädigten Dateien vor. */
+        var tooLong = false
+            private set
+
+        fun add(tick: Long, status: Int, first: Int, second: Int) {
+            if (tick > MAX_TICK) tooLong = true
+            keys[count] = tick shl INDEX_BITS or count.toLong()
+            data[count++] = status shl 16 or (first shl 8) or second
+        }
+
+        fun sort() = keys.sort(0, count)
+        fun tick(i: Int): Long = keys[i] ushr INDEX_BITS
+        fun event(i: Int): Int = data[(keys[i] and INDEX_MASK).toInt()]
+    }
 
     private class Content(val info: Info, val ticks: Long, val clock: () -> Clock?)
 
@@ -46,15 +72,15 @@ object MidiFile {
      */
     fun normalize(data: ByteArray): ByteArray? {
         if (data.size > MAX_SIZE) return null
-        val events = ArrayList<Event>()
+        val events = Events(data.size / 2)
         val content = read(data, events) ?: return null
-        if (content.info.lengthUs <= 0) return null
+        if (content.info.lengthUs <= 0 || events.tooLong) return null
         val clock = content.clock() ?: return null
 
         val track = ByteArrayOutputStream()
         track.write(byteArrayOf(0, 0xFF.toByte(), 0x51, 3) + int32(DEFAULT_TEMPO).copyOfRange(1, 4))
         var last = 0L
-        fun append(tick: Long, event: ByteArray) {
+        fun pause(tick: Long) {
             val now = (clock.us(tick) / NORMALIZED_US + 0.5).toLong()
             var delta = now - last
             last = now
@@ -65,19 +91,31 @@ object MidiFile {
                 delta -= MAX_DELTA
             }
             writeNumber(track, delta)
-            track.write(event)
         }
         // Gleichzeitiges bleibt in der Reihenfolge der Spuren.
-        for (event in events.sortedBy { it.tick }) append(event.tick, event.data)
+        events.sort()
+        for (i in 0 until events.count) {
+            pause(events.tick(i))
+            val event = events.event(i)
+            val status = event shr 16
+            track.write(status)
+            track.write(event shr 8)
+            if (valueCount(status) == 2) track.write(event)
+        }
         // Media3 spielt nur bis zum letzten Ereignis, das Ende der Spur zählt dort nicht.
-        append(content.ticks, EMPTY_TEXT)
-        append(content.ticks, byteArrayOf(0xFF.toByte(), 0x2F, 0))
+        pause(content.ticks)
+        track.write(EMPTY_TEXT)
+        pause(content.ticks)
+        track.write(byteArrayOf(0xFF.toByte(), 0x2F, 0))
 
         val header = "MThd".toByteArray() + int32(6) + byteArrayOf(0, 0, 0, 1, (NORMALIZED_DIVISION shr 8).toByte(), NORMALIZED_DIVISION.toByte())
         return header + "MTrk".toByteArray() + int32(track.size()) + track.toByteArray()
     }
 
-    private fun read(data: ByteArray, events: MutableList<Event>?): Content? {
+    /** Programmwechsel und Kanaldruck haben einen Wert, alle anderen Ereignisse zwei. */
+    private fun valueCount(status: Int): Int = if (status and 0xF0 == 0xC0 || status and 0xF0 == 0xD0) 1 else 2
+
+    private fun read(data: ByteArray, events: Events?): Content? {
         if (!isMidi(data) || data.size < 14) return null
         val headerSize = int32(data, 4)
         if (headerSize < 6 || headerSize > data.size - 8) return null
@@ -145,7 +183,7 @@ object MidiFile {
         }
     }
 
-    private class Track(private val data: ByteArray, private var pos: Int, private val end: Int, private val tempos: MutableList<TempoChange>, private val karaoke: MutableList<String>, private val events: MutableList<Event>?) {
+    private class Track(private val data: ByteArray, private var pos: Int, private val end: Int, private val tempos: MutableList<TempoChange>, private val karaoke: MutableList<String>, private val events: Events?) {
         var name = ""
         var tick = 0L
 
@@ -185,10 +223,11 @@ object MidiFile {
                     }
                     status < 0xF0 -> {
                         running = status
-                        // Programmwechsel und Kanaldruck haben einen Wert, alle anderen zwei.
-                        val value = block(if (status and 0xF0 == 0xC0 || status and 0xF0 == 0xD0) 1 else 2) ?: return
+                        val at = pos
+                        val count = valueCount(status)
+                        if (!skip(count)) return
                         tick += delta
-                        events?.add(Event(tick, byteArrayOf(status.toByte()) + ByteArray(value.size) { (value[it].u and 0x7F).toByte() }))
+                        events?.add(tick, status, data[at].u and 0x7F, if (count == 2) data[at + 1].u and 0x7F else 0)
                     }
                     // Andere Systemnachrichten gibt es in Dateien nicht.
                     else -> return

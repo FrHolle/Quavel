@@ -71,7 +71,7 @@ class MidiFileTest {
         for (size in example.indices) MidiFile.parse(example.copyOf(size))?.let { assertTrue(it.lengthUs <= 1_000_000) }
         for (i in example.indices) for (value in listOf(0, 1, 0x7F, 0x80, 0xF0, 0xF1, 0xFF)) {
             val info = MidiFile.parse(example.copyOf().also { it[i] = value.toByte() }) ?: continue
-            assertTrue(info.lengthUs in 0..7L * 24 * 60 * 60 * 1_000_000)
+            assertTrue(info.lengthUs in 0..24L * 60 * 60 * 1_000_000)
             val clean = MidiFile.normalize(example.copyOf().also { it[i] = value.toByte() }) ?: continue
             assertEquals(info.lengthUs.toDouble(), MidiFile.parse(clean)!!.lengthUs.toDouble(), 100.0)
         }
@@ -95,6 +95,28 @@ class MidiFileTest {
         assertEquals(20_000.0, seconds(MidiFile.normalize(bytes(header(0, 1, 1), track(note(40_000), end)))!!), 0.0)
         assertNull(MidiFile.normalize(bytes("kein MIDI")))
         assertNull(MidiFile.normalize(bytes(header(0, 1, 480), track(end))))
+    }
+
+    /** Die größte Datei mit den kürzesten Ereignissen, auf zwei Spuren: Gleichzeitiges bleibt in der Reihenfolge der Spuren. */
+    @Test(timeout = 20_000) fun manyEvents() {
+        val count = MidiFile.MAX_SIZE / 4 - 100
+        fun events(value: Int) = ByteArray(2 * count) { if (it % 2 == 0) 0 else value.toByte() }
+        val data = bytes(header(1, 2, 480), track(0, 0xC0, 1, events(2), number(480), 0xC0, 3, end), track(0, 0xC1, 4, events(5), end))
+        assertTrue(data.size <= MidiFile.MAX_SIZE)
+        val clean = MidiFile.normalize(data)!!
+        assertEquals(0.5, seconds(clean), 0.0)
+        val expected = bytes(tempo(0, 500_000), 0, 0xC0, 1, 0, 0xC0, 2)
+        assertArrayEquals(expected, clean.copyOfRange(22, 22 + expected.size))
+        val second = 22 + tempo(0, 500_000).size + 3 * (count + 1)
+        assertArrayEquals(bytes(0, 0xC1, 4, 0, 0xC1, 5), clean.copyOfRange(second, second + 6))
+        assertArrayEquals(bytes(number(10_000), 0xC0, 3, meta(0, 1, ByteArray(0)), end), clean.copyOfRange(second + 3 * (count + 1), clean.size))
+    }
+
+    @Test fun lengthLimit() {
+        fun file(seconds: Int) = bytes(header(0, 1, 1), track(tempo(0, 1_000_000), note(seconds), end))
+        assertEquals(86_400.0, seconds(MidiFile.normalize(file(86_400))!!), 0.0)
+        assertEquals(0.0, seconds(file(86_401)), 0.0)
+        assertNull(MidiFile.normalize(file(86_401)))
     }
 
     @Test fun readButNeverWritten() {
