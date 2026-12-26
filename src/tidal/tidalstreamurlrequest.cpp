@@ -235,9 +235,14 @@ void TidalStreamURLRequest::StreamURLReceived() {
 
     QXmlStreamReader xml_reader(data_manifest);
     if (xml_reader.readNextStartElement()) {
+      if (!UrlPolicy::IsDashManifestAllowed(data_manifest)) {
+        Q_EMIT StreamURLFailure(id_, media_url_, u"Returned manifest is invalid."_s);
+        return;
+      }
+      // Encoded again, so the engine gets exactly what was checked.
       QUrl url;
       url.setScheme(u"data"_s);
-      url.setPath(QStringLiteral("application/dash+xml;base64,%1").arg(manifest));
+      url.setPath(QStringLiteral("application/dash+xml;base64,%1").arg(QString::fromLatin1(data_manifest.toBase64())));
       urls << url;
     }
 

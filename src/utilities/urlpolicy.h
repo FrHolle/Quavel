@@ -23,6 +23,7 @@
 #include "config.h"
 
 #include <QtGlobal>
+#include <QByteArray>
 #include <QString>
 #include <QStringList>
 #include <QUrl>
@@ -69,6 +70,9 @@ bool IsSpotifyTrackUrl(const QUrl &url);
 
 // The data: URL the Tidal URL handler builds around a DASH manifest (data:application/dash+xml;base64,...).
 bool IsDashManifestDataUrl(const QUrl &url);
+
+// The content of a DASH manifest from a streaming service: XML without a document type, where every address is relative or https with a host.
+bool IsDashManifestAllowed(const QByteArray &manifest);
 
 // The URI schemes accepted from MPRIS clients (OpenUri and AddTrack), also returned by SupportedUriSchemes.
 QStringList MprisUriSchemes();

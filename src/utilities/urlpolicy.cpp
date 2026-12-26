@@ -20,13 +20,17 @@
 #include "config.h"
 
 #include <QtGlobal>
+#include <QByteArray>
 #include <QChar>
 #include <QString>
 #include <QStringList>
+#include <QStringView>
 #include <QUrl>
 #include <QDir>
 #include <QFileInfo>
 #include <QRegularExpression>
+#include <QXmlStreamReader>
+#include <QXmlStreamAttributes>
 
 #include "core/song.h"
 #include "urlpolicy.h"
@@ -61,6 +65,21 @@ bool IsInsideDirectory(const QString &path, const QString &directory) {
   }
 
   return path.startsWith(directory + u'/', cs);
+
+}
+
+// An address in a DASH manifest, relative ones are resolved against the base URL of the manifest, which is checked too.
+bool IsDashAddressAllowed(const QStringView value) {
+
+  const QString address = value.trimmed().toString();
+  if (address.isEmpty()) return true;
+  if (IsSlash(address.at(0))) return false;
+
+  // The placeholders of the segments, like $Number%05d$, are not valid in a URL.
+  static const QRegularExpression regex_placeholder(u"\\$[A-Za-z]*(%0[0-9]+d)?\\$"_s);
+  const QUrl url(QString(address).replace(regex_placeholder, u"0"_s));
+
+  return url.isValid() && (url.scheme().isEmpty() || IsSecureWebUrl(url));
 
 }
 
@@ -108,6 +127,49 @@ bool IsSpotifyTrackUrl(const QUrl &url) {
 
 bool IsDashManifestDataUrl(const QUrl &url) {
   return url.isValid() && SchemeIs(url, u"data"_s) && url.path().startsWith("application/dash+xml;base64,"_L1);
+}
+
+bool IsDashManifestAllowed(const QByteArray &manifest) {
+
+  static const QStringList address_elements = QStringList() << u"BaseURL"_s << u"Location"_s << u"PatchLocation"_s;
+  static const QStringList address_attributes = QStringList() << u"initialization"_s << u"media"_s << u"index"_s << u"bitstreamSwitching"_s << u"sourceURL"_s << u"href"_s;
+
+  QXmlStreamReader reader(manifest);
+  bool is_address = false;
+  QString address;
+  bool has_root = false;
+  while (!reader.atEnd()) {
+    switch (reader.readNext()) {
+      case QXmlStreamReader::DTD:
+      case QXmlStreamReader::EntityReference:
+        return false;
+      case QXmlStreamReader::StartElement:{
+        if (!has_root && reader.name() != "MPD"_L1) return false;
+        has_root = true;
+        // An address has no elements in it.
+        if (is_address) return false;
+        const QXmlStreamAttributes attributes = reader.attributes();
+        for (const QXmlStreamAttribute &attribute : attributes) {
+          if (address_attributes.contains(attribute.name()) && !IsDashAddressAllowed(attribute.value())) return false;
+        }
+        is_address = address_elements.contains(reader.name());
+        address.clear();
+        break;
+      }
+      case QXmlStreamReader::Characters:
+        if (is_address) address += reader.text();
+        break;
+      case QXmlStreamReader::EndElement:
+        if (is_address && !IsDashAddressAllowed(address)) return false;
+        is_address = false;
+        break;
+      default:
+        break;
+    }
+  }
+
+  return has_root && !reader.hasError();
+
 }
 
 QStringList MprisUriSchemes() {

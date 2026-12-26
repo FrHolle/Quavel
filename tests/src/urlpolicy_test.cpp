@@ -149,6 +149,29 @@ TEST(UrlPolicyTest, DashManifestDataUrls) {
 
 }
 
+TEST(UrlPolicyTest, DashManifests) {
+
+  const auto manifest = [](const QByteArray &base_url, const QByteArray &media) -> QByteArray {
+    return QByteArray(R"(<?xml version="1.0" encoding="UTF-8"?><MPD xmlns="urn:mpeg:dash:schema:mpd:2011" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="urn:mpeg:dash:schema:mpd:2011 DASH-MPD.xsd" profiles="urn:mpeg:dash:profile:isoff-main:2011" type="static" mediaPresentationDuration="PT3M20S"><Period id="0">)") + base_url +
+           R"(<AdaptationSet id="0" contentType="audio" mimeType="audio/mp4" bitstreamSwitching="true"><Representation id="0" codecs="flac" bandwidth="900000" audioSamplingRate="44100"><SegmentTemplate timescale="44100" initialization="https://audio.example.com/a/0.mp4?token=1~a&amp;x=2" media=")" + media + R"(" startNumber="1"><SegmentTimeline><S d="176128" r="48"/></SegmentTimeline></SegmentTemplate></Representation></AdaptationSet></Period></MPD>)";
+  };
+
+  EXPECT_TRUE(UrlPolicy::IsDashManifestAllowed(manifest("", "https://audio.example.com/a/$Number$.mp4?token=1~a&amp;x=2")));
+  EXPECT_TRUE(UrlPolicy::IsDashManifestAllowed(manifest("<BaseURL>https://audio.example.com/a/</BaseURL>", "$RepresentationID$/$Number%05d$.mp4")));
+
+  EXPECT_FALSE(UrlPolicy::IsDashManifestAllowed(manifest("", "http://audio.example.com/a/$Number$.mp4")));
+  EXPECT_FALSE(UrlPolicy::IsDashManifestAllowed(manifest("", "file:///a/$Number$.mp4")));
+  EXPECT_FALSE(UrlPolicy::IsDashManifestAllowed(manifest("", "//audio.example.com/a/$Number$.mp4")));
+  EXPECT_FALSE(UrlPolicy::IsDashManifestAllowed(manifest("<BaseURL> file:///a/ </BaseURL>", "$Number$.mp4")));
+  EXPECT_FALSE(UrlPolicy::IsDashManifestAllowed(manifest("<BaseURL>fi<![CDATA[le:///a/]]></BaseURL>", "$Number$.mp4")));
+  EXPECT_FALSE(UrlPolicy::IsDashManifestAllowed("<!DOCTYPE MPD [<!ENTITY a \"b\">]>" + manifest("", "$Number$.mp4").mid(38)));
+  EXPECT_FALSE(UrlPolicy::IsDashManifestAllowed(manifest("", "$Number$.mp4").chopped(6)));
+  EXPECT_FALSE(UrlPolicy::IsDashManifestAllowed("<html/>"));
+  EXPECT_FALSE(UrlPolicy::IsDashManifestAllowed("{}"));
+  EXPECT_FALSE(UrlPolicy::IsDashManifestAllowed(QByteArray()));
+
+}
+
 TEST(UrlPolicyTest, MprisUris) {
 
   QTemporaryDir temp_dir;
