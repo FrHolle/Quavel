@@ -43,13 +43,15 @@ Changes are shown before saving and can be undone until you save.
 | **Estimate tempo** | Suggests the BPM from the audio, with half, double and tapping along; works offline | Alt+7 |
 | **A-B loop** | Repeats a section of a track for practising, marked in the seekbar | F9 / F10, remove with F11 |
 | **Speed** | Plays music slower or faster (0.25× to 2×) at the same pitch, for practising or writing down notes and lyrics | Ctrl+- / Ctrl++, back to 1× with Ctrl+0 |
+| **MIDI and karaoke files** | Plays `.mid`, `.midi` and `.kar` files, with a sound font of your choice (*Settings → Backend*); karaoke lyrics are not shown | |
+| **Sheet music** | Starts the separate program [Quavel Noten](https://github.com/FrHolle/Quavel-Noten), which shows the sheet music or tabs of the current track (Linux, user interface in German) | Tools → *Open sheet music* |
 | **Search online** | Identify songs by their sound (fingerprint); search albums on MusicBrainz (no login) and Discogs (your own token); match files ↔ tracks, embed cover or save it as `cover.jpg` | Alt+S |
 | **Export** | Selected or all files as CSV (UTF-8 with BOM), HTML table or with your own templates; new playlist or M3U file from the files | *Export* button |
 | **Lyrics and covers** | Lyrics editor (synced too, LRC/SYLT), cover management, **AVIF** and **JPEG XL** covers | |
 | **Transcode music** | Carries embedded lyrics, synced ones too, over to the converted file | |
 | **Mini player** | Frameless window with its own analyzer, cover or lyrics, optional **round spinning cover** | Ctrl+Shift+M |
 | **Audiobooks and podcasts** | An own tab to continue listening; remembers the position and **playback speed** of each audiobook, radio play and podcast episode, so music in between doesn't lose it; mostly spoken albums count as a whole, songs in them like chapters; imports **SRT/WebVTT transcripts** as synced lyrics; optional **position sync** between devices (off by default) | |
-| **Analyzer** | Moodbar colors for all analyzers | Right-click on the analyzer |
+| **Analyzer** | Spectrogram with the whole spectrum, moodbar colors for all analyzers ([how to read both](docs/spektrogramm-und-moodbar.md), in German) | Right-click on the analyzer |
 | **Portable mode** | Settings, database and cache in a `portable` folder next to the program | |
 | **Import** | Settings, library and covers from Strawberry or Clementine into a portable copy | Tools → *Import from Strawberry / Clementine...* |
 
@@ -62,7 +64,7 @@ feature scope with limits and history: [FEATURE-PAPIER.md](FEATURE-PAPIER.md).
 
 Releases: <https://github.com/FrHolle/Quavel/releases>
 
-- **Linux:** AppImage for x86_64. GStreamer plugins come from the system.
+- **Linux:** AppImage for x86_64. GStreamer plugins come from the system, for MIDI files a sound font too.
 - **Windows:** installer (German/English, its own install folder, an installed Strawberry stays untouched)
   or portable ZIP. Not signed, so SmartScreen warns on first start.
   Not every Linux release is also built for Windows; the releases page shows what is available.
@@ -108,6 +110,7 @@ Test release (own profile, no installation): `dist/scripts/strawberrytag_build_r
 - No scripting language, only the fixed action types.
 - *Tag → Filename* renames only within the same folder.
 - A portable copy doesn't pick up an installation's library automatically (see Import above).
+- MIDI files can most likely not be played on Windows, because the synthesizer is missing there.
 - Windows build not signed.
 
 ### License and notes
@@ -150,13 +153,15 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 | **Tempo schätzen** | Schlägt die BPM anhand des Tons vor, mit Halb, Doppelt und Mitklopfen; ohne Internet | Alt+7 |
 | **A-B-Schleife** | Wiederholt einen Abschnitt eines Titels zum Üben, markiert auf der Positionsleiste | F9 / F10, entfernen mit F11 |
 | **Tempo** | Spielt Musik langsamer oder schneller (0,25× bis 2×) bei gleicher Tonhöhe, zum Üben oder Mitschreiben | Strg+- / Strg++, zurück auf 1× mit Strg+0 |
+| **MIDI- und Karaoke-Dateien** | Spielt `.mid`, `.midi` und `.kar` ab, mit wählbarer SoundFont (*Einstellungen → Backend*); Karaoke-Text wird nicht angezeigt | |
+| **Noten** | Startet das Zusatzprogramm [Quavel Noten](https://github.com/FrHolle/Quavel-Noten), das Noten oder Tabs zum laufenden Titel zeigt (Linux) | Werkzeuge → *Noten öffnen* |
 | **Online suchen** | Titel am Klang erkennen (Fingerabdruck); Album suchen bei MusicBrainz (ohne Anmeldung) und Discogs (eigener Token); Zuordnung Datei ↔ Titel, Cover einbetten oder als `cover.jpg` speichern | Alt+S |
 | **Export** | Markierte oder alle Dateien als CSV (UTF-8 mit BOM), HTML-Tabelle oder mit eigenen Vorlagen; neue Wiedergabeliste oder M3U-Datei aus den Dateien | Schaltfläche *Export* |
 | **Lyrics und Cover** | Lyrics-Editor (auch synchronisiert, LRC/SYLT), Cover-Verwaltung, Cover-Formate **AVIF** und **JPEG XL** | |
 | **Musik umwandeln** | Übernimmt eingebettete Lyrics, auch synchronisierte, in die umgewandelte Datei | |
 | **Miniplayer** | Rahmenloses Fenster mit eigenem Analyzer, Cover oder Songtext, optional **rundes, rotierendes Cover** | Strg+Umschalt+M |
 | **Hörbücher und Podcasts** | Eigener Bereich zum Weiterhören; merkt sich Stelle und **Geschwindigkeit** jedes Hörbuchs, Hörspiels und jeder Podcast-Folge, Musik zwischendurch nimmt sie nicht weg; überwiegend gesprochene Alben zählen ganz dazu, Lieder darin wie Kapitel; liest **Transkripte (SRT/WebVTT)** als synchronisierte Lyrics; auf Wunsch **Abgleich der Positionen** zwischen Geräten (standardmäßig aus) | |
-| **Analyzer** | Farben aus der Moodbar für alle Analyzer | Rechtsklick auf den Analyzer |
+| **Analyzer** | Spektrogramm mit dem ganzen Spektrum, Farben aus der Moodbar für alle Analyzer ([beides lesen](docs/spektrogramm-und-moodbar.md)) | Rechtsklick auf den Analyzer |
 | **Portable-Modus** | Einstellungen, Datenbank und Cache im Ordner `portable` neben dem Programm | |
 | **Import** | Einstellungen, Bibliothek und Cover aus Strawberry oder Clementine in eine portable Kopie | Werkzeuge → *Aus Strawberry / Clementine importieren …* |
 
@@ -169,7 +174,7 @@ der Funktionsumfang mit Grenzen und Historie im [FEATURE-PAPIER.md](FEATURE-PAPI
 
 Releases: <https://github.com/FrHolle/Quavel/releases>
 
-- **Linux:** AppImage für x86_64. Die GStreamer-Plugins kommen vom System.
+- **Linux:** AppImage für x86_64. Die GStreamer-Plugins kommen vom System, für MIDI-Dateien auch eine SoundFont.
 - **Windows:** Installer (Deutsch/Englisch, eigener Installationsordner, ein installiertes Strawberry bleibt unberührt)
   oder portables ZIP. Nicht signiert, daher warnt SmartScreen beim ersten Start.
   Nicht jedes Linux-Release erscheint auch für Windows, die Releases-Seite zeigt, was jeweils verfügbar ist.
@@ -205,6 +210,7 @@ Release zum Testen (eigenes Profil, ohne Installation): `dist/scripts/strawberry
 - Keine Skriptsprache, nur die festen Aktionstypen.
 - *Tag → Filename* benennt nur im selben Ordner um.
 - Die portable Kopie übernimmt die Bibliothek einer Installation nicht automatisch (Import siehe oben).
+- MIDI-Dateien lassen sich unter Windows voraussichtlich nicht abspielen, weil dort der Synthesizer fehlt.
 - Windows-Build nicht signiert.
 
 ### Lizenz und Hinweise

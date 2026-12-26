@@ -12,17 +12,17 @@ Quavel 5.5.0 (2026.12.26):
     * The sonogram analyzer continues when its size changes, for example when the cover or the album is shown or hidden in the mini player, instead of starting again
     * Playback continues after seeking close to the end of a track when the next track was already preloaded, instead of staying at the position
 
+Quavel Android 0.9.0 (2026.12.26):
+
+  Enhancements:
+    * Play MIDI and karaoke files (.mid, .midi, .kar)
+
 Quavel 5.4.1 (2026.12.26):
 
   Enhancements:
     * The sonogram analyzer shows the whole spectrum in every height, with more room for the bass
     * The sonogram analyzer has less smearing around loud tones, and colors which change steadily with the level on dark and light backgrounds
     * More robust handling of large animated covers and of Tidal streams
-
-Quavel Android 0.9.0 (2026.12.26):
-
-  Enhancements:
-    * Play MIDI and karaoke files (.mid, .midi, .kar)
 
 Quavel Android 0.8.1 (2026.12.26):
 

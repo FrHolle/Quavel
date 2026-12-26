@@ -214,6 +214,14 @@ Menü aus, mit Grund im Hinweistext. MPRIS meldet und setzt `Rate`.
 „Warteschlange wiederholen“ (`PlaylistSequence::RepeatMode::Queue`) stellt gespielte Titel beim
 Verlassen wieder ans Ende der Warteschlange.
 
+### 3.14 MIDI-Dateien und Noten
+
+- MIDI- und Karaoke-Dateien (`.mid`, `.midi`, `.kar`) lassen sich aufnehmen und abspielen, die SoundFont ist
+  unter **Einstellungen → Backend** wählbar. Titel und Länge kommen aus der Datei, geschrieben wird in sie nie.
+- **Werkzeuge → Noten öffnen** startet das Zusatzprogramm [Quavel Noten](https://github.com/FrHolle/Quavel-Noten)
+  (Linux). Es zeigt Noten oder Tabs zum laufenden Titel und wechselt beim nächsten mit.
+- Grenzen: Karaoke-Text wird nicht angezeigt, unter Windows lassen sich MIDI-Dateien voraussichtlich nicht abspielen.
+
 ## 4. Querschnittsanforderungen
 
 ### 4.1 Datensicherheit und Datenschutz
@@ -420,12 +428,16 @@ Beschreibung in 3.1, 3.2 und 3.6.
 
 ## 9. Releases
 
+### Android 0.9.0
+
+MIDI- und Karaoke-Dateien abspielen, siehe `android/README.md`.
+
 ### Quavel 5.5.0
 
 Release-Notes: `releases/release-notes-5.5.0.md`. MIDI- und Karaoke-Dateien (`src/tagger/taggermidi.cpp`,
 `src/engine/gstmidi.cpp`), „Noten öffnen“ startet das Zusatzprogramm Quavel Noten
 (`src/utilities/sheetmusicutils.cpp`). Das Spektrogramm läuft bei Größenänderungen weiter, und die
-Wiedergabe bleibt nach einem Sprung kurz vor das Titelende nicht mehr stehen.
+Wiedergabe bleibt nach einem Sprung kurz vor das Titelende nicht mehr stehen. Siehe 3.14.
 
 ### Quavel 5.4.1
 
