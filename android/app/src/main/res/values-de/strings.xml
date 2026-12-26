@@ -71,6 +71,7 @@
     <string name="open_menu">Menü öffnen</string>
     <string name="sort_current">Sortieren, jetzt: %1$s</string>
     <string name="sort_name">Name</string>
+    <string name="sort_played">Zuletzt gehört</string>
     <string name="sort_added">Zuletzt hinzugefügt</string>
     <string name="sort_artist">Interpret</string>
     <string name="sort_year">Jahr, neueste zuerst</string>

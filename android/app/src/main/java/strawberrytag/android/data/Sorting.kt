@@ -5,10 +5,12 @@ import strawberrytag.android.R
 
 /** Reihenfolge der Titelliste. Die Bibliothek liefert nach Name, das bleibt bei gleichen Werten erhalten. */
 enum class SongSort(@get:StringRes val label: Int) {
-    Name(R.string.sort_name), Added(R.string.sort_added), Artist(R.string.sort_artist);
+    Name(R.string.sort_name), Played(R.string.sort_played), Added(R.string.sort_added), Artist(R.string.sort_artist);
 
-    fun sort(songs: List<Song>): List<Song> = when (this) {
+    /** [played]: wann ein Titel zuletzt lief, nach ID, siehe [PlayHistory]. */
+    fun sort(songs: List<Song>, played: Map<Long, Long> = emptyMap()): List<Song> = when (this) {
         Name -> songs
+        Played -> songs.highestFirst { played[it.id] ?: 0 }
         Added -> songs.highestFirst { it.dateAdded }
         Artist -> songs.byText { it.artist }
     }

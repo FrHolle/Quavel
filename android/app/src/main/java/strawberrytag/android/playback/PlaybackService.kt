@@ -34,6 +34,7 @@ import strawberrytag.android.MainActivity
 import strawberrytag.android.R
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.MediaStoreLibrary
+import strawberrytag.android.data.PlayHistory
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.ResumeTracker
@@ -54,6 +55,7 @@ class PlaybackService : MediaSessionService() {
     private var cover: Bitmap? = null
     private var resumeTracker: ResumeTracker? = null
     private var scrobbler: ServerScrobbler? = null
+    private var playedTracker: PlayedTracker? = null
     private var queueFile: QueueFile? = null
     private var abLoop: AbLoopPlayer? = null
     private var saveJob: Job? = null
@@ -121,6 +123,8 @@ class PlaybackService : MediaSessionService() {
             loopJumping = { loop.isJumping }).also { it.attach() }
         // Gehörte Titel vom eigenen Server melden, falls eingeschaltet.
         scrobbler = ServerScrobbler(player, scope, loopJumping = { loop.isJumping }).also { it.attach() }
+        // Zuletzt gehörte Musik für die Sortierung der Titelliste.
+        playedTracker = PlayedTracker(player, scope, { PlayHistory.get(this).mark(it) }, loopJumping = { loop.isJumping }).also { it.attach() }
         // Nach allen anderen, siehe AbLoopPlayer.isJumping.
         loop.attach()
         // Nach dem Tracker, damit er den wiederhergestellten Titel wie einen gewählten sieht und die Stelle nicht überschreibt.
@@ -248,6 +252,8 @@ class PlaybackService : MediaSessionService() {
         resumeTracker = null
         scrobbler?.detach()
         scrobbler = null
+        playedTracker?.detach()
+        playedTracker = null
         abLoop?.detach()
         abLoop = null
         player = null

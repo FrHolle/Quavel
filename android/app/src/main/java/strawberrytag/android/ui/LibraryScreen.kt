@@ -60,6 +60,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -69,6 +70,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -87,6 +89,7 @@ import strawberrytag.android.data.AlbumSort
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
 import strawberrytag.android.data.Song
+import strawberrytag.android.data.PlayHistory
 import strawberrytag.android.data.SongSort
 import strawberrytag.android.data.formatDuration
 
@@ -134,7 +137,11 @@ fun LibraryScreen(
     val q = query.trim()
     val works = rememberSpokenWorks(snapshot)
 
-    val sortedSongs = remember(snapshot, songSort) { songSort.sort(snapshot.songs) }
+    val context = LocalContext.current
+    val history by remember { PlayHistory.get(context) }.played.collectAsState()
+    // Nur bei dieser Sortierung ändert ein gehörter Titel die Liste.
+    val played = if (songSort == SongSort.Played) history else emptyMap()
+    val sortedSongs = remember(snapshot, songSort, played) { songSort.sort(snapshot.songs, played) }
     val sortedAlbums = remember(snapshot, albumSort) { albumSort.sort(snapshot.albums) }
     val songs = remember(sortedSongs, q) {
         if (q.isEmpty()) sortedSongs else sortedSongs.filter {

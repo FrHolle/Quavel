@@ -46,9 +46,12 @@ vergrößern die APK um etwa 10 MB.
 Code: `data/AnimatedImage.kt` (Erkennung), `data/FrameSources.kt`,
 `data/CoverAnimation.kt`, `data/ExtraFormats.kt`, `ui/PlayerArtwork.kt`.
 
-**Sortierung:** Titel nach Name, zuletzt hinzugefügt oder Interpret, Alben auch
-nach Jahr; die Wahl bleibt gespeichert. Fehlende Angaben stehen am Ende.
-Abgespielt wird in der sichtbaren Reihenfolge (`data/Sorting.kt`).
+**Sortierung:** Titel nach Name, zuletzt gehört, zuletzt hinzugefügt oder
+Interpret, Alben auch nach Jahr; die Wahl bleibt gespeichert. Fehlende Angaben
+stehen am Ende. Abgespielt wird in der sichtbaren Reihenfolge (`data/Sorting.kt`).
+Als gehört gilt Musik vom Gerät nach 10 Sekunden am Stück; Hörwerke zählen nicht
+mit, sie stehen unter „Weiterhören“ (`playback/PlayedTracker.kt`,
+`data/PlayHistory.kt`).
 
 **Warteschlange:** Der laufende Titel lässt sich verschieben, aber nicht
 entfernen; „Leeren“ lässt ihn stehen und spielt ihn weiter. Ist er der letzte,
