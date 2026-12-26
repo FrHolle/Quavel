@@ -229,6 +229,7 @@ set_tests_properties(analyzerbase_test_scale_factor_2 PROPERTIES ENVIRONMENT QT_
 add_test_file(src/boomanalyzer_test.cpp true)
 add_test_file(src/rainbowanalyzer_test.cpp true)
 add_test_file(src/blockanalyzer_test.cpp true)
+add_test_file(src/sonogramanalyzer_test.cpp true)
 add_test_file(src/analyzercontainer_test.cpp true)
 add_test_file(src/transcodedialog_test.cpp true)
 add_test_file(src/urlpolicy_test.cpp false)

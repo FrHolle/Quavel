@@ -436,7 +436,7 @@ TEST(AnalyzerBaseTest, SonogramAnalyzerScrollsWithDevicePixels) {
 
 }
 
-// The new column has a row for each value of the spectrum, from the bottom, the top row has the window color.
+// The new column shows the whole spectrum from the bottom to the top.
 TEST(AnalyzerBaseTest, SonogramAnalyzerColumnShowsSpectrumWithDevicePixels) {
 
   SharedPtr<TestEngine> engine = make_shared<TestEngine>();
@@ -448,26 +448,11 @@ TEST(AnalyzerBaseTest, SonogramAnalyzerColumnShowsSpectrumWithDevicePixels) {
   const QColor window_color = analyzer.palette().color(QPalette::Window);
   ASSERT_FALSE(spectrum.empty());
 
-  EXPECT_EQ(window_color, PixelColor(image, device_pixel_ratio, analyzer.width() - 1, 0));
-
   int colored_rows = 0;
-  for (int y = analyzer.height() - 1; y > 0; --y) {
-    const size_t i = static_cast<size_t>(analyzer.height() - 1 - y);
-    QColor expected_color = window_color;
-    if (i < spectrum.size()) {
-      const float value = spectrum[i];
-      if (value >= 1.0F) {
-        expected_color = Qt::red;
-      }
-      else if (value >= 0.05F) {
-        expected_color = QColor::fromHsv(95 - static_cast<int>(value * 90.0), 255, 255);
-      }
-      else if (value >= 0.005F) {
-        expected_color = QColor::fromHsv(95, 255, 255 - static_cast<int>(value * 4000.0));
-      }
-    }
+  for (int row = 0; row < analyzer.height(); ++row) {
+    const QColor expected_color = SonogramAnalyzer::LevelColor(SonogramAnalyzer::Level(SonogramAnalyzer::RowValue(spectrum, row, analyzer.height())), window_color);
     if (expected_color != window_color) ++colored_rows;
-    EXPECT_EQ(expected_color.rgb(), PixelColor(image, device_pixel_ratio, analyzer.width() - 1, y).rgb()) << "Row " << y;
+    EXPECT_EQ(expected_color.rgb(), PixelColor(image, device_pixel_ratio, analyzer.width() - 1, analyzer.height() - 1 - row).rgb()) << "Row " << row;
   }
   EXPECT_GT(colored_rows, 0);
 
