@@ -58,7 +58,12 @@ class SonogramAnalyzer : public AnalyzerBase {
   void demo(QPainter &p) override;
 
  private:
-  QPixmap canvas_;
+  // Adapts the canvas to the size of the analyzer and keeps the columns.
+  void FitCanvas();
+  void DrawCanvas(QPainter &p);
+
+ private:
+  QPixmap canvas_;  // Can be wider than the analyzer, the newest column is at the right.
   std::vector<float> window_;  // The window function the samples are multiplied with.
   QColor built_mood_;  // Invalid while the classic colors are used.
 };

@@ -30,7 +30,11 @@
 #include <QPainter>
 #include <QColor>
 #include <QImage>
+#include <QPixmap>
+#include <QPointF>
+#include <QRect>
 #include <QRectF>
+#include <QSize>
 #include <QResizeEvent>
 
 #include "engine/enginebase.h"
@@ -131,10 +135,42 @@ QColor SonogramAnalyzer::LevelColor(const double level, const QColor &window_col
 
 void SonogramAnalyzer::resizeEvent(QResizeEvent *e) {
 
-  Q_UNUSED(e)
+  // The canvas is fitted when it's drawn, so sizes which are only used while the layout changes don't touch it.
+  QWidget::resizeEvent(e);
 
-  canvas_ = CreatePixmap(size());
-  canvas_.fill(palette().color(QPalette::Window));
+}
+
+void SonogramAnalyzer::FitCanvas() {
+
+  const qreal device_pixel_ratio = devicePixelRatioF();
+  const QSize device_size = size() * device_pixel_ratio;
+  const bool same_scale = canvas_.devicePixelRatio() == device_pixel_ratio;
+  if (!canvas_.isNull() && same_scale && canvas_.height() == device_size.height() && canvas_.width() >= device_size.width()) return;
+
+  // The canvas never gets narrower, so the columns come back when the analyzer is made wider again.
+  const int old_width = same_scale ? canvas_.width() : qRound(canvas_.width() * device_pixel_ratio / canvas_.devicePixelRatio());
+  QPixmap canvas(std::max(device_size.width(), old_width), device_size.height());
+  if (canvas.isNull()) return;
+  canvas.fill(palette().color(QPalette::Window));
+
+  // Every height shows the whole spectrum, so the columns only have to be scaled to the new height, the newest ones stay at the right.
+  if (!canvas_.isNull()) {
+    QPainter p(&canvas);
+    p.setCompositionMode(QPainter::CompositionMode_Source);
+    p.setRenderHint(QPainter::SmoothPixmapTransform);
+    p.drawPixmap(QRect(canvas.width() - old_width, 0, old_width, canvas.height()), canvas_, canvas_.rect());
+  }
+
+  canvas.setDevicePixelRatio(device_pixel_ratio);
+  canvas_ = canvas;
+
+}
+
+void SonogramAnalyzer::DrawCanvas(QPainter &p) {
+
+  // The newest columns are at the right edge, older ones outside of the analyzer are not shown.
+  const int device_width = (size() * canvas_.devicePixelRatio()).width();
+  p.drawPixmap(QPointF(0, 0), canvas_, QRectF(canvas_.width() - device_width, 0, device_width, canvas_.height()));
 
 }
 
@@ -144,8 +180,11 @@ void SonogramAnalyzer::paletteChange() {
 
 void SonogramAnalyzer::analyze(QPainter &p, const Scope &s, const bool new_frame) {
 
+  FitCanvas();
+  if (canvas_.isNull()) return;
+
   if (!new_frame || engine_->state() == EngineBase::State::Paused) {
-    p.drawPixmap(0, 0, canvas_);
+    DrawCanvas(p);
     return;
   }
 
@@ -182,10 +221,10 @@ void SonogramAnalyzer::analyze(QPainter &p, const Scope &s, const bool new_frame
   QPainter canvas_painter(&canvas_);
   canvas_painter.setCompositionMode(QPainter::CompositionMode_Source);
   const qreal column_width = static_cast<qreal>(column_device_width) / device_pixel_ratio;
-  canvas_painter.drawImage(QRectF(width() - column_width, 0, column_width, height()), column);
+  canvas_painter.drawImage(QRectF(static_cast<qreal>(canvas_.width()) / device_pixel_ratio - column_width, 0, column_width, height()), column);
   canvas_painter.end();
 
-  p.drawPixmap(0, 0, canvas_);
+  DrawCanvas(p);
 
 }
 

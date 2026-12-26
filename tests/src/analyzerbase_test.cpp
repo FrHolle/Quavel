@@ -123,11 +123,13 @@ class ScopeRecordingAnalyzer : public Analyzer {
   }
 
   std::vector<float> analyzed_scope;
+  int frames = 0;
 
  protected:
   void analyze(QPainter &p, const std::vector<float> &scope, const bool new_frame) override {
 
     analyzed_scope = scope;
+    if (new_frame) ++frames;
     Analyzer::analyze(p, scope, new_frame);
 
   }
@@ -455,6 +457,68 @@ TEST(AnalyzerBaseTest, SonogramAnalyzerColumnShowsSpectrumWithDevicePixels) {
     EXPECT_EQ(expected_color.rgb(), PixelColor(image, device_pixel_ratio, analyzer.width() - 1, analyzer.height() - 1 - row).rgb()) << "Row " << row;
   }
   EXPECT_GT(colored_rows, 0);
+
+}
+
+// The columns are kept when the size changes, like when a part of the mini player is shown or hidden.
+TEST(AnalyzerBaseTest, SonogramAnalyzerKeepsColumnsWhenResizedWithDevicePixels) {
+
+  SharedPtr<TestEngine> engine = make_shared<TestEngine>();
+  ScopeRecordingAnalyzer<SonogramAnalyzer> analyzer;
+  ShowAndDrawFrame(analyzer, engine);
+  constexpr int kColumns = 150;
+  while (analyzer.frames < kColumns) analyzer.PaintFrame();
+
+  // No new frames while paused, so only the size changes.
+  engine->SetState(EngineBase::State::Paused);
+  const qreal device_pixel_ratio = analyzer.devicePixelRatioF();
+  const QColor window_color = analyzer.palette().color(QPalette::Window);
+  const QImage image = analyzer.grab().toImage();
+
+  const auto colored_columns = [&analyzer, device_pixel_ratio, window_color]() {
+    const QImage resized_image = analyzer.grab().toImage();
+    int columns = 0;
+    for (int x = 0; x < analyzer.width(); ++x) {
+      for (int y = 0; y < analyzer.height(); ++y) {
+        if (PixelColor(resized_image, device_pixel_ratio, x, y) != window_color) {
+          ++columns;
+          break;
+        }
+      }
+    }
+    return columns;
+  };
+  const int columns = colored_columns();
+  ASSERT_GE(columns, kColumns);
+  ASSERT_LT(columns, 200);
+
+  // A size which is never drawn, like while the layout changes.
+  analyzer.resize(10, 5);
+  analyzer.resize(200, 80);
+  EXPECT_EQ(image, analyzer.grab().toImage());
+
+  // Narrower and back again.
+  analyzer.resize(100, 80);
+  EXPECT_EQ(100, colored_columns());
+  analyzer.resize(200, 80);
+  EXPECT_EQ(image, analyzer.grab().toImage());
+
+  // Wider, the columns stay at the right.
+  analyzer.resize(300, 80);
+  EXPECT_EQ(columns, colored_columns());
+  const QImage wide_image = analyzer.grab().toImage();
+  EXPECT_EQ(image, wide_image.copy(wide_image.width() - image.width(), 0, image.width(), image.height()));
+
+  // Another height still shows all columns from the bottom to the top.
+  analyzer.resize(300, 40);
+  EXPECT_EQ(columns, colored_columns());
+  analyzer.resize(300, 120);
+  EXPECT_EQ(columns, colored_columns());
+
+  // New columns are added at the right edge.
+  engine->SetState(EngineBase::State::Playing);
+  analyzer.PaintFrame();
+  EXPECT_EQ(columns + 1, colored_columns());
 
 }
 

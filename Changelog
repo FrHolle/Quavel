@@ -2,6 +2,11 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel 5.4.2 (unreleased):
+
+  Bugfixes:
+    * The sonogram analyzer continues when its size changes, for example when the cover or the album is shown or hidden in the mini player, instead of starting again
+
 Quavel 5.4.1 (2026.12.26):
 
   Enhancements:
