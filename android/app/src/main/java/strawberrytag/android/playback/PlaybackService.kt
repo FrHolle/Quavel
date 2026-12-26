@@ -273,7 +273,7 @@ class PlaybackService : MediaSessionService() {
      * Der Dienst ist exportiert, damit Systemsteuerung, Sperrbildschirm, Bluetooth und Auto ihn erreichen.
      * Andere Apps, die das System nicht als vertrauenswürdig einstuft, dürfen nur steuern
      * (Abspielen, Pause, Springen) und den laufenden Titel sehen, aber weder die Warteschlange lesen
-     * noch Titel hinzufügen oder ersetzen.
+     * noch Titel hinzufügen oder ersetzen, und keine Einstellungen wie Geschwindigkeit oder Lautstärke ändern.
      */
     @OptIn(UnstableApi::class)
     private object ForeignControllers : MediaSession.Callback {
@@ -281,18 +281,28 @@ class PlaybackService : MediaSessionService() {
             if (controller.packageName == BuildConfig.APPLICATION_ID || controller.isTrusted) {
                 return MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
             }
-            val commands = MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS.buildUpon()
-                .removeAll(
-                    Player.COMMAND_GET_TIMELINE,
-                    Player.COMMAND_SET_MEDIA_ITEM,
-                    Player.COMMAND_CHANGE_MEDIA_ITEMS,
-                )
-                .build()
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                .setAvailablePlayerCommands(commands)
+                .setAvailablePlayerCommands(FOREIGN_COMMANDS)
                 .setAvailableSessionCommands(SessionCommands.EMPTY)
                 .build()
         }
+
+        /** Aufgezählt, was erlaubt ist, damit neue Befehle der Bibliothek nicht von selbst dazukommen. */
+        private val FOREIGN_COMMANDS = Player.Commands.Builder().addAll(
+            Player.COMMAND_PLAY_PAUSE,
+            Player.COMMAND_PREPARE,
+            Player.COMMAND_STOP,
+            Player.COMMAND_SEEK_TO_DEFAULT_POSITION,
+            Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_PREVIOUS,
+            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
+            Player.COMMAND_SEEK_TO_NEXT,
+            Player.COMMAND_SEEK_BACK,
+            Player.COMMAND_SEEK_FORWARD,
+            Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
+            Player.COMMAND_GET_METADATA,
+        ).build()
     }
 
     companion object {

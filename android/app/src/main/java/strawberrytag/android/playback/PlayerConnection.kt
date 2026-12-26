@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import strawberrytag.android.data.Song
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
+import strawberrytag.android.resume.ItemFiles
 import strawberrytag.android.resume.ResumeTracker
 import strawberrytag.android.resume.toWorkInput
 import strawberrytag.android.server.ServerAccess
@@ -177,7 +178,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         val p = controller
         pendingUri = if (p == null) uri else null
         if (p == null) return
-        p.setMediaItem(MediaItem.Builder().setUri(uri).setMediaId(uri.toString()).build())
+        p.setMediaItem(MediaItem.Builder().setUri(uri).setMediaId(openedId()).build())
         p.prepare()
         p.play()
     }
@@ -263,6 +264,14 @@ internal fun nextRepeatMode(mode: Int): Int = when (mode) {
 
 internal const val EXTRA_SONG_ID = "song_id"
 
+private const val OPENED = "opened:"
+
+/** Medien-ID für „Öffnen mit“. Nicht die Adresse: Die ID sehen auch andere Apps, die sich mit der Medien-Sitzung verbinden. */
+internal fun openedId() = OPENED + UUID.randomUUID()
+
+/** Ob der Titel mit [openedId] über „Öffnen mit“ kam. */
+internal fun isOpenedId(mediaId: String) = mediaId.startsWith(OPENED)
+
 /** Kennung aus [Enqueued.id], nur für „Rückgängig“; wird nicht mit der Warteschlange gespeichert. */
 internal const val EXTRA_ENQUEUED_ID = "enqueued_id"
 
@@ -281,7 +290,8 @@ private fun MediaItem.withoutPlayNext(): MediaItem {
 private val MediaItem.enqueuedId: String? get() = mediaMetadata.extras?.getString(EXTRA_ENQUEUED_ID)
 
 fun Song.toMediaItem(enqueuedId: String? = null, playNext: Boolean = false): MediaItem = MediaItem.Builder()
-    .setMediaId(id.toString())
+    // Dateiname und Ordner nicht in die Extras, siehe ItemFiles.
+    .setMediaId(id.toString().also { ItemFiles.remember(it, displayName, relativePath) })
     .setUri(uri)
     .setMediaMetadata(
         MediaMetadata.Builder()
@@ -302,9 +312,7 @@ fun Song.toMediaItem(enqueuedId: String? = null, playNext: Boolean = false): Med
                     putLong(EXTRA_SONG_ID, id)
                     if (enqueuedId != null) putString(EXTRA_ENQUEUED_ID, enqueuedId)
                     if (playNext) putBoolean(EXTRA_PLAY_NEXT, true)
-                    // Für die Hörpositionen: Erkennung (.m4b, Ordner, MediaStore) und Titel-Schlüssel (mit Länge).
-                    putString(ResumeTracker.EXTRA_DISPLAY_NAME, displayName)
-                    putString(ResumeTracker.EXTRA_RELATIVE_PATH, relativePath)
+                    // Für die Hörpositionen: Erkennung (MediaStore) und Titel-Schlüssel (mit Länge).
                     putLong(ResumeTracker.EXTRA_DURATION_MS, durationMs)
                     putBoolean(ResumeTracker.EXTRA_IS_PODCAST, isPodcast)
                     putBoolean(ResumeTracker.EXTRA_IS_AUDIOBOOK, isAudiobook)

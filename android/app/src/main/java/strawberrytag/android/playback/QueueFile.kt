@@ -11,6 +11,7 @@ import androidx.media3.common.Player
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
+import strawberrytag.android.resume.ItemFiles
 
 /**
  * Warteschlange, aktueller Titel und Stelle über das Beenden der App hinaus.
@@ -36,6 +37,7 @@ class QueueFile(context: Context) {
     }
 
     private var writtenItems: List<MediaItem> = emptyList()
+    private var writtenNames: List<ItemFiles.Names?> = emptyList()
     private var writtenItemsJson = "[]"
 
     /**
@@ -43,9 +45,11 @@ class QueueFile(context: Context) {
      * Die Titel werden nur neu umgewandelt, wenn sie sich geändert haben, sonst nur Stelle und Einstellungen.
      */
     @Synchronized fun write(saved: Saved) {
-        if (saved.items != writtenItems) {
+        val names = saved.items.map { ItemFiles.of(it.mediaId) }
+        if (saved.items != writtenItems || names != writtenNames) {
             writtenItemsJson = itemsToJson(saved.items).toString()
             writtenItems = saved.items
+            writtenNames = names
         }
         val head = headToJson(saved).toString().dropLast(1)
         write("$head,\"items\":$writtenItemsJson}".toByteArray(Charsets.UTF_8))
@@ -120,10 +124,10 @@ class QueueFile(context: Context) {
         private fun itemToJson(item: MediaItem): JSONObject {
             val m = item.mediaMetadata
             val uri = item.localConfiguration?.uri?.toString().orEmpty()
-            // Von anderen Apps geöffnete Dateien (Medien-ID = Adresse) gelten nur, solange deren Freigabe besteht, sie werden ohne Adresse gespeichert und beim Lesen ausgelassen.
+            // Von anderen Apps geöffnete Dateien gelten nur, solange deren Freigabe besteht, sie werden ohne Adresse gespeichert und beim Lesen ausgelassen.
             val o = JSONObject()
                 .put("id", item.mediaId)
-                .put("uri", if (item.mediaId == uri) "" else uri)
+                .put("uri", if (isOpenedId(item.mediaId)) "" else uri)
             m.title?.let { o.put("title", it.toString()) }
             m.artist?.let { o.put("artist", it.toString()) }
             m.albumTitle?.let { o.put("album", it.toString()) }
@@ -133,6 +137,7 @@ class QueueFile(context: Context) {
             m.discNumber?.let { o.put("disc", it) }
             m.releaseYear?.let { o.put("year", it) }
             m.artworkUri?.let { o.put("artwork_uri", it.toString()) }
+            ItemFiles.of(item.mediaId)?.let { o.put("display_name", it.displayName).put("relative_path", it.relativePath) }
             m.extras?.let { extras ->
                 val e = JSONObject()
                 for (key in extras.keySet()) {
@@ -156,6 +161,8 @@ class QueueFile(context: Context) {
 
         private fun itemFromJson(o: JSONObject): MediaItem? {
             val uri = o.optString("uri").takeIf { it.isNotEmpty() } ?: return null
+            val id = o.optString("id").ifEmpty { uri }
+            namesFromJson(o)?.let { ItemFiles.remember(id, it.displayName, it.relativePath) }
             val meta = MediaMetadata.Builder()
                 .setTitle(o.optStringOrNull("title"))
                 .setArtist(o.optStringOrNull("artist"))
@@ -171,6 +178,7 @@ class QueueFile(context: Context) {
             o.optJSONObject("extras")?.let { e ->
                 val bundle = Bundle()
                 for (key in e.keys()) {
+                    if (key in OLD_NAME_EXTRAS) continue
                     val entry = e.optJSONObject(key) ?: continue
                     when (entry.optString("type")) {
                         "s" -> bundle.putString(key, entry.optString("value"))
@@ -182,10 +190,21 @@ class QueueFile(context: Context) {
                 meta.setExtras(bundle)
             }
             return MediaItem.Builder()
-                .setMediaId(o.optString("id").ifEmpty { uri })
+                .setMediaId(id)
                 .setUri(uri)
                 .setMediaMetadata(meta.build())
                 .build()
+        }
+
+        /** Bis 0.8.0 standen Dateiname und Ordner in den Extras. */
+        private val OLD_NAME_EXTRAS = listOf("display_name", "relative_path")
+
+        /** Dateiname und Ordner eines gespeicherten Titels, auch aus Dateien älterer Versionen. */
+        internal fun namesFromJson(o: JSONObject): ItemFiles.Names? {
+            val (name, path) = OLD_NAME_EXTRAS.map { key ->
+                if (o.has(key)) o.optString(key) else o.optJSONObject("extras")?.optJSONObject(key)?.optString("value").orEmpty()
+            }
+            return if (name.isEmpty() && path.isEmpty()) null else ItemFiles.Names(name, path)
         }
 
         private fun JSONObject.optStringOrNull(key: String): String? = if (has(key) && !isNull(key)) optString(key) else null

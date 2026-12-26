@@ -374,9 +374,7 @@ class ResumeTracker(
         const val PROMPT_MS = 5_000L
         private const val PROMPT_GRACE_MS = 1_000L
 
-        /** Extras, die `Song.toMediaItem()` mitgeben sollte, damit `.m4b`, Ordner und MediaStore-Flags erkannt werden. */
-        const val EXTRA_DISPLAY_NAME = "display_name"
-        const val EXTRA_RELATIVE_PATH = "relative_path"
+        /** Extras, die `Song.toMediaItem()` mitgibt, damit MediaStore-Flags erkannt werden; Dateiname und Ordner stehen in [ItemFiles]. */
         const val EXTRA_IS_PODCAST = "is_podcast"
         const val EXTRA_IS_AUDIOBOOK = "is_audiobook"
         const val EXTRA_DURATION_MS = "duration_ms"
@@ -384,6 +382,7 @@ class ResumeTracker(
         fun defaultInput(item: MediaItem): WorkInput {
             val m = item.mediaMetadata
             val extras = m.extras
+            val names = ItemFiles.of(item.mediaId)
             return WorkInput(
                 title = m.title?.toString().orEmpty(),
                 album = m.albumTitle?.toString().orEmpty(),
@@ -393,8 +392,8 @@ class ResumeTracker(
                 track = m.trackNumber ?: 0,
                 disc = m.discNumber ?: 0,
                 durationMs = extras?.getLong(EXTRA_DURATION_MS) ?: 0,
-                fileName = extras?.getString(EXTRA_DISPLAY_NAME).orEmpty().ifEmpty { item.localConfiguration?.uri?.lastPathSegment.orEmpty() },
-                folder = extras?.getString(EXTRA_RELATIVE_PATH).orEmpty().trimEnd('/'),
+                fileName = names?.displayName.orEmpty().ifEmpty { item.localConfiguration?.uri?.lastPathSegment.orEmpty() },
+                folder = names?.relativePath.orEmpty().trimEnd('/'),
                 isPodcast = extras?.getBoolean(EXTRA_IS_PODCAST) ?: false,
                 isAudiobook = extras?.getBoolean(EXTRA_IS_AUDIOBOOK) ?: false,
             )

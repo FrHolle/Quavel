@@ -30,6 +30,7 @@ import strawberrytag.android.data.Song
 import strawberrytag.android.lyrics.Lrc
 import strawberrytag.android.lyrics.SyncedFrame
 import java.io.File
+import java.io.OutputStream
 import java.util.Base64
 import java.util.logging.Level
 import java.util.logging.Logger
@@ -169,6 +170,17 @@ object TagIO {
         return tag.createField(art)
     }
 
+    /** Ersetzt den Inhalt der Musikdatei durch [file]. Bricht das ab, etwa bei vollem Speicher, kommt [original] zurück, sonst wäre sie danach unvollständig. */
+    internal fun replaceContent(file: File, original: File, open: () -> OutputStream) {
+        fun write(source: File) = open().use { out -> source.inputStream().use { it.copyTo(out) } }
+        try {
+            write(file)
+        } catch (e: Exception) {
+            runCatching { write(original) }.onFailure(e::addSuppressed)
+            throw e
+        }
+    }
+
     /**
      * Schreibt Änderungen in eine Datei. [changes] enthält nur geänderte Felder; leere Werte löschen das Feld.
      * Ein geänderter Dateiname wird über den MediaStore umbenannt (die Datei bleibt im Ordner).
@@ -184,15 +196,17 @@ object TagIO {
         val tagChanges = changes.filterKeys { it in keys }
         if (tagChanges.isNotEmpty() || cover != CoverChange.Keep) {
             val file = copyToCache(context, song)
+            val original = File(file.path + ".orig")
             try {
+                file.copyTo(original, overwrite = true)
                 writeFile(file, tagChanges, cover)
-                // "wt": Datei kürzen und vollständig ersetzen.
-                context.contentResolver.openOutputStream(song.uri, "wt").use { out ->
-                    if (out == null) throw TextException(R.string.file_not_writable, song.displayName)
-                    file.inputStream().use { it.copyTo(out) }
+                replaceContent(file, original) {
+                    // "wt": Datei kürzen und vollständig ersetzen.
+                    context.contentResolver.openOutputStream(song.uri, "wt") ?: throw TextException(R.string.file_not_writable, song.displayName)
                 }
             } finally {
                 file.delete()
+                original.delete()
             }
         }
 

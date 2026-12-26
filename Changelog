@@ -8,6 +8,12 @@ Quavel 5.4.1 (unreleased):
     * The sonogram analyzer shows the whole spectrum in every height, with more room for the bass
     * The sonogram analyzer has less smearing around loud tones, and colors which change steadily with the level on dark and light backgrounds
 
+Quavel Android 0.8.1 (2026.12.26):
+
+  Bugfixes:
+    * A music file is restored when saving its tags fails, for example because the storage is full
+    * Other apps get less information about the current track, and can only control the playback
+
 Quavel 5.4.0 (2026.12.25):
 
   Enhancements:

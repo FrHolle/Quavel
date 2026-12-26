@@ -3,6 +3,8 @@ package strawberrytag.android.playback
 import androidx.annotation.OptIn
 import androidx.media3.common.ForwardingPlayer
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder
@@ -11,9 +13,18 @@ import kotlin.random.Random
 /**
  * Player für die Sitzung: „Als Nächstes“ gilt auch bei Zufall. ExoPlayer selbst reiht neue Titel dann an zufälliger Stelle ein.
  * Die Reihenfolge wird auch bei ausgeschaltetem Zufall gesetzt, damit sie stimmt, wenn er danach eingeschaltet wird.
+ * Fehler gehen ohne Einzelheiten an die Sitzung, siehe [withoutDetails].
  */
 @OptIn(UnstableApi::class)
 class PlayNextPlayer(private val player: ExoPlayer) : ForwardingPlayer(player) {
+    private val listeners = HashMap<Player.Listener, Player.Listener>()
+
+    override fun addListener(listener: Player.Listener) = super.addListener(listeners.getOrPut(listener) { withCleanErrors(listener) })
+
+    override fun removeListener(listener: Player.Listener) = super.removeListener(listeners.remove(listener) ?: listener)
+
+    override fun getPlayerError(): PlaybackException? = super.getPlayerError()?.let(::withoutDetails)
+
     override fun addMediaItems(index: Int, mediaItems: List<MediaItem>) {
         val before = player.mediaItemCount
         super.addMediaItems(index, mediaItems)
