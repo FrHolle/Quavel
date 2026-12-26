@@ -33,6 +33,7 @@ object TagReader {
             head.startsWith("RIFF") && head.startsWith("WAVE", 8) -> wav(src)
             head.startsWith("FORM") && (head.startsWith("AIFF", 8) || head.startsWith("AIFC", 8)) -> aiff(src)
             head.startsWith("DSD ") -> dsf(src)
+            head.startsWith("MThd") -> midi(src)
             src.size >= 30 && src.bytes(0, 16).contentEquals(ASF_HEADER) -> asf(src)
             head.startsWith("ID3") -> {
                 val end = 10L + syncsafe(head, 6) + if (head[5].toInt() and 0x10 != 0) 10 else 0
@@ -45,6 +46,15 @@ object TagReader {
             mp3 -> id3v1(src, emptyMap())
             else -> null
         }?.filterValues { it.isNotBlank() }
+    }
+
+    /** Name der Länge in Millisekunden, die nur MIDI-Dateien nennen: Der MediaStore kennt sie dort nicht immer. */
+    const val LENGTH = "length"
+
+    private fun midi(src: Source): Map<String, String>? {
+        if (src.size > MidiFile.MAX_SIZE) return null
+        val info = MidiFile.parse(src.bytes(0, src.size.toInt())) ?: return null
+        return mapOf("title" to info.title, "artist" to info.artist, LENGTH to if (info.lengthUs > 0) (info.lengthUs / 1000).toString() else "")
     }
 
     /** Jahr aus einem Datum wie „2016“ oder „2016-05-01“, sonst 0. */

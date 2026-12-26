@@ -73,7 +73,7 @@ fun titleIsFilename(title: String, displayName: String): Boolean =
     title.equals(displayName, ignoreCase = true) || title.equals(displayName.substringBeforeLast('.'), ignoreCase = true)
 
 /** Die Felder, die [withFileTags] braucht; Songtexte und Kommentare bleiben außen vor. */
-private val libraryFields = setOf("title", "artist", "album", "albumartist", "genre", "composer", "track", "disc", "year")
+private val libraryFields = setOf("title", "artist", "album", "albumartist", "genre", "composer", "track", "disc", "year", TagReader.LENGTH)
 
 /** Der Titel mit den Tags aus der Datei. Nur der Titelname fällt auf den MediaStore zurück, der dann den Dateinamen nennt. */
 fun Song.withFileTags(tags: Map<String, String>): Song = copy(
@@ -86,6 +86,7 @@ fun Song.withFileTags(tags: Map<String, String>): Song = copy(
     track = TagReader.number(tags["track"]),
     disc = TagReader.number(tags["disc"]),
     year = TagReader.year(tags["year"]),
+    durationMs = tags[TagReader.LENGTH]?.toLongOrNull() ?: durationMs,
 )
 
 /**

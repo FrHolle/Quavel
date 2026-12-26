@@ -17,6 +17,11 @@ Quavel 5.4.1 (2026.12.26):
     * The sonogram analyzer has less smearing around loud tones, and colors which change steadily with the level on dark and light backgrounds
     * More robust handling of large animated covers and of Tidal streams
 
+Quavel Android 0.9.0 (unreleased):
+
+  Enhancements:
+    * Play MIDI and karaoke files (.mid, .midi, .kar)
+
 Quavel Android 0.8.1 (2026.12.26):
 
   Bugfixes:

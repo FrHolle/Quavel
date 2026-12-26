@@ -11,6 +11,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.annotation.OptIn
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
@@ -65,9 +66,9 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         ServerAccess.init(this)
-        val player = ExoPlayer.Builder(this)
+        val player = ExoPlayer.Builder(this, DefaultRenderersFactory(this).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON))
             // Titel vom eigenen Server erst hier in die Adresse mit Anmeldung übersetzen.
-            .setMediaSourceFactory(DefaultMediaSourceFactory(ServerStreams.dataSourceFactory(this)))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(ServerStreams.dataSourceFactory(this), MidiExtractors()))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)

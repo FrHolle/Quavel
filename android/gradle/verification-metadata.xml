@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.3.xsd">
+   <configuration>
+      <verify-metadata>true</verify-metadata>
+      <verify-signatures>false</verify-signatures>
+      <!-- Geprüft wird, was von JitPack kommt. Alles andere kommt von Google und Maven Central, wo sich veröffentlichte Dateien nicht mehr ändern. -->
+      <trusted-artifacts>
+         <trust group="^(?!com[.]github[.]philburk$).*$" regex="true"/>
+      </trusted-artifacts>
+   </configuration>
+   <components>
+      <component group="com.github.philburk" name="jsyn" version="3f6b44b853bccc0d2e3027104d575fcc5ccb6d4e">
+         <artifact name="jsyn-3f6b44b853bccc0d2e3027104d575fcc5ccb6d4e.jar">
+            <sha256 value="9aa913c16000ea4870a56d98296c0bea24bdf142a5abcd2843140834e7d83121"/>
+         </artifact>
+         <artifact name="jsyn-3f6b44b853bccc0d2e3027104d575fcc5ccb6d4e.module">
+            <sha256 value="b4c41e27075a85b582c2921dc76e475dbc2e1d8c5dc13a59b0a4df4fe7657d45"/>
+         </artifact>
+         <artifact name="jsyn-3f6b44b853bccc0d2e3027104d575fcc5ccb6d4e.pom">
+            <sha256 value="26c19cf5c12261be4a77707d732de86015958fca50d7f5213fdde300d29180c2"/>
+         </artifact>
+      </component>
+   </components>
+</verification-metadata>

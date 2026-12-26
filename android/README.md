@@ -73,6 +73,13 @@ nicht gespeichert; Hörwerke behalten ihre eigene. Läuft Musik nicht normal sch
 Player das an, ein Tipp darauf stellt zurück.
 **Wiederholen** schaltet zwischen aus, Warteschlange und Titel um und nennt den Modus.
 
+**MIDI- und Karaoke-Dateien** (`.mid`, `.midi`, `.kar`) spielt das MIDI-Modul von
+Media3 (`androidx.media3:media3-exoplayer-midi`, Apache-2.0) mit eigenen
+Instrumentenklängen, eine SoundFont lässt sich nicht wählen. Sein Synthesizer JSyn
+(Apache-2.0) kommt als einziges Paket von JitPack, mit fester Version und Prüfsumme
+(`gradle/verification-metadata.xml`). Titel und Länge liest die App aus der Datei, Tags
+lassen sich nicht speichern (`tagging/MidiFile.kt`, `playback/MidiExtractors.kt`).
+
 **Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den
 Tags. Fehlt er, sucht „Bei LRCLIB suchen“ nach Titel, Interpret, Album und Länge
 (erst genauer Abruf, dann Suche; Treffer mit ±5 s Abweichung, synchronisierte

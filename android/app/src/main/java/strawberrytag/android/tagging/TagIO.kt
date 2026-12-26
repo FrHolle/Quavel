@@ -112,6 +112,10 @@ object TagIO {
             val cover = runCatching { OpusTags.cover(file) }.getOrNull()
             return FileTags(keys.mapValues { tags[it.key].orEmpty() }, cover?.first, cover?.second)
         }
+        if (MidiFile.isMidi(file)) {
+            val tags = file.inputStream().use { TagReader.read(it.channel, mp3 = false) }.orEmpty()
+            return FileTags(keys.mapValues { tags[it.key].orEmpty() }, null, null)
+        }
         val tag = AudioFileIO.read(file).tag
         val info = if (tag is WavTag && !tag.isExistingId3Tag) readInfo(file) else emptyMap()
         val values = keys.mapValues { (name, key) -> info[name] ?: tag?.let { runCatching { it.getFirst(key) }.getOrNull() }.orEmpty() }
@@ -133,6 +137,7 @@ object TagIO {
 
     /** Ändert die Tags der Arbeitskopie. Bilddaten werden nie neu kodiert, weder vorhandene noch neue. */
     internal fun writeFile(file: File, tagChanges: Map<String, String>, cover: CoverChange) {
+        if (MidiFile.isMidi(file)) throw TextException(R.string.midi_no_tags)
         if (OpusTags.isOpus(file)) return OpusTags.write(file, tagChanges, cover)
         val audio = AudioFileIO.read(file)
         val tag = audio.tagOrCreateAndSetDefault

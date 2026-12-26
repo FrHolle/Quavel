@@ -451,6 +451,7 @@
     <string name="file_error">%1$s: %2$s</string>
     <string name="file_unreadable">File can\'t be read: %1$s</string>
     <string name="file_not_writable">File can\'t be written: %1$s</string>
+    <string name="midi_no_tags">MIDI files have no tags, only the file name can be changed</string>
     <string name="filename_to_tag">File name → tag</string>
     <string name="tag_to_filename">Tag → file name</string>
     <string name="tag_to_tag">Tag → tag</string>
