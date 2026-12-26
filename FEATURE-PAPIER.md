@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-25 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.4.0 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-26 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.4.1 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -419,6 +419,12 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.4.1
+
+Release-Notes: `releases/release-notes-5.4.1.md`. Das Spektrogramm zeigt bei jeder Höhe das ganze Spektrum mit
+gleichmäßigem Farbverlauf (`src/analyzer/sonogramanalyzer.cpp`), Erklärung mit Skala in
+`docs/spektrogramm-und-moodbar.md`. Große animierte Cover und Tidal-Streams werden robuster behandelt.
 
 ### Quavel 5.4.0
 
