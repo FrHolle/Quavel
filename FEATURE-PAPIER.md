@@ -220,6 +220,7 @@ Verlassen wieder ans Ende der Warteschlange.
   unter **Einstellungen → Backend** wählbar. Titel und Länge kommen aus der Datei, geschrieben wird in sie nie.
 - **Werkzeuge → Noten öffnen** startet das Zusatzprogramm [Quavel Noten](https://github.com/FrHolle/Quavel-Noten)
   (Linux). Es zeigt Noten oder Tabs zum laufenden Titel und wechselt beim nächsten mit.
+  Für Android gibt es sie als eigene App, die sich mit der Quavel-App verbindet.
 - Grenzen: Karaoke-Text wird nicht angezeigt, unter Windows lassen sich MIDI-Dateien voraussichtlich nicht abspielen.
 
 ## 4. Querschnittsanforderungen

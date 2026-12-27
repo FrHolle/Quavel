@@ -80,6 +80,9 @@ Instrumentenklängen, eine SoundFont lässt sich nicht wählen. Sein Synthesizer
 (`gradle/verification-metadata.xml`). Titel und Länge liest die App aus der Datei, Tags
 lassen sich nicht speichern (`tagging/MidiFile.kt`, `playback/MidiExtractors.kt`).
 
+**Noten:** Die eigene App [Quavel Noten](https://github.com/FrHolle/Quavel-Noten#android) zeigt Noten
+und Tabs zum laufenden Titel und steuert die Wiedergabe. Einzustellen ist dafür hier nichts.
+
 **Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den
 Tags. Fehlt er, sucht „Bei LRCLIB suchen“ nach Titel, Interpret, Album und Länge
 (erst genauer Abruf, dann Suche; Treffer mit ±5 s Abweichung, synchronisierte

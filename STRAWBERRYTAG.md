@@ -432,6 +432,9 @@ Quavel findet es, wenn es installiert ist oder als ausführbares AppImage im Ord
 `Applications` im persönlichen Ordner liegt. Der Dateiname muss mit `quavel-noten` beginnen.
 Sonst ist der Menüpunkt ausgegraut.
 
+Auch für Android gibt es Quavel Noten als eigene App, siehe
+[Anleitung](https://github.com/FrHolle/Quavel-Noten#android). Eine fertige APK gibt es noch nicht zum Herunterladen.
+
 ## Miniplayer
 
 **Werkzeuge → Miniplayer** (Strg+Umschalt+M) blendet das Hauptfenster aus
