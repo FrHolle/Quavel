@@ -86,6 +86,7 @@ class SonogramAnalyzer : public AnalyzerBase {
   QPixmap canvas_;  // Can be wider than the analyzer, the newest column is at the right.
   std::deque<Column> columns_;  // The columns on the canvas, to draw them again in another height.
   std::vector<float> window_;  // The window function the samples are multiplied with.
+  int stale_frames_ = 0;  // Frames in a row without new samples.
   QColor built_mood_;  // Invalid while the classic colors are used.
 };
 

@@ -50,6 +50,9 @@ constexpr double kFullScale = 512.0;
 constexpr double kMinDecibels = -70.0;
 constexpr double kMaxDecibels = -10.0;
 
+// Without new samples for longer than this the sonogram stops, buffers which are only a bit late don't stop it.
+constexpr int kMaxStaleMsec = 200;
+
 // The highest frequency divided by the frequency where the scale changes from linear to logarithmic, which is 700 Hz with 44.1 kHz.
 constexpr double kScaleRatio = 22050.0 / 700.0;
 
@@ -257,6 +260,18 @@ void SonogramAnalyzer::analyze(QPainter &p, const Scope &s, const bool new_frame
   if (!new_frame || engine_->state() == EngineBase::State::Paused) {
     DrawCanvas(p);
     return;
+  }
+
+  // Without new samples the same column would be repeated and look like a smooth area.
+  if (engine_->state() == EngineBase::State::Playing && !engine_->scope_updated()) {
+    if (stale_frames_ * timeout() >= kMaxStaleMsec) {
+      DrawCanvas(p);
+      return;
+    }
+    ++stale_frames_;
+  }
+  else {
+    stale_frames_ = 0;
   }
 
   FollowMoodColor(built_mood_);

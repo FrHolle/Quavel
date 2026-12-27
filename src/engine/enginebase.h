@@ -112,6 +112,8 @@ class EngineBase : public QObject {
   virtual qint64 length_nanosec() const = 0;
 
   virtual const Scope &scope(const int chunk_length) { Q_UNUSED(chunk_length); return scope_; }
+  // False when there were no new samples for the last call of scope(), so it returned the previous ones again.
+  bool scope_updated() const { return scope_updated_; }
 
   // Sets new values for the beginning and end markers of the currently playing song.
   // This doesn't change the state of engine or the stream's current position.
@@ -220,6 +222,7 @@ class EngineBase : public QObject {
   QUrl stream_url_;
   double ebur128_loudness_normalizing_gain_db_;
   Scope scope_;
+  bool scope_updated_ = true;
   bool buffering_;
   bool equalizer_enabled_;
 

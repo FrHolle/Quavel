@@ -52,6 +52,7 @@ namespace {
 class TestEngine : public EngineBase {
  public:
   void SetState(const State state) { state_ = state; }
+  void SetScopeUpdated(const bool scope_updated) { scope_updated_ = scope_updated; }
 
   // Sets interleaved stereo samples with a few frequencies, so the spectrum has values in all bands.
   void SetSamples() {
@@ -457,6 +458,41 @@ TEST(AnalyzerBaseTest, SonogramAnalyzerColumnShowsSpectrumWithDevicePixels) {
     EXPECT_EQ(expected_color.rgb(), PixelColor(image, device_pixel_ratio, analyzer.width() - 1, analyzer.height() - 1 - row).rgb()) << "Row " << row;
   }
   EXPECT_GT(colored_rows, 0);
+
+}
+
+// Without new samples only a few columns are repeated, then the sonogram stops until there are new samples.
+TEST(AnalyzerBaseTest, SonogramAnalyzerStopsWithoutNewSamplesWithDevicePixels) {
+
+  SharedPtr<TestEngine> engine = make_shared<TestEngine>();
+  ScopeRecordingAnalyzer<SonogramAnalyzer> analyzer;
+  ShowAndDrawFrame(analyzer, engine);
+  const qreal device_pixel_ratio = analyzer.devicePixelRatioF();
+  const QColor window_color = analyzer.palette().color(QPalette::Window);
+
+  const auto colored_columns = [&analyzer, device_pixel_ratio, window_color]() {
+    const QImage image = analyzer.grab().toImage();
+    int columns = 0;
+    for (int x = 0; x < analyzer.width(); ++x) {
+      for (int y = 0; y < analyzer.height(); ++y) {
+        if (PixelColor(image, device_pixel_ratio, x, y) != window_color) {
+          ++columns;
+          break;
+        }
+      }
+    }
+    return columns;
+  };
+
+  engine->SetScopeUpdated(false);
+  for (int i = 0; i < 50; ++i) analyzer.PaintFrame();
+  const int columns = colored_columns();
+  EXPECT_GT(columns, 1);
+  EXPECT_LT(columns, 15);
+
+  engine->SetScopeUpdated(true);
+  for (int i = 0; i < 5; ++i) analyzer.PaintFrame();
+  EXPECT_EQ(columns + 5, colored_columns());
 
 }
 

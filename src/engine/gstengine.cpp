@@ -619,6 +619,8 @@ qint64 GstEngine::length_nanosec() const {
 
 const EngineBase::Scope &GstEngine::scope(const int chunk_length) {
 
+  scope_updated_ = false;
+
   // The new buffer could have a different size
   if (have_new_buffer_) {
     if (latest_buffer_) {
@@ -1274,6 +1276,7 @@ void GstEngine::UpdateScope(const int chunk_length) {
   if (bytes < scope_bytes) {
     memset(reinterpret_cast<unsigned char*>(dest) + bytes, 0, scope_bytes - bytes);
   }
+  scope_updated_ = true;
 
   gst_buffer_unmap(latest_buffer_, &map);
 
