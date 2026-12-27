@@ -6,6 +6,7 @@ Quavel 5.5.1 (unreleased):
 
   Bugfixes:
     * "Open sheet music" starts the newest version of Quavel Noten independent of the language settings of the system
+    * The sonogram analyzer stays sharp when its height changes, for example when the mini player is resized
 
 Quavel 5.5.0 (2026.12.26):
 

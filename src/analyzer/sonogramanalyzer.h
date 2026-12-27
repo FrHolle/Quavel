@@ -24,6 +24,8 @@
 #ifndef SONOGRAMANALYZER_H
 #define SONOGRAMANALYZER_H
 
+#include <cstddef>
+#include <deque>
 #include <vector>
 
 #include <QPixmap>
@@ -58,12 +60,31 @@ class SonogramAnalyzer : public AnalyzerBase {
   void demo(QPainter &p) override;
 
  private:
+  // The bands shown in a row, the value is interpolated between left and right.
+  struct RowBands {
+    int left = 0;
+    int right = 0;
+    float fraction = 0.0F;
+    int first = 0;
+    int last = 0;
+  };
+  struct Column {
+    std::vector<float> spectrum;
+    QColor mood;  // Invalid while the classic colors are used.
+  };
+
+  static RowBands BandsOfRow(const int row, const int rows, const int bands);
+  static float RowValue(const std::vector<float> &spectrum, const RowBands &row_bands);
+
   // Adapts the canvas to the size of the analyzer and keeps the columns.
   void FitCanvas();
+  // Draws the newest columns at the right edge of the canvas.
+  void DrawColumns(const size_t count);
   void DrawCanvas(QPainter &p);
 
  private:
   QPixmap canvas_;  // Can be wider than the analyzer, the newest column is at the right.
+  std::deque<Column> columns_;  // The columns on the canvas, to draw them again in another height.
   std::vector<float> window_;  // The window function the samples are multiplied with.
   QColor built_mood_;  // Invalid while the classic colors are used.
 };

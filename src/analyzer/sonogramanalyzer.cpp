@@ -89,26 +89,38 @@ double SonogramAnalyzer::BandAtPosition(const double position, const int bands) 
 
 }
 
-float SonogramAnalyzer::RowValue(const std::vector<float> &spectrum, const int row, const int rows) {
-
-  if (spectrum.empty() || rows <= 0) return 0.0F;
-
-  const int bands = static_cast<int>(spectrum.size());
+SonogramAnalyzer::RowBands SonogramAnalyzer::BandsOfRow(const int row, const int rows, const int bands) {
 
   const double center = BandAtPosition((row + 0.5) / rows, bands);
-  const int left = std::clamp(static_cast<int>(center), 0, bands - 1);
-  const int right = std::min(left + 1, bands - 1);
-  const float f = static_cast<float>(center - left);
-  float value = spectrum[static_cast<size_t>(left)] * (1.0F - f) + spectrum[static_cast<size_t>(right)] * f;
+  RowBands row_bands;
+  row_bands.left = std::clamp(static_cast<int>(center), 0, bands - 1);
+  row_bands.right = std::min(row_bands.left + 1, bands - 1);
+  row_bands.fraction = static_cast<float>(center - row_bands.left);
+  row_bands.first = std::max(0, static_cast<int>(std::ceil(BandAtPosition(static_cast<double>(row) / rows, bands))));
+  row_bands.last = std::min(static_cast<int>(std::floor(BandAtPosition(static_cast<double>(row + 1) / rows, bands))), bands - 1);
+
+  return row_bands;
+
+}
+
+float SonogramAnalyzer::RowValue(const std::vector<float> &spectrum, const RowBands &row_bands) {
+
+  float value = spectrum[static_cast<size_t>(row_bands.left)] * (1.0F - row_bands.fraction) + spectrum[static_cast<size_t>(row_bands.right)] * row_bands.fraction;
 
   // The strongest band is used instead of the average, so a single tone is as strong in a row with many bands as in a row with one.
-  const int first = static_cast<int>(std::ceil(BandAtPosition(static_cast<double>(row) / rows, bands)));
-  const int last = std::min(static_cast<int>(std::floor(BandAtPosition(static_cast<double>(row + 1) / rows, bands))), bands - 1);
-  for (int band = std::max(0, first); band <= last; ++band) {
+  for (int band = row_bands.first; band <= row_bands.last; ++band) {
     value = std::max(value, spectrum[static_cast<size_t>(band)]);
   }
 
   return value;
+
+}
+
+float SonogramAnalyzer::RowValue(const std::vector<float> &spectrum, const int row, const int rows) {
+
+  if (spectrum.empty() || rows <= 0) return 0.0F;
+
+  return RowValue(spectrum, BandsOfRow(row, rows, static_cast<int>(spectrum.size())));
 
 }
 
@@ -145,7 +157,8 @@ void SonogramAnalyzer::FitCanvas() {
   const qreal device_pixel_ratio = devicePixelRatioF();
   const QSize device_size = size() * device_pixel_ratio;
   const bool same_scale = canvas_.devicePixelRatio() == device_pixel_ratio;
-  if (!canvas_.isNull() && same_scale && canvas_.height() == device_size.height() && canvas_.width() >= device_size.width()) return;
+  const bool same_height = same_scale && canvas_.height() == device_size.height();
+  if (!canvas_.isNull() && same_height && canvas_.width() >= device_size.width()) return;
 
   // The canvas never gets narrower, so the columns come back when the analyzer is made wider again.
   const int old_width = same_scale ? canvas_.width() : qRound(canvas_.width() * device_pixel_ratio / canvas_.devicePixelRatio());
@@ -153,16 +166,73 @@ void SonogramAnalyzer::FitCanvas() {
   if (canvas.isNull()) return;
   canvas.fill(palette().color(QPalette::Window));
 
-  // Every height shows the whole spectrum, so the columns only have to be scaled to the new height, the newest ones stay at the right.
-  if (!canvas_.isNull()) {
+  if (same_height && !canvas_.isNull()) {
     QPainter p(&canvas);
     p.setCompositionMode(QPainter::CompositionMode_Source);
-    p.setRenderHint(QPainter::SmoothPixmapTransform);
-    p.drawPixmap(QRect(canvas.width() - old_width, 0, old_width, canvas.height()), canvas_, canvas_.rect());
+    // The new canvas has no device pixel ratio yet, so this copies the device pixels.
+    p.drawPixmap(canvas_.rect().translated(canvas.width() - canvas_.width(), 0), canvas_, canvas_.rect());
+    p.end();
+    canvas.setDevicePixelRatio(device_pixel_ratio);
+    canvas_ = canvas;
+    return;
   }
 
+  // The columns are drawn again from their spectrum, scaling the old picture would make them more blurred with every change of the height.
   canvas.setDevicePixelRatio(device_pixel_ratio);
   canvas_ = canvas;
+  DrawColumns(columns_.size());
+
+}
+
+void SonogramAnalyzer::DrawColumns(const size_t count) {
+
+  const int rows = height();
+  const int column_device_width = std::max(1, qRound(canvas_.devicePixelRatio()));
+  const size_t visible = std::min({ count, columns_.size(), static_cast<size_t>((canvas_.width() + column_device_width - 1) / column_device_width) });
+  if (visible == 0 || rows <= 0) return;
+
+  // The columns are drawn in an image with a pixel for each row and column, which is scaled to the device pixels when it's drawn on the canvas.
+  // The image has an alpha channel, so a see-through background color stays see-through.
+  const QColor window_color = palette().color(QPalette::Window);
+  const bool dark = IsDark(window_color);
+  QImage image(static_cast<int>(visible), rows, QImage::Format_ARGB32);
+  if (image.isNull()) return;
+
+  std::vector<RowBands> row_bands;
+  size_t bands = 0;
+  const size_t first_column = columns_.size() - visible;
+  for (size_t i = 0; i < visible; ++i) {
+    const Column &column = columns_[first_column + i];
+    if (column.spectrum.size() != bands) {
+      bands = column.spectrum.size();
+      row_bands.clear();
+      for (int row = 0; row < rows && bands > 0; ++row) {
+        row_bands.push_back(BandsOfRow(row, rows, static_cast<int>(bands)));
+      }
+    }
+    const QColor loud_mood = dark ? column.mood.lighter(170) : column.mood.darker(170);
+    for (int row = 0; row < rows; ++row) {
+      const double level = bands > 0 ? Level(RowValue(column.spectrum, row_bands[static_cast<size_t>(row)])) : 0.0;
+      QColor c;
+      if (level <= 0.0) {
+        c = window_color;
+      }
+      else if (column.mood.isValid()) {
+        // Quiet parts fade from the background into the mood color, loud parts get brighter on dark and darker on light backgrounds.
+        c = level < 0.5 ? BlendColors(window_color, column.mood, level * 2.0) : BlendColors(column.mood, loud_mood, (level - 0.5) * 2.0);
+      }
+      else {
+        c = LevelColor(level, window_color);
+      }
+      reinterpret_cast<QRgb*>(image.scanLine(rows - 1 - row))[i] = c.rgba();
+    }
+  }
+
+  const qreal device_pixel_ratio = canvas_.devicePixelRatio();
+  const qreal image_width = static_cast<qreal>(visible) * column_device_width / device_pixel_ratio;
+  QPainter p(&canvas_);
+  p.setCompositionMode(QPainter::CompositionMode_Source);
+  p.drawImage(QRectF(static_cast<qreal>(canvas_.width()) / device_pixel_ratio - image_width, 0, image_width, rows), image);
 
 }
 
@@ -175,6 +245,7 @@ void SonogramAnalyzer::DrawCanvas(QPainter &p) {
 }
 
 void SonogramAnalyzer::paletteChange() {
+  columns_.clear();
   canvas_.fill(palette().color(QPalette::Window));
 }
 
@@ -196,33 +267,10 @@ void SonogramAnalyzer::analyze(QPainter &p, const Scope &s, const bool new_frame
   const int column_device_width = std::max(1, qRound(device_pixel_ratio));
   canvas_.scroll(-column_device_width, 0, canvas_.rect());
 
-  // The new column is drawn in an image with a pixel for each row, which is scaled to the device pixels when it's drawn on the canvas.
-  // The image has an alpha channel, so a see-through background color stays see-through.
-  const QColor window_color = palette().color(QPalette::Window);
-  QImage column(1, height(), QImage::Format_ARGB32);
-  column.fill(window_color);
-
-  const QColor loud_mood = IsDark(window_color) ? built_mood_.lighter(170) : built_mood_.darker(170);
-  const int rows = height();
-  for (int row = 0; row < rows; ++row) {
-    const double level = Level(RowValue(s, row, rows));
-    QColor c;
-    if (built_mood_.isValid()) {
-      // Quiet parts fade from the background into the mood color, loud parts get brighter on dark and darker on light backgrounds.
-      c = level < 0.5 ? BlendColors(window_color, built_mood_, level * 2.0) : BlendColors(built_mood_, loud_mood, (level - 0.5) * 2.0);
-    }
-    else {
-      c = LevelColor(level, window_color);
-    }
-
-    reinterpret_cast<QRgb*>(column.scanLine(rows - 1 - row))[0] = c.rgba();
-  }
-
-  QPainter canvas_painter(&canvas_);
-  canvas_painter.setCompositionMode(QPainter::CompositionMode_Source);
-  const qreal column_width = static_cast<qreal>(column_device_width) / device_pixel_ratio;
-  canvas_painter.drawImage(QRectF(static_cast<qreal>(canvas_.width()) / device_pixel_ratio - column_width, 0, column_width, height()), column);
-  canvas_painter.end();
+  // As many columns are kept as fit on the canvas.
+  columns_.push_back({ s, built_mood_ });
+  while (columns_.size() > static_cast<size_t>((canvas_.width() + column_device_width - 1) / column_device_width)) columns_.pop_front();
+  DrawColumns(1);
 
   DrawCanvas(p);
 

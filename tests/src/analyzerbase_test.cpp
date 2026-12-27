@@ -515,6 +515,19 @@ TEST(AnalyzerBaseTest, SonogramAnalyzerKeepsColumnsWhenResizedWithDevicePixels) 
   analyzer.resize(300, 120);
   EXPECT_EQ(columns, colored_columns());
 
+  // Low and back again in many steps, like while the window is resized, the columns stay as sharp as before.
+  analyzer.resize(200, 80);
+  for (int height = 80; height >= 5; height -= 5) {
+    analyzer.resize(200, height);
+    analyzer.grab();
+  }
+  for (int height = 5; height <= 80; ++height) {
+    analyzer.resize(200, height);
+    analyzer.grab();
+  }
+  EXPECT_EQ(image, analyzer.grab().toImage());
+  analyzer.resize(300, 120);
+
   // New columns are added at the right edge.
   engine->SetState(EngineBase::State::Playing);
   analyzer.PaintFrame();
