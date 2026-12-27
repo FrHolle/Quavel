@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-26 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.5.0 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-27 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.5.1 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -427,6 +427,11 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.5.1
+
+Release-Notes: `releases/release-notes-5.5.1.md`. Das Spektrogramm bleibt scharf, wenn sich seine Höhe ändert, und hält
+an, wenn kurz keine neuen Tondaten kommen (`src/analyzer/sonogramanalyzer.cpp`).
 
 ### Android 0.9.0
 
