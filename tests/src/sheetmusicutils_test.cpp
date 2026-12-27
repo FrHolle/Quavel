@@ -69,6 +69,8 @@ TEST_F(SheetMusicUtilsTest, NotFound) {
 
 }
 
+// Files without a known extension are never executable on Windows, Quavel Noten is only for Linux.
+#ifndef Q_OS_WIN
 TEST_F(SheetMusicUtilsTest, NewestAppImage) {
 
   Create(u"quavel-noten-0.2.0-x86_64.AppImage"_s);
@@ -86,6 +88,8 @@ TEST_F(SheetMusicUtilsTest, InstalledProgramFirst) {
   EXPECT_EQ(installed, Utilities::FindSheetMusicProgram({dir_.path()}));
 
 }
+
+#endif  // Q_OS_WIN
 
 TEST_F(SheetMusicUtilsTest, EnvironmentForOtherProgram) {
 
