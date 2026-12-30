@@ -2,8 +2,9 @@ package strawberrytag.android.auto
 
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.security.MessageDigest
 
-/** Kennungen der Einträge im Auto-Menü: Teile mit `/` getrennt, Namen darin verschlüsselt, weil sie selbst `/` enthalten können („AC/DC“). */
+/** Kennungen der Einträge im Auto-Menü: Teile mit `/` getrennt. Statt Namen steht darin ihr [key], so bleiben sie kurz. */
 object AutoId {
     const val ROOT = "root"
     const val START = "start"
@@ -33,6 +34,10 @@ object AutoId {
     fun of(vararg parts: String): String = of(parts.toList())
 
     fun of(parts: List<String>): String = parts.joinToString("/") { URLEncoder.encode(it, "UTF-8") }
+
+    /** Kurze Kennung eines Namens. Namen können lang sein, und jeder Titel darunter trägt sie mit. */
+    fun key(name: String): String =
+        MessageDigest.getInstance("SHA-256").digest(name.toByteArray()).take(8).joinToString("") { "%02x".format(it) }
 
     /** Die Teile einer Kennung; leer, wenn sie nicht von hier stammt. */
     fun parts(id: String): List<String> =

@@ -82,8 +82,8 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
     override fun onGetChildren(
         session: MediaLibrarySession, browser: ControllerInfo, parentId: String, page: Int, pageSize: Int, params: LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future {
-        if (parentId != AutoId.ROOT) opened += parentId
         val entries = entriesOf(parentId) ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        if (parentId != AutoId.ROOT) opened += parentId
         val shown = entries.drop((page.toLong() * pageSize).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()).take(pageSize)
         LibraryResult.ofItemList(shown.map { it.toItem() }, null)
     }
@@ -151,8 +151,8 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
 
     private fun AutoEntry.toItem(): MediaItem = MediaItem.Builder().setMediaId(id).setMediaMetadata(
         MediaMetadata.Builder()
-            .setTitle(title.resolve(context.resources))
-            .setSubtitle(subtitle?.resolve(context.resources)?.takeIf { it.isNotBlank() })
+            .setTitle(title.resolve(context.resources).take(MAX_TEXT))
+            .setSubtitle(subtitle?.resolve(context.resources)?.takeIf { it.isNotBlank() }?.take(MAX_TEXT))
             .setIsPlayable(playable)
             .setIsBrowsable(!playable)
             .setMediaType(if (playable) MediaMetadata.MEDIA_TYPE_MUSIC else MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
@@ -190,6 +190,8 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
 
         /** Unter den 10 Sekunden, die Android Auto höchstens warten soll. */
         const val LOAD_TIMEOUT_MS = 8_000L
+        /** Längeres zeigt das Auto nicht, es würde nur die Antwort vergrößern. */
+        const val MAX_TEXT = 120
         const val CHANGE_DELAY_MS = 500L
     }
 }

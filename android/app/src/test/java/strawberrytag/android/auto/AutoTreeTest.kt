@@ -60,6 +60,7 @@ class AutoTreeTest {
     }
 
     @Test fun idsKeepNamesWithSlashes() {
+        assertEquals(16, AutoId.key("AC/DC".repeat(100)).length)
         val id = AutoId.of(AutoId.ARTIST, "AC/DC & Söhne 100%")
         assertEquals(listOf(AutoId.ARTIST, "AC/DC & Söhne 100%"), AutoId.parts(id))
         assertEquals(2, id.split('/').size)

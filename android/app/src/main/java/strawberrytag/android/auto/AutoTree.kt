@@ -108,36 +108,37 @@ class AutoTree(
         AutoId.START, AutoId.MUSIC, AutoId.WORKS -> tabs.first { it.id == parts[0] }.title
         AutoId.LIST -> UiText.Res(musicLists.first { it.first == parts[1] }.second)
         AutoId.ALBUM -> albumTitle(library.albums.first { it.id.toString() == parts[1] })
-        AutoId.GENRE -> genreTitle(parts[1])
-        AutoId.FOLDER -> UiText.Raw(parts[1].substringAfterLast('/'))
+        AutoId.GENRE -> genreTitle(library.genres.byKey(parts[1])!!.name)
+        AutoId.FOLDER -> named(library.folders.byKey(parts[1])!!.name.substringAfterLast('/'))
         AutoId.WORK -> UiText.Raw(work(parts[1])!!.title)
-        else -> named(parts[1])
+        else -> named(library.artists.byKey(parts[1])!!.name)
     }
 
     private fun songsOf(source: List<String>): List<Song>? {
         val name = source.getOrNull(1) ?: return null
-        fun List<Group>.named() = firstOrNull { it.name == name }?.songs
         return when (source[0]) {
             AutoId.LIST -> library.songs.takeIf { name == SONGS }
             AutoId.ALBUM -> library.albums.firstOrNull { it.id.toString() == name }?.songs
-            AutoId.ARTIST -> library.artists.named()
-            AutoId.GENRE -> library.genres.named()
-            AutoId.FOLDER -> library.folders.named()
+            AutoId.ARTIST -> library.artists.byKey(name)?.songs
+            AutoId.GENRE -> library.genres.byKey(name)?.songs
+            AutoId.FOLDER -> library.folders.byKey(name)?.songs
             AutoId.WORK -> work(name)?.songs
             else -> null
         }
     }
 
-    private fun work(key: String?) = works.firstOrNull { it.info.work == key }
+    private fun List<Group>.byKey(key: String) = firstOrNull { AutoId.key(it.name) == key }
+
+    private fun work(key: String?) = works.firstOrNull { AutoId.key(it.info.work) == key }
 
     private fun list(parts: List<String>): List<AutoEntry>? {
         val entries = when (parts.getOrNull(1)) {
             ALBUMS -> library.albums.map { Named(it.title, albumEntry(it)) }
-            ARTISTS -> library.artists.map { Named(it.name, AutoEntry(AutoId.of(AutoId.ARTIST, it.name), named(it.name), count(it.songs))) }
-            GENRES -> library.genres.map { Named(it.name, AutoEntry(AutoId.of(AutoId.GENRE, it.name), genreTitle(it.name), count(it.songs))) }
+            ARTISTS -> library.artists.map { Named(it.name, AutoEntry(AutoId.of(AutoId.ARTIST, AutoId.key(it.name)), named(it.name), count(it.songs))) }
+            GENRES -> library.genres.map { Named(it.name, AutoEntry(AutoId.of(AutoId.GENRE, AutoId.key(it.name)), genreTitle(it.name), count(it.songs))) }
             FOLDERS -> library.folders.map {
                 val name = it.name.substringAfterLast('/')
-                Named(name, AutoEntry(AutoId.of(AutoId.FOLDER, it.name), named(name), UiText.Raw(it.name.substringBeforeLast('/', ""))))
+                Named(name, AutoEntry(AutoId.of(AutoId.FOLDER, AutoId.key(it.name)), named(name), UiText.Raw(it.name.substringBeforeLast('/', ""))))
             }
             SONGS -> library.songs.map { Named(it.title, songEntry(listOf(AutoId.LIST, SONGS), it)) }
             else -> return null
@@ -199,7 +200,7 @@ class AutoTree(
             .sortedWith { a, b -> ResumeRecord.compareClock(b.second.record!!.t, a.second.record!!.t) }
             .map { (work, status) ->
                 AutoEntry(
-                    AutoId.of(AutoId.RESUME, work.info.work), UiText.Raw(work.title), left(work, status),
+                    AutoId.of(AutoId.RESUME, AutoId.key(work.info.work)), UiText.Raw(work.title), left(work, status),
                     playable = true, group = UiText.Res(R.string.continue_listening), cover = work.songs.first().id, progress = progress(work, status),
                 )
             }
@@ -212,7 +213,7 @@ class AutoTree(
                 // Eine einzelne Datei ohne gemerkte Stelle hat nichts auszuwählen.
                 val direct = work.songs.size == 1 && status.current < 0
                 AutoEntry(
-                    AutoId.of(if (direct) AutoId.RESTART else AutoId.WORK, work.info.work), UiText.Raw(work.title), UiText.Raw(work.artist),
+                    AutoId.of(if (direct) AutoId.RESTART else AutoId.WORK, AutoId.key(work.info.work)), UiText.Raw(work.title), UiText.Raw(work.artist),
                     playable = direct, group = UiText.Res(title), cover = work.songs.first().id, progress = progress(work, status),
                 )
             }
@@ -229,7 +230,7 @@ class AutoTree(
 
     private fun chapters(work: SpokenWork<Song>): List<AutoEntry> = buildList {
         val status = work.status(records, nowMs)
-        val key = work.info.work
+        val key = AutoId.key(work.info.work)
         if (status.current >= 0) {
             add(AutoEntry(AutoId.of(AutoId.RESUME, key), UiText.Res(R.string.continue_listening), left(work, status), playable = true))
         }

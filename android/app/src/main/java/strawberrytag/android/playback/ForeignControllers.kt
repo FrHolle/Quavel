@@ -1,7 +1,9 @@
 package strawberrytag.android.playback
 
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.Process
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -19,14 +21,28 @@ import strawberrytag.android.BuildConfig
 @OptIn(UnstableApi::class)
 internal object ForeignControllers {
     fun connect(context: Context, session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-        if (controller.packageName == BuildConfig.APPLICATION_ID || controller.isTrusted || isAndroidAuto(context, controller)) {
+        if (controller.packageName == BuildConfig.APPLICATION_ID || isAndroidAuto(context, controller) || (controller.isTrusted && isSystem(context, controller))) {
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
+        }
+        // Vertraut sind auch Apps mit Zugriff auf Benachrichtigungen; sie steuern alles, brauchen aber die Bibliothek nicht.
+        if (controller.isTrusted) {
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(SessionCommand.COMMAND_CODE_LIBRARY_GET_LIBRARY_ROOT).build(),
+                )
+                .build()
         }
         return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
             .setAvailablePlayerCommands(FOREIGN_COMMANDS)
             .setAvailableSessionCommands(FOREIGN_SESSION_COMMANDS)
             .build()
     }
+
+    /** Teile von Android wie Bluetooth, das die Bibliothek an Autoradios weitergibt, und mitgelieferte Apps. */
+    private fun isSystem(context: Context, controller: MediaSession.ControllerInfo): Boolean =
+        controller.uid in 0 until Process.FIRST_APPLICATION_UID || runCatching {
+            context.packageManager.getApplicationInfo(controller.packageName, 0).let { it.uid == controller.uid && it.flags and ApplicationInfo.FLAG_SYSTEM != 0 }
+        }.getOrDefault(false)
 
     /** Die echte Android-Auto-App: Der Paketname allein genügt nicht, er muss zum Prozess und zur Signatur von Google passen. */
     fun isAndroidAuto(context: Context, controller: MediaSession.ControllerInfo): Boolean {
