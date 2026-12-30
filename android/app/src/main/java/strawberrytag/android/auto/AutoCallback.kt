@@ -1,6 +1,8 @@
 package strawberrytag.android.auto
 
+import android.content.ContentResolver
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import android.util.Log
 import androidx.annotation.OptIn
@@ -18,6 +20,7 @@ import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.random.Random
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -54,8 +57,12 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
     /** Geöffnete Ordner, die bei einer Änderung neu gelesen werden sollen. */
     private val opened = ConcurrentHashMap.newKeySet<String>()
 
-    override fun onConnect(session: MediaSession, controller: ControllerInfo): MediaSession.ConnectionResult =
-        ForeignControllers.connect(context, session, controller)
+    override fun onConnect(session: MediaSession, controller: ControllerInfo): MediaSession.ConnectionResult {
+        if (ForeignControllers.isAndroidAuto(context, controller)) {
+            runCatching { CoverProvider.allow(context) }.onFailure { Log.w(TAG, "Cover nicht freigegeben", it) }
+        }
+        return ForeignControllers.connect(context, session, controller)
+    }
 
     override fun onGetLibraryRoot(session: MediaLibrarySession, browser: ControllerInfo, params: LibraryParams?): ListenableFuture<LibraryResult<MediaItem>> =
         scope.future {
@@ -108,10 +115,11 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
                 throw IllegalArgumentException("unknown item")
             }
             val items = withContext(Dispatchers.Default) { start.songs.map { it.toMediaItem() } }
-            // Wie beim Start aus der App: der Reihe nach.
-            mediaSession.player.shuffleModeEnabled = false
+            // Wie beim Start aus der App: der Reihe nach, außer es ist „Alles zufällig“.
+            mediaSession.player.shuffleModeEnabled = start.shuffle
             if (start.chosen) AppResume.choosePosition()
-            MediaSession.MediaItemsWithStartPosition(items, start.index, if (start.positionMs > 0) start.positionMs else C.TIME_UNSET)
+            val index = if (start.shuffle) Random.nextInt(items.size) else start.index
+            MediaSession.MediaItemsWithStartPosition(items, index, if (start.positionMs > 0) start.positionMs else C.TIME_UNSET)
         }
     }
 
@@ -148,9 +156,34 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
             .setIsPlayable(playable)
             .setIsBrowsable(!playable)
             .setMediaType(if (playable) MediaMetadata.MEDIA_TYPE_MUSIC else MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
-            .setExtras(group?.let { Bundle().apply { putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, it.resolve(context.resources)) } })
+            .setArtworkUri(cover?.let(CoverProvider::uri) ?: icon?.let(::iconUri))
+            .setExtras(extras())
             .build(),
     ).build()
+
+    private fun iconUri(icon: Int): Uri =
+        Uri.Builder().scheme(ContentResolver.SCHEME_ANDROID_RESOURCE).authority(context.packageName)
+            .appendPath("drawable").appendPath(context.resources.getResourceEntryName(icon)).build()
+
+    private fun AutoEntry.extras() = Bundle().apply {
+        group?.let { putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, it.resolve(context.resources)) }
+        if (!playable) {
+            val style = if (grid) MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM else MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_LIST_ITEM
+            putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, style)
+            putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_PLAYABLE, style)
+        }
+        progress?.let {
+            putInt(
+                MediaConstants.EXTRAS_KEY_COMPLETION_STATUS,
+                when {
+                    it >= 1 -> MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_FULLY_PLAYED
+                    it > 0 -> MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_PARTIALLY_PLAYED
+                    else -> MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_NOT_PLAYED
+                },
+            )
+            putDouble(MediaConstants.EXTRAS_KEY_COMPLETION_PERCENTAGE, it)
+        }
+    }
 
     private companion object {
         const val TAG = "AutoCallback"

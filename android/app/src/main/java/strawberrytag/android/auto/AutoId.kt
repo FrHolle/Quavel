@@ -6,6 +6,7 @@ import java.net.URLEncoder
 /** Kennungen der Einträge im Auto-Menü: Teile mit `/` getrennt, Namen darin verschlüsselt, weil sie selbst `/` enthalten können („AC/DC“). */
 object AutoId {
     const val ROOT = "root"
+    const val START = "start"
     const val MUSIC = "music"
     const val WORKS = "works"
 
@@ -22,6 +23,9 @@ object AutoId {
     const val RESUME = "resume"
     const val RESTART = "restart"
     const val PART = "part"
+
+    /** Alle Musik in zufälliger Reihenfolge. */
+    const val SHUFFLE = "shuffle"
 
     /** Hinweis statt Inhalt, z. B. bei fehlender Berechtigung. */
     const val NOTE = "note"

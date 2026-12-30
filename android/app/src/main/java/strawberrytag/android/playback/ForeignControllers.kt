@@ -29,14 +29,14 @@ internal object ForeignControllers {
     }
 
     /** Die echte Android-Auto-App: Der Paketname allein genügt nicht, er muss zum Prozess und zur Signatur von Google passen. */
-    private fun isAndroidAuto(context: Context, controller: MediaSession.ControllerInfo): Boolean {
+    fun isAndroidAuto(context: Context, controller: MediaSession.ControllerInfo): Boolean {
         if (controller.packageName != ANDROID_AUTO) return false
         val packages = context.packageManager
         return packages.getPackagesForUid(controller.uid)?.contains(ANDROID_AUTO) == true &&
             ANDROID_AUTO_KEYS.any { packages.hasSigningCertificate(ANDROID_AUTO, it, PackageManager.CERT_INPUT_SHA256) }
     }
 
-    private const val ANDROID_AUTO = "com.google.android.projection.gearhead"
+    const val ANDROID_AUTO = "com.google.android.projection.gearhead"
 
     /** SHA-256 der beiden Veröffentlichungsschlüssel, wie in Googles Beispiel-App UAMP (`allowed_media_browser_callers.xml`). */
     private val ANDROID_AUTO_KEYS = listOf(

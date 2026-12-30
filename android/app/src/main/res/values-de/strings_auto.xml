@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android Auto -->
+    <string name="auto_tab_start">Start</string>
+    <string name="auto_shuffle_all">Alles zufällig</string>
+    <string name="auto_recently_added">Zuletzt hinzugefügt</string>
+</resources>

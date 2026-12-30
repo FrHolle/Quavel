@@ -1,9 +1,11 @@
 package strawberrytag.android.auto
 
+import androidx.annotation.DrawableRes
 import java.text.Normalizer
 import strawberrytag.android.R
 import strawberrytag.android.UiText
 import strawberrytag.android.data.Album
+import strawberrytag.android.data.AlbumSort
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
 import strawberrytag.android.data.Song
@@ -20,6 +22,13 @@ data class AutoEntry(
     val playable: Boolean = false,
     /** Überschrift; Einträge mit derselben müssen hintereinander stehen. */
     val group: UiText? = null,
+    /** Titel, dessen Cover gezeigt wird. */
+    val cover: Long? = null,
+    @get:DrawableRes val icon: Int? = null,
+    /** Ob der Inhalt des Ordners als Kacheln mit Cover erscheint statt als Liste. */
+    val grid: Boolean = false,
+    /** Gehörter Anteil eines Hörwerks von 0 bis 1; null, wenn das hier nichts bedeutet. */
+    val progress: Double? = null,
 )
 
 /** Was ein Eintrag abspielt. */
@@ -29,6 +38,7 @@ data class AutoStart(
     val positionMs: Long = 0,
     /** Die Stelle steht schon fest („Weiterhören“, „Von vorn“) und wird nicht durch die gemerkte ersetzt. */
     val chosen: Boolean = false,
+    val shuffle: Boolean = false,
 )
 
 /**
@@ -50,8 +60,11 @@ class AutoTree(
         val parts = AutoId.parts(id)
         return when (parts.firstOrNull()) {
             AutoId.ROOT -> tabs
-            AutoId.MUSIC -> musicLists.map { (list, title) -> AutoEntry(AutoId.of(AutoId.LIST, list), UiText.Res(title)) }
-            AutoId.WORKS -> split(parts, 1, workEntries())
+            AutoId.START -> startEntries()
+            AutoId.MUSIC -> musicLists.map { (list, title) ->
+                AutoEntry(AutoId.of(AutoId.LIST, list), UiText.Res(title), grid = list == ALBUMS && library.albums.size <= limit)
+            }
+            AutoId.WORKS -> split(parts, 1, workEntries(), grid = true)
             AutoId.LIST -> list(parts)
             AutoId.ALBUM, AutoId.ARTIST, AutoId.GENRE, AutoId.FOLDER -> {
                 val source = parts.take(2)
@@ -64,7 +77,9 @@ class AutoTree(
 
     /** Der Eintrag selbst, ohne Überschrift; null, wenn es ihn nicht (mehr) gibt. */
     fun entry(id: String): AutoEntry? {
+        tabs.firstOrNull { it.id == id }?.let { return it }
         if (children(id) != null) return AutoEntry(id, titleOf(AutoId.parts(id)))
+        if (id == AutoId.SHUFFLE) return shuffleEntry.takeIf { music.isNotEmpty() }
         return start(id)?.let { songEntry(emptyList(), it.songs[it.index]).copy(id = id) }
     }
 
@@ -82,6 +97,7 @@ class AutoTree(
                 val status = work.status(records, nowMs)
                 AutoStart(work.songs, status.current.coerceAtLeast(0), if (status.current < 0) 0 else status.resumeMs(nowMs), chosen = true)
             }
+            AutoId.SHUFFLE -> if (music.isEmpty()) null else AutoStart(music, 0, shuffle = true)
             AutoId.RESTART -> work(parts.getOrNull(1))?.let { AutoStart(it.songs, 0, chosen = true) }
             else -> null
         }
@@ -89,7 +105,7 @@ class AutoTree(
 
     private fun titleOf(parts: List<String>): UiText = when (parts[0]) {
         AutoId.ROOT -> UiText.Raw("Quavel")
-        AutoId.MUSIC, AutoId.WORKS -> tabs.first { it.id == parts[0] }.title
+        AutoId.START, AutoId.MUSIC, AutoId.WORKS -> tabs.first { it.id == parts[0] }.title
         AutoId.LIST -> UiText.Res(musicLists.first { it.first == parts[1] }.second)
         AutoId.ALBUM -> albumTitle(library.albums.first { it.id.toString() == parts[1] })
         AutoId.GENRE -> genreTitle(parts[1])
@@ -129,28 +145,28 @@ class AutoTree(
         if (entries.size <= limit) return entries.map { it.entry }
         val letters = entries.groupBy { letterOf(it.name) }.toSortedMap(compareBy({ it != OTHER }, { it }))
         val letter = parts.getOrNull(2)
-            ?: return letters.map { (letter, list) -> AutoEntry(AutoId.of(AutoId.LIST, parts[1], letter), UiText.Raw(letter), UiText.Raw(list.size.toString())) }
-        return letters[letter]?.let { list -> split(parts, 3, list.map { it.entry }) }
+            ?: return letters.map { (letter, list) -> AutoEntry(AutoId.of(AutoId.LIST, parts[1], letter), UiText.Raw(letter), UiText.Raw(list.size.toString()), grid = parts[1] == ALBUMS && list.size <= limit) }
+        return letters[letter]?.let { list -> split(parts, 3, list.map { it.entry }, grid = parts[1] == ALBUMS) }
     }
 
     /** Teilt eine lange Liste in Ordner „1–200“, „201–400“ …; [depth] ist die Zahl der Teile in der Kennung der ganzen Liste. */
-    private fun split(parts: List<String>, depth: Int, entries: List<AutoEntry>): List<AutoEntry>? {
+    private fun split(parts: List<String>, depth: Int, entries: List<AutoEntry>, grid: Boolean = false): List<AutoEntry>? {
         if (parts.getOrNull(depth) == AutoId.PART) {
             return parts.getOrNull(depth + 1)?.toIntOrNull()?.let { entries.chunked(limit).getOrNull(it) }
         }
         if (entries.size <= limit) return entries
         return entries.chunked(limit).mapIndexed { i, chunk ->
-            AutoEntry(AutoId.of(parts.take(depth) + listOf(AutoId.PART, i.toString())), UiText.Raw("${i * limit + 1}–${i * limit + chunk.size}"))
+            AutoEntry(AutoId.of(parts.take(depth) + listOf(AutoId.PART, i.toString())), UiText.Raw("${i * limit + 1}–${i * limit + chunk.size}"), grid = grid)
         }
     }
 
     private fun songEntry(source: List<String>, song: Song) = AutoEntry(
         AutoId.of(listOf(AutoId.PLAY) + source + song.id.toString()),
         if (song.title.isBlank()) UiText.Res(R.string.unknown_song) else UiText.Raw(song.title),
-        UiText.Raw(song.artist), playable = true,
+        UiText.Raw(song.artist), playable = true, cover = song.id,
     )
 
-    private fun albumEntry(album: Album) = AutoEntry(AutoId.of(AutoId.ALBUM, album.id.toString()), albumTitle(album), UiText.Raw(album.artist))
+    private fun albumEntry(album: Album) = AutoEntry(AutoId.of(AutoId.ALBUM, album.id.toString()), albumTitle(album), UiText.Raw(album.artist), cover = album.coverSong.id)
 
     private fun albumTitle(album: Album) = if (album.title.isBlank()) UiText.Res(R.string.unknown_album) else UiText.Raw(album.title)
 
@@ -160,27 +176,53 @@ class AutoTree(
 
     private fun count(songs: List<Song>) = UiText.Count(R.plurals.songs_count, songs.size)
 
-    /** Oben angefangene Werke, zuletzt gehörte zuerst, sie laufen beim Antippen weiter; darunter alle nach Art. */
-    private fun workEntries(): List<AutoEntry> {
-        val all = works.map { it to it.status(records, nowMs) }
-        val open = all.filter { it.second.current >= 0 }
+    /** Titel, die zu keinem Hörwerk gehören. */
+    private val music: List<Song> by lazy {
+        val spoken = works.flatMapTo(HashSet()) { work -> work.songs.map { it.id } }
+        library.songs.filter { it.id !in spoken }
+    }
+
+    /** Ziele für unterwegs: weiterhören, alles zufällig, neue Alben. */
+    private fun startEntries(): List<AutoEntry> {
+        if (music.isEmpty()) return openEntries().take(START_WORKS)
+        val ids = music.mapTo(HashSet()) { it.id }
+        val albums = AlbumSort.Added.sort(library.albums.filter { it.coverSong.id in ids }).take(START_ALBUMS)
+        return openEntries().take(START_WORKS) + shuffleEntry + albums.map { albumEntry(it).copy(group = UiText.Res(R.string.auto_recently_added)) }
+    }
+
+    private val shuffleEntry =
+        AutoEntry(AutoId.SHUFFLE, UiText.Res(R.string.auto_shuffle_all), playable = true, group = UiText.Res(R.string.kind_music), icon = R.drawable.auto_shuffle)
+
+    /** Angefangene Werke, zuletzt gehörte zuerst; sie laufen beim Antippen weiter. */
+    private fun openEntries(): List<AutoEntry> =
+        works.map { it to it.status(records, nowMs) }.filter { it.second.current >= 0 }
             .sortedWith { a, b -> ResumeRecord.compareClock(b.second.record!!.t, a.second.record!!.t) }
             .map { (work, status) ->
                 AutoEntry(
                     AutoId.of(AutoId.RESUME, work.info.work), UiText.Raw(work.title), left(work, status),
-                    playable = true, group = UiText.Res(R.string.continue_listening),
+                    playable = true, group = UiText.Res(R.string.continue_listening), cover = work.songs.first().id, progress = progress(work, status),
                 )
             }
-        return open + workKinds.flatMap { (kind, title) ->
+
+    /** Oben die angefangenen Werke, darunter alle nach Art. */
+    private fun workEntries(): List<AutoEntry> {
+        val all = works.map { it to it.status(records, nowMs) }
+        return openEntries() + workKinds.flatMap { (kind, title) ->
             all.filter { it.first.info.kind == kind }.map { (work, status) ->
                 // Eine einzelne Datei ohne gemerkte Stelle hat nichts auszuwählen.
                 val direct = work.songs.size == 1 && status.current < 0
                 AutoEntry(
                     AutoId.of(if (direct) AutoId.RESTART else AutoId.WORK, work.info.work), UiText.Raw(work.title), UiText.Raw(work.artist),
-                    playable = direct, group = UiText.Res(title),
+                    playable = direct, group = UiText.Res(title), cover = work.songs.first().id, progress = progress(work, status),
                 )
             }
         }
+    }
+
+    private fun progress(work: SpokenWork<Song>, status: WorkStatus): Double = when {
+        status.finished -> 1.0
+        status.current < 0 || work.lengthMs <= 0 -> 0.0
+        else -> (status.positionMs.toDouble() / work.lengthMs).coerceIn(0.0, 1.0)
     }
 
     private fun left(work: SpokenWork<Song>, status: WorkStatus) = UiText.Res(R.string.time_left, formatDuration(work.lengthMs - status.positionMs))
@@ -200,6 +242,8 @@ class AutoTree(
     companion object {
         /** Reicht mit üblichen Tags weit unter die 256 KB, die Media3 an Android Auto weitergibt. */
         const val LIMIT = 200
+        private const val START_WORKS = 10
+        private const val START_ALBUMS = 20
 
         private const val ALBUMS = "albums"
         private const val ARTISTS = "artists"
@@ -209,8 +253,9 @@ class AutoTree(
         private const val OTHER = "#"
 
         val tabs = listOf(
-            AutoEntry(AutoId.MUSIC, UiText.Res(R.string.kind_music)),
-            AutoEntry(AutoId.WORKS, UiText.Res(R.string.spoken_word)),
+            AutoEntry(AutoId.START, UiText.Res(R.string.auto_tab_start), icon = R.drawable.auto_start, grid = true),
+            AutoEntry(AutoId.MUSIC, UiText.Res(R.string.kind_music), icon = R.drawable.auto_music),
+            AutoEntry(AutoId.WORKS, UiText.Res(R.string.spoken_word), icon = R.drawable.auto_works, grid = true),
         )
 
         private val musicLists = listOf(

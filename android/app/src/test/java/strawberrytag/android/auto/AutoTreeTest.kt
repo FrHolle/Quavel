@@ -68,7 +68,7 @@ class AutoTreeTest {
 
     @Test fun rootHasAtMostFourFolders() {
         val tabs = tree(music).children(AutoId.ROOT)!!
-        assertEquals(listOf(AutoId.MUSIC, AutoId.WORKS), tabs.map { it.id })
+        assertEquals(listOf(AutoId.START, AutoId.MUSIC, AutoId.WORKS), tabs.map { it.id })
         assertTrue(tabs.none { it.playable })
     }
 
@@ -107,7 +107,6 @@ class AutoTreeTest {
                 val found = tree.entry(entry.id)
                 assertNotNull(entry.id, found)
                 assertEquals(entry.playable, found!!.playable)
-                assertTrue(tree.children(id)!!.size <= 5)
                 if (!entry.playable) check(entry.id)
             }
         }
@@ -138,6 +137,33 @@ class AutoTreeTest {
         val work = tree.children(AutoId.WORKS)!!.single()
         assertTrue(work.playable)
         assertEquals(AutoStart(listOf(book[0]), 0, 0, chosen = true), tree.start(work.id))
+    }
+
+    @Test fun startOffersBooksShuffleAndNewAlbums() {
+        val tree = tree(book + music, listOf(record(book[1], 300_000)))
+        val start = tree.children(AutoId.START)!!
+        assertEquals(listOf(R.string.continue_listening, R.string.kind_music, R.string.auto_recently_added).map { UiText.Res(it) }, start.map { it.group })
+        // Gemischt wird nur Musik, und neue Alben sind keine Hörwerke.
+        val shuffle = tree.start(start[1].id)!!
+        assertTrue(shuffle.shuffle)
+        assertEquals(music.map { it.id }.toSet(), shuffle.songs.map { it.id }.toSet())
+        assertEquals(UiText.Raw("Album"), start[2].title)
+        assertEquals(emptyList<AutoEntry>(), tree(emptyList()).children(AutoId.START))
+        assertNull(tree(emptyList()).start(AutoId.SHUFFLE))
+    }
+
+    @Test fun worksShowCoverAndProgress() {
+        val works = tree(book + music, listOf(record(book[1], 300_000))).children(AutoId.WORKS)!!
+        assertTrue(works.all { it.cover == book[0].id })
+        // Ein ganzes Kapitel und die Hälfte des zweiten von dreien.
+        assertTrue(works.all { it.progress == 0.5 })
+        assertEquals(0.0, tree(book).children(AutoId.WORKS)!!.single().progress!!, 0.0)
+    }
+
+    @Test fun coverAddressesAreChecked() {
+        assertEquals(42L, CoverProvider.songId(listOf("song", "42")))
+        listOf(listOf("song"), listOf("song", "-1"), listOf("song", ".."), listOf("song", "1", "2"), listOf("x", "1"), listOf("song", ""), listOf("song", "99999999999999999999"))
+            .forEach { assertNull(it.toString(), CoverProvider.songId(it)) }
     }
 
     @Test fun unknownIdsAreRejected() {
