@@ -2,6 +2,19 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel (unreleased):
+
+  Enhancements:
+    * A long title of the playing song scrolls in the tag table, so all of it can be read
+    * "Complete tags" asks MusicBrainz again when it's busy, like the album search, which tries longer now
+    * The messages say where to enter the AcoustID key or the Discogs token when one is missing or not accepted
+
+  Bugfixes:
+    * WAV files which only have INFO tags are shown with their tags, also with umlauts written by older Windows programs. An INFO tag gets the same values when saving, so a removed value doesn't come back
+    * Searching the same album or completing the tags of the same song again doesn't fail anymore when MusicBrainz is busy
+    * The album search is for all open files when none was selected, like "Complete tags"
+    * Discogs releases with grouped tracks, like the movements of a work, have all their tracks
+
 Quavel 5.6.2 (2026.12.30):
 
   Enhancements:

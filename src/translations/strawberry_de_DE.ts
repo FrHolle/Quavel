@@ -90,6 +90,14 @@
   <context>
     <name>AcoustidClient</name>
     <message>
+      <source>AcoustID did not accept the API key.</source>
+      <translation>AcoustID hat den API-Schlüssel nicht angenommen.</translation>
+    </message>
+    <message>
+      <source>%1 did not reply in time</source>
+      <translation>%1 hat nicht rechtzeitig geantwortet</translation>
+    </message>
+    <message>
       <source>Missing AcoustID API key</source>
       <translation>Der AcoustID-API-Schlüssel fehlt</translation>
     </message>
@@ -2820,6 +2828,13 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>Both lyrics and synced lyrics</source>
       <translation>Beides</translation>
+    </message>
+  </context>
+  <context>
+    <name>MusicBrainzClient</name>
+    <message>
+      <source>%1 did not reply in time</source>
+      <translation>%1 hat nicht rechtzeitig geantwortet</translation>
     </message>
   </context>
   <context>
@@ -9015,6 +9030,10 @@ Möchten Sie wirklich fortfahren?</translation>
   <context>
     <name>TagFetcher</name>
     <message>
+      <source>MusicBrainz is busy, trying again (try %1 of %2)</source>
+      <translation>MusicBrainz ist ausgelastet, neuer Versuch (%1 von %2)</translation>
+    </message>
+    <message>
       <source>Stage: %1</source>
       <translation>Schritt: %1</translation>
     </message>
@@ -11168,6 +11187,10 @@ Möchten Sie wirklich fortfahren?</translation>
   </context>
   <context>
     <name>TagSourceDialog</name>
+    <message>
+      <source>Enter it above in the field &quot;Discogs token&quot;.</source>
+      <translation>Ihn oben im Feld „Discogs-Token“ eintragen.</translation>
+    </message>
     <message>
       <source>Found releases</source>
       <translation>Gefundene Veröffentlichungen</translation>

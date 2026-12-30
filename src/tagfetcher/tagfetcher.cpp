@@ -54,6 +54,10 @@ TagFetcher::TagFetcher(SharedPtr<NetworkAccessManager> network, const SharedPtr<
 
   QObject::connect(acoustid_client_, &AcoustidClient::Finished, this, &TagFetcher::PuidsFound);
   QObject::connect(musicbrainz_client_, &MusicBrainzClient::MbIdFinished, this, &TagFetcher::TagsFetched);
+  QObject::connect(musicbrainz_client_, &MusicBrainzClient::Retrying, this, [this](const int index, const int retry, const int max_retries) {
+    if (index < 0 || index >= songs_.count()) return;
+    Q_EMIT Progress(songs_.value(index), tr("MusicBrainz is busy, trying again (try %1 of %2)").arg(retry).arg(max_retries));
+  });
 
 }
 

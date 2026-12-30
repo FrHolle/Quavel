@@ -163,6 +163,10 @@ ein Fingerabdruck und die Länge. Das gewählte Ergebnis landet als offene
 Öffnen noch nichts markiert worden, gilt die Suche für alle geöffneten Dateien.
 In der Playlist öffnet Strg+T die markierten Titel in der Tabelle und startet
 die Suche sofort.
+Nötig ist ein eigener, kostenloser AcoustID-Schlüssel
+(acoustid.org → „Register your application“), einzutragen in den Einstellungen
+unter „AcoustID“. Ist MusicBrainz ausgelastet, wird die Anfrage mehrmals
+wiederholt, der Dialog zeigt den Versuch an.
 
 **Album suchen**: Textsuche nach Interpret + Album bei **MusicBrainz** (ohne Anmeldung) oder
 **Discogs** (persönlicher Token von discogs.com → Settings → Developers).
@@ -347,6 +351,10 @@ die Schreibweise auf Wunsch beachten.
   unveränderter Felder erhalten, ebenso Bilder und eigene Felder. Bei MP3
   bleiben außerdem Lyrics in mehreren Sprachen und alle Kommentare erhalten,
   solange sie nicht geändert werden.
+
+- WAV-Dateien, die nur INFO-Tags haben, werden mit diesen angezeigt. Hat die
+  Datei auch ein ID3v2-Tag, gilt dessen Wert, INFO ergänzt nur, was dort fehlt.
+  Beim Speichern bekommen beide dieselben Werte.
 
 ## MIDI-Dateien
 

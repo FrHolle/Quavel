@@ -19,6 +19,8 @@
 
 #include "gtest_include.h"
 
+#include <memory>
+
 #include <QByteArray>
 #include <QString>
 #include <QMetaObject>
@@ -181,6 +183,25 @@ TEST(TagSourceSearchTest, ParseDiscogsRelease) {
   EXPECT_EQ(release.tracks.at(2).disc, 2);
   EXPECT_EQ(release.tracks.at(2).track, 1);
   EXPECT_EQ(release.tracks.at(2).length_msec, 3723000);
+
+}
+
+// The movements of a work are the tracks, they are below an index track without position. An index track with a position is one track.
+TEST(TagSourceSearchTest, ParseDiscogsSubTracks) {
+
+  TagSourceSearch::Release release;
+  release.source = TagSourceSearch::Source::Discogs;
+  ASSERT_TRUE(TagSourceSearch::ParseDiscogsRelease(R"({"title":"Works","artists":[{"name":"Orchestra"}],"tracklist":[
+    {"position":"","type_":"heading","title":"Disc"},
+    {"position":"","type_":"index","title":"Symphony","sub_tracks":[{"position":"1","type_":"track","title":"Allegro","duration":"5:00"},{"position":"2","type_":"track","title":"Adagio","duration":"6:00"}]},
+    {"position":"3","type_":"index","title":"Medley","duration":"4:00","sub_tracks":[{"position":"3a","type_":"track","title":"Part A"},{"position":"3b","type_":"track","title":"Part B"}]},
+    {"position":"4","type_":"track","title":"Encore","duration":"2:00"}]})", &release));
+  ASSERT_EQ(release.tracks.count(), 4);
+  const QStringList titles = {u"Allegro"_s, u"Adagio"_s, u"Medley"_s, u"Encore"_s};
+  for (int i = 0; i < 4; ++i) {
+    EXPECT_EQ(release.tracks.at(i).title, titles.at(i));
+    EXPECT_EQ(release.tracks.at(i).track, i + 1);
+  }
 
 }
 
@@ -692,15 +713,41 @@ TEST(TagSourceSearchTest, BusyMusicBrainzRequestsRetried) {
   EXPECT_FALSE(TagSourceSearch::RetryRequest(TagSourceSearch::Source::MusicBrainz, 0, 0));
   EXPECT_FALSE(TagSourceSearch::RetryRequest(TagSourceSearch::Source::Discogs, 503, 0));
 
-  // The wait respects the one request per second of MusicBrainz and Retry-After, it gets longer with each retry and is at most 30 seconds.
-  EXPECT_EQ(TagSourceSearch::RetryDelayMsec(QByteArray(), 0), 1100);
-  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("1", 0), 1100);
-  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("1", 2), 3300);
-  EXPECT_EQ(TagSourceSearch::RetryDelayMsec(" 5 ", 1), 10000);
-  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("Wed, 21 Oct 2026 07:28:00 GMT", 0), 1100);
-  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("-3", 0), 1100);
-  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("3600", 0), 30000);
-  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("20", 3), 30000);
+  // The wait respects the one request per second of MusicBrainz and Retry-After, and is at most 30 seconds.
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec(QByteArray()), 1100);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("1"), 1100);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec(" 5 "), 5000);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("Wed, 21 Oct 2026 07:28:00 GMT"), 1100);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("-3"), 1100);
+  EXPECT_EQ(TagSourceSearch::RetryDelayMsec("3600"), 30000);
+
+}
+
+// Regression test: when the server replies with an error to a request for a cached URL, Qt gives the status from the cache with the error, so repeating a search failed with "HTTP status 200".
+TEST(TagSourceSearchTest, HttpStatusOfErrorWithCachedReply) {
+
+  class StatusReply : public QNetworkReply {
+   public:
+    StatusReply(const int http_status, const NetworkError network_error) {
+      if (http_status > 0) setAttribute(QNetworkRequest::HttpStatusCodeAttribute, http_status);
+      setError(network_error, u"Error"_s);
+    }
+    void abort() override {}
+
+   protected:
+    qint64 readData(char *data, const qint64 max_size) override {
+      Q_UNUSED(data)
+      Q_UNUSED(max_size)
+      return -1;
+    }
+  };
+
+  EXPECT_EQ(503, TagSourceSearch::HttpStatus(std::make_unique<StatusReply>(200, QNetworkReply::ServiceUnavailableError).get()));
+  EXPECT_EQ(500, TagSourceSearch::HttpStatus(std::make_unique<StatusReply>(200, QNetworkReply::InternalServerError).get()));
+  EXPECT_EQ(503, TagSourceSearch::HttpStatus(std::make_unique<StatusReply>(503, QNetworkReply::ServiceUnavailableError).get()));
+  EXPECT_EQ(429, TagSourceSearch::HttpStatus(std::make_unique<StatusReply>(429, QNetworkReply::UnknownContentError).get()));
+  EXPECT_EQ(200, TagSourceSearch::HttpStatus(std::make_unique<StatusReply>(200, QNetworkReply::NoError).get()));
+  EXPECT_EQ(0, TagSourceSearch::HttpStatus(std::make_unique<StatusReply>(0, QNetworkReply::HostNotFoundError).get()));
 
 }
 

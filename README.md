@@ -81,7 +81,8 @@ The Discogs token stays in the system keyring. Don't share the `portable` folder
 - No telemetry, no usage statistics, no crash reports.
 - MusicBrainz and Discogs are only queried when you search.
 - No account needed. Position sync is off by default and only writes to the folder you choose.
-- No API keys compiled in, so Last.fm, ListenBrainz, AcoustID, Tidal, Spotify and Genius don't work in the release.
+- No API keys compiled in, so Last.fm, ListenBrainz, Tidal, Spotify and Genius don't work in the release.
+- Completing tags by fingerprint needs your own free AcoustID key (<https://acoustid.org> → Register your application), entered in the settings under AcoustID.
 - Everyone enters their own Discogs token (<https://www.discogs.com> → Settings → Developers).
   It is stored in the keyring and sent only over HTTPS to `api.discogs.com`.
 
@@ -191,7 +192,8 @@ Der Discogs-Token liegt weiterhin im Schlüsselbund des Systems. Den Ordner `por
 - Keine Telemetrie, keine Nutzungsstatistik, keine Absturzberichte.
 - MusicBrainz und Discogs werden nur auf ausdrückliche Suche abgefragt.
 - Kein Konto nötig. Der Abgleich der Hörpositionen ist standardmäßig aus und schreibt nur in den gewählten Ordner.
-- Keine API-Schlüssel einkompiliert. Last.fm, ListenBrainz, AcoustID, Tidal, Spotify und Genius sind im Release daher nicht nutzbar.
+- Keine API-Schlüssel einkompiliert. Last.fm, ListenBrainz, Tidal, Spotify und Genius sind im Release daher nicht nutzbar.
+- Das Vervollständigen per Fingerabdruck braucht einen eigenen, kostenlosen AcoustID-Schlüssel (<https://acoustid.org> → Register your application), einzutragen in den Einstellungen unter AcoustID.
 - Den Discogs-Token trägt jeder selbst ein (<https://www.discogs.com> → Settings → Developers).
   Er wird im Schlüsselbund gespeichert und nur per HTTPS an `api.discogs.com` gesendet.
 

@@ -63,6 +63,7 @@ constexpr char kUrl[] = "https://api.acoustid.org/v2/lookup";
 constexpr int kDefaultTimeout = 5000;  // msec
 // AcoustID allows 3 requests per second.
 constexpr int kRequestsDelay = 400;  // msec
+constexpr int kErrorInvalidApiKey = 4;
 
 QString CompiledApiKey() {
 #ifdef ACOUSTID_API_KEY
@@ -296,7 +297,10 @@ void AcoustidClient::RequestFinished(QNetworkReply *reply, const int request_id)
           const QJsonObject error_object = json_object["error"_L1].toObject();
           const int api_error_code = error_object["code"_L1].toInt();
           const QString api_error_text = error_object["message"_L1].toString();
-          if (!api_error_text.isEmpty()) {
+          if (api_error_code == kErrorInvalidApiKey) {
+            api_error_message = tr("AcoustID did not accept the API key.") + u' ' + tr("Enter your own key in the settings under AcoustID.");
+          }
+          else if (!api_error_text.isEmpty()) {
             api_error_message = QStringLiteral("%1 (%2)").arg(api_error_text, QString::number(api_error_code));
           }
         }
@@ -319,6 +323,10 @@ void AcoustidClient::RequestFinished(QNetworkReply *reply, const int request_id)
     if (error_message.isEmpty()) {
       if (reply->error() == QNetworkReply::NoError) {
         error_message = QStringLiteral("Received HTTP code %1").arg(http_status_code);
+      }
+      else if (reply->error() == QNetworkReply::OperationCanceledError) {
+        // Only a request which got no reply in time gets here cancelled.
+        error_message = tr("%1 did not reply in time").arg("AcoustID"_L1);
       }
       else {
         error_message = QStringLiteral("%1 (%2)").arg(reply->errorString(), QString::number(reply->error()));

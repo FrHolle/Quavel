@@ -581,7 +581,7 @@ void TagSourceDialog::Search() {
   const QString token = TagSourceSearch::CleanDiscogsToken(lineedit_discogs_token_->text());
   if (CurrentSource() == TagSourceSearch::Source::Discogs) {
     if (token.isEmpty()) {
-      label_status_->setText(tr("A Discogs personal access token is needed, it can be created on discogs.com under Settings - Developers."));
+      label_status_->setText(tr("A Discogs personal access token is needed, it can be created on discogs.com under Settings - Developers.") + u' ' + tr("Enter it above in the field \"Discogs token\"."));
       lineedit_discogs_token_->setFocus();
       return;
     }

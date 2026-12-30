@@ -123,11 +123,13 @@ class TagSourceSearch : public QObject {
   static constexpr qint64 kMaxApiReplySize = 16LL * 1024 * 1024;
   static constexpr qint64 kMaxCoverReplySize = 32LL * 1024 * 1024;
   // MusicBrainz often replies "busy" (HTTP 503) for a moment when it has much load, the request is sent again a few times then.
-  static constexpr int kMaxRetries = 4;
+  static constexpr int kMaxRetries = 12;
+  // The HTTP status of the reply. When the server replies with an error to a request for a cached URL, Qt uses the status and the data from the cache, but keeps the error, the status is taken from the error then.
+  static int HttpStatus(const QNetworkReply *reply);
   // Whether a request getting the HTTP status is sent again, only MusicBrainz requests are, after the given number of retries.
   static bool RetryRequest(const Source source, const int http_status, const int retries);
-  // The time to wait before the next try, the Retry-After header in seconds is respected, the wait gets longer with each retry.
-  static qint64 RetryDelayMsec(const QByteArray &retry_after, const int retries);
+  // The time to wait before the next try, the Retry-After header in seconds is respected.
+  static qint64 RetryDelayMsec(const QByteArray &retry_after);
 
   // The index of the track of the release with the given title, ignoring case, spaces and punctuation, or -1.
   // An equal title is preferred, otherwise a title containing the other one.

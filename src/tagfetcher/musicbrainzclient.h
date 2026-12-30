@@ -102,21 +102,23 @@ class MusicBrainzClient : public JsonBaseRequest {
  Q_SIGNALS:
   void MbIdFinished(const int id, const MusicBrainzClient::ResultList &result, const QString &error = QString());
   void DiscIdFinished(const QString &disc_id, const MusicBrainzClient::ResultList &result, const QString &error = QString());
+  // MusicBrainz is busy, a request for the track is sent again.
+  void Retrying(const int id, const int retry, const int max_retries);
 
  private Q_SLOTS:
   void FlushRequests();
   // ID identifies the track, and request_number means it's the 'request_number'th request for this track
-  void MbIdRequestFinished(QNetworkReply *reply, const int id, const int request_number, const QString &mbid);
   void DiscIdRequestFinished(const QString &disc_id, QNetworkReply *reply);
 
  private:
   class MbIdRequest {
    public:
-    MbIdRequest() : id(0), number(0) {}
-    MbIdRequest(const int _id, const QString &_mbid, const int _number) : id(_id), mbid(_mbid), number(_number) {}
+    MbIdRequest() : id(0), number(0), retries(0) {}
+    MbIdRequest(const int _id, const QString &_mbid, const int _number) : id(_id), mbid(_mbid), number(_number), retries(0) {}
     int id;
     QString mbid;
     int number;
+    int retries;
   };
 
   enum class UniqueResultsSortOption {
@@ -174,6 +176,7 @@ class MusicBrainzClient : public JsonBaseRequest {
   void FlushMbIdRequests();
   void FlushDiscIdRequests();
   void SendMbIdRequest(const MbIdRequest &request);
+  void MbIdRequestFinished(QNetworkReply *reply, const MbIdRequest &request);
   void SendDiscIdRequest(const QString &disc_id);
 
   static ReleaseList ParseReleases(const QJsonArray &array_releases);

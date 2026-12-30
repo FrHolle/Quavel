@@ -219,11 +219,11 @@ void TagSourceSearch::Request(const QUrl &url, const Source source, const bool a
     QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, url, source, authenticate, throttle, handler, max_size, retries]() {
       replies_.removeAll(reply);
       reply->deleteLater();
-      const int http_status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+      const int http_status = HttpStatus(reply);
       if (RetryRequest(source, http_status, retries)) {
         const int generation_retry = generation_;
         Q_EMIT Retrying(source, retries + 2, kMaxRetries + 1);
-        QTimer::singleShot(static_cast<int>(RetryDelayMsec(reply->rawHeader("Retry-After"), retries)), this, [this, url, source, authenticate, throttle, max_size, handler, retries, generation_retry]() {
+        QTimer::singleShot(static_cast<int>(RetryDelayMsec(reply->rawHeader("Retry-After"))), this, [this, url, source, authenticate, throttle, max_size, handler, retries, generation_retry]() {
           if (generation_retry != generation_) return;
           Request(url, source, authenticate, throttle, max_size, handler, retries + 1);
         });
@@ -248,6 +248,22 @@ void TagSourceSearch::Request(const QUrl &url, const Source source, const bool a
 
 }
 
+int TagSourceSearch::HttpStatus(const QNetworkReply *reply) {
+
+  const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+  if (status >= 400) return status;
+
+  switch (reply->error()) {
+    case QNetworkReply::InternalServerError:
+      return 500;
+    case QNetworkReply::ServiceUnavailableError:
+      return 503;
+    default:
+      return status;
+  }
+
+}
+
 bool TagSourceSearch::RetryRequest(const Source source, const int http_status, const int retries) {
 
   // MusicBrainz replies 503 when it's busy or the rate limit is reached, 429 is the usual status for too many requests.
@@ -255,12 +271,13 @@ bool TagSourceSearch::RetryRequest(const Source source, const int http_status, c
 
 }
 
-qint64 TagSourceSearch::RetryDelayMsec(const QByteArray &retry_after, const int retries) {
+qint64 TagSourceSearch::RetryDelayMsec(const QByteArray &retry_after) {
 
+  // MusicBrainz accepts requests again for a moment every few seconds, so the requests are sent at a steady rate, with longer waits these moments would be missed.
   bool ok = false;
   const qint64 seconds = retry_after.trimmed().toLongLong(&ok);
   const qint64 delay = ok && seconds > 0 ? std::min(seconds, 30LL) * 1000 : kMusicBrainzIntervalMsec;
-  return std::min(std::max(delay, kMusicBrainzIntervalMsec) * (retries + 1), 30000LL);
+  return std::max(delay, kMusicBrainzIntervalMsec);
 
 }
 
@@ -287,12 +304,12 @@ QString TagSourceSearch::ReplyError(QNetworkReply *reply, const QByteArray &data
   const QJsonObject object = ParseObject(data, &error);
   QString message = object.value("message"_L1).toString();
   if (message.isEmpty()) message = object.value("error"_L1).toString();
-  const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+  const int status = HttpStatus(reply);
   if (!message.isEmpty()) return status > 0 ? u"%1 (HTTP %2)"_s.arg(message).arg(status) : message;
   // A request which got no reply in time is aborted by the network access manager, requests cancelled by this class don't get here.
   if (reply->error() == QNetworkReply::OperationCanceledError) return u"The server did not reply in time"_s;
   // Qt's error string is like "Error transferring <URL> - server replied: <reason>", which is long and without reason for HTTP/2.
-  if (status > 0) {
+  if (status >= 400) {
     const QString reason = reply->attribute(QNetworkRequest::HttpReasonPhraseAttribute).toString().trimmed();
     return reason.isEmpty() ? u"The server replied with HTTP status %1"_s.arg(status) : u"The server replied with HTTP status %1 (%2)"_s.arg(status).arg(reason);
   }
@@ -653,8 +670,22 @@ bool TagSourceSearch::ParseDiscogsRelease(const QByteArray &data, Release *relea
   release->tracks.clear();
   QMap<int, int> track_counter;
   int max_disc = 1;
-  const QJsonArray tracklist = object.value("tracklist"_L1).toArray();
-  for (const QJsonValue &value : tracklist) {
+  // The tracks below an index track, like the movements of a work, are in its sub tracks. An index track with a position is one track, and its sub tracks are only parts of it.
+  QJsonArray tracklist;
+  const QJsonArray json_tracklist = object.value("tracklist"_L1).toArray();
+  for (const QJsonValue &value : json_tracklist) {
+    QJsonObject json_track = value.toObject();
+    if (json_track.value("type_"_L1).toString() == "index"_L1) {
+      if (json_track.value("position"_L1).toString().trimmed().isEmpty()) {
+        const QJsonArray sub_tracks = json_track.value("sub_tracks"_L1).toArray();
+        for (const QJsonValue &sub_track : sub_tracks) tracklist.append(sub_track);
+        continue;
+      }
+      json_track.insert("type_"_L1, "track"_L1);
+    }
+    tracklist.append(json_track);
+  }
+  for (const QJsonValue &value : std::as_const(tracklist)) {
     const QJsonObject json_track = value.toObject();
     const QString type = json_track.value("type_"_L1).toString(u"track"_s);
     if (type != "track"_L1) continue;

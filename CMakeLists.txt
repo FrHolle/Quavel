@@ -867,6 +867,7 @@ set(SOURCES
 
   src/widgets/autoexpandingtreeview.cpp
   src/widgets/busyindicator.cpp
+  src/widgets/marqueetoolbutton.cpp
   src/widgets/clickablelabel.cpp
   src/widgets/fancytabwidget.cpp
   src/widgets/fancytabbar.cpp
@@ -1236,6 +1237,7 @@ set(HEADERS
 
   src/widgets/autoexpandingtreeview.h
   src/widgets/busyindicator.h
+  src/widgets/marqueetoolbutton.h
   src/widgets/clickablelabel.h
   src/widgets/fancytabwidget.h
   src/widgets/fancytabbar.h

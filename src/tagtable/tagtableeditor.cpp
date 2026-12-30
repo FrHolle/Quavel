@@ -94,6 +94,7 @@
 #include <QRegularExpression>
 
 #include "core/settings.h"
+#include "widgets/marqueetoolbutton.h"
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
 #include "utilities/strutils.h"
@@ -326,7 +327,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       label_cover_(new QLabel(this)),
       label_cover_info_(new QLabel(this)),
       label_status_(new QLabel(this)),
-      button_playing_(new QToolButton(this)),
+      button_playing_(new MarqueeToolButton(this)),
       updating_field_panel_(false),
       updating_checks_(false),
       focus_before_save_(nullptr),
@@ -1334,10 +1335,7 @@ void TagTableEditor::SetPlayingSong(const Song &song) {
 
   // The tags can have any text, the button has one line.
   const QString title = song.PrettyTitleWithArtist().left(kMaxPlayingTextLength).simplified();
-  QString text = button_playing_->fontMetrics().elidedText(title, Qt::ElideRight, kMaxPlayingTextWidth);
-  // Not a shortcut.
-  text.replace(u'&', "&&"_L1);
-  button_playing_->setText(text);
+  button_playing_->SetMarqueeText(title, kMaxPlayingTextWidth);
   button_playing_->setAccessibleName(tr("Now playing: %1").arg(title));
   button_playing_->setToolTip(Utilities::PlainTextForRichWidget(tr("Now playing: %1").arg(title) + u'\n' + tr("Click to select the file in the table.")));
 
@@ -1911,9 +1909,22 @@ bool TagTableEditor::MaybeSave(const QString &question, const std::function<void
 
 }
 
+QList<int> TagTableEditor::RowsForOnlineSearch() const {
+
+  if (!initial_selection_ || compact_) return SelectedOrAllRows();
+
+  // Nothing was selected by the user, so it's for all files which were opened.
+  QList<int> rows;
+  for (int row = 0; row < model_->rowCount(); ++row) {
+    if (proxy_->IsRowShown(row)) rows << row;
+  }
+  return rows;
+
+}
+
 void TagTableEditor::TagSources() {
 
-  const QList<int> rows = SelectedOrAllRows();
+  const QList<int> rows = RowsForOnlineSearch();
   if (rows.isEmpty() || !network_ || save_pending_ > 0) return;
   // The search uses the values of the table, and its result is added to the changes.
   if (!ApplyInput()) return;
@@ -1940,14 +1951,7 @@ void TagTableEditor::IdentifySongs() {
 
 #ifdef HAVE_TAGFETCHER
 
-  QList<int> rows = SelectedOrAllRows();
-  if (initial_selection_ && !compact_) {
-    // Nothing was selected by the user, so it's for all files which were opened.
-    rows.clear();
-    for (int row = 0; row < model_->rowCount(); ++row) {
-      if (proxy_->IsRowShown(row)) rows << row;
-    }
-  }
+  const QList<int> rows = RowsForOnlineSearch();
   if (rows.isEmpty() || !network_ || save_pending_ > 0) return;
   // The results are shown next to the values of the table.
   if (!ApplyInput()) return;

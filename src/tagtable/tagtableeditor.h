@@ -50,6 +50,7 @@ class QStringListModel;
 class QLabel;
 class QToolBar;
 class QToolButton;
+class MarqueeToolButton;
 class QMenu;
 class QTabWidget;
 class QAction;
@@ -219,6 +220,8 @@ class TagTableEditor : public QDialog {
   QList<int> SelectedRows() const;
   // All rows are the shown ones, files hidden by the checks are never changed by an action.
   QList<int> SelectedOrAllRows() const;
+  // The rows for completing the tags and the album search, all shown files when the user has not selected any yet.
+  QList<int> RowsForOnlineSearch() const;
   // Limits the table to the files found by the checks selected in the menu, keeping the selection of the files which are still shown.
   void ApplyChecks();
   // The selected or all rows in the order they are shown, and the visible columns in their shown order, for the export.
@@ -398,7 +401,7 @@ class TagTableEditor : public QDialog {
   QLabel *label_cover_;
   QLabel *label_cover_info_;
   QLabel *label_status_;
-  QToolButton *button_playing_;
+  MarqueeToolButton *button_playing_;
   QUrl playing_url_;
   bool updating_field_panel_;
   bool updating_checks_;

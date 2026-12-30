@@ -44,6 +44,7 @@
 #include "core/networkaccessmanager.h"
 #include "core/networktimeouts.h"
 #include "core/jsonbaserequest.h"
+#include "tagtable/tagsourcesearch.h"
 #include "musicbrainzclient.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -63,7 +64,6 @@ MusicBrainzClient::MusicBrainzClient(SharedPtr<NetworkAccessManager> network, QO
       timeouts_(new NetworkTimeouts(kDefaultTimeout, this)),
       timer_flush_requests_(new QTimer(this)) {
 
-  timer_flush_requests_->setInterval(kRequestsDelay);
   timer_flush_requests_->setSingleShot(true);
   QObject::connect(timer_flush_requests_, &QTimer::timeout, this, &MusicBrainzClient::FlushRequests);
 
@@ -109,6 +109,11 @@ void MusicBrainzClient::CancelAll() {
 
 JsonBaseRequest::JsonObjectResult MusicBrainzClient::ParseJsonObject(QNetworkReply *reply) {
 
+  // Only a request which got no reply in time gets here cancelled.
+  if (reply->error() == QNetworkReply::OperationCanceledError) {
+    return ReplyDataResult(ErrorCode::NetworkError, tr("%1 did not reply in time").arg(service_name()));
+  }
+
   if (reply->error() != QNetworkReply::NoError && reply->error() < 200) {
     return ReplyDataResult(ErrorCode::NetworkError, QStringLiteral("%1 (%2)").arg(reply->errorString(), QString::number(reply->error())));
   }
@@ -116,7 +121,7 @@ JsonBaseRequest::JsonObjectResult MusicBrainzClient::ParseJsonObject(QNetworkRep
   JsonObjectResult result(ErrorCode::Success);
   result.network_error = reply->error();
   if (reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).isValid()) {
-    result.http_status_code = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+    result.http_status_code = TagSourceSearch::HttpStatus(reply);
   }
 
   const QByteArray data = reply->readAll();
@@ -166,7 +171,7 @@ void MusicBrainzClient::StartMbIdRequest(const int id, const QStringList &mbid_l
   }
 
   if (!timer_flush_requests_->isActive()) {
-    timer_flush_requests_->start();
+    timer_flush_requests_->start(kRequestsDelay);
   }
 
 }
@@ -191,7 +196,7 @@ void MusicBrainzClient::CancelMbIdRequest(const int id) {
 
   // The finished request starts the next one, so start it when the request was cancelled.
   if (!timer_flush_requests_->isActive() && mbid_requests_.isEmpty() && !pending_mbid_requests_.isEmpty()) {
-    timer_flush_requests_->start();
+    timer_flush_requests_->start(kRequestsDelay);
   }
 
 }
@@ -212,14 +217,16 @@ void MusicBrainzClient::SendMbIdRequest(const MbIdRequest &request) {
   url_query.addQueryItem(u"fmt"_s, u"json"_s);
 
   QNetworkReply *reply = CreateGetRequest(QUrl(QString::fromLatin1(kTrackUrl) + request.mbid), url_query);
-  QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, request]() { MbIdRequestFinished(reply, request.id, request.number, request.mbid); });
+  QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, request]() { MbIdRequestFinished(reply, request); });
   mbid_requests_.insert(request.id, reply);
 
   timeouts_->AddReply(reply);
 
 }
 
-void MusicBrainzClient::MbIdRequestFinished(QNetworkReply *reply, const int id, const int request_number, const QString &mbid) {
+void MusicBrainzClient::MbIdRequestFinished(QNetworkReply *reply, const MbIdRequest &request) {
+
+  const int id = request.id;
 
   if (replies_.contains(reply)) {
     replies_.removeAll(reply);
@@ -231,8 +238,21 @@ void MusicBrainzClient::MbIdRequestFinished(QNetworkReply *reply, const int id, 
     mbid_requests_.remove(id, reply);
   }
 
+  // MusicBrainz often is busy for some seconds, the request is sent again like for the album search.
+  const int http_status = TagSourceSearch::HttpStatus(reply);
+  if (TagSourceSearch::RetryRequest(TagSourceSearch::Source::MusicBrainz, http_status, request.retries)) {
+    MbIdRequest retry_request = request;
+    ++retry_request.retries;
+    pending_mbid_requests_.insert(id, retry_request);
+    // No other request is sent in the meantime.
+    timer_flush_requests_->start(static_cast<int>(std::max(TagSourceSearch::RetryDelayMsec(reply->rawHeader("Retry-After")), static_cast<qint64>(kRequestsDelay))));
+    qLog(Debug) << "MusicBrainz is busy, sending the request for" << request.mbid << "again";
+    Q_EMIT Retrying(id, retry_request.retries + 1, TagSourceSearch::kMaxRetries + 1);
+    return;
+  }
+
   if (!timer_flush_requests_->isActive() && mbid_requests_.isEmpty() && !pending_mbid_requests_.isEmpty()) {
-    timer_flush_requests_->start();
+    timer_flush_requests_->start(kRequestsDelay);
   }
 
   // A failed request doesn't finish the ID, the other requests for it can still have results.
@@ -244,14 +264,14 @@ void MusicBrainzClient::MbIdRequestFinished(QNetworkReply *reply, const int id, 
       if (!releases.isEmpty()) {
         ResultList results = ResultListFromReleases(releases);
         for (Result &result : results) {
-          result.musicbrainz_recording_id_ = mbid;
+          result.musicbrainz_recording_id_ = request.mbid;
         }
-        pending_results_[id] << PendingResults(request_number, results);
+        pending_results_[id] << PendingResults(request.number, results);
       }
     }
   }
   else {
-    qLog(Error) << "MusicBrainz request for" << mbid << "failed:" << json_object_result.error_message;
+    qLog(Error) << "MusicBrainz request for" << request.mbid << "failed:" << json_object_result.error_message;
     pending_errors_[id] << json_object_result.error_message;
   }
 
@@ -275,7 +295,7 @@ void MusicBrainzClient::StartDiscIdRequest(const QString &disc_id) {
   pending_discid_requests_ << disc_id;
 
   if (!timer_flush_requests_->isActive()) {
-    timer_flush_requests_->start();
+    timer_flush_requests_->start(kRequestsDelay);
   }
 
 }
@@ -296,7 +316,7 @@ void MusicBrainzClient::CancelDiscIdRequest(const QString &disc_id) {
 
   // The finished request starts the next one, so start it when the request was cancelled.
   if (!timer_flush_requests_->isActive() && discid_requests_.isEmpty() && !pending_discid_requests_.isEmpty()) {
-    timer_flush_requests_->start();
+    timer_flush_requests_->start(kRequestsDelay);
   }
 
 }
@@ -337,7 +357,7 @@ void MusicBrainzClient::DiscIdRequestFinished(const QString &disc_id, QNetworkRe
   }
 
   if (!timer_flush_requests_->isActive() && discid_requests_.isEmpty() && !pending_discid_requests_.isEmpty()) {
-    timer_flush_requests_->start();
+    timer_flush_requests_->start(kRequestsDelay);
   }
 
   const JsonObjectResult json_object_result = ParseJsonObject(reply);

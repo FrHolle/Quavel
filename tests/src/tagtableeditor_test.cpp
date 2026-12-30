@@ -92,6 +92,7 @@
 #include "tagger/savetagcoverdata.h"
 #include "tagger/tagid3v2version.h"
 #include "tagtable/tagtableeditor.h"
+#include "widgets/marqueetoolbutton.h"
 #include "tagtable/tagmultivalues.h"
 #include "tagtable/tagtablemodel.h"
 #include "tagtable/tagtablefiltermodel.h"
@@ -116,6 +117,7 @@ class TagTableEditorTestAccess {
   }
   static void RefreshRows(TagTableEditor &editor, const QList<int> &rows) { editor.RefreshRows(rows); }
   static QList<int> SelectedOrAllRows(const TagTableEditor &editor) { return editor.SelectedOrAllRows(); }
+  static QList<int> RowsForOnlineSearch(const TagTableEditor &editor) { return editor.RowsForOnlineSearch(); }
   static TagTableFilterModel *Proxy(const TagTableEditor &editor) { return editor.proxy_; }
   static void ApplyChecks(TagTableEditor &editor) { editor.ApplyChecks(); }
   static void ShowAllFiles(TagTableEditor &editor) { editor.ShowAllFiles(); }
@@ -2243,6 +2245,20 @@ TEST_F(TagTableEditorTest, IdentifiedSongs) {
 
 }
 
+// Regression test: the album search was only for the first file when nothing was selected yet, completing the tags was for all files.
+TEST_F(TagTableEditorTest, OnlineSearchForAllFilesWithoutSelection) {
+
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(SongList() << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"a.mp3"_s)) << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"b.mp3"_s))));
+  editor.show();
+  EXPECT_EQ(1, TagTableEditorTestAccess::SelectedOrAllRows(editor).count());
+  EXPECT_EQ(QList<int>() << 0 << 1, TagTableEditorTestAccess::RowsForOnlineSearch(editor));
+  editor.findChild<QTableView*>()->selectRow(1);
+  EXPECT_EQ(1, TagTableEditorTestAccess::RowsForOnlineSearch(editor).count());
+  EXPECT_EQ(TagTableEditorTestAccess::SelectedOrAllRows(editor), TagTableEditorTestAccess::RowsForOnlineSearch(editor));
+
+}
+
 // The value of a field is applied to all selected files when the field is left or enter is pressed, as one step.
 TEST_F(TagTableEditorTest, FieldsApplyWhenLeft) {
 
@@ -2409,6 +2425,7 @@ TEST_F(TagTableEditorTest, PlayingSong) {
   playing.set_artist(u"A & B"_s);
   playing.set_title(u"Song"_s);
   editor.SetPlayingSong(playing);
+  EXPECT_FALSE(qobject_cast<MarqueeToolButton*>(button)->scrolling());
   EXPECT_TRUE(button->isVisible());
   EXPECT_EQ(u"A && B - Song"_s, button->text());
   button->click();
@@ -2423,10 +2440,28 @@ TEST_F(TagTableEditorTest, PlayingSong) {
   playing.set_title(u"Two\nlines "_s + QString(100000, u'x'));
   editor.SetPlayingSong(playing);
   EXPECT_FALSE(button->text().contains(u'\n'));
+  // The button doesn't get wider with a long title, the title is scrolled.
+  EXPECT_LE(button->sizeHint().width(), 400);
+  MarqueeToolButton *marquee_button = qobject_cast<MarqueeToolButton*>(button);
+  ASSERT_NE(nullptr, marquee_button);
+  EXPECT_TRUE(marquee_button->scrolling());
   EXPECT_LE(button->accessibleName().length(), 400);
 
   editor.SetPlayingSong(Song());
   EXPECT_FALSE(button->isVisible());
+
+}
+
+TEST(MarqueeToolButtonTest, ScrollOffset) {
+
+  // The start of the text is shown for two seconds, then it's scrolled by its whole width, and starts again.
+  EXPECT_EQ(0, MarqueeToolButton::ScrollOffset(0, 400));
+  EXPECT_EQ(0, MarqueeToolButton::ScrollOffset(2000, 400));
+  EXPECT_EQ(40, MarqueeToolButton::ScrollOffset(3000, 400));
+  EXPECT_EQ(200, MarqueeToolButton::ScrollOffset(7000, 400));
+  EXPECT_EQ(399, MarqueeToolButton::ScrollOffset(11999, 400));
+  EXPECT_EQ(0, MarqueeToolButton::ScrollOffset(12000, 400));
+  EXPECT_EQ(0, MarqueeToolButton::ScrollOffset(5000, 0));
 
 }
 
