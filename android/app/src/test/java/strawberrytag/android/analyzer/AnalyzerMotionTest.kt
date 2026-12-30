@@ -24,6 +24,7 @@ class AnalyzerMotionTest {
         assertEquals(AnalyzerStyle.Turbine, AnalyzerStyle.stored("turbine", false))
         assertEquals(AnalyzerStyle.Off, AnalyzerStyle.stored("off", true))
         assertEquals(AnalyzerStyle.Bars, AnalyzerStyle.stored("gibt es nicht", true))
+        assertEquals(AnalyzerStyle.Off, AnalyzerStyle.stored("", false))
     }
 
     @Test

@@ -7,6 +7,7 @@ import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.log2
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -84,8 +85,8 @@ class Spectrum(val bands: Int, val size: Int = 4096) {
             val center = sqrt(low * high)
             // Tiefe Bänder sind schmaler als der Abstand der Messwerte, dort zählt der Wert dazwischen.
             var peak = between(center / binHz)
-            for (i in (floor(low / binHz).toInt() + 1)..floor(high / binHz).toInt()) {
-                if (i < magnitudes.size) peak = max(peak, magnitudes[i])
+            for (i in (floor(low / binHz).toInt() + 1)..min(floor(high / binHz).toInt(), magnitudes.size - 1)) {
+                peak = max(peak, magnitudes[i])
             }
             // Musik wird nach oben hin leiser; ohne Ausgleich blieben die rechten Balken fast immer unten.
             val db = 20 * log10(max(peak, 1e-9f)) + TILT_DB_PER_OCTAVE * log2(center / 1000).toFloat()
