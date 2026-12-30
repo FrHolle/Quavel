@@ -114,18 +114,18 @@ class AudioHistoryTest {
         history.append(floats(*bad), 0, SampleFormat.Float32, 1, 1000)
         val out = FloatArray(6)
         assertEquals(1000, history.window(3000, out))
-        assertArrayEquals(floatArrayOf(0f, 0f, 0f, 4f, -4f, 0.5f), out, 0f)
-        // Die Summe zweier Kanäle läuft über.
-        history.append(floats(Float.MAX_VALUE, Float.MAX_VALUE), 6000, SampleFormat.Float32, 2, 1000)
-        history.window(6000, out)
-        assertTrue(out.all { it.isFinite() })
+        assertArrayEquals(floatArrayOf(0f, 0f, 0f, 1f, -1f, 0.5f), out, 0f)
+        // Ein ungültiger Kanal lässt den anderen stehen.
+        history.append(floats(Float.NaN, 0.5f), 6000, SampleFormat.Float32, 2, 1000)
+        history.window(9000, out)
+        assertEquals(0.25f, out[5], 0f)
     }
 
     @Test
     fun loudestSamplesGiveFiniteBars() {
         val spectrum = Spectrum(28)
         val out = FloatArray(28)
-        spectrum.levels(FloatArray(spectrum.size) { if (it % 7 < 3) 4f else -4f }, 48_000, out)
+        spectrum.levels(FloatArray(spectrum.size) { if (it % 7 < 3) 1f else -1f }, 48_000, out)
         assertTrue(out.all { it in 0f..1f })
         for (rate in listOf(1, 1000, Int.MAX_VALUE)) {
             spectrum.levels(FloatArray(spectrum.size) { 0.1f }, rate, out)

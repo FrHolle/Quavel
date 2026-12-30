@@ -29,14 +29,14 @@ class AudioHistory(private val capacity: Int = DEFAULT_CAPACITY) {
         val frames = data.remaining() / (format.bytes * channels)
         if (frames == 0) return
         // Hohe Abtastraten zusammenfassen: Für die Anzeige reichen 48 kHz.
-        val group = (sampleRate + MAX_RATE - 1) / MAX_RATE
+        val group = (sampleRate - 1) / MAX_RATE + 1
         val first = written
         var frame = 0
         while (frame < frames) {
             val size = minOf(group, frames - frame)
             var sum = 0f
-            repeat(size * channels) { sum += data.next(format) }
-            samples[(written % capacity).toInt()] = clean(sum / (size * channels))
+            repeat(size * channels) { sum += clean(data.next(format)) }
+            samples[(written % capacity).toInt()] = sum / (size * channels)
             written++
             frame += size
         }
@@ -70,7 +70,7 @@ class AudioHistory(private val capacity: Int = DEFAULT_CAPACITY) {
     }
 
     /** Kommazahlen können ungültig oder beliebig groß sein, ein einziger solcher Wert bliebe sonst in der Anzeige hängen. */
-    private fun clean(value: Float): Float = if (value.isFinite()) value.coerceIn(-LOUDEST, LOUDEST) else 0f
+    private fun clean(value: Float): Float = if (value.isFinite()) value.coerceIn(-1f, 1f) else 0f
 
     private fun ByteBuffer.next(format: SampleFormat): Float = when (format) {
         SampleFormat.Int16 -> getShort() / 32768f
@@ -91,7 +91,6 @@ class AudioHistory(private val capacity: Int = DEFAULT_CAPACITY) {
         /** Auch bei winzigen Puffern bleibt die Liste klein. */
         private const val MAX_BLOCKS = 4096
         private const val MAX_BLOCK_US = 3_600_000_000L
-        private const val LOUDEST = 4f
     }
 }
 

@@ -6,6 +6,8 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -40,6 +42,36 @@ class AnalyzerMotionTest {
             assertNull("$style", motion.next(null, 0, frame))
         }
         assertNull(AnalyzerMotion.create(AnalyzerStyle.Off))
+    }
+
+    @Test
+    fun invalidFloatsDoNotBreakAnyStyle() {
+        val invalid = listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, Float.MAX_VALUE)
+        val buffer = ByteBuffer.allocate(4 * 44_100).order(ByteOrder.LITTLE_ENDIAN)
+        repeat(44_100) { buffer.putFloat(if (it % 3 == 0) invalid[it / 3 % invalid.size] else 0.3f * sin(it * 0.05f)) }
+        buffer.flip()
+        val history = AudioHistory()
+        history.append(buffer, 0, SampleFormat.Float32, 1, 44_100)
+        val samples = FloatArray(AnalyzerMotion.SAMPLES)
+        val rate = history.window(500_000, samples)
+        assertEquals(44_100, rate)
+        for (style in AnalyzerStyle.entries - AnalyzerStyle.Off) {
+            val motion = AnalyzerMotion.create(style)!!
+            repeat(10) {
+                val values = when (val shown = motion.next(samples, rate, frame)!!) {
+                    is AnalyzerFrame.Bars -> shown.levels.toList()
+                    is AnalyzerFrame.Blocks -> shown.glow.toList()
+                    is AnalyzerFrame.Peaks -> shown.bars.toList() + shown.peaks.toList()
+                    is AnalyzerFrame.Sonogram -> listOf(shown.alpha)
+                    is AnalyzerFrame.Wave -> shown.points.toList()
+                    is AnalyzerFrame.Rainbow -> shown.bands.flatMap { it.toList() }
+                }
+                assertTrue("$style", values.all { it in -1f..1f })
+            }
+            // Bliebe ein ungültiger Wert hängen, klänge die Anzeige nie aus.
+            var frames = 0
+            while (motion.next(null, 0, frame) != null) assertTrue("$style endet nicht", ++frames < 150)
+        }
     }
 
     @Test
