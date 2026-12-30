@@ -110,7 +110,7 @@ Komma oder Tab (UTF-8 mit BOM) oder HTML-Tabelle.
 ### 3.7 Lyrics und Cover
 - Reiter „Songtexte“ (`TagLyricsPanel`) für die Auswahl: normale und synchronisierte Lyrics
   (LRC/SYLT), Suche bei Anbietern. Lyrics werden standardmäßig in die Tags gespeichert, bei Mehrfachauswahl wählbar.
-- Reiter „Cover“ (`TagCoverTab`): aus Datei, URL oder Zwischenablage laden, online suchen, einbetten,
+- Reiter „Titelbild“ (`TagCoverTab`): aus Datei, URL oder Zwischenablage laden, online suchen, einbetten,
   als Datei im Albumordner speichern, ausblenden, zurücksetzen, löschen.
 - Alles wird vorgemerkt und mit einem „Speichern“ geschrieben (`TagSaveJob`: Tags, Cover, Lyrics,
   Umbenennen je Datei) und mit „Letztes Speichern zurücknehmen“ zurückgeholt (`TagUndoJob`).
@@ -162,7 +162,7 @@ Block links (höchstens halbe Breite), Analyzer daneben; Hochformat oder „Anal
 Mausrad = Lautstärke, Doppelklick oder Strg+Umschalt+M holt das Hauptfenster zurück. Moodbar-Farben gelten für beide Analyzer.
 Rechtsklick auf den Analyzer zeigt dessen Menü mit allen Analyzern, der Bildrate und „Colors from
 moodbar“, das Miniplayer-Menü oben als Untermenü (vorher fing der Miniplayer den Rechtsklick ab, die
-Analyzer-Auswahl war im Miniplayer nicht erreichbar). Option „Rundes Cover, dreht sich wie eine CD“
+Analyzer-Auswahl war im Miniplayer nicht erreichbar). Option „Rundes Titelbild, dreht sich wie eine CD“
 (`[MiniPlayer] round_cover`, Vorgabe aus): runde Scheibe mit Mittelloch, zugeschnitten wie auf
 Android (`ContentScale.Crop` + Kreis): das Cover füllt die Scheibe, ein nicht quadratisches Cover wird
 auf sein mittiges Quadrat beschnitten, der Kreis schneidet die Ecken ab (bis 4.6.0: ganzes Cover mit
@@ -684,7 +684,7 @@ Release-Notes: `releases/release-notes-1.2.31-tag4.5.0.md`. Nur Linux.
 
 - Miniplayer: Cover bzw. Songtext, Titel, Interpret, Album und Wiedergabeknöpfe als fester Block, der
   Text so breit wie das Cover; Cover und Text überdecken sich nicht mehr.
-- Miniplayer: Option „Rundes Cover, dreht sich wie eine CD“.
+- Miniplayer: Option „Rundes Titelbild, dreht sich wie eine CD“.
 - Miniplayer: Rechtsklick auf den Analyzer öffnet dessen Menü mit allen Analyzern.
 
 ### 1.2.31-tag4.4.2

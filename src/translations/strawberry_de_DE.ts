@@ -441,7 +441,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>M4A files only support GIF and PNG as animated cover. The cover is embedded as still image (JPEG).</source>
-      <translation>M4A-Dateien unterstützen nur GIF und PNG als animiertes Cover. Das Cover wird als Standbild (JPEG) eingebettet.</translation>
+      <translation>M4A-Dateien unterstützen nur GIF und PNG als animiertes Titelbild. Das Titelbild wird als Standbild (JPEG) eingebettet.</translation>
     </message>
     <message>
       <source>Embed as still image</source>
@@ -453,7 +453,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Keeps the animation, the cover is not embedded.</source>
-      <translation>Die Animation bleibt erhalten, das Cover wird nicht eingebettet.</translation>
+      <translation>Die Animation bleibt erhalten, das Titelbild wird nicht eingebettet.</translation>
     </message>
   </context>
   <context>
@@ -627,7 +627,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Playlist buttons</source>
-      <translation>Steuerung der Playliste</translation>
+      <translation>Steuerung der Wiedergabeliste</translation>
     </message>
     <message>
       <source>Tabbar large mode</source>
@@ -643,7 +643,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Files, playlists and queue buttons</source>
-      <translation>Tasten für Dateien, Playlisten und Warteschlange</translation>
+      <translation>Tasten für Dateien, Wiedergabelisten und Warteschlange</translation>
     </message>
     <message>
       <source>Tabbar small mode</source>
@@ -651,7 +651,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Playlist playing song color</source>
-      <translation>Playlist spielt Songfarbe</translation>
+      <translation>Farbe des laufenden Titels in der Wiedergabeliste</translation>
     </message>
     <message>
       <source>System highlight color</source>
@@ -1153,7 +1153,7 @@ Soll es in %n Dateien eingebettet werden?</numerusform>
     </message>
     <message>
       <source>Export saves all settings to a file, without passwords and logins. Import and reset only work in a portable copy of Quavel, they back up the current settings first and restart it; the collection, playlists, album covers and saved passwords are not changed.</source>
-      <translation>Der Export speichert alle Einstellungen ohne Passwörter und Anmeldungen in eine Datei. Import und Zurücksetzen funktionieren nur in einer portablen Kopie von Quavel, sie sichern vorher die aktuellen Einstellungen und starten neu; Sammlung, Wiedergabelisten, Album-Cover und gespeicherte Passwörter bleiben unverändert.</translation>
+      <translation>Der Export speichert alle Einstellungen ohne Passwörter und Anmeldungen in eine Datei. Import und Zurücksetzen funktionieren nur in einer portablen Kopie von Quavel, sie sichern vorher die aktuellen Einstellungen und starten neu; Bibliothek, Wiedergabelisten, Titelbilder und gespeicherte Passwörter bleiben unverändert.</translation>
     </message>
     <message>
       <source>Passwords</source>
@@ -3360,7 +3360,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Complete tags automatically</source>
-      <translation>Schlagworte automatisch vervollständigen</translation>
+      <translation>Tags automatisch vervollständigen</translation>
     </message>
     <message>
       <source>Genre</source>
@@ -4172,7 +4172,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Separate albums by grouping tag</source>
-      <translation>Alben nach Sortierung-Schlagwort trennen</translation>
+      <translation>Alben nach dem Tag Gruppierung trennen</translation>
     </message>
     <message>
       <source>Original year - Album - Disc</source>
@@ -4371,7 +4371,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Edit the tags of the selected songs in the playlist, or of all its songs when none are selected, in a table</source>
-      <translation>Die Tags der markierten Songs der Playlist in einer Tabelle bearbeiten, oder aller Songs, wenn keine markiert sind</translation>
+      <translation>Die Tags der markierten Titel der Wiedergabeliste in einer Tabelle bearbeiten, oder aller Titel, wenn keine markiert sind</translation>
     </message>
     <message>
       <source>Quavel</source>
@@ -4383,7 +4383,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>P&amp;laylist</source>
-      <translation>P&amp;layliste</translation>
+      <translation>Wiederga&amp;beliste</translation>
     </message>
     <message>
       <source>Help</source>
@@ -4707,7 +4707,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Show only untagged</source>
-      <translation>Nur ohne Schlagworte anzeigen</translation>
+      <translation>Nur ohne Tags anzeigen</translation>
     </message>
     <message>
       <source>Configure collection...</source>
@@ -6513,7 +6513,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>If activated, clicking a selected song in the playlist view will let you edit the tag value directly</source>
-      <translation>Wenn aktiviert, können Sie mit einem Klick auf einen Titel in der Wiedergabeliste, die Schlagwortwerte direkt bearbeiten</translation>
+      <translation>Wenn aktiviert, lassen sich die Tags mit einem Klick auf einen markierten Titel in der Wiedergabeliste direkt bearbeiten</translation>
     </message>
     <message>
       <source>Enable song metadata inline edition with click</source>
@@ -6548,7 +6548,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <name>PlaylistTabBar</name>
     <message>
       <source>Star playlist</source>
-      <translation>Star-Playlist</translation>
+      <translation>Wiedergabeliste mit Stern markieren</translation>
     </message>
     <message>
       <source>Close playlist</source>
@@ -6716,7 +6716,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Play given playlist</source>
-      <translation>Angegebene Playliste abspielen</translation>
+      <translation>Angegebene Wiedergabeliste abspielen</translation>
     </message>
     <message>
       <source>Other options</source>
@@ -8931,7 +8931,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Use album ID for album covers</source>
-      <translation>Verwenden Sie die Album-ID für Albumcover</translation>
+      <translation>Die Album-ID für Titelbilder verwenden</translation>
     </message>
     <message>
       <source>Server-side scrobbling</source>
@@ -9279,11 +9279,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Original tags</source>
-      <translation>Ursprüngliche Schlagworte</translation>
+      <translation>Ursprüngliche Tags</translation>
     </message>
     <message>
       <source>Suggested tags</source>
-      <translation>Vorgeschlagene Schlagworte</translation>
+      <translation>Vorgeschlagene Tags</translation>
     </message>
     <message>
       <source>Saving tracks</source>
@@ -10188,7 +10188,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Cover</source>
-      <translation>Cover</translation>
+      <translation>Titelbild</translation>
     </message>
     <message>
       <source>Load cover from file</source>
@@ -10917,7 +10917,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Cover</source>
-      <translation>Cover</translation>
+      <translation>Titelbild</translation>
     </message>
     <message>
       <source>Length</source>
@@ -11302,7 +11302,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Cover</source>
-      <translation>Cover</translation>
+      <translation>Titelbild</translation>
     </message>
     <message>
       <source>Apply</source>
@@ -11760,11 +11760,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>&amp;Collection (songs, play counts, ratings and playlists)</source>
-      <translation>&amp;Sammlung (Titel, Wiedergabezähler, Bewertungen und Wiedergabelisten)</translation>
+      <translation>&amp;Bibliothek (Titel, Wiedergabezähler, Bewertungen und Wiedergabelisten)</translation>
     </message>
     <message>
       <source>&amp;Album covers cache</source>
-      <translation>&amp;Album-Cover-Zwischenspeicher</translation>
+      <translation>&amp;Zwischenspeicher der Titelbilder</translation>
     </message>
     <message>
       <source>Import from Strawberry / Clementine</source>
@@ -11772,11 +11772,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Welcome to this portable copy of Quavel. It found the settings and music collection of an installed music player on this computer. Do you want to import them into the portable copy?</source>
-      <translation>Willkommen in dieser portablen Kopie von Quavel. Sie hat die Einstellungen und die Musiksammlung eines installierten Musikspielers auf diesem Computer gefunden. Sollen sie in die portable Kopie importiert werden?</translation>
+      <translation>Willkommen in dieser portablen Kopie von Quavel. Sie hat die Einstellungen und die Musikbibliothek eines installierten Musikspielers auf diesem Computer gefunden. Sollen sie in die portable Kopie importiert werden?</translation>
     </message>
     <message>
       <source>This portable copy of Quavel can copy the settings, the music collection and the album covers of an installed Strawberry, Quavel or Clementine on this computer into its portable folder. Passwords and logins are not copied.</source>
-      <translation>Diese portable Kopie von Quavel kann die Einstellungen, die Musiksammlung und die Album-Cover eines installierten Strawberry, Quavel oder Clementine auf diesem Computer in ihren portablen Ordner kopieren. Passwörter und Anmeldungen werden nicht kopiert.</translation>
+      <translation>Diese portable Kopie von Quavel kann die Einstellungen, die Musikbibliothek und die Titelbilder eines installierten Strawberry, Quavel oder Clementine auf diesem Computer in ihren portablen Ordner kopieren. Passwörter und Anmeldungen werden nicht kopiert.</translation>
     </message>
     <message>
       <source>Import &amp;from:</source>
@@ -11800,7 +11800,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>The selected parts replace Quavel&apos;s current settings and collection. They are backed up to %1 first.</source>
-      <translation>Die ausgewählten Teile ersetzen die aktuellen Einstellungen und die Sammlung von Quavel. Diese werden vorher nach %1 gesichert.</translation>
+      <translation>Die ausgewählten Teile ersetzen die aktuellen Einstellungen und die Bibliothek von Quavel. Diese werden vorher nach %1 gesichert.</translation>
     </message>
     <message>
       <source>Quavel restarts to do the import.</source>
@@ -11816,11 +11816,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Collection: %1</source>
-      <translation>Sammlung: %1</translation>
+      <translation>Bibliothek: %1</translation>
     </message>
     <message>
       <source>Album covers: %1</source>
-      <translation>Album-Cover: %1</translation>
+      <translation>Titelbilder: %1</translation>
     </message>
     <message>
       <source>&amp;Library (songs, play counts, ratings and playlists)</source>
@@ -11871,7 +11871,7 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>PlayerImporter</name>
     <message>
       <source>Importing from Strawberry or Clementine only works in a portable copy of Quavel, with a folder named &quot;%1&quot; next to the program. An installed Quavel uses the same settings and collection as Strawberry.</source>
-      <translation>Der Import aus Strawberry oder Clementine funktioniert nur in einer portablen Kopie von Quavel, mit einem Ordner „%1“ neben dem Programm. Ein installiertes Quavel nutzt dieselben Einstellungen und dieselbe Sammlung wie Strawberry.</translation>
+      <translation>Der Import aus Strawberry oder Clementine funktioniert nur in einer portablen Kopie von Quavel, mit einem Ordner „%1“ neben dem Programm. Ein installiertes Quavel nutzt dieselben Einstellungen und dieselbe Bibliothek wie Strawberry.</translation>
     </message>
     <message>
       <source>The settings of %1 are the settings of this Quavel (%2), nothing was imported.</source>
@@ -11891,7 +11891,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Could not back up the collection database %1.</source>
-      <translation>Die Sammlungsdatenbank %1 konnte nicht gesichert werden.</translation>
+      <translation>Die Bibliotheksdatenbank %1 konnte nicht gesichert werden.</translation>
     </message>
     <message>
       <source>There is nothing to import from %1.</source>
@@ -11899,7 +11899,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>The previous Quavel settings and collection were backed up to %1.</source>
-      <translation>Die bisherigen Einstellungen und die Sammlung von Quavel wurden nach %1 gesichert.</translation>
+      <translation>Die bisherigen Einstellungen und die Bibliothek von Quavel wurden nach %1 gesichert.</translation>
     </message>
     <message>
       <source>Could not read the Strawberry settings from %1.</source>
@@ -11983,47 +11983,47 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Could not replace the collection database %1.</source>
-      <translation>Die Sammlungsdatenbank %1 konnte nicht ersetzt werden.</translation>
+      <translation>Die Bibliotheksdatenbank %1 konnte nicht ersetzt werden.</translation>
     </message>
     <message>
       <source>Could not write the collection database %1.</source>
-      <translation>Die Sammlungsdatenbank %1 konnte nicht geschrieben werden.</translation>
+      <translation>Die Bibliotheksdatenbank %1 konnte nicht geschrieben werden.</translation>
     </message>
     <message>
       <source>Could not create the directory for the collection database %1.</source>
-      <translation>Der Ordner für die Sammlungsdatenbank %1 konnte nicht angelegt werden.</translation>
+      <translation>Der Ordner für die Bibliotheksdatenbank %1 konnte nicht angelegt werden.</translation>
     </message>
     <message>
       <source>%1 is not a Strawberry collection database.</source>
-      <translation>%1 ist keine Sammlungsdatenbank von Strawberry.</translation>
+      <translation>%1 ist keine Bibliotheksdatenbank von Strawberry.</translation>
     </message>
     <message>
       <source>The Strawberry collection database has schema version %1, which is newer than the version %2 this Quavel supports. Update Quavel and import again.</source>
-      <translation>Die Sammlungsdatenbank von Strawberry hat die Schemaversion %1, die neuer ist als die von diesem Quavel unterstützte Version %2. Bitte Quavel aktualisieren und erneut importieren.</translation>
+      <translation>Die Bibliotheksdatenbank von Strawberry hat die Schemaversion %1, die neuer ist als die von diesem Quavel unterstützte Version %2. Bitte Quavel aktualisieren und erneut importieren.</translation>
     </message>
     <message>
       <source>Could not copy the Strawberry collection database %1.</source>
-      <translation>Die Sammlungsdatenbank %1 von Strawberry konnte nicht kopiert werden.</translation>
+      <translation>Die Bibliotheksdatenbank %1 von Strawberry konnte nicht kopiert werden.</translation>
     </message>
     <message>
       <source>Could not open the Strawberry collection database %1: %2</source>
-      <translation>Die Sammlungsdatenbank %1 von Strawberry konnte nicht geöffnet werden: %2</translation>
+      <translation>Die Bibliotheksdatenbank %1 von Strawberry konnte nicht geöffnet werden: %2</translation>
     </message>
     <message>
       <source>The copy of the Strawberry collection database %1 is damaged.</source>
-      <translation>Die Kopie der Sammlungsdatenbank %1 von Strawberry ist beschädigt.</translation>
+      <translation>Die Kopie der Bibliotheksdatenbank %1 von Strawberry ist beschädigt.</translation>
     </message>
     <message>
       <source>Could not open the copied collection database: %1</source>
-      <translation>Die kopierte Sammlungsdatenbank konnte nicht geöffnet werden: %1</translation>
+      <translation>Die kopierte Bibliotheksdatenbank konnte nicht geöffnet werden: %1</translation>
     </message>
     <message>
       <source>Imported the Strawberry collection with %1 songs and %2 playlists, including play counts, ratings and the collection folders.</source>
-      <translation>Die Strawberry-Sammlung mit %1 Titeln und %2 Wiedergabelisten importiert, einschließlich Wiedergabezählern, Bewertungen und der Sammlungsordner.</translation>
+      <translation>Die Strawberry-Bibliothek mit %1 Titeln und %2 Wiedergabelisten importiert, einschließlich Wiedergabezählern, Bewertungen und der Bibliotheksordner.</translation>
     </message>
     <message>
       <source>Pointed %1 album covers in the collection to Quavel&apos;s cover cache.</source>
-      <translation>%1 Album-Cover in der Sammlung auf den Cover-Zwischenspeicher von Quavel umgestellt.</translation>
+      <translation>%1 Titelbilder in der Bibliothek auf den Titelbild-Zwischenspeicher von Quavel umgestellt.</translation>
     </message>
     <message>
       <source>The dynamic smart playlist of the playlist &quot;%1&quot;, it is imported as a normal playlist.</source>
@@ -12039,7 +12039,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>%1 is not a Clementine collection database.</source>
-      <translation>%1 ist keine Sammlungsdatenbank von Clementine.</translation>
+      <translation>%1 ist keine Bibliotheksdatenbank von Clementine.</translation>
     </message>
     <message>
       <source>unknown service</source>
@@ -12055,11 +12055,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Could not open the Clementine collection database %1: %2</source>
-      <translation>Die Sammlungsdatenbank %1 von Clementine konnte nicht geöffnet werden: %2</translation>
+      <translation>Die Bibliotheksdatenbank %1 von Clementine konnte nicht geöffnet werden: %2</translation>
     </message>
     <message>
       <source>Could not create the collection database: %1</source>
-      <translation>Die Sammlungsdatenbank konnte nicht angelegt werden: %1</translation>
+      <translation>Die Bibliotheksdatenbank konnte nicht angelegt werden: %1</translation>
     </message>
     <message>
       <source>Imported the Clementine library with %1 songs, %2 playlists and %3 playlist entries, including play counts, ratings and the library folders.</source>
@@ -12067,7 +12067,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Converted the album covers of %1 songs and playlist entries.</source>
-      <translation>Die Album-Cover von %1 Titeln und Einträgen umgewandelt.</translation>
+      <translation>Die Titelbilder von %1 Titeln und Einträgen umgewandelt.</translation>
     </message>
     <message>
       <source>Could not create the directory %1.</source>
@@ -12075,19 +12075,19 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>The album cover directory %1 is a link or outside of %2, it was not copied.</source>
-      <translation>Der Album-Cover-Ordner %1 ist eine Verknüpfung oder liegt außerhalb von %2, er wurde nicht kopiert.</translation>
+      <translation>Der Titelbild-Ordner %1 ist eine Verknüpfung oder liegt außerhalb von %2, er wurde nicht kopiert.</translation>
     </message>
     <message>
       <source>Copied %1 album covers from %2.</source>
-      <translation>%1 Album-Cover aus %2 kopiert.</translation>
+      <translation>%1 Titelbilder aus %2 kopiert.</translation>
     </message>
     <message>
       <source>%1 files in the album cover directories of %2 are links or larger than %3 MB, they were not copied.</source>
-      <translation>%1 Dateien in den Album-Cover-Ordnern von %2 sind Verknüpfungen oder größer als %3 MB, sie wurden nicht kopiert.</translation>
+      <translation>%1 Dateien in den Titelbild-Ordnern von %2 sind Verknüpfungen oder größer als %3 MB, sie wurden nicht kopiert.</translation>
     </message>
     <message>
       <source>No Strawberry or Clementine settings or collection were found.</source>
-      <translation>Es wurden keine Einstellungen oder Sammlung von Strawberry oder Clementine gefunden.</translation>
+      <translation>Es wurden weder Einstellungen noch eine Bibliothek von Strawberry oder Clementine gefunden.</translation>
     </message>
     <message>
       <source>Unknown player &quot;%1&quot;, use strawberry, clementine or auto.</source>
@@ -12095,7 +12095,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>No %1 settings or collection were found.</source>
-      <translation>Es wurden keine Einstellungen oder Sammlung von %1 gefunden.</translation>
+      <translation>Es wurden weder Einstellungen noch eine Bibliothek von %1 gefunden.</translation>
     </message>
   </context>
   <context>
@@ -12230,7 +12230,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>The current settings are backed up first. The collection, playlists, album covers and saved passwords are not changed.</source>
-      <translation>Die aktuellen Einstellungen werden vorher gesichert. Sammlung, Wiedergabelisten, Album-Cover und gespeicherte Passwörter bleiben unverändert.</translation>
+      <translation>Die aktuellen Einstellungen werden vorher gesichert. Bibliothek, Wiedergabelisten, Titelbilder und gespeicherte Passwörter bleiben unverändert.</translation>
     </message>
     <message>
       <source>These parts of the file are unknown to this version of Quavel and are not imported: %1</source>
@@ -12270,7 +12270,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>The collection, playlists, smart playlists, album covers and saved passwords and logins are not changed.</source>
-      <translation>Sammlung, Wiedergabelisten, intelligente Wiedergabelisten, Album-Cover sowie gespeicherte Passwörter und Anmeldungen bleiben unverändert.</translation>
+      <translation>Bibliothek, Wiedergabelisten, intelligente Wiedergabelisten, Titelbilder sowie gespeicherte Passwörter und Anmeldungen bleiben unverändert.</translation>
     </message>
     <message>
       <source>Export my current settings first</source>
@@ -12301,7 +12301,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Show cover</source>
-      <translation>Cover anzeigen</translation>
+      <translation>Titelbild anzeigen</translation>
     </message>
     <message>
       <source>Show title</source>
@@ -12353,11 +12353,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Click to show the cover</source>
-      <translation>Klicken, um das Cover anzuzeigen</translation>
+      <translation>Klicken, um das Titelbild anzuzeigen</translation>
     </message>
     <message>
       <source>Show lyrics instead of the cover</source>
-      <translation>Songtext statt Cover anzeigen</translation>
+      <translation>Songtext statt Titelbild anzeigen</translation>
     </message>
     <message>
       <source>Analyzer position</source>
@@ -12389,7 +12389,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Round cover spinning like a CD</source>
-      <translation>Rundes Cover, dreht sich wie eine CD</translation>
+      <translation>Rundes Titelbild, dreht sich wie eine CD</translation>
     </message>
   </context>
   <context>
@@ -13038,7 +13038,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Cover</source>
-      <translation>Cover</translation>
+      <translation>Titelbild</translation>
     </message>
     <message>
       <source>A new cover is saved here:</source>
@@ -13290,7 +13290,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Could not embed the cover in %1: %2</source>
-      <translation>Cover konnte nicht in %1 eingebettet werden: %2</translation>
+      <translation>Titelbild konnte nicht in %1 eingebettet werden: %2</translation>
     </message>
     <message>
       <source>Could not remove the cover from %1: %2</source>
@@ -13814,7 +13814,7 @@ Möchten Sie fortfahren?</translation>
     <name>PlexRequest</name>
     <message>
       <source>Retrieving library sections...</source>
-      <translation>Bereiche der Mediathek werden abgerufen …</translation>
+      <translation>Bereiche der Bibliothek werden abgerufen …</translation>
     </message>
     <message>
       <source>No music libraries found on the Plex server.</source>
