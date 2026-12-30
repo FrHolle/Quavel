@@ -26,6 +26,7 @@
 
 #include <QObject>
 #include <QByteArray>
+#include <QTimer>
 #include <QUrl>
 #include <QDateTime>
 #include <QString>
@@ -282,7 +283,14 @@ TEST_F(ChangedRepliesTest, MusicBrainzClient) {
     QObject::connect(&client, &MusicBrainzClient::DiscIdFinished, &client, [&finished]() { ++finished; });
     client.StartMbIdRequest(1, QStringList() << u"mbid1"_s << u"mbid2"_s);
     client.StartDiscIdRequest(u"disc"_s);
-    EXPECT_TRUE(ProcessEventsUntil([&finished]() { return finished == 2; }));
+    EXPECT_TRUE(ProcessEventsUntil([&client, &finished]() {
+      // The client starts its timer with a delay of its own for each request, and a longer one when MusicBrainz is busy.
+      const QList<QTimer*> timers = client.findChildren<QTimer*>(Qt::FindDirectChildrenOnly);
+      for (QTimer *timer : timers) {
+        if (timer->isActive() && timer->interval() > 0) timer->setInterval(0);
+      }
+      return finished == 2;
+    }));
     EXPECT_LE(network->requests(), ChangingNetworkAccessManager::kMaxRequests);
   }
 
