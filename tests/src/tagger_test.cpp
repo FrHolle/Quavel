@@ -6164,6 +6164,52 @@ TEST_F(TaggerTest, TestWAVAudioFileITunesFramesUseInfoComment) {
 
 }
 
+// Regression test: TagLib writes nothing to WAV and AIFF files without any chunk, but returns success, so saving them was reported as successful.
+TEST_F(TaggerTest, TestRIFFFileWithoutChunksIsNotSaved) {
+
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  const QList<std::pair<QString, QByteArray>> files = QList<std::pair<QString, QByteArray>>()
+    << std::make_pair(u"empty.wav"_s, QByteArray("RIFF\x04\x00\x00\x00WAVE", 12))
+    << std::make_pair(u"damaged.wav"_s, QByteArray("RIFF\x0c\x00\x00\x00WAVE\x01\x02\x03\x04\xff\xff\xff\x7f", 20))
+    << std::make_pair(u"empty.aif"_s, QByteArray("FORM\x00\x00\x00\x04" "AIFF", 12));
+  for (const std::pair<QString, QByteArray> &file : files) {
+    const QString filename = directory.filePath(file.first);
+    QFile f(filename);
+    ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+    ASSERT_EQ(file.second.size(), f.write(file.second));
+    f.close();
+
+    Song song;
+    song.set_title(u"Title"_s);
+    song.set_artist(u"Artist"_s);
+    EXPECT_FALSE(WriteSongToFile(song, filename).success()) << file.first.toStdString();
+
+    // The file is not changed.
+    ASSERT_TRUE(f.open(QIODevice::ReadOnly));
+    EXPECT_EQ(file.second, f.readAll()) << file.first.toStdString();
+  }
+
+}
+
+// Damaged files where the tags can be saved are still saved, like without audio data.
+TEST_F(TaggerTest, TestWAVFileWithoutAudioDataIsSaved) {
+
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  const QString filename = directory.filePath(u"nodata.wav"_s);
+  QFile f(filename);
+  ASSERT_TRUE(f.open(QIODevice::WriteOnly));
+  f.write(QByteArray("RIFF\x1c\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x44\xac\x00\x00\x88\x58\x01\x00\x02\x00\x10\x00", 36));
+  f.close();
+
+  Song song;
+  song.set_title(u"Title"_s);
+  EXPECT_TRUE(WriteSongToFile(song, filename).success());
+  EXPECT_EQ(u"Title"_s, ReadSongFromFile(filename).title());
+
+}
+
 // Creates the fields of the INFO tag of a WAV file, and removes its ID3v2 tag.
 void SetWAVInfoTag(const QString &filename, const TagLib::String &title, const TagLib::String &artist) {
 

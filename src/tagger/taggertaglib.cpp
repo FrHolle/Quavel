@@ -1224,7 +1224,41 @@ void TaggerTagLib::KeepASFValueOrder(TagLib::ASF::File *file) {
 
 }
 
-bool TaggerTagLib::SaveFile(TagLib::FileRef *fileref, const TagID3v2Version tag_id3v2_version) {
+namespace {
+
+// Whether the tag which was read from the saved file is the tag which was written.
+bool IsSavedID3v2Tag(const TagLib::ID3v2::Tag *tag, const TagLib::ID3v2::Tag *saved_tag) {
+
+  if (!tag || tag->isEmpty()) return true;
+  if (!saved_tag) return false;
+  return tag->title().stripWhiteSpace() == saved_tag->title().stripWhiteSpace() &&
+         tag->artist().stripWhiteSpace() == saved_tag->artist().stripWhiteSpace() &&
+         tag->album().stripWhiteSpace() == saved_tag->album().stripWhiteSpace();
+
+}
+
+// TagLib returns success when saving WAV and AIFF files without any valid chunk, but writes nothing to them, so the tags are read from the file again.
+bool IsSaved(TagLib::IOStream *stream, TagLib::RIFF::WAV::File *file) {
+
+  stream->seek(0);
+  TagLib::RIFF::WAV::File saved_file(stream, false);
+  if (!saved_file.isValid() || !IsSavedID3v2Tag(file->ID3v2Tag(), saved_file.hasID3v2Tag() ? saved_file.ID3v2Tag() : nullptr)) return false;
+
+  return !file->InfoTag() || file->InfoTag()->isEmpty() || saved_file.hasInfoTag();
+
+}
+
+bool IsSaved(TagLib::IOStream *stream, TagLib::RIFF::AIFF::File *file) {
+
+  stream->seek(0);
+  TagLib::RIFF::AIFF::File saved_file(stream, false);
+  return saved_file.isValid() && IsSavedID3v2Tag(file->tag(), saved_file.hasID3v2Tag() ? saved_file.tag() : nullptr);
+
+}
+
+}  // namespace
+
+bool TaggerTagLib::SaveFile(TagLib::IOStream *stream, TagLib::FileRef *fileref, const TagID3v2Version tag_id3v2_version) {
 
   if (TagLib::ASF::File *file_asf = dynamic_cast<TagLib::ASF::File*>(fileref->file())) {
     KeepASFValueOrder(file_asf);
@@ -1261,11 +1295,11 @@ bool TaggerTagLib::SaveFile(TagLib::FileRef *fileref, const TagID3v2Version tag_
   }
 
   if (TagLib::RIFF::WAV::File *file_wav = dynamic_cast<TagLib::RIFF::WAV::File*>(fileref->file())) {
-    return file_wav->save(TagLib::RIFF::WAV::File::AllTags, TagLib::File::StripOthers, ID3v2VersionToSave(file_wav->hasID3v2Tag() ? file_wav->ID3v2Tag() : nullptr, tag_id3v2_version));
+    return file_wav->save(TagLib::RIFF::WAV::File::AllTags, TagLib::File::StripOthers, ID3v2VersionToSave(file_wav->hasID3v2Tag() ? file_wav->ID3v2Tag() : nullptr, tag_id3v2_version)) && IsSaved(stream, file_wav);
   }
 
   if (TagLib::RIFF::AIFF::File *file_aiff = dynamic_cast<TagLib::RIFF::AIFF::File*>(fileref->file())) {
-    return file_aiff->save(ID3v2VersionToSave(file_aiff->hasID3v2Tag() ? file_aiff->tag() : nullptr, tag_id3v2_version));
+    return file_aiff->save(ID3v2VersionToSave(file_aiff->hasID3v2Tag() ? file_aiff->tag() : nullptr, tag_id3v2_version)) && IsSaved(stream, file_aiff);
   }
 
 #ifdef HAVE_TAGLIB_DSFFILE
@@ -2495,7 +2529,7 @@ TaggerResult TaggerTagLib::WriteFile(const QString &filename, const Song &song, 
     }
   }
 
-  const bool saved = SaveFile(&*fileref, tag_id3v2_version);
+  const bool saved = SaveFile(&*stream, &*fileref, tag_id3v2_version);
 
   // Tear down the TagLib stream first so all writes are flushed and the temporary file is closed before it is copied back.
   fileref.reset();
@@ -3342,7 +3376,7 @@ TaggerResult TaggerTagLib::SaveEmbeddedCover(const QString &filename, const Save
     return TaggerResult::ErrorCode::Unsupported;
   }
 
-  const bool saved = SaveFile(&*fileref);
+  const bool saved = SaveFile(&*stream, &*fileref);
 
   fileref.reset();
   const bool success = CloseWriteStream(&*stream) && saved;
@@ -3532,7 +3566,7 @@ TaggerResult TaggerTagLib::SaveSongPlaycount(const QString &filename, const uint
     return TaggerResult::ErrorCode::Unsupported;
   }
 
-  const bool saved = SaveFile(&*fileref);
+  const bool saved = SaveFile(&*stream, &*fileref);
 
   fileref.reset();
   const bool success = CloseWriteStream(&*stream) && saved;
@@ -3715,7 +3749,7 @@ TaggerResult TaggerTagLib::SaveSongRating(const QString &filename, const float r
     return TaggerResult::ErrorCode::Unsupported;
   }
 
-  const bool saved = SaveFile(&*fileref);
+  const bool saved = SaveFile(&*stream, &*fileref);
   if (!saved) {
     qLog(Error) << "TagLib hasn't been able to save file" << write_guard.working_filename();
   }
@@ -3952,7 +3986,7 @@ TaggerResult TaggerTagLib::SaveLyricsToFile(const QString &filename, const QStri
     }
   }
 
-  const bool saved = SaveFile(&*fileref);
+  const bool saved = SaveFile(&*stream, &*fileref);
   if (!saved) {
     qLog(Error) << "TagLib hasn't been able to save file" << write_guard.working_filename();
   }
@@ -4271,7 +4305,7 @@ TaggerResult TaggerTagLib::WriteProperties(const QString &filename, const QMap<Q
     }
   }
 
-  const bool saved = SaveFile(&*fileref);
+  const bool saved = SaveFile(&*stream, &*fileref);
   if (!saved) {
     qLog(Error) << "TagLib hasn't been able to save file" << write_guard.working_filename();
   }
@@ -4449,7 +4483,7 @@ TaggerResult TaggerTagLib::CopyTags(const QString &input, const QString &output,
     }
   }
 
-  const bool success = SaveFile(&*fileref);
+  const bool success = SaveFile(&*stream, &*fileref);
   fileref.reset();
   stream.reset();
   if (!success || !write_guard.Commit()) {

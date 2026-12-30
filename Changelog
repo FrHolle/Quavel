@@ -2,6 +2,11 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel 5.6.4 (unreleased):
+
+  Bugfixes:
+    * Saving the tags of a damaged WAV or AIFF file, which can't be saved, shows an error instead of reporting success
+
 Quavel 5.6.3 (2026.12.30):
 
   Enhancements:
