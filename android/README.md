@@ -46,7 +46,7 @@ vergrößern die APK um etwa 10 MB.
 Code: `data/AnimatedImage.kt` (Erkennung), `data/FrameSources.kt`,
 `data/CoverAnimation.kt`, `data/ExtraFormats.kt`, `ui/PlayerArtwork.kt`.
 
-**Analyzer im Cover (optional, aus):** Balken in 28 Bändern von 50 Hz bis 16 kHz am unteren Rand des
+**Analyzer im Cover (in den Einstellungen abschaltbar):** Balken in 28 Bändern von 50 Hz bis 16 kHz am unteren Rand des
 Covers im Vollbild-Player, sonst ist die Ebene durchsichtig. Beim runden Cover stehen sie auf dem Rand der
 Scheibe und drehen sich nicht mit. Bei Pause klingen sie aus, bei „Animationen entfernen“ in den
 Systemeinstellungen gibt es keine. Die Töne kommen aus der eigenen Wiedergabe, ohne zusätzliche Berechtigung:

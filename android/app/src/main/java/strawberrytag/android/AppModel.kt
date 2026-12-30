@@ -65,7 +65,7 @@ class Prefs(private val context: Context) {
 
     /** Analyzer unten im Cover des großen Players. */
     var coverAnalyzer: Boolean
-        get() = sp.getBoolean("cover_analyzer", false)
+        get() = sp.getBoolean("cover_analyzer", true)
         set(v) = sp.edit { putBoolean("cover_analyzer", v) }
 
     var coverColors: Boolean
