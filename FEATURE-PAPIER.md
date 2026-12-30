@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-30 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.6.2 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-30 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.6.3 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -431,6 +431,12 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.6.3
+
+Release-Notes: `releases/release-notes-5.6.3.md`. WAV-Dateien nur mit INFO-Tags werden mit ihren Tags angezeigt.
+Vervollständigen und Albumsuche fragen MusicBrainz bei Auslastung mehrmals, auch wenn schon eine Antwort im
+Zwischenspeicher liegt. Discogs-Veröffentlichungen mit gruppierten Titeln vollständig, langer laufender Titel als Laufband.
 
 ### Android 0.9.1
 
