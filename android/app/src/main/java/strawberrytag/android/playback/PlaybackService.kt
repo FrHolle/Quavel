@@ -31,6 +31,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import strawberrytag.android.MainActivity
 import strawberrytag.android.R
+import strawberrytag.android.analyzer.AnalyzerRenderersFactory
 import strawberrytag.android.auto.AutoCallback
 import strawberrytag.android.auto.CarState
 import strawberrytag.android.data.AppLibrary
@@ -67,7 +68,7 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         ServerAccess.init(this)
-        val player = ExoPlayer.Builder(this, DefaultRenderersFactory(this).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON))
+        val player = ExoPlayer.Builder(this, AnalyzerRenderersFactory(this).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON))
             // Titel vom eigenen Server erst hier in die Adresse mit Anmeldung übersetzen.
             .setMediaSourceFactory(DefaultMediaSourceFactory(ServerStreams.dataSourceFactory(this), MidiExtractors()))
             .setAudioAttributes(

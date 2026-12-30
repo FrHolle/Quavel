@@ -48,11 +48,7 @@ fun PlayerArtwork(
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var systemAnimations by remember { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
-    LaunchedEffect(lifecycle) {
-        // Nach einem Besuch in den Systemeinstellungen neu fragen.
-        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { systemAnimations = ValueAnimator.areAnimatorsEnabled() }
-    }
+    val systemAnimations = rememberSystemAnimations()
 
     val picture = rememberSameBytes(data)
     val enabled = animated && systemAnimations
@@ -86,6 +82,18 @@ fun PlayerArtwork(
             Image(shown.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
     }
+}
+
+/** false bei „Animationen entfernen“ in den Systemeinstellungen. */
+@Composable
+internal fun rememberSystemAnimations(): Boolean {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var enabled by remember { mutableStateOf(ValueAnimator.areAnimatorsEnabled()) }
+    LaunchedEffect(lifecycle) {
+        // Nach einem Besuch in den Systemeinstellungen neu fragen.
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { enabled = ValueAnimator.areAnimatorsEnabled() }
+    }
+    return enabled
 }
 
 private class BytesHolder(var data: ByteArray?)

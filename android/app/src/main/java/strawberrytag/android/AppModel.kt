@@ -63,6 +63,11 @@ class Prefs(private val context: Context) {
         get() = sp.getBoolean("spinning_disc", false)
         set(v) = sp.edit { putBoolean("spinning_disc", v) }
 
+    /** Analyzer unten im Cover des großen Players. */
+    var coverAnalyzer: Boolean
+        get() = sp.getBoolean("cover_analyzer", false)
+        set(v) = sp.edit { putBoolean("cover_analyzer", v) }
+
     var coverColors: Boolean
         get() = sp.getBoolean("cover_colors", true)
         set(v) = sp.edit { putBoolean("cover_colors", v) }

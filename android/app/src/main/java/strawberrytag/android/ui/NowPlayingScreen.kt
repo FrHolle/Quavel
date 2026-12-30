@@ -128,6 +128,8 @@ fun NowPlayingScreen(
     currentSong: Song?,
     spinningDisc: Boolean,
     onSpinningDiscChange: (Boolean) -> Unit,
+    /** Analyzer im Cover zeigen. */
+    analyzer: Boolean,
     onCollapse: () -> Unit,
     onEditTags: (Song) -> Unit,
     /** Nur bei Titeln vom eigenen Server. */
@@ -214,7 +216,7 @@ fun NowPlayingScreen(
                 AnimatedContent(panel, transitionSpec = { fadeIn(tween(250)) togetherWith fadeOut(tween(250)) }, label = "panel") { p ->
                     when (p) {
                         Panel.Cover -> SwipeCover(
-                            uri = uri, data = state.artworkData, playing = state.isPlaying, spinning = spinningDisc,
+                            uri = uri, data = state.artworkData, playing = state.isPlaying, spinning = spinningDisc, analyzer = analyzer,
                             onNext = player::next, onPrevious = player::previous, onTap = { panel = Panel.Lyrics },
                         )
                         Panel.Lyrics -> LyricsPanel(
@@ -433,7 +435,7 @@ private fun BottomAction(
 /** Cover mit Wischen für nächsten/vorigen Titel; wahlweise als sich drehende CD wie im Desktop-Miniplayer. */
 @Composable
 private fun SwipeCover(
-    uri: Uri?, data: ByteArray?, playing: Boolean, spinning: Boolean,
+    uri: Uri?, data: ByteArray?, playing: Boolean, spinning: Boolean, analyzer: Boolean,
     onNext: () -> Unit, onPrevious: () -> Unit, onTap: () -> Unit,
 ) {
     val offset = remember { Animatable(0f) }
@@ -476,6 +478,8 @@ private fun SwipeCover(
             shape = RoundedCornerShape(corner),
             sizePx = 1024,
         )
+        // Neben dem Cover statt darin, damit sich die Balken nicht mit der Scheibe drehen.
+        if (analyzer) AnalyzerOverlay(playing, round = spinning, Modifier.fillMaxSize().clip(RoundedCornerShape(corner)))
         if (spinning) {
             // Mittelloch der Scheibe.
             Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.background))

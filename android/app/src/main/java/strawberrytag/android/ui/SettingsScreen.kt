@@ -39,7 +39,7 @@ import androidx.compose.ui.unit.dp
 import strawberrytag.android.R
 import strawberrytag.android.server.ServerAccess
 
-/** Einstellungen der App: eigener Server, Streaming-Qualität, Abgleich der Hörpositionen. */
+/** Einstellungen der App: eigener Server, Streaming-Qualität, Player, Abgleich der Hörpositionen. */
 @Composable
 fun SettingsScreen(
     serverEnabled: Boolean,
@@ -47,6 +47,8 @@ fun SettingsScreen(
     onOpenServer: () -> Unit,
     onOpenSync: () -> Unit,
     onOpenSpokenWorks: () -> Unit,
+    coverAnalyzer: Boolean,
+    onCoverAnalyzerChange: (Boolean) -> Unit,
     onSettingsChanged: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
@@ -88,6 +90,9 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+
+        Section(stringResource(R.string.settings_player))
+        SwitchRow(stringResource(R.string.cover_analyzer), stringResource(R.string.cover_analyzer_hint), coverAnalyzer, onCoverAnalyzerChange)
 
         Section(stringResource(R.string.settings_spoken_section))
         ListItem(

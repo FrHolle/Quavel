@@ -248,6 +248,9 @@
     <string name="quality_original">Original</string>
     <string name="quality_kbps">%1$d kbps</string>
     <string name="quality_permission">“Network state” permission: only for this, the app checks before each song from the server whether the connection uses Wi-Fi or mobile data (metered networks such as a hotspot count as mobile). It reads no network names, locations or other data. Android grants this permission without asking.</string>
+    <string name="settings_player">Player</string>
+    <string name="cover_analyzer">Analyzer in the cover</string>
+    <string name="cover_analyzer_hint">Shows the sound as bars at the bottom of the cover in the full-screen player. Off when “Remove animations” is set in the system settings.</string>
     <string name="settings_spoken_section">Audiobooks, radio plays and podcasts</string>
     <string name="settings_spoken_hint">Recognition by genre and folder, prompt, expiry</string>
     <string name="settings_sync">Sync with other devices</string>

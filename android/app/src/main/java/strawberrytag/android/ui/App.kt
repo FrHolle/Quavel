@@ -97,6 +97,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     var settings by rememberSaveable { mutableStateOf(false) }
     val serverState by app.server.state.collectAsState()
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
+    var coverAnalyzer by remember { mutableStateOf(app.prefs.coverAnalyzer) }
     var songSort by remember { mutableStateOf(app.prefs.songSort) }
     var albumSort by remember { mutableStateOf(app.prefs.albumSort) }
     val tagState by tagModel.state.collectAsState()
@@ -287,6 +288,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                         playerState, app.player, currentSong,
                         spinningDisc = spinning,
                         onSpinningDiscChange = { spinning = it; app.prefs.spinningDisc = it },
+                        // Unter dem Tag-Editor bleibt der Player bestehen, ist aber nicht zu sehen.
+                        analyzer = coverAnalyzer && !editing && !settings,
                         onCollapse = { nowPlaying = false },
                         onEditTags = { actions.editTags(listOf(it)) },
                         serverTrack = serverTrack,
@@ -308,6 +311,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                             onOpenServer = { serverSettings = true },
                             onOpenSync = { syncSettings = true },
                             onOpenSpokenWorks = { spokenSettings = true },
+                            coverAnalyzer = coverAnalyzer,
+                            onCoverAnalyzerChange = { coverAnalyzer = it; app.prefs.coverAnalyzer = it },
                             onSettingsChanged = { app.server.settingsChanged() },
                         )
                     }

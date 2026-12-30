@@ -46,6 +46,14 @@ vergrößern die APK um etwa 10 MB.
 Code: `data/AnimatedImage.kt` (Erkennung), `data/FrameSources.kt`,
 `data/CoverAnimation.kt`, `data/ExtraFormats.kt`, `ui/PlayerArtwork.kt`.
 
+**Analyzer im Cover (optional, aus):** Balken in 28 Bändern von 50 Hz bis 16 kHz am unteren Rand des
+Covers im Vollbild-Player, sonst ist die Ebene durchsichtig. Beim runden Cover stehen sie auf dem Rand der
+Scheibe und drehen sich nicht mit. Bei Pause klingen sie aus, bei „Animationen entfernen“ in den
+Systemeinstellungen gibt es keine. Die Töne kommen aus der eigenen Wiedergabe, ohne zusätzliche Berechtigung:
+`AnalyzerSink` liest an der Tonausgabe mit, die Anzeige nimmt davon die gerade hörbare Stelle, auch bei anderer
+Geschwindigkeit. Mitgelesen und gerechnet wird nur, solange das Cover zu sehen ist (`analyzer/`,
+`ui/AnalyzerOverlay.kt`).
+
 **Sortierung:** Titel nach Name, zuletzt gehört, zuletzt hinzugefügt oder
 Interpret, Alben auch nach Jahr; die Wahl bleibt gespeichert. Fehlende Angaben
 stehen am Ende. Abgespielt wird in der sichtbaren Reihenfolge (`data/Sorting.kt`).

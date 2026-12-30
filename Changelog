@@ -6,6 +6,7 @@ Quavel Android 0.10.0 (unreleased):
 
   Enhancements:
     * Quavel appears in Android Auto, with albums, artists, genres, folders, songs, audiobooks, radio dramas and podcasts. Audiobooks continue there without a question
+    * The full-screen player can show an analyzer at the bottom of the cover, to be switched on in the settings
 
 Quavel 5.6.4 (2026.12.30):
 
