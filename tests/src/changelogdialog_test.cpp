@@ -32,8 +32,8 @@ namespace {
 
 TEST(ChangelogDialogTest, ToHtml) {
 
-  const QString changelog = u"Strawberry Music Player\n=======\nChangelog\n\nQuavel 2.0.0 (unreleased):\n\n  Bugfixes:\n    * First <b>change</b>\n      continued & more\n    * Second change\n\nVersion 1.0.0:\n\n  Some text.\n"_s;
-  EXPECT_EQ(u"<h3>Quavel 2.0.0 (unreleased)</h3><p><b>Bugfixes</b></p><ul><li>First &lt;b&gt;change&lt;/b&gt; continued &amp; more</li><li>Second change</li></ul><h3>Version 1.0.0</h3><p>Some text.</p>"_s, ChangelogDialog::ToHtml(changelog));
+  const QString changelog = u"Strawberry Music Player\n=======\nChangelog\n\nQuavel 2.0.0 (unreleased):\n\n  Bugfixes:\n    * First <b>change</b>\n      continued & more\n    * Second change\n\nVersion 1.0.0:\n\n  Some text.\n\nVersion 0.9.0 (2021.01.01)\n\n    * Old change\n"_s;
+  EXPECT_EQ(u"<h3>Quavel 2.0.0 (unreleased)</h3><p><b>Bugfixes</b></p><ul><li>First &lt;b&gt;change&lt;/b&gt; continued &amp; more</li><li>Second change</li></ul><h3>Version 1.0.0</h3><p>Some text.</p><h3>Version 0.9.0 (2021.01.01)</h3><ul><li>Old change</li></ul>"_s, ChangelogDialog::ToHtml(changelog));
   EXPECT_TRUE(ChangelogDialog::ToHtml(QString()).isEmpty());
 
 }
@@ -44,7 +44,7 @@ TEST(ChangelogDialogTest, ShowsChangelog) {
   QFile file(u":/Changelog"_s);
   ASSERT_TRUE(file.open(QIODevice::ReadOnly));
   const QString changelog = QString::fromUtf8(file.readAll());
-  static const QRegularExpression regex_change(u"^\\s*\\* "_s, QRegularExpression::MultilineOption);
+  static const QRegularExpression regex_change(u"^ *\\* "_s, QRegularExpression::MultilineOption);
   EXPECT_EQ(changelog.count(regex_change), ChangelogDialog::ToHtml(changelog).count(u"<li>"_s));
 
   ChangelogDialog dialog;

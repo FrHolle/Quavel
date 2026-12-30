@@ -81,13 +81,14 @@ QString ChangelogDialog::ToHtml(const QString &changelog) {
   for (const QString &line : lines) {
     const QString text = line.trimmed();
     const bool indented = line.startsWith(u' ') || line.startsWith(u'\t');
-    const bool version = !indented && text.endsWith(u':');
+    // Old versions have no colon after the date.
+    const bool version = !indented && (text.endsWith(u':') || text.endsWith(u')'));
     if (version) in_versions = true;
     if (!in_versions || text.isEmpty()) continue;
 
     if (version) {
       finish_list();
-      html += "<h3>"_L1 + text.chopped(1).toHtmlEscaped() + "</h3>"_L1;
+      html += "<h3>"_L1 + (text.endsWith(u':') ? text.chopped(1) : text).toHtmlEscaped() + "</h3>"_L1;
     }
     else if (text.startsWith("* "_L1)) {
       finish_change();
