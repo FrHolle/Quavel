@@ -6164,6 +6164,191 @@ TEST_F(TaggerTest, TestWAVAudioFileITunesFramesUseInfoComment) {
 
 }
 
+// Creates the fields of the INFO tag of a WAV file, and removes its ID3v2 tag.
+void SetWAVInfoTag(const QString &filename, const TagLib::String &title, const TagLib::String &artist) {
+
+  TagLib::RIFF::WAV::File file(TagLibFileName(filename).data());
+  ASSERT_TRUE(file.isValid());
+  TagLib::RIFF::Info::Tag *tag = file.InfoTag();
+  tag->setTitle(title);
+  tag->setArtist(artist);
+  tag->setAlbum("Info album");
+  tag->setGenre("Info genre");
+  tag->setComment("Info comment");
+  tag->setYear(1999);
+  tag->setTrack(7);
+  ASSERT_TRUE(file.save(TagLib::RIFF::WAV::File::Info));
+  ASSERT_FALSE(file.hasID3v2Tag());
+
+}
+
+// Regression test: the tags of a WAV file which only has an INFO tag were not read, except for the comment, and saving the file removed them.
+TEST_F(TaggerTest, TestWAVAudioFileInfoTagOnly) {
+
+  TemporaryResource r(u":/audio/strawberry.wav"_s);
+  const QString title = u"Übermäßig schön – 夜"_s;
+  SetWAVInfoTag(r.fileName(), TaggerTagLib::QStringToTagLibString(title), TaggerTagLib::QStringToTagLibString(u"Ärzte"_s));
+
+  Song song = ReadSongFromFile(r.fileName());
+  EXPECT_EQ(title, song.title());
+  EXPECT_EQ(u"Ärzte"_s, song.artist());
+  EXPECT_EQ(u"Info album"_s, song.album());
+  EXPECT_EQ(u"Info genre"_s, song.genre());
+  EXPECT_EQ(u"Info comment"_s, song.comment());
+  EXPECT_EQ(1999, song.year());
+  EXPECT_EQ(7, song.track());
+
+  // Saving another tag keeps all tags, in both tags of the file.
+  song.set_albumartist(u"Album artist"_s);
+  ASSERT_TRUE(WriteSongToFile(song, r.fileName()).success());
+  song = ReadSongFromFile(r.fileName());
+  EXPECT_EQ(title, song.title());
+  EXPECT_EQ(u"Ärzte"_s, song.artist());
+  EXPECT_EQ(u"Album artist"_s, song.albumartist());
+  EXPECT_EQ(1999, song.year());
+  EXPECT_EQ(7, song.track());
+
+  // A changed value is changed in both tags, and a removed value doesn't come back from the INFO tag.
+  song.set_title(u"Neuer Titel"_s);
+  song.set_artist(QString());
+  song.set_album(QString());
+  song.set_genre(QString());
+  song.set_comment(QString());
+  song.set_year(-1);
+  song.set_track(-1);
+  ASSERT_TRUE(WriteSongToFile(song, r.fileName()).success());
+  song = ReadSongFromFile(r.fileName());
+  EXPECT_EQ(u"Neuer Titel"_s, song.title());
+  EXPECT_EQ(QString(), song.artist());
+  EXPECT_EQ(QString(), song.album());
+  EXPECT_EQ(QString(), song.genre());
+  EXPECT_EQ(QString(), song.comment());
+  EXPECT_EQ(-1, song.year());
+  EXPECT_EQ(-1, song.track());
+  {
+    TagLib::RIFF::WAV::File file(TagLibFileName(r.fileName()).data());
+    ASSERT_TRUE(file.isValid());
+    EXPECT_EQ(TagLib::String("Neuer Titel"), file.ID3v2Tag()->title());
+    EXPECT_EQ(TagLib::String("Neuer Titel"), file.InfoTag()->title());
+    EXPECT_TRUE(file.InfoTag()->artist().isEmpty());
+  }
+
+  // Removing the last value too.
+  song.set_title(QString());
+  song.set_albumartist(QString());
+  ASSERT_TRUE(WriteSongToFile(song, r.fileName()).success());
+  EXPECT_EQ(QString(), ReadSongFromFile(r.fileName()).title());
+
+}
+
+// The values of the ID3v2 tag are used before the values of the INFO tag, a value the ID3v2 tag doesn't have is read from the INFO tag.
+TEST_F(TaggerTest, TestWAVAudioFileID3v2TagBeforeInfoTag) {
+
+  TemporaryResource r(u":/audio/strawberry.wav"_s);
+  SetWAVInfoTag(r.fileName(), "Info title", "Info artist");
+  {
+    TagLib::RIFF::WAV::File file(TagLibFileName(r.fileName()).data());
+    ASSERT_TRUE(file.isValid());
+    file.ID3v2Tag()->setTitle("ID3v2 title");
+    file.ID3v2Tag()->setYear(2020);
+    ASSERT_TRUE(file.save());
+  }
+
+  const Song song = ReadSongFromFile(r.fileName());
+  EXPECT_EQ(u"ID3v2 title"_s, song.title());
+  EXPECT_EQ(2020, song.year());
+  EXPECT_EQ(u"Info artist"_s, song.artist());
+  EXPECT_EQ(u"Info album"_s, song.album());
+  EXPECT_EQ(7, song.track());
+
+}
+
+// An ID3v2 tag with only a play count or rating doesn't hide the values of the INFO tag, and saving them doesn't change the INFO tag.
+TEST_F(TaggerTest, TestWAVAudioFileInfoTagWithOnlyRatingInID3v2Tag) {
+
+  TemporaryResource r(u":/audio/strawberry.wav"_s);
+  SetWAVInfoTag(r.fileName(), "Info title", "Info artist");
+  Song song = ReadSongFromFile(r.fileName());
+  song.set_rating(0.8F);
+  tagger_client_->SaveSongRatingBlocking(r.fileName(), 0.8F);
+
+  song = ReadSongFromFile(r.fileName());
+  EXPECT_FLOAT_EQ(0.8F, song.rating());
+  EXPECT_EQ(u"Info title"_s, song.title());
+  EXPECT_EQ(u"Info artist"_s, song.artist());
+
+}
+
+// An ID3v2 tag without frames doesn't hide the values of the INFO tag, for example when another program removed its frames.
+TEST_F(TaggerTest, TestWAVAudioFileInfoTagWithEmptyID3v2Tag) {
+
+  TemporaryResource r(u":/audio/strawberry.wav"_s);
+  SetWAVInfoTag(r.fileName(), "Info title", "Info artist");
+  {
+    // An ID3v2.4 tag with only padding in an "ID3 " chunk at the end.
+    QFile file(r.fileName());
+    ASSERT_TRUE(file.open(QIODevice::ReadWrite));
+    QByteArray data = file.readAll();
+    data += QByteArray("ID3 \x14\x00\x00\x00", 8) + QByteArray("ID3\x04\x00\x00\x00\x00\x00\x0A", 10) + QByteArray(10, '\0');
+    const quint32 size = static_cast<quint32>(data.size() - 8);
+    for (int i = 0; i < 4; ++i) data[4 + i] = static_cast<char>((size >> (8 * i)) & 0xFF);
+    ASSERT_TRUE(file.seek(0));
+    ASSERT_EQ(data.size(), file.write(data));
+  }
+  {
+    TagLib::RIFF::WAV::File file(TagLibFileName(r.fileName()).data());
+    ASSERT_TRUE(file.hasID3v2Tag());
+    ASSERT_TRUE(file.ID3v2Tag()->isEmpty());
+  }
+
+  const Song song = ReadSongFromFile(r.fileName());
+  EXPECT_EQ(u"Info title"_s, song.title());
+  EXPECT_EQ(u"Info artist"_s, song.artist());
+
+}
+
+// The text of an INFO tag has no defined encoding, programs on Windows write it in the local encoding, TagLib reads only UTF-8.
+TEST_F(TaggerTest, TestWAVAudioFileInfoTagLocalEncoding) {
+
+  TemporaryResource r(u":/audio/strawberry.wav"_s);
+  SetWAVInfoTag(r.fileName(), "Xber", "Info artist");
+  {
+    QFile file(r.fileName());
+    ASSERT_TRUE(file.open(QIODevice::ReadWrite));
+    QByteArray data = file.readAll();
+    ASSERT_EQ(1, data.count("Xber"));
+    // The euro sign is different from Latin-1.
+    data.replace("Xber", "\xDC" "b\x80r");
+    ASSERT_TRUE(file.seek(0));
+    ASSERT_EQ(data.size(), file.write(data));
+  }
+
+  Song song = ReadSongFromFile(r.fileName());
+  EXPECT_EQ(u"Üb€r"_s, song.title());
+  ASSERT_TRUE(WriteSongToFile(song, r.fileName()).success());
+  EXPECT_EQ(u"Üb€r"_s, ReadSongFromFile(r.fileName()).title());
+
+}
+
+// Removing a field with the properties of the file also removes it from the INFO tag.
+TEST_F(TaggerTest, TestWAVAudioFileInfoTagProperties) {
+
+  TemporaryResource r(u":/audio/strawberry.wav"_s);
+  SetWAVInfoTag(r.fileName(), "Info title", "Info artist");
+
+  const TaggerTagLib tagger;
+  QMap<QString, QStringList> properties;
+  ASSERT_TRUE(tagger.ReadProperties(r.fileName(), &properties).success());
+  EXPECT_EQ(QStringList() << u"Info title"_s, properties.value(u"TITLE"_s));
+  properties.remove(u"ARTIST"_s);
+  ASSERT_TRUE(tagger.WriteProperties(r.fileName(), properties, nullptr).success());
+
+  const Song song = ReadSongFromFile(r.fileName());
+  EXPECT_EQ(u"Info title"_s, song.title());
+  EXPECT_EQ(QString(), song.artist());
+
+}
+
 // Regression test: when the first frame of iTunes was empty, TagLib read the comment from the ID3v1 tag, and the comment was saved to that frame.
 // A comments frame with a description is not the comment, so the ID3v1 comment is used, and the frame is kept.
 TEST_F(TaggerTest, TestMP3AudioFileITunesFramesUseID3v1CommentAfterEmptyFrame) {

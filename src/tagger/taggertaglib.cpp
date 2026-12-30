@@ -106,6 +106,7 @@
 #include <QStringList>
 #include <QRegularExpression>
 #include <QRegularExpressionMatch>
+#include <QStringDecoder>
 #include <QFile>
 #include <QFileInfo>
 #include <QUrl>
@@ -1061,7 +1062,46 @@ std::optional<int> TaggerTagLib::ASFOriginalYear(const TagLib::ASF::AttributeLis
 
 }
 
-TaggerTagLib::TaggerTagLib() : factory_(new TagLibFileRefFactory) {}
+namespace {
+
+// The text of an INFO tag of a WAV file has no defined encoding. TagLib only reads UTF-8, other text would be lost.
+// Text which is not valid UTF-8 is read as Windows-1252, which most programs on Windows write, the text is always written as UTF-8.
+class InfoStringHandler : public TagLib::RIFF::Info::StringHandler {
+ public:
+  TagLib::String parse(const TagLib::ByteVector &data) const override {
+    QByteArray text(data.data(), static_cast<qsizetype>(data.size()));
+    const qsizetype null_index = text.indexOf('\0');
+    if (null_index != -1) text.truncate(null_index);
+    QStringDecoder decoder(QStringDecoder::Utf8);
+    QString result = decoder(text);
+    if (decoder.hasError()) {
+      // The characters 0x80 to 0x9F, which are different from Latin-1, the five undefined ones are kept.
+      static constexpr char16_t kWindows1252[] = {
+        0x20AC, 0x0081, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021, 0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0x008D, 0x017D, 0x008F,
+        0x0090, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014, 0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0x009D, 0x017E, 0x0178
+      };
+      result = QString::fromLatin1(text);
+      for (QChar &c : result) {
+        if (c.unicode() >= 0x80 && c.unicode() <= 0x9F) c = QChar(kWindows1252[c.unicode() - 0x80]);
+      }
+    }
+    return TaggerTagLib::QStringToTagLibString(result);
+  }
+};
+
+}  // namespace
+
+TaggerTagLib::TaggerTagLib() : factory_(new TagLibFileRefFactory) {
+
+  // TagLib keeps the pointer, and has one handler for all files, so it's set once and never deleted.
+  static const InfoStringHandler *info_string_handler = []() {
+    const InfoStringHandler *handler = new InfoStringHandler;
+    TagLib::RIFF::Info::Tag::setStringHandler(handler);
+    return handler;
+  }();
+  Q_UNUSED(info_string_handler)
+
+}
 
 TaggerTagLib::~TaggerTagLib() {
   delete factory_;
@@ -1381,9 +1421,17 @@ TaggerResult TaggerTagLib::Read(const SharedPtr<TagLib::FileRef> &fileref, Song 
     if (file_wav->hasID3v2Tag()) {
       ParseID3v2Tags(file_wav->ID3v2Tag(), disc, compilation, song);
     }
-    // The comment is read from the INFO tag when the ID3v2 tag only has comments frames with a description, like TagLib does when the ID3v2 tag has no comment.
-    if (song.comment().isEmpty() && file_wav->hasInfoTag()) {
-      song.set_comment(file_wav->InfoTag()->comment());
+    // The values which the ID3v2 tag doesn't have are read from the INFO tag, the tag of a WAV file is only its ID3v2 tag with TagLib 1.
+    // The comment is also read from the INFO tag when the ID3v2 tag only has comments frames with a description, like TagLib does when the ID3v2 tag has no comment.
+    if (file_wav->hasInfoTag()) {
+      const TagLib::RIFF::Info::Tag *info_tag = file_wav->InfoTag();
+      if (song.title().isEmpty()) song.set_title(info_tag->title());
+      if (song.artist().isEmpty()) song.set_artist(info_tag->artist());
+      if (song.album().isEmpty()) song.set_album(info_tag->album());
+      if (song.genre().isEmpty()) song.set_genre(info_tag->genre());
+      if (song.comment().isEmpty()) song.set_comment(info_tag->comment());
+      if (song.year() <= 0) song.set_year(static_cast<int>(info_tag->year()));
+      if (song.track() <= 0) song.set_track(static_cast<int>(info_tag->track()));
     }
   }
 
@@ -2201,6 +2249,17 @@ TaggerResult TaggerTagLib::WriteFile(const QString &filename, const Song &song, 
         tag->setYear(year);
       }
       tag->setTrack(song.track() <= 0 ? 0 : static_cast<uint>(song.track()));
+      // An existing INFO tag of a WAV file gets the same values, with TagLib 1 only the ID3v2 tag is set above, and a removed value would be read from the INFO tag again.
+      if (TagLib::RIFF::WAV::File *file_wav = dynamic_cast<TagLib::RIFF::WAV::File*>(fileref->file()); file_wav && file_wav->hasInfoTag()) {
+        TagLib::RIFF::Info::Tag *info_tag = file_wav->InfoTag();
+        info_tag->setTitle(QStringToTagLibString(song.title()));
+        info_tag->setArtist(QStringToTagLibString(song.artist()));
+        info_tag->setAlbum(QStringToTagLibString(song.album()));
+        info_tag->setGenre(QStringToTagLibString(song.genre()));
+        info_tag->setComment(QStringToTagLibString(song.comment()));
+        if (year != info_tag->year()) info_tag->setYear(year);
+        if (song.track() <= 0 || static_cast<uint>(song.track()) != info_tag->track()) info_tag->setTrack(song.track() <= 0 ? 0 : static_cast<uint>(song.track()));
+      }
     }
   }
 
