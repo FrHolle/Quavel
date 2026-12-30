@@ -5001,6 +5001,10 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <translation>Zum Suchfeld springen</translation>
     </message>
     <message>
+      <source>Changelog...</source>
+      <translation>Changelog …</translation>
+    </message>
+    <message>
       <source>Keyboard shortcuts...</source>
       <translation>Tastenkürzel …</translation>
     </message>
@@ -12872,6 +12876,13 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Tag-Tabelle</translation>
     </message>
 </context>
+  <context>
+    <name>ChangelogDialog</name>
+    <message>
+      <source>Changelog</source>
+      <translation>Changelog</translation>
+    </message>
+  </context>
   <context>
     <name>ShortcutsDialog</name>
     <message>

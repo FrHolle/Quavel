@@ -166,7 +166,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 | **Portable-Modus** | Einstellungen, Datenbank und Cache im Ordner `portable` neben dem Programm | |
 | **Import** | Einstellungen, Bibliothek und Cover aus Strawberry oder Clementine in eine portable Kopie | Werkzeuge → *Aus Strawberry / Clementine importieren …* |
 
-Alle Tastenkürzel: *Hilfe → Tastenkürzel …*, mit Suchfeld.
+Alle Tastenkürzel: *Hilfe → Tastenkürzel …*, mit Suchfeld. Alle Änderungen: *Hilfe → Changelog …*.
 
 Die ausführliche Bedienung steht in [STRAWBERRYTAG.md](STRAWBERRYTAG.md),
 der Funktionsumfang mit Grenzen und Historie im [FEATURE-PAPIER.md](FEATURE-PAPIER.md).

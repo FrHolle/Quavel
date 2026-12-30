@@ -130,6 +130,7 @@
 #include "engine/enginebase.h"
 #include "dialogs/errordialog.h"
 #include "dialogs/aboutdialog.h"
+#include "dialogs/changelogdialog.h"
 #include "dialogs/shortcutsdialog.h"
 #include "dialogs/welcomedialog.h"
 #include "import/importdialog.h"
@@ -693,6 +694,9 @@ MainWindow::MainWindow(Application *app,
   ui_->menu_help->insertAction(ui_->action_about_strawberry, action_shortcuts);
   ui_->menu_help->insertSeparator(ui_->action_about_strawberry);
   QObject::connect(action_shortcuts, &QAction::triggered, this, &MainWindow::ShowShortcutsDialog);
+  QAction *action_changelog = new QAction(IconLoader::Load(u"dialog-information"_s), tr("Changelog..."), this);
+  ui_->menu_help->insertAction(ui_->action_about_strawberry, action_changelog);
+  QObject::connect(action_changelog, &QAction::triggered, this, &MainWindow::ShowChangelogDialog);
   QObject::connect(ui_->action_shuffle, &QAction::triggered, &*app_->playlist_manager(), &PlaylistManager::ShuffleCurrent);
   QObject::connect(ui_->action_open_file, &QAction::triggered, this, &MainWindow::AddFile);
   QObject::connect(ui_->action_open_cd, &QAction::triggered, this, &MainWindow::AddCDTracks);
@@ -3830,6 +3834,14 @@ void MainWindow::ShowAboutDialog() {
 
   about_dialog_->show();
   about_dialog_->raise();
+
+}
+
+void MainWindow::ShowChangelogDialog() {
+
+  changelog_dialog_->show();
+  changelog_dialog_->raise();
+  changelog_dialog_->activateWindow();
 
 }
 

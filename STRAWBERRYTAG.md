@@ -18,6 +18,9 @@ nicht nach einem Update.
 Warteschlange, von „Tags bearbeiten“ und die globalen. Das Suchfeld findet
 Befehle und Tasten.
 
+**Hilfe → Changelog …** zeigt die Änderungen aller Versionen, die neueste
+zuerst (auf Englisch).
+
 Knöpfe, die nur ein Symbol zeigen, und die Listen und Suchfelder haben Namen
 für Screenreader.
 

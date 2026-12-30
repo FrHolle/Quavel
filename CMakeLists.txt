@@ -851,6 +851,7 @@ set(SOURCES
   src/settings/transcodersettingspage.cpp
 
   src/dialogs/aboutdialog.cpp
+  src/dialogs/changelogdialog.cpp
 
   src/import/playerimporter.cpp
   src/import/clementinesmartplaylist.cpp
@@ -1223,6 +1224,7 @@ set(HEADERS
   src/settings/transcodersettingspage.h
 
   src/dialogs/aboutdialog.h
+  src/dialogs/changelogdialog.h
 
   src/import/importdialog.h
   src/dialogs/errordialog.h

@@ -68,6 +68,7 @@
 class QToolButton;
 
 class AboutDialog;
+class ChangelogDialog;
 class ShortcutsDialog;
 class Appearance;
 class Console;
@@ -268,6 +269,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 
   void ShowAboutDialog();
   void ShowShortcutsDialog();
+  void ShowChangelogDialog();
   void ShowWelcomeDialog();
   void ShowImportDialog();
   void ShowErrorDialog(const QString &message);
@@ -402,6 +404,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   Lazy<ErrorDialog> error_dialog_;
   Lazy<AboutDialog> about_dialog_;
   Lazy<ShortcutsDialog> shortcuts_dialog_;
+  Lazy<ChangelogDialog> changelog_dialog_;
   Lazy<Console> console_;
   Lazy<TagEditor> tag_editor_;
   QPointer<Playlist> tag_editor_playlist_;
