@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-30 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.6.3 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-30 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.6.4 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -431,6 +431,11 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.6.4
+
+Release-Notes: `releases/release-notes-5.6.4.md`. Changelog im Programm (`src/dialogs/changelogdialog.cpp`). Lassen sich
+beschädigte WAV- und AIFF-Dateien nicht speichern, wird ein Fehler gemeldet (`TaggerTagLib::SaveFile`).
 
 ### Quavel 5.6.3
 
