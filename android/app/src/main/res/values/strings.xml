@@ -393,6 +393,7 @@
     <string name="age_bad_key">The key is invalid.</string>
     <string name="age_uses_passphrase">The file is encrypted with a passphrase.</string>
     <string name="age_other_key">The file is encrypted with another key.</string>
+    <string name="age_no_proof">The file has no proof that it was written with the key of the sync folder. Update Quavel on that device, or delete the device\'s folder if it isn\'t used anymore.</string>
     <string name="age_no_passphrase">The file is not encrypted with a passphrase.</string>
     <string name="age_too_expensive">The encrypted file needs too much memory to decrypt.</string>
     <string name="age_wrong_passphrase">The passphrase is wrong.</string>

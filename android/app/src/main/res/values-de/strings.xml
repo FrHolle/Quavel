@@ -393,6 +393,7 @@
     <string name="age_bad_key">Der Schlüssel ist ungültig.</string>
     <string name="age_uses_passphrase">Die Datei ist mit einer Passphrase verschlüsselt.</string>
     <string name="age_other_key">Die Datei ist mit einem anderen Schlüssel verschlüsselt.</string>
+    <string name="age_no_proof">Der Datei fehlt der Nachweis, dass sie mit dem Schlüssel des Sync-Ordners geschrieben wurde. Quavel auf diesem Gerät aktualisieren oder den Ordner des Geräts löschen, wenn es nicht mehr genutzt wird.</string>
     <string name="age_no_passphrase">Die Datei ist nicht mit einer Passphrase verschlüsselt.</string>
     <string name="age_too_expensive">Die verschlüsselte Datei braucht zu viel Speicher zum Entschlüsseln.</string>
     <string name="age_wrong_passphrase">Die Passphrase ist falsch.</string>

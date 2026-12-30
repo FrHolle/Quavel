@@ -262,7 +262,7 @@ bool SyncFolder::ReadDevice(const QString &device_id, const QByteArray &identity
   if (!ReadFile(DeviceFile(device_id), &data, error)) return false;
   if (encryption_ == Encryption::Age) {
     QByteArray plaintext;
-    if (!SyncAge::DecryptWithIdentity(data, identity, &plaintext, error)) return false;
+    if (!SyncAge::DecryptWithProof(data, identity, &plaintext, error)) return false;
     data = plaintext;
   }
   return DecodeRecords(data, device_id, records, error);
@@ -315,7 +315,8 @@ bool SyncFolder::WriteOwnDevice(const QString &own_device_id, const QList<Resume
 
   QByteArray data = EncodeRecords(own_device_id, own, app);
   if (encryption_ == Encryption::Age) {
-    data = SyncAge::EncryptToRecipient(data, recipient_);
+    // IsKeyOfFolder was checked above, so this is the public key of the folder.
+    data = SyncAge::EncryptWithProof(data, identity);
     if (data.isEmpty()) {
       if (error) *error = Tr("Could not encrypt the resume positions.");
       return false;

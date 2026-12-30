@@ -27,6 +27,8 @@ object Age {
     private const val VERSION_LINE = "age-encryption.org/v1"
     private const val X25519_LABEL = "age-encryption.org/v1/X25519"
     private const val SCRYPT_LABEL = "age-encryption.org/v1/scrypt"
+    private const val PROOF_TYPE = "strawberrytag-proof"
+    private const val PROOF_LABEL = "strawberrytag-sync/v1/proof"
     private const val IDENTITY_HRP = "age-secret-key-"
     private const val RECIPIENT_HRP = "age"
     private const val COLUMNS = 64
@@ -54,15 +56,24 @@ object Age {
     fun isAgeFile(data: ByteArray): Boolean = data.size > VERSION_LINE.length &&
         String(data, 0, VERSION_LINE.length + 1, Charsets.ISO_8859_1) == "$VERSION_LINE\n"
 
-    fun encryptToRecipient(plaintext: ByteArray, recipient: ByteArray): ByteArray {
+    fun encryptToRecipient(plaintext: ByteArray, recipient: ByteArray): ByteArray = encryptToX25519(plaintext, recipient, null)
+
+    /**
+     * Verschlüsselt für den eigenen öffentlichen Schlüssel, mit einem Nachweis, dass der Schreiber die Identität hat und nicht nur den
+     * öffentlichen Schlüssel. Der Nachweis ist ein eigener Abschnitt im Kopf, den `age` und ältere Versionen übergehen.
+     */
+    fun encryptWithProof(plaintext: ByteArray, identity: ByteArray): ByteArray = encryptToX25519(plaintext, recipientOf(identity), identity)
+
+    private fun encryptToX25519(plaintext: ByteArray, recipient: ByteArray, proofIdentity: ByteArray?): ByteArray {
         require(recipient.size == X25519.KEY_SIZE)
         val fileKey = randomBytes(FILE_KEY_SIZE)
         val ephemeral = randomBytes(X25519.KEY_SIZE)
         val ephemeralPublic = X25519.publicKey(ephemeral)
         val shared = X25519.sharedSecret(ephemeral, recipient) ?: throw SyncException(R.string.age_bad_recipient)
         val wrapKey = hkdf(shared, ephemeralPublic + recipient, X25519_LABEL)
-        val stanza = Stanza(listOf("X25519", b64(ephemeralPublic)), seal(wrapKey, ByteArray(12), fileKey))
-        return encryptWithStanzas(plaintext, fileKey, stanza)
+        val stanzas = mutableListOf(Stanza(listOf("X25519", b64(ephemeralPublic)), seal(wrapKey, ByteArray(12), fileKey)))
+        if (proofIdentity != null) stanzas += Stanza(listOf(PROOF_TYPE), proof(proofIdentity, fileKey))
+        return encryptWithStanzas(plaintext, fileKey, stanzas)
     }
 
     fun encryptWithPassphrase(plaintext: ByteArray, passphrase: String, logN: Int = DEFAULT_SCRYPT_LOG_N): ByteArray {
@@ -71,10 +82,18 @@ object Age {
         val salt = randomBytes(SALT_SIZE)
         val wrapKey = scrypt(passphrase, salt, logN)
         val stanza = Stanza(listOf("scrypt", b64(salt), logN.toString()), seal(wrapKey, ByteArray(12), fileKey))
-        return encryptWithStanzas(plaintext, fileKey, stanza)
+        return encryptWithStanzas(plaintext, fileKey, listOf(stanza))
     }
 
-    fun decryptWithIdentity(ciphertext: ByteArray, identity: ByteArray): ByteArray {
+    /** Nur wer die Identität hat, kann den Nachweis für den Dateischlüssel bilden; der Dateischlüssel sichert den Rest der Datei. */
+    private fun proof(identity: ByteArray, fileKey: ByteArray): ByteArray = hmac(hkdf(identity, ByteArray(0), PROOF_LABEL), fileKey)
+
+    fun decryptWithIdentity(ciphertext: ByteArray, identity: ByteArray): ByteArray = decryptX25519(ciphertext, identity, false)
+
+    /** Wie [decryptWithIdentity], lehnt aber Dateien ohne gültigen Nachweis von [encryptWithProof] ab. */
+    fun decryptWithProof(ciphertext: ByteArray, identity: ByteArray): ByteArray = decryptX25519(ciphertext, identity, true)
+
+    private fun decryptX25519(ciphertext: ByteArray, identity: ByteArray, needsProof: Boolean): ByteArray {
         val header = parseHeader(ciphertext)
         if (identity.size != X25519.KEY_SIZE) throw SyncException(R.string.age_bad_key)
         val ownPublic = X25519.publicKey(identity)
@@ -86,7 +105,13 @@ object Age {
             val shared = X25519.sharedSecret(identity, ephemeralPublic) ?: continue
             val wrapKey = hkdf(shared, ephemeralPublic + ownPublic, X25519_LABEL)
             val fileKey = open(wrapKey, ByteArray(12), stanza.body)
-            if (fileKey != null && fileKey.size == FILE_KEY_SIZE) return decryptPayload(ciphertext, header, fileKey)
+            if (fileKey != null && fileKey.size == FILE_KEY_SIZE) {
+                if (needsProof) {
+                    val proof = proof(identity, fileKey)
+                    if (header.stanzas.none { it.args == listOf(PROOF_TYPE) && constantTimeEquals(it.body, proof) }) throw SyncException(R.string.age_no_proof)
+                }
+                return decryptPayload(ciphertext, header, fileKey)
+            }
         }
         throw SyncException(R.string.age_other_key)
     }
@@ -161,8 +186,8 @@ object Age {
         }
     }
 
-    private fun encryptWithStanzas(plaintext: ByteArray, fileKey: ByteArray, stanza: Stanza): ByteArray {
-        val header = "$VERSION_LINE\n" + encodeStanza(stanza) + "---"
+    private fun encryptWithStanzas(plaintext: ByteArray, fileKey: ByteArray, stanzas: List<Stanza>): ByteArray {
+        val header = "$VERSION_LINE\n" + stanzas.joinToString("", transform = ::encodeStanza) + "---"
         val headerBytes = header.toByteArray(Charsets.ISO_8859_1)
         val mac = hmac(hkdf(fileKey, ByteArray(0), "header"), headerBytes)
         val nonce = randomBytes(NONCE_SIZE)

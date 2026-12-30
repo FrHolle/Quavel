@@ -3,7 +3,9 @@
 Files encrypted by the desktop (`desktop-*`) and by the Android app
 (`android-*`). Each side decrypts the files of the other (desktop:
 `SyncInteropTest` in `tests/src/sync_test.cpp`, Android: `InteropTest.kt`),
-and its own, so files written by older versions stay readable.
+and its own, so files written by older versions stay readable. The device
+files in the folders have the proof stanza of `docs/sync-format-v1.md`;
+device files without it, from versions before it, are refused.
 
 - `identity.txt`: the X25519 identity the `*-x25519-<size>.age` files are
   encrypted to. The plaintext is the byte pattern `(i * 7) & 0xff` of the

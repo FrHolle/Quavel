@@ -43,6 +43,8 @@ namespace {
 constexpr char kVersionLine[] = "age-encryption.org/v1";
 constexpr char kX25519Label[] = "age-encryption.org/v1/X25519";
 constexpr char kScryptLabel[] = "age-encryption.org/v1/scrypt";
+constexpr char kProofType[] = "strawberrytag-proof";
+constexpr char kProofLabel[] = "strawberrytag-sync/v1/proof";
 constexpr char kIdentityHrp[] = "age-secret-key-";
 constexpr char kRecipientHrp[] = "age";
 constexpr int kColumns = 64;
@@ -453,6 +455,91 @@ bool DecryptPayload(const QByteArray &data, const Header &header, const QByteArr
 
 }
 
+// Only someone who has the identity can make it for the file key, and only who made or decrypted the file knows the file key.
+// The file key authenticates the rest of the file, so the proof can't be moved to another file.
+QByteArray Proof(const QByteArray &identity, const QByteArray &file_key) {
+  const QByteArray key = Hkdf(identity, QByteArray(), kProofLabel);
+  return key.isEmpty() ? QByteArray() : HmacSha256(key, file_key);
+}
+
+bool HasProof(const Header &header, const QByteArray &identity, const QByteArray &file_key) {
+
+  const QByteArray proof = Proof(identity, file_key);
+  if (proof.isEmpty()) return false;
+  return std::any_of(header.stanzas.cbegin(), header.stanzas.cend(), [&proof](const Stanza &stanza) {
+    return stanza.args.size() == 1 && stanza.args.first() == kProofType && stanza.body.size() == proof.size() && CRYPTO_memcmp(stanza.body.constData(), proof.constData(), static_cast<size_t>(proof.size())) == 0;
+  });
+
+}
+
+QByteArray EncryptToX25519(const QByteArray &plaintext, const QByteArray &recipient, const QByteArray &proof_identity) {
+
+  if (recipient.size() != kX25519KeySize) return QByteArray();
+  const QByteArray file_key = RandomBytes(kFileKeySize);
+  const QByteArray ephemeral = RandomBytes(kX25519KeySize);
+  const QByteArray ephemeral_public = X25519PublicKey(ephemeral);
+  const QByteArray shared = X25519(ephemeral, recipient);
+  if (file_key.isEmpty() || ephemeral_public.isEmpty() || shared.isEmpty()) return QByteArray();
+  const QByteArray wrap_key = Hkdf(shared, ephemeral_public + recipient, kX25519Label);
+  Stanza stanza;
+  stanza.args << "X25519" << EncodeB64(ephemeral_public);
+  stanza.body = Seal(wrap_key, ZeroNonce(), file_key);
+  if (wrap_key.isEmpty() || stanza.body.isEmpty()) return QByteArray();
+  QList<Stanza> stanzas;
+  stanzas << stanza;
+  if (!proof_identity.isEmpty()) {
+    Stanza proof;
+    proof.args << kProofType;
+    proof.body = Proof(proof_identity, file_key);
+    if (proof.body.isEmpty()) return QByteArray();
+    stanzas << proof;
+  }
+  return EncryptWithStanzas(plaintext, file_key, stanzas);
+
+}
+
+bool DecryptX25519(const QByteArray &ciphertext, const QByteArray &identity, const bool needs_proof, QByteArray *plaintext, QString *error) {
+
+  Header header;
+  if (!ParseHeader(ciphertext, &header, error)) return false;
+  const QByteArray own_public = X25519PublicKey(identity);
+  if (own_public.isEmpty()) {
+    if (error) *error = Tr("The key is invalid.");
+    return false;
+  }
+
+  for (const Stanza &stanza : std::as_const(header.stanzas)) {
+    if (stanza.args.first() == "scrypt") {
+      if (error) *error = Tr("The file is encrypted with a passphrase.");
+      return false;
+    }
+  }
+
+  for (const Stanza &stanza : std::as_const(header.stanzas)) {
+    if (stanza.args.first() != "X25519") continue;
+    QByteArray ephemeral_public;
+    if (stanza.args.size() != 2 || !DecodeB64(stanza.args[1], &ephemeral_public) || ephemeral_public.size() != kX25519KeySize || stanza.body.size() != kFileKeySize + kTagSize) {
+      if (error) *error = Tr("The encrypted file is damaged.");
+      return false;
+    }
+    const QByteArray shared = X25519(identity, ephemeral_public);
+    if (shared.isEmpty()) continue;
+    const QByteArray wrap_key = Hkdf(shared, ephemeral_public + own_public, kX25519Label);
+    QByteArray file_key;
+    if (Open(wrap_key, ZeroNonce(), stanza.body, &file_key) && file_key.size() == kFileKeySize) {
+      if (needs_proof && !HasProof(header, identity, file_key)) {
+        if (error) *error = Tr("The file has no proof that it was written with the key of the sync folder. Update Quavel on the device which wrote it, or delete the folder of the device when it isn't used anymore.");
+        return false;
+      }
+      return DecryptPayload(ciphertext, header, file_key, plaintext, error);
+    }
+  }
+
+  if (error) *error = Tr("The file is encrypted with another key.");
+  return false;
+
+}
+
 }  // namespace
 
 QByteArray NewIdentity() {
@@ -488,20 +575,12 @@ QByteArray DecodeRecipient(const QString &text) {
 }
 
 QByteArray EncryptToRecipient(const QByteArray &plaintext, const QByteArray &recipient) {
+  return EncryptToX25519(plaintext, recipient, QByteArray());
+}
 
-  if (recipient.size() != kX25519KeySize) return QByteArray();
-  const QByteArray file_key = RandomBytes(kFileKeySize);
-  const QByteArray ephemeral = RandomBytes(kX25519KeySize);
-  const QByteArray ephemeral_public = X25519PublicKey(ephemeral);
-  const QByteArray shared = X25519(ephemeral, recipient);
-  if (file_key.isEmpty() || ephemeral_public.isEmpty() || shared.isEmpty()) return QByteArray();
-  const QByteArray wrap_key = Hkdf(shared, ephemeral_public + recipient, kX25519Label);
-  Stanza stanza;
-  stanza.args << "X25519" << EncodeB64(ephemeral_public);
-  stanza.body = Seal(wrap_key, ZeroNonce(), file_key);
-  if (wrap_key.isEmpty() || stanza.body.isEmpty()) return QByteArray();
-  return EncryptWithStanzas(plaintext, file_key, QList<Stanza>() << stanza);
-
+QByteArray EncryptWithProof(const QByteArray &plaintext, const QByteArray &identity) {
+  if (identity.size() != kX25519KeySize) return QByteArray();
+  return EncryptToX25519(plaintext, X25519PublicKey(identity), identity);
 }
 
 QByteArray EncryptWithPassphrase(const QByteArray &plaintext, const QString &passphrase, const int log_n) {
@@ -521,41 +600,11 @@ QByteArray EncryptWithPassphrase(const QByteArray &plaintext, const QString &pas
 }
 
 bool DecryptWithIdentity(const QByteArray &ciphertext, const QByteArray &identity, QByteArray *plaintext, QString *error) {
+  return DecryptX25519(ciphertext, identity, false, plaintext, error);
+}
 
-  Header header;
-  if (!ParseHeader(ciphertext, &header, error)) return false;
-  const QByteArray own_public = X25519PublicKey(identity);
-  if (own_public.isEmpty()) {
-    if (error) *error = Tr("The key is invalid.");
-    return false;
-  }
-
-  for (const Stanza &stanza : std::as_const(header.stanzas)) {
-    if (stanza.args.first() == "scrypt") {
-      if (error) *error = Tr("The file is encrypted with a passphrase.");
-      return false;
-    }
-  }
-
-  for (const Stanza &stanza : std::as_const(header.stanzas)) {
-    if (stanza.args.first() != "X25519") continue;
-    QByteArray ephemeral_public;
-    if (stanza.args.size() != 2 || !DecodeB64(stanza.args[1], &ephemeral_public) || ephemeral_public.size() != kX25519KeySize || stanza.body.size() != kFileKeySize + kTagSize) {
-      if (error) *error = Tr("The encrypted file is damaged.");
-      return false;
-    }
-    const QByteArray shared = X25519(identity, ephemeral_public);
-    if (shared.isEmpty()) continue;
-    const QByteArray wrap_key = Hkdf(shared, ephemeral_public + own_public, kX25519Label);
-    QByteArray file_key;
-    if (Open(wrap_key, ZeroNonce(), stanza.body, &file_key) && file_key.size() == kFileKeySize) {
-      return DecryptPayload(ciphertext, header, file_key, plaintext, error);
-    }
-  }
-
-  if (error) *error = Tr("The file is encrypted with another key.");
-  return false;
-
+bool DecryptWithProof(const QByteArray &ciphertext, const QByteArray &identity, QByteArray *plaintext, QString *error) {
+  return DecryptX25519(ciphertext, identity, true, plaintext, error);
 }
 
 bool DecryptWithPassphrase(const QByteArray &ciphertext, const QString &passphrase, QByteArray *plaintext, QString *error) {

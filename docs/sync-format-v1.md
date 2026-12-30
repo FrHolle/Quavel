@@ -128,6 +128,13 @@ decrypted with the `age` or `rage` tools.
   recipient, work factor 16, that is 64 MiB, so phones can do it too) into
   `keys/group.key.age`. Its public key goes into the manifest.
 - Device files are encrypted to the folder's X25519 recipient.
+- The header of a device file has a second stanza `-> strawberrytag-proof`
+  after the X25519 stanza. Its body is HMAC-SHA-256 of the file key, with the
+  key HKDF-SHA-256(input: the 32 bytes of the folder's X25519 identity, no
+  salt, info: `strawberrytag-sync/v1/proof`). It shows that the writer has
+  the identity. A reader refuses a device file without a valid proof, and a
+  device writes its own file again when the proof is missing. Other age
+  implementations and older versions skip the stanza.
 - A joining device decrypts `keys/group.key.age` with the passphrase and
   checks that the identity matches `recipient`.
 - The identity is kept in the system keyring (desktop: the credentials
@@ -147,8 +154,13 @@ What the encryption does, and what not:
 - Without the passphrase, the positions can't be read, and a device file
   that was changed is refused. A file that can't be decrypted is reported
   and changes nothing on the reading device.
-- It doesn't show which device wrote a file, so only share the folder with
-  devices and people you trust.
+- A device file that wasn't written with the key of the folder is refused.
+  Devices with older versions have to be updated before their positions are
+  taken over again.
+- It doesn't show which of the devices with the key wrote a file, so only
+  give the passphrase to devices and people you trust.
+- A folder without encryption has none of this: whoever can change its files
+  can change the positions.
 - The names of the device folders, the number of devices, the file sizes and
   the times of the changes are visible.
 

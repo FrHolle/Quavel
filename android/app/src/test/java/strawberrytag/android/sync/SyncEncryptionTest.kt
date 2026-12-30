@@ -117,6 +117,40 @@ class SyncEncryptionTest {
         }
     }
 
+    /** Eine Datei, die nur für den öffentlichen Schlüssel verschlüsselt ist, hat keinen Nachweis. */
+    @Test fun refusesFileWithoutProof() {
+        val root = tempDir()
+        val folder = SyncFolder(FileSyncDir(root))
+        val identity = folder.create("correct horse battery staple", scryptLogN = 10)!!
+        val records = listOf(record(work, 42000, SyncTimestamp(3000, 1, devA)))
+        folder.writeOwnDevice(devA, records, identity, "test")
+        val file = File(root, "Strawberrytag-Sync/devices/$devA/resume.json.age")
+        val good = file.readBytes()
+        assertEquals(1, folder.readDevice(devA, identity).size)
+        // Ältere Versionen übergehen den Nachweis.
+        Age.decryptWithIdentity(good, identity)
+
+        val without = Age.encryptToRecipient(SyncFolder.encodeRecords(devA, records, "test"), folder.recipient!!)
+        val text = String(good, Charsets.ISO_8859_1)
+        val proof = text.substring(text.indexOf("-> strawberrytag-proof"), text.indexOf("--- "))
+        val moved = String(without, Charsets.ISO_8859_1).let { it.replaceFirst("--- ", "$proof--- ") }.toByteArray(Charsets.ISO_8859_1)
+        for (data in listOf(without, moved)) {
+            file.writeBytes(data)
+            try {
+                folder.readDevice(devA, identity)
+                fail()
+            } catch (e: SyncException) {
+                assertEquals(UiText.Res(R.string.age_no_proof), e.text)
+            }
+        }
+
+        // Die eigene Datei einer älteren Version wird mit Nachweis neu geschrieben, auch bei gleichen Positionen.
+        file.writeBytes(without)
+        assertTrue(folder.writeOwnDevice(devA, records, identity, "test"))
+        assertEquals(1, folder.readDevice(devA, identity).size)
+        assertFalse(folder.writeOwnDevice(devA, records, identity, "test"))
+    }
+
     /** Eine alte Datei eines Geräts, zurück in den Ordner gelegt, bringt keine alte Position zurück: der neuere Zeitstempel gewinnt. */
     @Test fun ignoresReplayedOldFile() {
         val root = tempDir()

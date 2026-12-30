@@ -118,7 +118,7 @@ class SyncFolder(private val dir: SyncDir) {
 
     fun readDevice(deviceId: String, identity: ByteArray?): List<ResumeRecord> {
         var data = read(deviceFile(deviceId)) ?: return emptyList()
-        if (encrypted) data = Age.decryptWithIdentity(data, identity ?: throw SyncException(R.string.sync_locked))
+        if (encrypted) data = Age.decryptWithProof(data, identity ?: throw SyncException(R.string.sync_locked))
         return decodeRecords(data, deviceId)
     }
 
@@ -143,12 +143,12 @@ class SyncFolder(private val dir: SyncDir) {
         val plaintext = encodeRecords(ownDeviceId, own, app)
         // Unverändert: nicht schreiben, damit die Sync-Programme die Datei nicht erneut übertragen.
         val existing = try {
-            read(deviceFile(ownDeviceId))?.let { if (encrypted) Age.decryptWithIdentity(it, identity ?: return@let null) else it }
+            read(deviceFile(ownDeviceId))?.let { if (encrypted) Age.decryptWithProof(it, identity ?: return@let null) else it }
         } catch (e: SyncException) {
             null
         }
         if (existing != null && existing.contentEquals(plaintext)) return false
-        val data = if (encrypted) Age.encryptToRecipient(plaintext, recipient!!) else plaintext
+        val data = if (encrypted) Age.encryptWithProof(plaintext, identity!!) else plaintext
         write(deviceFile(ownDeviceId), data)
         return true
     }

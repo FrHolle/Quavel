@@ -59,7 +59,7 @@ nicht lesen lassen, bleiben weg.
   offenen Änderungen. Kompakt blättern **Voriger** und **Nächster** (Alt+Links,
   Alt+Rechts) durch die geöffneten Dateien.
 - Geänderte Felder sind fett und rot, geänderte Zeilen haben ein `*`.
-- Neben den Feldern gibt es die Reiter **Tags**, **Cover**, **Songtexte** und
+- Neben den Feldern gibt es die Reiter **Tags**, **Titelbild**, **Songtexte** und
   **Mehr**. Ein `*` am Reiter zeigt ungespeicherte Änderungen der markierten
   Dateien.
 - **Save** (Strg+S) schreibt alles zusammen: je Datei erst die Tags, dann
@@ -270,7 +270,7 @@ keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.
   Bibliothek sie wie eine LRC-Datei (diese hat Vorrang) und ändert sie nie.
   Eine Spracherkennung ist nicht eingebaut; die SRT-Ausgabe eines anderen
   Programms, etwa whisper.cpp, lässt sich importieren.
-- Der Reiter **Cover** zeigt das Cover groß und lädt ein neues aus Datei, URL,
+- Der Reiter **Titelbild** zeigt das Titelbild groß und lädt ein neues aus Datei, URL,
   Zwischenablage oder der Online-Suche. Es wird eingebettet, als `cover.*` im
   Albumordner gespeichert oder beides. Für Titel der Bibliothek lässt es sich
   auch ausblenden und zurücksetzen. Vor dem Ersetzen oder Löschen von
@@ -454,7 +454,7 @@ mit dem Analyzer und wahlweise Cover, Titel, Interpret, Album und den
 Wiedergabeknöpfen.
 
 - Rechtsklick (auch auf den Analyzer) öffnet das Menü: Elemente ein- und
-  ausblenden, **Songtext statt Cover anzeigen**, **Position des Analyzers**
+  ausblenden, **Songtext statt Titelbild anzeigen**, **Position des Analyzers**
   (neben oder unter den anderen Anzeigen), **Hintergrund** (deckend,
   halbtransparent, transparent), **Immer im Vordergrund**, **Deckkraft** des
   ganzen Fensters (100 bis 40 %) und **Anzeigen, wenn das Hauptfenster
@@ -488,7 +488,7 @@ Wiedergabeknöpfen.
   (Blöcke, Boom, Turbine, Spektrogramm, WaveRubber, Rainbow Dash, Nyan Cat),
   der Bildrate und „Colors from moodbar“; das Miniplayer-Menü steht dort
   oben als Untermenü.
-- **Rundes Cover, dreht sich wie eine CD**: Das Cover liegt ganz auf einer
+- **Rundes Titelbild, dreht sich wie eine CD**: Das Titelbild liegt ganz auf einer
   runden Scheibe mit Mittelloch, nichts wird abgeschnitten; die Scheibe um
   das Cover hat die häufigste Randfarbe des Covers, wie ein Druck mit
   Anschnitt. Sie dreht sich während der Wiedergabe langsam (eine Umdrehung
@@ -572,7 +572,10 @@ Optional, standardmäßig aus: **Einstellungen → Synchronisation**.
   verschlüsselt, der Speicher sieht nur Datenmüll. Jedes Gerät braucht beim
   Beitreten die Passphrase einmal, danach liegt der Schlüssel im
   Schlüsselbund des Systems (ohne sicheren Schlüsselbund nur bis zum
-  Beenden). **Ohne Passphrase gibt es keine Wiederherstellung.**
+  Beenden). **Ohne Passphrase gibt es keine Wiederherstellung.** Übernommen
+  werden nur Dateien, die mit dem Schlüssel des Ordners geschrieben wurden.
+  Dafür müssen alle Geräte mindestens Quavel 5.6.2 oder die Android-App 0.9.1
+  haben; meldet Quavel einen fehlenden Nachweis, dieses Gerät aktualisieren.
 - Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen:
   dafür den Export der Einstellungen nutzen, Bewertungen in die Tags
   schreiben lassen und Wiedergabelisten als M3U speichern.

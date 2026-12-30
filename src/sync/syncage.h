@@ -46,11 +46,16 @@ QByteArray DecodeRecipient(const QString &text);
 
 // Encrypts to one X25519 recipient. Returns an empty array on error.
 QByteArray EncryptToRecipient(const QByteArray &plaintext, const QByteArray &recipient);
+// Encrypts to the own public key, with a proof that the writer has the identity, so not only the public key. Returns an empty array on error.
+// The proof is a stanza of its own type, which the age tools and older versions skip.
+QByteArray EncryptWithProof(const QByteArray &plaintext, const QByteArray &identity);
 // Encrypts with a passphrase (scrypt recipient). Returns an empty array on error.
 QByteArray EncryptWithPassphrase(const QByteArray &plaintext, const QString &passphrase, const int log_n = kScryptLogN);
 
 // Decrypts with an X25519 identity. Returns false and sets error when the file is not for the identity, damaged or changed.
 bool DecryptWithIdentity(const QByteArray &ciphertext, const QByteArray &identity, QByteArray *plaintext, QString *error = nullptr);
+// The same, but refuses a file without a valid proof of EncryptWithProof.
+bool DecryptWithProof(const QByteArray &ciphertext, const QByteArray &identity, QByteArray *plaintext, QString *error = nullptr);
 // Decrypts a file encrypted with a passphrase.
 bool DecryptWithPassphrase(const QByteArray &ciphertext, const QString &passphrase, QByteArray *plaintext, QString *error = nullptr);
 

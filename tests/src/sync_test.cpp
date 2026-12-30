@@ -768,6 +768,56 @@ TEST(SyncFolderTest, RefusesEncryptedFileOfAnotherDevice) {
 }
 
 // An old file of a device, put back into the folder, doesn't bring back an old position: the records carry their clock, the newer wins.
+// A file which is only encrypted to the public key has no proof.
+TEST(SyncFolderTest, RefusesFileWithoutProof) {
+
+  QTemporaryDir dir;
+  ASSERT_TRUE(dir.isValid());
+  SyncFolder folder(dir.path());
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder.Create(u"a long passphrase"_s, &identity, &error)) << error.toStdString();
+  QList<ResumeRecord> records;
+  records << Record(u"mbalbum:1234"_s, 42000, SyncTimestamp(3000, 1, kDeviceA));
+  const QByteArray plaintext = SyncFolder::EncodeRecords(kDeviceA, records, u"test"_s);
+  bool changed = false;
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceA, records, identity, u"test"_s, &changed, &error)) << error.toStdString();
+  const QString filename = folder.root() + u"/devices/"_s + kDeviceA + u"/resume.json.age"_s;
+  const QByteArray good = ReadAll(filename);
+  QList<ResumeRecord> read;
+  ASSERT_TRUE(folder.ReadDevice(kDeviceA, identity, &read, &error)) << error.toStdString();
+  // Older versions skip the proof.
+  QByteArray decrypted;
+  EXPECT_TRUE(SyncAge::DecryptWithIdentity(good, identity, &decrypted, &error)) << error.toStdString();
+
+  // Without a proof.
+  const QByteArray without = SyncAge::EncryptToRecipient(plaintext, folder.recipient());
+  EXPECT_TRUE(SyncAge::DecryptWithIdentity(without, identity, &decrypted, &error));
+  // With the proof of another file: the MAC of the header doesn't match, and neither does the proof.
+  const qsizetype proof_start = good.indexOf("-> strawberrytag-proof");
+  ASSERT_GT(proof_start, 0);
+  const QByteArray proof = good.mid(proof_start, good.indexOf("--- ") - proof_start);
+  QByteArray moved = without;
+  moved.insert(moved.indexOf("--- "), proof);
+  for (const QByteArray &data : { without, moved }) {
+    ASSERT_TRUE(WriteAll(filename, data));
+    error.clear();
+    const QList<SyncFolder::DeviceRecords> devices = folder.ReadOtherDevices(kDeviceB, identity);
+    ASSERT_EQ(1, devices.count());
+    EXPECT_TRUE(devices.first().records.isEmpty());
+    EXPECT_FALSE(devices.first().error.isEmpty());
+  }
+
+  // The own file of an older version is written again with the proof, also when the positions are the same.
+  ASSERT_TRUE(WriteAll(filename, without));
+  ASSERT_TRUE(folder.WriteOwnDevice(kDeviceA, records, identity, u"test"_s, &changed, &error)) << error.toStdString();
+  EXPECT_TRUE(changed);
+  EXPECT_TRUE(folder.ReadDevice(kDeviceA, identity, &read, &error)) << error.toStdString();
+
+  EXPECT_TRUE(SyncAge::EncryptWithProof(plaintext, QByteArray()).isEmpty());
+
+}
+
 TEST(SyncFolderTest, IgnoresReplayedOldFile) {
 
   QTemporaryDir dir;
