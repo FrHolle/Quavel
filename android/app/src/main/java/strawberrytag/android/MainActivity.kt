@@ -3,7 +3,6 @@ package strawberrytag.android
 import android.Manifest
 import android.content.ContentResolver
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -36,7 +35,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.ui.App
@@ -122,11 +121,9 @@ class MainActivity : ComponentActivity() {
         return true
     }
 
-    private val audioPermission =
-        if (Build.VERSION.SDK_INT >= 33) Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+    private val audioPermission = AppLibrary.permission
 
-    private fun hasAudioPermission() =
-        ContextCompat.checkSelfPermission(this, audioPermission) == PackageManager.PERMISSION_GRANTED
+    private fun hasAudioPermission() = AppLibrary.canRead(this)
 
     private companion object {
         const val STATE_OPENED = "opened"

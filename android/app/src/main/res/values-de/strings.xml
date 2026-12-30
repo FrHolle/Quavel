@@ -558,4 +558,9 @@
     <string name="widget_opaque">Quavel (deckend)</string>
     <string name="widget_translucent">Quavel (halbtransparent)</string>
     <string name="widget_transparent">Quavel (transparent)</string>
+    <!-- Android Auto -->
+    <string name="auto_permission">Öffne Quavel am Telefon und erlaube den Zugriff auf Musik, sobald du sicher stehst.</string>
+    <string name="auto_loading">Musik wird eingelesen …</string>
+    <string name="auto_empty">Nichts gefunden</string>
+    <string name="auto_not_found">Das gibt es in der Bibliothek nicht mehr.</string>
 </resources>

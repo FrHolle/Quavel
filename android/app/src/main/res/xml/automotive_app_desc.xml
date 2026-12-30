@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Meldet Quavel bei Android Auto als Medien-App an. -->
+<automotiveApp>
+    <uses name="media" />
+</automotiveApp>

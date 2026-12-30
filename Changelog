@@ -2,6 +2,11 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel Android 0.10.0 (unreleased):
+
+  Enhancements:
+    * Quavel appears in Android Auto, with albums, artists, genres, folders, songs, audiobooks, radio dramas and podcasts. Audiobooks continue there without a question
+
 Quavel 5.6.4 (2026.12.30):
 
   Enhancements:

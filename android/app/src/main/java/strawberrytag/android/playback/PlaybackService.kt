@@ -14,9 +14,8 @@ import androidx.annotation.OptIn
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
+import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
-import androidx.media3.session.SessionCommands
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -30,11 +29,12 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
-import strawberrytag.android.BuildConfig
 import strawberrytag.android.MainActivity
 import strawberrytag.android.R
+import strawberrytag.android.auto.AutoCallback
+import strawberrytag.android.auto.CarState
+import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.data.Artwork
-import strawberrytag.android.data.MediaStoreLibrary
 import strawberrytag.android.data.PlayHistory
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
@@ -48,8 +48,8 @@ import strawberrytag.android.widget.WidgetState
  * Wiedergabe im Hintergrund mit Benachrichtigung, Sperrbildschirm, Kopfhörer- und Auto-Steuerung.
  * Lückenlose Wiedergabe ist in ExoPlayer eingebaut.
  */
-class PlaybackService : MediaSessionService() {
-    private var session: MediaSession? = null
+class PlaybackService : MediaLibraryService() {
+    private var session: MediaLibrarySession? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var coverJob: Job? = null
     private var coverUri: Uri? = null
@@ -61,6 +61,7 @@ class PlaybackService : MediaSessionService() {
     private var abLoop: AbLoopPlayer? = null
     private var saveJob: Job? = null
     private var positionJob: Job? = null
+    private var car: CarState? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -80,14 +81,16 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
-        session = MediaSession.Builder(this, PlayNextPlayer(player))
-            .setCallback(ForeignControllers)
+        val menu = AutoCallback(this, scope)
+        val session = MediaLibrarySession.Builder(this, PlayNextPlayer(player), menu)
             .setBitmapLoader(ServerStreams.bitmapLoader(this, scope))
             // Antippen des Players in den Benachrichtigungen öffnet die App.
             .setSessionActivity(
                 PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
             )
             .build()
+            .also { this.session = it }
+        val car = CarState(this, scope).also { it.start(); this.car = it }
         Companion.player = player
         service = this
         val loop = AbLoopPlayer(player, scope, abLoopFlow).also { abLoop = it }
@@ -112,13 +115,13 @@ class PlaybackService : MediaSessionService() {
             }
         })
         AppWorks.reload(this)
-        // Beim Start über das Widget kennt sonst niemand die Alben der Bibliothek.
-        if (!AppWorks.hasLibrary) scope.launch {
-            runCatching { MediaStoreLibrary(this@PlaybackService).load() }.onSuccess { AppWorks.setLibrary(this@PlaybackService, it.songs) }
-        }
+        // Beim Start über das Widget oder aus dem Auto kennt sonst niemand die Alben der Bibliothek.
+        AppLibrary.ensureLoaded(this)
+        menu.watch(session)
         // Hörpositionen für Hörbücher und Podcasts; eigener Listener, greift auch beim Start über das Widget.
         resumeTracker = ResumeTracker(player, AppResume.store(this), scope, resolver = { AppWorks.resolver.value },
-            ask = { AppResume.askBeforeResume(this) }, prompt = AppResume.prompt,
+            // Im Auto wäre die Rückfrage nicht zu sehen, nur 5 Sekunden Stille.
+            ask = { AppResume.askBeforeResume(this) && !car.connected }, prompt = AppResume.prompt,
             enabled = { AppResume.enabled(this) }, musicNormalSpeed = { AppResume.musicNormalSpeed(this) },
             takeChosenPosition = AppResume::takeChosenPosition, currentWork = AppResume.currentWork,
             loopJumping = { loop.isJumping }).also { it.attach() }
@@ -218,7 +221,7 @@ class PlaybackService : MediaSessionService() {
         push()
     }
 
-    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) = closeUnlessPlaying()
 
@@ -226,6 +229,8 @@ class PlaybackService : MediaSessionService() {
     @OptIn(UnstableApi::class)
     private fun closeUnlessPlaying() {
         saveQueueNow()
+        // Im Auto geht die Bedienung ohne die App weiter, auch nach einer Pause.
+        if (car?.connected == true) return
         val player = session?.player
         val playing = player != null && player.playWhenReady && player.mediaItemCount > 0 &&
             (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING)
@@ -248,6 +253,8 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         service = null
+        car?.stop()
+        car = null
         saveQueueNow()
         resumeTracker?.detach()
         resumeTracker = null
@@ -268,42 +275,6 @@ class PlaybackService : MediaSessionService() {
         session = null
         super.onDestroy()
         removeNotification()
-    }
-
-    /**
-     * Der Dienst ist exportiert, damit Systemsteuerung, Sperrbildschirm, Bluetooth und Auto ihn erreichen.
-     * Andere Apps, die das System nicht als vertrauenswürdig einstuft, dürfen nur steuern
-     * (Abspielen, Pause, Springen) und den laufenden Titel sehen, aber weder die Warteschlange lesen
-     * noch Titel hinzufügen oder ersetzen, und keine Einstellungen wie Geschwindigkeit oder Lautstärke ändern.
-     */
-    @OptIn(UnstableApi::class)
-    private object ForeignControllers : MediaSession.Callback {
-        override fun onConnect(session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-            if (controller.packageName == BuildConfig.APPLICATION_ID || controller.isTrusted) {
-                return MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
-            }
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
-                .setAvailablePlayerCommands(FOREIGN_COMMANDS)
-                .setAvailableSessionCommands(SessionCommands.EMPTY)
-                .build()
-        }
-
-        /** Aufgezählt, was erlaubt ist, damit neue Befehle der Bibliothek nicht von selbst dazukommen. */
-        private val FOREIGN_COMMANDS = Player.Commands.Builder().addAll(
-            Player.COMMAND_PLAY_PAUSE,
-            Player.COMMAND_PREPARE,
-            Player.COMMAND_STOP,
-            Player.COMMAND_SEEK_TO_DEFAULT_POSITION,
-            Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM,
-            Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM,
-            Player.COMMAND_SEEK_TO_PREVIOUS,
-            Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM,
-            Player.COMMAND_SEEK_TO_NEXT,
-            Player.COMMAND_SEEK_BACK,
-            Player.COMMAND_SEEK_FORWARD,
-            Player.COMMAND_GET_CURRENT_MEDIA_ITEM,
-            Player.COMMAND_GET_METADATA,
-        ).build()
     }
 
     companion object {

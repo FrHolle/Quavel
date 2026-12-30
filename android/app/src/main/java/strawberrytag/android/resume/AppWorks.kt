@@ -16,8 +16,6 @@ object AppWorks {
     private val _resolver = MutableStateFlow(WorkResolver())
     val resolver: StateFlow<WorkResolver> = _resolver.asStateFlow()
 
-    val hasLibrary: Boolean @Synchronized get() = library.isNotEmpty()
-
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun genres(context: Context): List<String> =

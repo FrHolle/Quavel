@@ -1,0 +1,162 @@
+package strawberrytag.android.auto
+
+import android.content.Context
+import android.os.Bundle
+import android.util.Log
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.LibraryResult
+import androidx.media3.session.MediaConstants
+import androidx.media3.session.MediaLibraryService.LibraryParams
+import androidx.media3.session.MediaLibraryService.MediaLibrarySession
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.ControllerInfo
+import androidx.media3.session.SessionError
+import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.ListenableFuture
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import strawberrytag.android.R
+import strawberrytag.android.UiText
+import strawberrytag.android.data.AppLibrary
+import strawberrytag.android.data.LibrarySnapshot
+import strawberrytag.android.data.Song
+import strawberrytag.android.playback.ForeignControllers
+import strawberrytag.android.playback.toMediaItem
+import strawberrytag.android.resume.AppResume
+import strawberrytag.android.resume.AppWorks
+import strawberrytag.android.resume.SpokenWork
+import strawberrytag.android.resume.WorkResolver
+import strawberrytag.android.resume.toWorkInput
+
+/** Menü und Titelstart für Android Auto; wer es lesen darf, entscheidet [ForeignControllers]. */
+@OptIn(UnstableApi::class)
+class AutoCallback(private val context: Context, private val scope: CoroutineScope) : MediaLibrarySession.Callback {
+    private class Works(val snapshot: LibrarySnapshot, val resolver: WorkResolver, val list: List<SpokenWork<Song>>)
+
+    /** Die Hörwerke zum letzten Stand der Bibliothek, das Erkennen dauert bei großen Sammlungen. */
+    @Volatile private var works: Works? = null
+
+    /** Geöffnete Ordner, die bei einer Änderung neu gelesen werden sollen. */
+    private val opened = ConcurrentHashMap.newKeySet<String>()
+
+    override fun onConnect(session: MediaSession, controller: ControllerInfo): MediaSession.ConnectionResult =
+        ForeignControllers.connect(context, session, controller)
+
+    override fun onGetLibraryRoot(session: MediaLibrarySession, browser: ControllerInfo, params: LibraryParams?): ListenableFuture<LibraryResult<MediaItem>> =
+        scope.future {
+            // Die Karte „Zuletzt gehört“ des Systems gibt es nicht; mit dem Menü könnte sie nichts anfangen.
+            if (params?.isRecent == true) LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED)
+            else LibraryResult.ofItem(folder(AutoEntry(AutoId.ROOT, UiText.Raw("Quavel"))), null)
+        }
+
+    override fun onGetItem(session: MediaLibrarySession, browser: ControllerInfo, mediaId: String): ListenableFuture<LibraryResult<MediaItem>> =
+        scope.future {
+            // Die oberen Ebenen gibt es immer, auch solange die Bibliothek lädt oder die Berechtigung fehlt.
+            val entry = if (mediaId == AutoId.ROOT) AutoEntry(AutoId.ROOT, UiText.Raw("Quavel"))
+            else AutoTree.tabs.firstOrNull { it.id == mediaId } ?: tree()?.let { tree -> withContext(Dispatchers.Default) { tree.entry(mediaId) } }
+            entry?.let { LibraryResult.ofItem(it.toItem(), null) } ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        }
+
+    override fun onGetChildren(
+        session: MediaLibrarySession, browser: ControllerInfo, parentId: String, page: Int, pageSize: Int, params: LibraryParams?,
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future {
+        if (parentId != AutoId.ROOT) opened += parentId
+        val entries = entriesOf(parentId) ?: return@future LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
+        val shown = entries.drop((page.toLong() * pageSize).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()).take(pageSize)
+        LibraryResult.ofItemList(shown.map { it.toItem() }, null)
+    }
+
+    private suspend fun entriesOf(parentId: String): List<AutoEntry>? {
+        if (parentId == AutoId.ROOT) return AutoTree.tabs
+        if (!AppLibrary.canRead(context)) return listOf(note(R.string.auto_permission))
+        // Dauert das Einlesen länger, meldet watch() danach die Änderung.
+        val tree = tree() ?: return listOf(note(R.string.auto_loading))
+        val entries = withContext(Dispatchers.Default) { tree.children(parentId) }
+        return if (entries?.isEmpty() == true) listOf(note(R.string.auto_empty)) else entries
+    }
+
+    private fun note(text: Int) = AutoEntry(AutoId.of(AutoId.NOTE, context.resources.getResourceEntryName(text)), UiText.Res(text), playable = true)
+
+    /** Aus dem Auto kommt nur eine Kennung; die App schickt fertige Titel mit Adresse, die unverändert bleiben. */
+    override fun onSetMediaItems(
+        mediaSession: MediaSession, controller: ControllerInfo, mediaItems: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long,
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        val id = mediaItems.singleOrNull()?.takeIf { it.localConfiguration == null }?.mediaId.orEmpty()
+        if (id.isEmpty()) return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+        return scope.future {
+            val start = tree()?.let { tree -> withContext(Dispatchers.Default) { tree.start(id) } }
+            if (start == null) {
+                // Media3 verwirft einen misslungenen Start ohne Meldung.
+                val message = context.getString(if (AppLibrary.canRead(context)) R.string.auto_not_found else R.string.auto_permission)
+                mediaSession.sendError(SessionError(SessionError.ERROR_BAD_VALUE, message))
+                Log.w(TAG, "Eintrag nicht gefunden")
+                throw IllegalArgumentException("unknown item")
+            }
+            val items = withContext(Dispatchers.Default) { start.songs.map { it.toMediaItem() } }
+            // Wie beim Start aus der App: der Reihe nach.
+            mediaSession.player.shuffleModeEnabled = false
+            if (start.chosen) AppResume.choosePosition()
+            MediaSession.MediaItemsWithStartPosition(items, start.index, if (start.positionMs > 0) start.positionMs else C.TIME_UNSET)
+        }
+    }
+
+    /** Meldet offenen Ordnern Änderungen an der Bibliothek und an den angefangenen Hörwerken, aber nicht jede neue Hörposition. */
+    fun watch(session: MediaLibrarySession) {
+        val open = AppResume.store(context).visible.map { records -> records.map { it.work to it.track } }.distinctUntilChanged()
+        scope.launch {
+            combine(AppLibrary.snapshot, AppWorks.resolver, open) { snapshot, resolver, works -> Triple(snapshot, resolver, works) }.collectLatest {
+                delay(CHANGE_DELAY_MS)
+                opened.toList().forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+            }
+        }
+    }
+
+    /** null ohne Berechtigung oder wenn das Einlesen zu lange dauert. */
+    private suspend fun tree(): AutoTree? {
+        if (!AppLibrary.canRead(context)) return null
+        AppLibrary.ensureLoaded(context)
+        val snapshot = withTimeoutOrNull(LOAD_TIMEOUT_MS) { AppLibrary.snapshot.first { it.loaded } } ?: return null
+        return withContext(Dispatchers.Default) {
+            val resolver = AppWorks.resolver.value
+            val current = works?.takeIf { it.snapshot === snapshot && it.resolver === resolver }
+                ?: Works(snapshot, resolver, SpokenWork.fromSongs(snapshot.songs, resolver) { it.toWorkInput(it.isPodcast, it.isAudiobook) }).also { works = it }
+            AutoTree(snapshot, current.list, AppResume.store(context).records(), System.currentTimeMillis())
+        }
+    }
+
+    private fun folder(entry: AutoEntry) = entry.copy(playable = false).toItem()
+
+    private fun AutoEntry.toItem(): MediaItem = MediaItem.Builder().setMediaId(id).setMediaMetadata(
+        MediaMetadata.Builder()
+            .setTitle(title.resolve(context.resources))
+            .setSubtitle(subtitle?.resolve(context.resources)?.takeIf { it.isNotBlank() })
+            .setIsPlayable(playable)
+            .setIsBrowsable(!playable)
+            .setMediaType(if (playable) MediaMetadata.MEDIA_TYPE_MUSIC else MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+            .setExtras(group?.let { Bundle().apply { putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, it.resolve(context.resources)) } })
+            .build(),
+    ).build()
+
+    private companion object {
+        const val TAG = "AutoCallback"
+
+        /** Unter den 10 Sekunden, die Android Auto höchstens warten soll. */
+        const val LOAD_TIMEOUT_MS = 8_000L
+        const val CHANGE_DELAY_MS = 500L
+    }
+}

@@ -5,22 +5,19 @@ import android.content.Context
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import strawberrytag.android.data.AlbumSort
+import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.LibrarySnapshot
-import strawberrytag.android.data.MediaStoreLibrary
 import strawberrytag.android.data.SecretStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.data.SongSort
 import strawberrytag.android.playback.PlayerConnection
-import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.server.ServerLibrary
 import strawberrytag.android.sync.AppSync
@@ -81,10 +78,8 @@ class Prefs(private val context: Context) {
 
 class AppModel(app: Application) : AndroidViewModel(app) {
     val prefs = Prefs(app).also { ServerAccess.init(app) }
-    private val library = MediaStoreLibrary(app)
 
-    private val _snapshot = MutableStateFlow(LibrarySnapshot())
-    val snapshot: StateFlow<LibrarySnapshot> = _snapshot.asStateFlow()
+    val snapshot: StateFlow<LibrarySnapshot> = AppLibrary.snapshot
 
     private val _loading = MutableStateFlow(false)
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
@@ -103,10 +98,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
             _loading.value = true
             // Der MediaStore liest geschriebene Dateien kurz danach neu ein.
             if (afterSave.isNotEmpty()) delay(1200)
-            // Vorab nur für die Anzeige: Die Schlüssel der Hörwerke brauchen die Tags aus den Dateien.
-            val snap = library.load(afterSave.map { it.id }.toSet()) { preview -> if (!_snapshot.value.loaded) _snapshot.value = preview }
-            withContext(Dispatchers.Default) { AppWorks.setLibrary(getApplication(), snap.songs) }
-            _snapshot.value = snap
+            val snap = AppLibrary.load(getApplication(), afterSave.map { it.id }.toSet())
             _loading.value = false
             if (afterSave.isNotEmpty()) {
                 val ids = afterSave.map { it.id }.toSet()
@@ -116,7 +108,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun songById(id: String): Song? = id.toLongOrNull()?.let { l -> _snapshot.value.songs.firstOrNull { it.id == l } }
+    fun songById(id: String): Song? = id.toLongOrNull()?.let { l -> snapshot.value.songs.firstOrNull { it.id == l } }
 
     override fun onCleared() {
         player.release()

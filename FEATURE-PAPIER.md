@@ -369,7 +369,9 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   `/api/get` mit Länge, dann `/api/search`, bester Treffer ±5 s mit synchronisierten zuerst; Anzeige mit
   hervorgehobener Zeile; „In Tags speichern“ nur auf Wunsch, vorhandener Text nur nach Rückfrage. Ungetestet
   auf einem Gerät (nur Unit-Tests und Build).
-- Texte stehen direkt im Code (nur Deutsch), noch keine `strings.xml`.
+- Android Auto (`android/…/auto/`): Medienbibliothek über `MediaLibraryService` mit den Reitern „Musik“ und „Hörwerke“.
+  Nur Unit-Tests und Build, noch nicht mit Android Auto geprüft. Offen: Cover in den Listen, Reiter „Start“,
+  Zusatzknöpfe, Suche und Sprachbefehle, Reiter „Server“.
 - Wiedergabelisten, Equalizer, ReplayGain.
 - Erweiterte Tags (beliebige Felder), Export CSV/HTML, Discogs.
 - R8 im Release-Bau (jaudiotagger braucht dafür Keep-Regeln) und ein eigener Signaturschlüssel statt des
@@ -422,13 +424,11 @@ Beschreibung in 3.1, 3.2 und 3.6.
 **Punkt 3: Server und Auto**
 
 - *Subsonic (Android):* Umgesetzt über die Subsonic-Schnittstelle (siehe Abschnitt 8, Android).
-  Offen: Test mit eigenem Konto, Interpreten-Ansicht, Offline-Kopie (Grundlage für Android Auto).
+  Offen: Test mit eigenem Konto, Interpreten-Ansicht, Offline-Kopie.
 - *Desktop-Prüfung:* Gegen den Quellcode eines Servers und eine öffentliche Instanz geprüft (siehe Abschnitt 8); der Test
   mit einem echten Konto steht noch aus.
-- *Android Auto:* Ein Player mit Android-Auto-Unterstützung über den Android-Auto-Launcher. Der
-  Analyzer wird im Auto ruhig gehalten: niedrigere Bildrate, kein Rainbow, keine Katze, keine
-  Songtexte. Ob das überhaupt zulässig und sinnvoll ist, klärt eine Prüfung der Android-Auto-
-  Richtlinien vor dem Bau.
+- *Android Auto:* Medienbibliothek begonnen, Stand in Abschnitt 8, Android. Einen Analyzer gibt es im Auto
+  nicht: Die Anzeige zeichnet Android Auto selbst, und die Richtlinien verbieten Medien-Apps Animationen.
 
 ## 9. Releases
 
