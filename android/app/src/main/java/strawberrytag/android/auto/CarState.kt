@@ -9,6 +9,7 @@ import androidx.core.net.toUri
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import strawberrytag.android.playback.ForeignControllers
 
 /** Ob das Telefon gerade mit Android Auto verbunden ist, abgefragt bei der Android-Auto-App. */
 class CarState(private val context: Context, private val scope: CoroutineScope) {
@@ -31,6 +32,8 @@ class CarState(private val context: Context, private val scope: CoroutineScope) 
     private fun query() {
         scope.launch(Dispatchers.IO) {
             connected = runCatching {
+                // Nur die Android-Auto-App darf hier antworten.
+                if (context.packageManager.resolveContentProvider(AUTHORITY, 0)?.packageName != ForeignControllers.ANDROID_AUTO) return@runCatching false
                 context.contentResolver.query(PROVIDER, arrayOf(COLUMN), null, null, null)?.use { c ->
                     c.moveToFirst() && c.getInt(c.getColumnIndexOrThrow(COLUMN)) != NOT_CONNECTED
                 }
@@ -39,7 +42,8 @@ class CarState(private val context: Context, private val scope: CoroutineScope) 
     }
 
     private companion object {
-        val PROVIDER = "content://androidx.car.app.connection".toUri()
+        const val AUTHORITY = "androidx.car.app.connection"
+        val PROVIDER = "content://$AUTHORITY".toUri()
         const val ACTION_UPDATED = "androidx.car.app.connection.action.CAR_CONNECTION_UPDATED"
         const val COLUMN = "CarConnectionState"
         const val NOT_CONNECTED = 0

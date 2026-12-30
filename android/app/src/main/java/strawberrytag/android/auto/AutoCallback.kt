@@ -18,6 +18,7 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
@@ -122,6 +123,13 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
             MediaSession.MediaItemsWithStartPosition(items, index, if (start.positionMs > 0) start.positionMs else C.TIME_UNSET)
         }
     }
+
+    /** Fertige Titel mit Adresse nimmt der Dienst nur von der App selbst; alle anderen wählen aus dem Menü. */
+    override fun onAddMediaItems(
+        mediaSession: MediaSession, controller: ControllerInfo, mediaItems: MutableList<MediaItem>,
+    ): ListenableFuture<MutableList<MediaItem>> =
+        if (ForeignControllers.isOwn(controller)) super.onAddMediaItems(mediaSession, controller, mediaItems)
+        else Futures.immediateFailedFuture(UnsupportedOperationException())
 
     /** Meldet offenen Ordnern Änderungen an der Bibliothek und an den angefangenen Hörwerken, aber nicht jede neue Hörposition. */
     fun watch(session: MediaLibrarySession) {

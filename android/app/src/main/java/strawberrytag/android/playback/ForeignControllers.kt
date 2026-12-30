@@ -10,7 +10,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
-import strawberrytag.android.BuildConfig
 
 /**
  * Der Dienst ist exportiert, damit Systemsteuerung, Sperrbildschirm, Bluetooth und Auto ihn erreichen.
@@ -21,7 +20,7 @@ import strawberrytag.android.BuildConfig
 @OptIn(UnstableApi::class)
 internal object ForeignControllers {
     fun connect(context: Context, session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
-        if (controller.packageName == BuildConfig.APPLICATION_ID || isAndroidAuto(context, controller) || (controller.isTrusted && isSystem(context, controller))) {
+        if (isOwn(controller) || isAndroidAuto(context, controller) || (controller.isTrusted && isSystem(context, controller))) {
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
         }
         // Vertraut sind auch Apps mit Zugriff auf Benachrichtigungen; sie steuern alles, brauchen aber die Bibliothek nicht.
@@ -37,6 +36,9 @@ internal object ForeignControllers {
             .setAvailableSessionCommands(FOREIGN_SESSION_COMMANDS)
             .build()
     }
+
+    /** Die App selbst, am Prozess erkannt statt am gemeldeten Namen. */
+    fun isOwn(controller: MediaSession.ControllerInfo): Boolean = controller.uid == Process.myUid()
 
     /** Teile von Android wie Bluetooth, das die Bibliothek an Autoradios weitergibt, und mitgelieferte Apps. */
     private fun isSystem(context: Context, controller: MediaSession.ControllerInfo): Boolean =
