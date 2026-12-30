@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-27 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.5.1 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-30 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.6.0 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -23,7 +23,7 @@ Lyrics erhalten, auch synchronisierte; Strawberry selbst übernimmt dabei nur ei
 ## 3. Funktionen
 
 Umsetzung: `src/tagtable/`. Aufruf: Rechtsklick in Bibliothek oder Playlist →
-**Edit tags...**, außerdem über das Werkzeuge-Menü.
+**Tags** → **Edit tags...**, außerdem über das Werkzeuge-Menü.
 
 ### 3.1 Tag-Tabelle
 - Eine Zeile pro Datei, Zellen direkt editierbar (Doppelklick/F2), Spalten sortierbar,
@@ -33,6 +33,9 @@ Umsetzung: `src/tagtable/`. Aufruf: Rechtsklick in Bibliothek oder Playlist →
   Samplerate, Dateityp, Pfad.
 - Feld-Panel links für alle markierten Dateien: abweichende Werte als `<keep>`, `<blank>`
   leert das Feld; Übernahme mit Enter oder **Apply to selected files**.
+- Genre: Auswahl aus den Genres der Bibliothek und der geöffneten Dateien, im Feld-Panel und in der Zelle,
+  mit Vorschlägen beim Tippen; neue Genres frei eingebbar.
+- Anzeige des laufenden Titels, ein Klick markiert seine Datei.
 - Geänderte Felder fett/rot, geänderte Zeilen mit `*`.
 - **Save** (Strg+S) schreibt nur geänderte Felder; Undo/Redo (Strg+Z / Strg+Umschalt+Z)
   bis zum Speichern; Neu laden (Refresh-Kürzel).
@@ -428,6 +431,12 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.6.0
+
+Release-Notes: `releases/release-notes-5.6.0.md`. *Tags bearbeiten* steht im Rechtsklick-Menü unter *Tags*, das automatische
+Vervollständigen (`TagTableEditor::IdentifySongs`) läuft nur noch in der Tag-Tabelle. Genre-Auswahl aus der Bibliothek
+(`CollectionBackend::GetAllGenres`) und Anzeige des laufenden Titels.
 
 ### Quavel 5.5.1
 

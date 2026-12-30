@@ -146,7 +146,6 @@
 #include "tagtable/plaintextmessagebox.h"
 #include "tagtable/tagtableeditor.h"
 #include "tagtable/tagtableplaylist.h"
-#include "songeditor/trackselectiondialog.h"
 #include "organize/organizedialog.h"
 #include "widgets/accessiblenames.h"
 #include "widgets/submenu.h"
@@ -242,10 +241,6 @@
 #include "radios/radiobrowsersearchview.h"
 
 #include "scrobbler/audioscrobbler.h"
-
-#ifdef HAVE_TAGFETCHER
-#  include "tagfetcher/tagfetcher.h"
-#endif
 
 #ifdef HAVE_MOODBAR
 #  include "moodbar/moodbarcontroller.h"
@@ -925,17 +920,19 @@ MainWindow::MainWindow(Application *app,
   playlist_menu_->addAction(ui_->action_remove_from_playlist);
   playlist_undoredo_ = playlist_menu_->addSeparator();
   // The same names and order as in the context menu of the collection.
-  playlist_edit_tag_table_ = playlist_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tags..."), this, &MainWindow::EditInTagTable);
+  playlist_tags_menu_ = playlist_menu_->addMenu(IconLoader::Load(u"edit-rename"_s), tr("Tags"));
+  playlist_edit_tag_table_ = playlist_tags_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tags..."), this, &MainWindow::EditInTagTable);
   playlist_edit_tag_table_->setObjectName(u"action_edit_tags"_s);
   playlist_edit_tag_table_->setShortcut(Qt::CTRL | Qt::Key_E);
   ui_->playlist->addAction(playlist_edit_tag_table_);
-  playlist_tags_menu_ = playlist_menu_->addMenu(tr("Tags"));
   playlist_edit_lyrics_ = playlist_tags_menu_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &MainWindow::EditLyrics);
   playlist_tags_menu_->addAction(ui_->action_edit_value);
   playlist_tags_menu_->addAction(ui_->action_selection_set_value);
   playlist_tags_menu_->addAction(ui_->action_renumber_tracks);
 #ifdef HAVE_TAGFETCHER
-  playlist_tags_menu_->addAction(ui_->action_auto_complete_tags);
+  // The tags are completed in the tag table, the shortcut opens the selected songs in it and starts right away.
+  ui_->playlist->addAction(ui_->action_auto_complete_tags);
+  addAction(ui_->action_auto_complete_tags);
 #endif
   playlist_treat_as_ = new TreatAsMenu(app_->resume_manager(), [this]() {
     SongList songs;
@@ -2462,10 +2459,6 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
   playlist_edit_tag_table_->setEnabled(tag_table_songs > 0 || (cue_selected && editable == 0));
   playlist_edit_tag_table_->setVisible(tag_table_songs > 0 || (cue_selected && editable == 0));
   playlist_treat_as_->menuAction()->setVisible(local_songs > 0 && editable > 0);
-#ifdef HAVE_TAGFETCHER
-  ui_->action_auto_complete_tags->setEnabled(local_songs > 0 && editable > 0);
-  ui_->action_auto_complete_tags->setVisible(local_songs > 0 && editable > 0);
-#endif
 
   playlist_rescan_songs_->setEnabled(local_songs > 0 && editable > 0);
   playlist_rescan_songs_->setVisible(local_songs > 0 && editable > 0);
@@ -3668,6 +3661,12 @@ TagTableEditor *MainWindow::CreateTagTableEditor() {
   QObject::connect(tag_table_editor, &TagTableEditor::AddToPlaylist, this, &MainWindow::AddToPlaylist);
   // Files opened from a folder are not from the playlist the tag table was opened from before.
   QObject::connect(tag_table_editor, &TagTableEditor::FolderOpened, this, [this]() { tag_table_playlist_.clear(); });
+  QObject::connect(&*app_->playlist_manager(), &PlaylistManager::CurrentSongChanged, tag_table_editor, &TagTableEditor::SetPlayingSong);
+  QObject::connect(&*app_->playlist_manager(), &PlaylistManager::CurrentSongMetadataChanged, tag_table_editor, &TagTableEditor::SetPlayingSong);
+  QObject::connect(&*app_->player(), &Player::PlaylistFinished, tag_table_editor, [tag_table_editor]() { tag_table_editor->SetPlayingSong(Song()); });
+  QObject::connect(&*app_->player(), &Player::Stopped, tag_table_editor, [tag_table_editor]() { tag_table_editor->SetPlayingSong(Song()); });
+  const EngineBase::State state = app_->player()->GetState();
+  if (state == EngineBase::State::Playing || state == EngineBase::State::Paused) tag_table_editor->SetPlayingSong(song_playing_);
   return tag_table_editor;
 
 }
@@ -3750,17 +3749,19 @@ void MainWindow::EditCollectionLyrics(const SongList &songs) {
   OpenInTagTable(songs, nullptr, TagTableEditor::Tab::Lyrics);
 }
 
-void MainWindow::OpenInTagTable(const SongList &songs, Playlist *playlist, const TagTableEditor::Tab tab) {
+void MainWindow::OpenInTagTable(const SongList &songs, Playlist *playlist, const TagTableEditor::Tab tab, const bool complete_tags) {
 
   if (!std::any_of(songs.begin(), songs.end(), [](const Song &song) { return TagTableEditor::IsSupported(song); })) return;
 
   // There is one tag table, so it can be open already behind this window, with changes it asks for.
   if (tag_table_editor_->isVisible()) ShowTagTableWindow();
   // The songs are set later when the user chooses to save the changes first.
-  tag_table_editor_->SetSongs(songs, [this, playlist = QPointer<Playlist>(playlist), tab]() {
+  tag_table_editor_->SetSongs(songs, [this, playlist = QPointer<Playlist>(playlist), tab, complete_tags]() {
     tag_table_playlist_ = playlist;
     tag_table_editor_->ShowTab(tab);
     ShowTagTableWindow();
+    // From the event loop, it opens a dialog.
+    if (complete_tags) QTimer::singleShot(0, &*tag_table_editor_, &TagTableEditor::IdentifySongs);
   });
 
 }
@@ -3996,78 +3997,7 @@ bool MainWindow::nativeEvent(const QByteArray &eventType, void *message, qintptr
 #endif  // Q_OS_WIN32
 
 void MainWindow::AutoCompleteTags() {
-
-#ifdef HAVE_TAGFETCHER
-
-  // The dialog is accepted when it's done saving the tags of the songs it was opened for, which are reloaded then.
-  if (track_selection_dialog_ && track_selection_dialog_->saving()) {
-    track_selection_dialog_->raise();
-    track_selection_dialog_->activateWindow();
-    return;
-  }
-
-  autocomplete_tag_items_.clear();
-  autocomplete_tag_playlist_ = app_->playlist_manager()->current();
-
-  // Create the tag fetching stuff if it hasn't been already
-  if (!tag_fetcher_) {
-    tag_fetcher_ = make_unique<TagFetcher>(app_->network(), app_->credentials_manager());
-    track_selection_dialog_ = make_unique<TrackSelectionDialog>(app_->tagger_client());
-    track_selection_dialog_->set_save_on_close(true);
-
-    QObject::connect(&*tag_fetcher_, &TagFetcher::ResultAvailable, &*track_selection_dialog_, &TrackSelectionDialog::FetchTagFinished, Qt::QueuedConnection);
-    QObject::connect(&*tag_fetcher_, &TagFetcher::Progress, &*track_selection_dialog_, &TrackSelectionDialog::FetchTagProgress);
-    QObject::connect(&*track_selection_dialog_, &TrackSelectionDialog::accepted, this, &MainWindow::AutoCompleteTagsAccepted);
-    QObject::connect(&*track_selection_dialog_, &TrackSelectionDialog::finished, &*tag_fetcher_, &TagFetcher::Cancel);
-    QObject::connect(&*track_selection_dialog_, &TrackSelectionDialog::Error, this, &MainWindow::ShowErrorDialog);
-  }
-
-  // Get the selected songs and start fetching tags for them
-  SongList songs;
-  const QModelIndexList proxy_indexes = ui_->playlist->view()->selectionModel()->selectedRows();
-  for (const QModelIndex &proxy_index : proxy_indexes) {
-    const QModelIndex source_index = app_->playlist_manager()->current()->filter()->mapToSource(proxy_index);
-    if (!source_index.isValid()) continue;
-    PlaylistItemPtr item = app_->playlist_manager()->current()->item_at(source_index.row());
-    if (!item) continue;
-    Song song = item->OriginalMetadata();
-    if (song.IsEditable()) {
-      songs << song;
-      autocomplete_tag_items_ << item;
-    }
-  }
-
-  if (songs.isEmpty()) return;
-
-  track_selection_dialog_->Init(songs);
-  tag_fetcher_->StartFetch(songs);
-  track_selection_dialog_->show();
-  track_selection_dialog_->raise();
-
-#endif
-
-}
-
-void MainWindow::AutoCompleteTagsAccepted() {
-
-  Playlist *playlist = autocomplete_tag_playlist_;
-  if (playlist) {
-    QList<int> rows_to_reload;
-    for (int i = 0; i < autocomplete_tag_items_.count(); i++) {
-      const PlaylistItemPtr item = autocomplete_tag_items_.at(i);
-      const int row = playlist->row_of(item);
-      if (row != -1) {
-        rows_to_reload << row;
-      }
-    }
-    if (!rows_to_reload.isEmpty()) {
-      playlist->ReloadItems(rows_to_reload);
-    }
-  }
-
-  autocomplete_tag_items_.clear();
-  autocomplete_tag_playlist_.clear();
-
+  OpenInTagTable(SelectedPlaylistSongs(), app_->playlist_manager()->current(), TagTableEditor::Tab::Tags, true);
 }
 
 void MainWindow::HandleNotificationPreview(const OSDSettings::Type type, const QString &line1, const QString &line2) {

@@ -183,6 +183,8 @@ class CollectionBackend : public CollectionBackendInterface {
   SongList GetAllSongs() override;
 
   QStringList GetAll(const QString &column);
+  // The genres of all songs, also the ones of compilations.
+  QStringList GetAllGenres();
   QStringList GetAllArtists() override;
   QStringList GetAllArtistsWithAlbums() override;
   SongList GetArtistSongs(const QString &effective_albumartist) override;

@@ -93,10 +93,6 @@ class PlaylistListContainer;
 class QueueView;
 class SystemTrayIcon;
 class MiniPlayer;
-#ifdef HAVE_TAGFETCHER
-class TagFetcher;
-#endif
-class TrackSelectionDialog;
 class TranscodeDialog;
 class Ui_MainWindow;
 class StreamingLibraryView;
@@ -205,7 +201,6 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void SelectionSetValue();
   void EditValue();
   void AutoCompleteTags();
-  void AutoCompleteTagsAccepted();
   void PlaylistUndoRedoChanged(QAction *undo, QAction *redo);
   void AddFilesToTranscoder();
 
@@ -290,7 +285,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   // All selected songs of the playlist, also the ones the tag table can't edit, so it can show how many were left out.
   SongList SelectedPlaylistSongs() const;
   // Opens the songs in the tag table, playlist is the playlist they are from, or nullptr.
-  void OpenInTagTable(const SongList &songs, Playlist *playlist, const TagTableEditor::Tab tab = TagTableEditor::Tab::Tags);
+  void OpenInTagTable(const SongList &songs, Playlist *playlist, const TagTableEditor::Tab tab = TagTableEditor::Tab::Tags, const bool complete_tags = false);
   void ShowTagTableWindow();
   // Updates the playlist items of the songs saved by the tag editor or the lyrics editor.
   void UpdateEditedPlaylistItems(SongEditor *song_editor, Playlist *playlist);
@@ -440,13 +435,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   Lazy<TranscodeDialog> transcode_dialog_;
   Lazy<AddStreamDialog> add_stream_dialog_;
 
-#ifdef HAVE_TAGFETCHER
-  ScopedPtr<TagFetcher> tag_fetcher_;
-#endif
   ScopedPtr<MiniPlayer> mini_player_;
-  ScopedPtr<TrackSelectionDialog> track_selection_dialog_;
-  PlaylistItemPtrList autocomplete_tag_items_;
-  QPointer<Playlist> autocomplete_tag_playlist_;
 
   SmartPlaylistsViewContainer *smartplaylists_view_;
 

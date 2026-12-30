@@ -39,6 +39,14 @@
 #include <QItemSelection>
 #include <QComboBox>
 #include <QLineEdit>
+#include <QCompleter>
+#include <QStringListModel>
+#include <QStyledItemDelegate>
+#include <QAbstractItemView>
+#include <QThread>
+#include <QFuture>
+#include <QFutureWatcher>
+#include <QtConcurrentRun>
 #include <QTimer>
 #include <QAbstractItemDelegate>
 #include <QLabel>
@@ -141,6 +149,11 @@ constexpr char kColumnsStateWithoutAdditional[] = "columns_state";
 constexpr char kOldColumnsState[] = "table_state";
 constexpr int kMaxComboValues = 50;
 constexpr int kCoverSize = 160;
+constexpr int kMaxPlayingTextWidth = 260;
+constexpr int kMaxPlayingTextLength = 300;
+// The genres are from the tags of any file, a longer text or one with several lines is not a genre to choose.
+constexpr int kMaxGenreLength = 100;
+constexpr int kMaxGenres = 5000;
 
 QString KeepText() { return QObject::tr("<keep>"); }
 QString BlankText() { return QObject::tr("<blank>"); }
@@ -177,6 +190,50 @@ void RestoreColumnsFromOldState(QHeaderView *header, const QByteArray &state, co
   header->setSortIndicator(old_header.sortIndicatorSection(), old_header.sortIndicatorOrder());
 
 }
+
+// Returns whether the genre is shown in the list of all genres. The texts with a meaning in the fields can't be chosen as genre.
+bool IsGenreToChoose(const QString &genre) {
+
+  if (genre.isEmpty() || genre.length() > kMaxGenreLength || genre == KeepText() || genre == BlankText()) return false;
+  return std::all_of(genre.begin(), genre.end(), [](const QChar c) { return c.isPrint(); });
+
+}
+
+// Suggests the genres which have the typed text, without changing it, so a new genre can be entered too.
+QCompleter *CreateGenreCompleter(QStringListModel *genres_model, QLineEdit *lineedit) {
+
+  QCompleter *completer = new QCompleter(genres_model, lineedit);
+  completer->setCompletionMode(QCompleter::PopupCompletion);
+  completer->setFilterMode(Qt::MatchContains);
+  completer->setCaseSensitivity(Qt::CaseInsensitive);
+  completer->setMaxVisibleItems(12);
+  lineedit->setCompleter(completer);
+  return completer;
+
+}
+
+// The cells with the genre have a button which shows all genres.
+class GenreItemDelegate : public QStyledItemDelegate {
+ public:
+  explicit GenreItemDelegate(QStringListModel *genres_model, QObject *parent) : QStyledItemDelegate(parent), genres_model_(genres_model) {}
+
+  QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &idx) const override {
+    QWidget *editor = QStyledItemDelegate::createEditor(parent, option, idx);
+    if (QLineEdit *lineedit = qobject_cast<QLineEdit*>(editor)) {
+      QCompleter *completer = CreateGenreCompleter(genres_model_, lineedit);
+      QAction *action = lineedit->addAction(IconLoader::Load(u"go-down"_s), QLineEdit::TrailingPosition);
+      action->setToolTip(TagTableEditor::tr("Show all genres"));
+      QObject::connect(action, &QAction::triggered, completer, [completer]() {
+        completer->setCompletionPrefix(QString());
+        completer->complete();
+      });
+    }
+    return editor;
+  }
+
+ private:
+  QStringListModel *genres_model_;
+};
 
 }  // namespace
 
@@ -220,6 +277,8 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       button_check_again_(new QToolButton(this)),
       button_show_all_(new QToolButton(this)),
       label_checks_(new QLabel(this)),
+      genres_model_(new QStringListModel(this)),
+      initial_selection_(false),
       left_out_(0),
       restoring_selection_(false),
       tabs_(new QTabWidget(this)),
@@ -230,6 +289,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       label_cover_(new QLabel(this)),
       label_cover_info_(new QLabel(this)),
       label_status_(new QLabel(this)),
+      button_playing_(new QToolButton(this)),
       updating_field_panel_(false),
       updating_checks_(false),
       focus_before_save_(nullptr),
@@ -365,8 +425,11 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   action_sources->setEnabled(network_ != nullptr);
   addAction(action_sources);
 #ifdef HAVE_TAGFETCHER
-  QAction *action_identify = menu_sources->addAction(tr("Identify songs by their sound (fingerprint)..."), this, &TagTableEditor::IdentifySongs);
+  QAction *action_identify = menu_sources->addAction(IconLoader::Load(u"musicbrainz"_s), tr("Complete tags automatically (fingerprint)..."), this, &TagTableEditor::IdentifySongs);
   action_identify->setObjectName(u"action_identify"_s);
+  action_identify->setShortcut(Qt::CTRL | Qt::Key_T);
+  action_identify->setIconText(tr("Complete tags"));
+  addAction(action_identify);
   action_identify->setToolTip(tr("Sends a fingerprint and the length of each file to AcoustID, and gets the tags from MusicBrainz. The files themselves are not sent."));
   action_identify->setEnabled(network_ != nullptr);
 #endif
@@ -376,6 +439,10 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   button_sources->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
   button_sources->setPopupMode(QToolButton::InstantPopup);
   button_sources->setMenu(menu_sources);
+#ifdef HAVE_TAGFETCHER
+  // Also has its own button, it's needed often.
+  toolbar_->addAction(action_identify);
+#endif
   QAction *action_button_sources = toolbar_->addWidget(button_sources);
   toolbar_->addSeparator();
 
@@ -414,7 +481,10 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   button_columns->setMenu(menu_columns);
   toolbar_->addWidget(button_columns);
 
-  const QList<QAction*> compact_actions = QList<QAction*>() << action_save_ << action_undo_ << action_redo_ << action_button_sources;
+  QList<QAction*> compact_actions = QList<QAction*>() << action_save_ << action_undo_ << action_redo_ << action_button_sources;
+#ifdef HAVE_TAGFETCHER
+  compact_actions << action_identify;
+#endif
   const QList<QAction*> toolbar_actions = toolbar_->actions();
   for (QAction *action : toolbar_actions) {
     if (!compact_actions.contains(action)) table_actions_ << action;
@@ -472,6 +542,15 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
     });
     // Queued, since the values of the list are set again when the value is applied.
     QObject::connect(combo, &QComboBox::activated, this, [this, field]() { FinishField(field, false); }, Qt::QueuedConnection);
+    if (field == "genre"_L1) {
+      QCompleter *completer = CreateGenreCompleter(genres_model_, combo->lineEdit());
+      // The combo box would replace the text with an item which only has another case, the field is finished here instead.
+      QObject::disconnect(combo->lineEdit(), &QLineEdit::returnPressed, combo, nullptr);
+      QObject::disconnect(combo->lineEdit(), &QLineEdit::editingFinished, combo, nullptr);
+      QObject::connect(completer, qOverload<const QString&>(&QCompleter::activated), this, [this, field]() { FinishField(field, false); }, Qt::QueuedConnection);
+      // Enter while the suggestions are shown doesn't get to the event filter.
+      QObject::connect(combo->lineEdit(), &QLineEdit::returnPressed, this, [this, field]() { FinishField(field, false); }, Qt::QueuedConnection);
+    }
     // The combo box has the focus, and gives the events to its line edit.
     combo->setProperty(kFieldProperty, field);
     combo->installEventFilter(this);
@@ -538,6 +617,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   proxy_->setSortRole(Qt::EditRole);
   proxy_->setSortCaseSensitivity(Qt::CaseInsensitive);
   table_->setModel(proxy_);
+  table_->setItemDelegateForColumn(TagTableModel::Column_Genre, new GenreItemDelegate(genres_model_, this));
   table_->setAccessibleName(tr("Files"));
   if (QAbstractButton *button_select_all = table_->findChild<QAbstractButton*>()) button_select_all->setAccessibleName(tr("Select all"));
   table_->setSortingEnabled(true);
@@ -609,6 +689,13 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   QObject::connect(button_previous_, &QPushButton::clicked, this, &TagTableEditor::PreviousFile);
   QObject::connect(button_next_, &QPushButton::clicked, this, &TagTableEditor::NextFile);
   bottom->addWidget(label_status_, 1);
+  button_playing_->setObjectName(u"button_playing"_s);
+  button_playing_->setIcon(IconLoader::Load(u"media-playback-start"_s));
+  button_playing_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+  button_playing_->setAutoRaise(true);
+  button_playing_->hide();
+  QObject::connect(button_playing_, &QToolButton::clicked, this, &TagTableEditor::ShowPlayingFile);
+  bottom->addWidget(button_playing_);
   button_undo_save_->setObjectName(u"button_undo_save"_s);
   button_undo_save_->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
   button_undo_save_->setDefaultAction(action_undo_save_);
@@ -760,6 +847,8 @@ void TagTableEditor::ShowSongs(const SongList &table_songs, const QList<QMap<QSt
   }
   UpdateUndoLastSave();
   ShowViewRow(0);
+  initial_selection_ = true;
+  LoadCollectionGenres();
   SelectionChanged();
   SetCompact(model_->rowCount() == 1);
   UpdateStatus();
@@ -1121,6 +1210,8 @@ void TagTableEditor::TableSelectionChanged() {
 
   if (updating_checks_) return;
 
+  initial_selection_ = false;
+
   // For the files which were selected before.
   if (save_pending_ == 0) CommitTabs();
 
@@ -1187,8 +1278,83 @@ void TagTableEditor::SongsChanged() {
 
 }
 
+void TagTableEditor::SetPlayingSong(const Song &song) {
+
+  playing_url_ = song.is_valid() ? song.url() : QUrl();
+  button_playing_->setVisible(song.is_valid());
+  if (!song.is_valid()) return;
+
+  // The tags can have any text, the button has one line.
+  const QString title = song.PrettyTitleWithArtist().left(kMaxPlayingTextLength).simplified();
+  QString text = button_playing_->fontMetrics().elidedText(title, Qt::ElideRight, kMaxPlayingTextWidth);
+  // Not a shortcut.
+  text.replace(u'&', "&&"_L1);
+  button_playing_->setText(text);
+  button_playing_->setAccessibleName(tr("Now playing: %1").arg(title));
+  button_playing_->setToolTip(Utilities::PlainTextForRichWidget(tr("Now playing: %1").arg(title) + u'\n' + tr("Click to select the file in the table.")));
+
+}
+
+void TagTableEditor::ShowPlayingFile() {
+
+  if (save_pending_ > 0) return;
+
+  // The player still has the previous name of a file which was renamed.
+  const QUrl url = renamed_files_.value(playing_url_, playing_url_);
+  for (int row = 0; row < model_->rowCount(); ++row) {
+    if (model_->entry(row).original.url() != url) continue;
+    if (!proxy_->IsRowShown(row)) ShowAllFiles();
+    ShowViewRow(proxy_->mapFromSource(model_->index(row, 0)).row());
+    table_->scrollTo(table_->currentIndex());
+    return;
+  }
+  label_status_->setText(tr("The current track is not open here."));
+
+}
+
+void TagTableEditor::LoadCollectionGenres() {
+
+  if (!collection_backend_) return;
+
+  QFutureWatcher<QStringList> *watcher = new QFutureWatcher<QStringList>(this);
+  QObject::connect(watcher, &QFutureWatcher<QStringList>::finished, this, [this, watcher]() {
+    watcher->deleteLater();
+    const QStringList genres = watcher->result();
+    if (genres == collection_genres_) return;
+    collection_genres_ = genres;
+    UpdateFieldPanel(field_panel_rows_);
+  });
+  watcher->setFuture(QtConcurrent::run([collection_backend = collection_backend_]() {
+    const QStringList genres = collection_backend->GetAllGenres();
+    // The connection to the database is only for this thread.
+    if (QThread::currentThread() != collection_backend->thread() && QThread::currentThread() != qApp->thread()) collection_backend->Close();
+    return genres;
+  }));
+
+}
+
+void TagTableEditor::UpdateGenres() {
+
+  QSet<QString> unique_genres(collection_genres_.begin(), collection_genres_.end());
+  for (int row = 0; row < model_->rowCount(); ++row) {
+    const QStringList values = TagMultiValues::Split(model_->Value(row, u"genre"_s));
+    for (const QString &value : values) unique_genres << value;
+  }
+
+  QStringList genres = unique_genres.values();
+  genres.removeIf([](const QString &genre) { return !IsGenreToChoose(genre); });
+  std::sort(genres.begin(), genres.end(), [](const QString &a, const QString &b) {
+    const int result = a.compare(b, Qt::CaseInsensitive);
+    return result == 0 ? a < b : result < 0;
+  });
+  if (genres.count() > kMaxGenres) genres.resize(kMaxGenres);
+  if (genres != genres_model_->stringList()) genres_model_->setStringList(genres);
+
+}
+
 void TagTableEditor::UpdateFieldPanel(const QList<int> &rows) {
 
+  UpdateGenres();
   field_panel_rows_ = rows;
   updating_field_panel_ = true;
   for (auto it = field_combos_.constBegin(); it != field_combos_.constEnd(); ++it) {
@@ -1224,6 +1390,15 @@ void TagTableEditor::UpdateFieldPanel(const QList<int> &rows) {
     }
     for (int i = 0; i < sorted_values.count() && i < kMaxComboValues; ++i) {
       combo->addItem(sorted_values.at(i));
+    }
+    if (field == "genre"_L1) {
+      // The values of the selected files are first, then all other genres.
+      QStringList other_genres = genres_model_->stringList();
+      other_genres.removeIf([&unique_values](const QString &genre) { return unique_values.contains(genre); });
+      if (!other_genres.isEmpty()) {
+        combo->insertSeparator(combo->count());
+        combo->addItems(other_genres);
+      }
     }
     combo->setEditText(same ? field == "compilation"_L1 ? TagTableModel::DisplayText(field, values.first()) : values.first() : KeepText());
     QFont font = combo->font();
@@ -1357,7 +1532,7 @@ bool TagTableEditor::CommitCellEditor() {
   const QString field = TagTableModel::FieldForColumn(idx.column());
   const QString value = editor->text();
   const QString error = value == model_->Value(idx.row(), field) ? QString() : ValueError(field, value);
-  QAbstractItemDelegate *delegate = table_->itemDelegate();
+  QAbstractItemDelegate *delegate = table_->itemDelegateForIndex(table_->currentIndex());
   if (!error.isEmpty()) {
     // Closed before the warning is shown, the editor would write its text when it loses the focus.
     Q_EMIT delegate->closeEditor(editor, QAbstractItemDelegate::RevertModelCache);
@@ -1714,7 +1889,14 @@ void TagTableEditor::IdentifySongs() {
 
 #ifdef HAVE_TAGFETCHER
 
-  const QList<int> rows = SelectedOrAllRows();
+  QList<int> rows = SelectedOrAllRows();
+  if (initial_selection_ && !compact_) {
+    // Nothing was selected by the user, so it's for all files which were opened.
+    rows.clear();
+    for (int row = 0; row < model_->rowCount(); ++row) {
+      if (proxy_->IsRowShown(row)) rows << row;
+    }
+  }
   if (rows.isEmpty() || !network_ || save_pending_ > 0) return;
   // The results are shown next to the values of the table.
   if (!ApplyInput()) return;

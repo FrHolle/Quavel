@@ -9235,7 +9235,7 @@ Möchten Sie wirklich fortfahren?</translation>
     <name>TrackSelectionDialog</name>
     <message>
       <source>Tag fetcher</source>
-      <translation>Schlagwortsammler</translation>
+      <translation>Tags vervollständigen</translation>
     </message>
     <message>
       <source>Quavel was unable to find results for this file</source>
@@ -10606,8 +10606,28 @@ Möchten Sie wirklich fortfahren?</translation>
       <translation>Album suchen (MusicBrainz, Discogs)...</translation>
     </message>
     <message>
-      <source>Identify songs by their sound (fingerprint)...</source>
-      <translation>Titel am Klang erkennen (Fingerabdruck)...</translation>
+      <source>Complete tags automatically (fingerprint)...</source>
+      <translation>Tags automatisch vervollständigen (Fingerabdruck) …</translation>
+    </message>
+    <message>
+      <source>Complete tags</source>
+      <translation>Tags vervollständigen</translation>
+    </message>
+    <message>
+      <source>Now playing: %1</source>
+      <translation>Läuft gerade: %1</translation>
+    </message>
+    <message>
+      <source>Click to select the file in the table.</source>
+      <translation>Ein Klick markiert die Datei in der Tabelle.</translation>
+    </message>
+    <message>
+      <source>The current track is not open here.</source>
+      <translation>Der laufende Titel ist hier nicht geöffnet.</translation>
+    </message>
+    <message>
+      <source>Show all genres</source>
+      <translation>Alle Genres anzeigen</translation>
     </message>
     <message>
       <source>Identify songs</source>

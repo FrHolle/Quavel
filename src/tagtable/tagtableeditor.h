@@ -46,6 +46,7 @@ class QTableView;
 class QBoxLayout;
 class QPushButton;
 class QComboBox;
+class QStringListModel;
 class QLabel;
 class QToolBar;
 class QToolButton;
@@ -128,8 +129,13 @@ class TagTableEditor : public QDialog {
     More
   };
   void ShowTab(const Tab tab);
+  // Finds the tags of the files by how they sound, with their fingerprints. Does nothing when built without the tag fetcher.
+  void IdentifySongs();
   // Shows the tab with the lyrics, with the lyrics or the synced lyrics.
   void ShowSyncedLyrics(const bool synced);
+
+  // Shows the song which is playing, an invalid song when nothing is playing.
+  void SetPlayingSong(const Song &song);
 
   void reject() override;
 
@@ -178,8 +184,6 @@ class TagTableEditor : public QDialog {
   void TagToFilename();
   void TagToTag();
   void TagSources();
-  // Finds the tags of the files by how they sound, with their fingerprints. Does nothing when built without the tag fetcher.
-  void IdentifySongs();
   void Actions();
   void QuickAction();
   void RunActionGroup(const int index);
@@ -190,6 +194,8 @@ class TagTableEditor : public QDialog {
   void CreatePlaylist();
   void SavePlaylistFile();
   void UpdateStatus();
+  // Selects the file which is playing, when it's open.
+  void ShowPlayingFile();
   // Shows the checks with the number of files found by them in the menu.
   void UpdateChecksMenu();
   void ShowAllFiles();
@@ -300,6 +306,10 @@ class TagTableEditor : public QDialog {
   void ShowField(const QString &field);
   void ShowFieldWithError();
   void UpdateFieldPanel(const QList<int> &rows);
+  // Reads the genres of the collection in another thread.
+  void LoadCollectionGenres();
+  // The genres which can be chosen are the ones of the collection and of the open files, also when they are not saved yet.
+  void UpdateGenres();
   void UpdateCoverPreview(const QList<int> &rows);
   struct ShownCover {
     QByteArray data;
@@ -357,6 +367,10 @@ class TagTableEditor : public QDialog {
   QToolButton *button_show_all_;
   QLabel *label_checks_;
   QMap<QString, QComboBox*> field_combos_;
+  QStringList collection_genres_;
+  QStringListModel *genres_model_;
+  // The first file is selected when files are opened, the user didn't select it.
+  bool initial_selection_;
   // The files the fields are shown for.
   QList<int> field_panel_rows_;
   // The number of songs which were selected, but can't be edited in the table.
@@ -384,6 +398,8 @@ class TagTableEditor : public QDialog {
   QLabel *label_cover_;
   QLabel *label_cover_info_;
   QLabel *label_status_;
+  QToolButton *button_playing_;
+  QUrl playing_url_;
   bool updating_field_panel_;
   bool updating_checks_;
 

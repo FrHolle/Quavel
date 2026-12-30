@@ -36,7 +36,7 @@ Changes are shown before saving and can be undone until you save.
 
 | Area | Summary | Shortcut |
 |---|---|---|
-| **Tag table** | One row per file, cells editable in place, field panel for all selected files (`<keep>`, `<blank>`), tabs for tags, cover, lyrics and everything else, one save for all of them which writes only changed fields, undo/redo, also for the last save; one file opens in a compact view; also opens a folder without the collection | Ctrl+E or right-click → *Edit tags...*, Ctrl+S, *Open folder* Ctrl+O |
+| **Tag table** | One row per file, cells editable in place, genres of the collection to choose from, field panel for all selected files (`<keep>`, `<blank>`), tabs for tags, cover, lyrics and everything else, one save for all of them which writes only changed fields, undo/redo, also for the last save; one file opens in a compact view; also opens a folder without the collection | Ctrl+E or right-click → *Tags* → *Edit tags...*, Ctrl+S, *Open folder* Ctrl+O |
 | **Converters** | Filename → Tag, Tag → Filename, Tag → Tag, with preview; format strings with functions like `$if(%disc%,%disc%-)$num(%track%,2)` | Alt+1 / Alt+2 / Alt+3 |
 | **Extended tags** | All text fields (ID3v2, Vorbis Comments, MP4, APE, ASF), e.g. `ISRC`, `BPM`, `MUSICBRAINZ_*`, `REPLAYGAIN_*` | Alt+T |
 | **Actions** | Replace, regular expressions, case conversion, format strings, clear field, trim whitespace; action groups | Alt+6, quick action Alt+5 |
@@ -45,7 +45,7 @@ Changes are shown before saving and can be undone until you save.
 | **Speed** | Plays music slower or faster (0.25× to 2×) at the same pitch, for practising or writing down notes and lyrics | Ctrl+- / Ctrl++, back to 1× with Ctrl+0 |
 | **MIDI and karaoke files** | Plays `.mid`, `.midi` and `.kar` files, with a sound font of your choice (*Settings → Backend*); karaoke lyrics are not shown | |
 | **Sheet music** | Starts the separate program [Quavel Noten](https://github.com/FrHolle/Quavel-Noten), which shows the sheet music or tabs of the current track (Linux, user interface in German). It is also available as a separate Android app that works with Quavel for Android | Tools → *Open sheet music* |
-| **Search online** | Identify songs by their sound (fingerprint); search albums on MusicBrainz (no login) and Discogs (your own token); match files ↔ tracks, embed cover or save it as `cover.jpg` | Alt+S |
+| **Search online** | Complete tags automatically by the sound of the songs (fingerprint); search albums on MusicBrainz (no login) and Discogs (your own token); match files ↔ tracks, embed cover or save it as `cover.jpg` | Ctrl+T, Alt+S |
 | **Export** | Selected or all files as CSV (UTF-8 with BOM), HTML table or with your own templates; new playlist or M3U file from the files | *Export* button |
 | **Lyrics and covers** | Lyrics editor (synced too, LRC/SYLT), cover management, **AVIF** and **JPEG XL** covers | |
 | **Transcode music** | Carries embedded lyrics, synced ones too, over to the converted file | |
@@ -146,7 +146,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 
 | Bereich | Kurzbeschreibung | Kürzel |
 |---|---|---|
-| **Tag-Tabelle** | Eine Zeile pro Datei, Zellen direkt editierbar, Feld-Panel für alle markierten Dateien (`<keep>`, `<blank>`), Reiter für Tags, Cover, Lyrics und alles Weitere, ein Speichern für alles, das nur geänderte Felder schreibt, Undo/Redo, auch für das letzte Speichern; ein einzelner Titel öffnet kompakt; öffnet auch einen Ordner ohne Bibliothek | Strg+E oder Rechtsklick → *Tags bearbeiten …*, Strg+S, *Ordner öffnen* Strg+O |
+| **Tag-Tabelle** | Eine Zeile pro Datei, Zellen direkt editierbar, Genres der Bibliothek zur Auswahl, Feld-Panel für alle markierten Dateien (`<keep>`, `<blank>`), Reiter für Tags, Cover, Lyrics und alles Weitere, ein Speichern für alles, das nur geänderte Felder schreibt, Undo/Redo, auch für das letzte Speichern; ein einzelner Titel öffnet kompakt; öffnet auch einen Ordner ohne Bibliothek | Strg+E oder Rechtsklick → *Tags* → *Tags bearbeiten …*, Strg+S, *Ordner öffnen* Strg+O |
 | **Konverter** | Filename → Tag, Tag → Filename, Tag → Tag, mit Vorschau; Formatausdrücke mit Funktionen wie `$if(%disc%,%disc%-)$num(%track%,2)` | Alt+1 / Alt+2 / Alt+3 |
 | **Erweiterte Tags** | Alle Textfelder (ID3v2, Vorbis Comments, MP4, APE, ASF), z. B. `ISRC`, `BPM`, `MUSICBRAINZ_*`, `REPLAYGAIN_*` | Alt+T |
 | **Aktionen** | Ersetzen, reguläre Ausdrücke, Groß-/Kleinschreibung, Formatstrings, Feld leeren, Leerzeichen bereinigen; Aktionsgruppen | Alt+6, Schnellaktion Alt+5 |
@@ -155,7 +155,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 | **Tempo** | Spielt Musik langsamer oder schneller (0,25× bis 2×) bei gleicher Tonhöhe, zum Üben oder Mitschreiben | Strg+- / Strg++, zurück auf 1× mit Strg+0 |
 | **MIDI- und Karaoke-Dateien** | Spielt `.mid`, `.midi` und `.kar` ab, mit wählbarer SoundFont (*Einstellungen → Backend*); Karaoke-Text wird nicht angezeigt | |
 | **Noten** | Startet das Zusatzprogramm [Quavel Noten](https://github.com/FrHolle/Quavel-Noten), das Noten oder Tabs zum laufenden Titel zeigt (Linux). Es gibt es auch als eigene Android-App, die mit Quavel für Android zusammenarbeitet | Werkzeuge → *Noten öffnen* |
-| **Online suchen** | Titel am Klang erkennen (Fingerabdruck); Album suchen bei MusicBrainz (ohne Anmeldung) und Discogs (eigener Token); Zuordnung Datei ↔ Titel, Cover einbetten oder als `cover.jpg` speichern | Alt+S |
+| **Online suchen** | Tags automatisch am Klang vervollständigen (Fingerabdruck); Album suchen bei MusicBrainz (ohne Anmeldung) und Discogs (eigener Token); Zuordnung Datei ↔ Titel, Cover einbetten oder als `cover.jpg` speichern | Strg+T, Alt+S |
 | **Export** | Markierte oder alle Dateien als CSV (UTF-8 mit BOM), HTML-Tabelle oder mit eigenen Vorlagen; neue Wiedergabeliste oder M3U-Datei aus den Dateien | Schaltfläche *Export* |
 | **Lyrics und Cover** | Lyrics-Editor (auch synchronisiert, LRC/SYLT), Cover-Verwaltung, Cover-Formate **AVIF** und **JPEG XL** | |
 | **Musik umwandeln** | Übernimmt eingebettete Lyrics, auch synchronisierte, in die umgewandelte Datei | |

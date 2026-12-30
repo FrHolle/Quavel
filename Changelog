@@ -2,6 +2,14 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel 5.6.0 (2026.12.30):
+
+  Enhancements:
+    * "Edit tags" is in the context menu "Tags", together with everything else about tags
+    * "Complete tags automatically" is part of the tag table: the tags which were found are changes there, which can be checked, undone and saved together with the others. Ctrl+T opens the selected songs of the playlist in the tag table and starts it
+    * The genres of the collection can be chosen in the tag table, new genres can still be entered
+    * "Edit tags" shows the current track, a click selects its file in the table
+
 Quavel 5.5.1 (2026.12.27):
 
   Bugfixes:

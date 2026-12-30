@@ -145,8 +145,8 @@ void CollectionView::EmptyClicked() {
 void CollectionView::AddContextMenuActions(QMenu *menu) {
 
   // The same names and order as in the context menu of the playlist.
-  action_edit_tag_table_ = menu->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tags..."), this, &CollectionView::EditInTagTable);
-  tags_menu_ = menu->addMenu(tr("Tags"));
+  tags_menu_ = menu->addMenu(IconLoader::Load(u"edit-rename"_s), tr("Tags"));
+  action_edit_tag_table_ = tags_menu_->addAction(IconLoader::Load(u"edit-rename"_s), tr("Edit tags..."), this, &CollectionView::EditInTagTable);
   action_edit_lyrics_ = tags_menu_->addAction(IconLoader::Load(u"view-media-lyrics"_s), tr("Edit lyrics..."), this, &CollectionView::EditLyrics);
   if (resume_manager_) {
     treat_as_menu_ = new TreatAsMenu(resume_manager_, [this]() { return GetSelectedSongs(); }, tags_menu_);

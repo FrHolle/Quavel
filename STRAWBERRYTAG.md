@@ -23,7 +23,7 @@ für Screenreader.
 
 ## Tag-Tabelle
 
-Rechtsklick in der Bibliothek oder Playlist → **Tags bearbeiten …**, für die
+Rechtsklick in der Bibliothek oder Playlist → **Tags** → **Tags bearbeiten …**, für die
 markierten Titel der Playlist auch Strg+E. Sind nur Streams markiert, öffnet
 Strg+E die Titeldetails. Titel eines CUE-Sheets teilen sich eine
 Datei, ihre Tags stehen im CUE-Sheet: Sind nur solche Titel markiert, öffnet
@@ -31,7 +31,14 @@ sich ein Fenster für das CUE-Sheet. Oben stehen die Angaben zum Album, darunter
 Titel, Interpret, Komponist, Genre und Jahr jedes Titels. Die Audiodatei bleibt
 unverändert.
 
-Im selben Menü sammelt **Datei**, was die Datei selbst betrifft: in der
+Beim Genre stehen im Feld links und in der Zelle (Pfeil am rechten Rand) alle
+Genres der Bibliothek und der geöffneten Dateien zur Auswahl. Beim Tippen
+erscheinen passende Vorschläge, ein neues Genre lässt sich weiterhin eingeben.
+
+Unten rechts steht der gerade laufende Titel. Ein Klick darauf markiert seine
+Datei, wenn sie in der Tabelle geöffnet ist.
+
+Im Rechtsklick-Menü sammelt **Datei**, was die Datei selbst betrifft: in der
 Dateiverwaltung anzeigen, organisieren, kopieren, umwandeln, neu einlesen und
 von der Festplatte löschen.
 
@@ -148,10 +155,14 @@ bekommt die Werte weiterhin mit Leerzeichen verbunden, wie TagLib sie liefert.
 
 ## Online suchen (Alt+S)
 
-**Titel am Klang erkennen (Fingerabdruck)** erkennt die markierten Dateien
+**Tags automatisch vervollständigen (Fingerabdruck)** (Strg+T, auch als eigener
+Knopf in der Leiste) erkennt die markierten Dateien
 an ihrem Klang, auch ohne Tags (AcoustID und MusicBrainz). Gesendet werden nur
 ein Fingerabdruck und die Länge. Das gewählte Ergebnis landet als offene
-Änderung in der Tabelle, was nicht gefunden wurde, bleibt stehen.
+Änderung in der Tabelle, was nicht gefunden wurde, bleibt stehen. Ist nach dem
+Öffnen noch nichts markiert worden, gilt die Suche für alle geöffneten Dateien.
+In der Playlist öffnet Strg+T die markierten Titel in der Tabelle und startet
+die Suche sofort.
 
 **Album suchen**: Textsuche nach Interpret + Album bei **MusicBrainz** (ohne Anmeldung) oder
 **Discogs** (persönlicher Token von discogs.com → Settings → Developers).

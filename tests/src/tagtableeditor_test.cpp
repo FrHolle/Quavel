@@ -39,6 +39,9 @@
 #include <QStandardItemModel>
 #include <QComboBox>
 #include <QUndoStack>
+#include <QCompleter>
+#include <QAbstractItemView>
+#include <QThreadPool>
 #include <QSortFilterProxyModel>
 #include <QAction>
 #include <QMenu>
@@ -52,6 +55,7 @@
 #include <QDropEvent>
 #include <QMessageBox>
 #include <QPushButton>
+#include <QToolButton>
 #include <QApplication>
 #include <QClipboard>
 #include <QCoreApplication>
@@ -75,6 +79,10 @@
 #include "core/song.h"
 #include "core/settings.h"
 #include "core/networkaccessmanager.h"
+#include "core/database.h"
+#include "core/taskmanager.h"
+#include "collection/collectionbackend.h"
+#include "collection/collectionmanager.h"
 #include "tagger/taggerclient.h"
 #include "collection/collectionplaylistitem.h"
 #include "playlist/playlist.h"
@@ -2300,6 +2308,124 @@ TEST_F(TagTableEditorTest, FieldsApplyWhenLeft) {
   SaveAndWait(&editor);
   EXPECT_EQ(u"Saved"_s, ReadSong(songs.at(1).url().toLocalFile()).title());
   EXPECT_EQ(u"Selection"_s, ReadSong(songs.at(0).url().toLocalFile()).title());
+
+}
+
+// The genres of the collection can be chosen, and new genres can be entered.
+TEST_F(TagTableEditorTest, GenresOfTheCollection) {
+
+  SharedPtr<TaskManager> task_manager = make_shared<TaskManager>();
+  // In a file, since the genres are read in another thread, which would have its own database in memory.
+  SharedPtr<Database> database = make_shared<Database>(nullptr, nullptr, dir_.filePath(u"collection.db"_s));
+  SharedPtr<CollectionBackend> collection_backend = make_shared<CollectionBackend>();
+  collection_backend->Init(database, task_manager, Song::Source::Collection, QLatin1String(CollectionManager::kSongsTable), QLatin1String(CollectionManager::kDirsTable), QLatin1String(CollectionManager::kSubdirsTable));
+  collection_backend->AddDirectory(dir_.path());
+  SongList collection_songs;
+  const QStringList collection_genres = QStringList() << u"Trip-Hop"_s << u"Ambient"_s << u"Pop Rock"_s << QString() << u"<blank>"_s << u"Two\nlines"_s << QString(1000, u'x');
+  for (const QString &genre : collection_genres) {
+    Song song = ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"collection%1.mp3"_s.arg(collection_songs.count())));
+    song.set_directory_id(1);
+    song.set_genre(genre);
+    // Also the genres which only compilations have.
+    song.set_compilation_detected(genre == "Ambient"_L1);
+    collection_songs << song;
+  }
+  collection_backend->AddOrUpdateSongs(collection_songs);
+  ASSERT_EQ(6, collection_backend->GetAllGenres().count());
+
+  SongList songs;
+  for (int i = 0; i < 2; ++i) songs << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"%1.mp3"_s.arg(i)));
+  TagTableEditor editor(nullptr, tagger_client_, collection_backend, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  TagTableModel *model = Model(&editor);
+  QTableView *table = editor.findChild<QTableView*>();
+  table->sortByColumn(-1, Qt::AscendingOrder);
+  Change(&editor, 1, u"genre"_s, u"Not saved"_s);
+  table->selectRow(1);
+  editor.show();
+  editor.activateWindow();
+  ASSERT_TRUE(QTest::qWaitForWindowActive(&editor));
+
+  QComboBox *combo = TagTableEditorTestAccess::FieldCombo(editor, u"genre"_s);
+  ASSERT_TRUE(QTest::qWaitFor([combo]() { return combo->findText(u"Trip-Hop"_s) != -1; }));
+  EXPECT_EQ(u"Not saved"_s, combo->currentText());
+  EXPECT_LT(combo->findText(u"Not saved"_s), combo->findText(u"Ambient"_s));
+  EXPECT_LT(combo->findText(u"Ambient"_s), combo->findText(u"Pop Rock"_s));
+  EXPECT_LT(combo->findText(u"Pop Rock"_s), combo->findText(u"Trip-Hop"_s));
+  // Not what can't be used as genre, the text for an empty field is there once.
+  EXPECT_EQ(-1, combo->findText(u"Two\nlines"_s));
+  EXPECT_EQ(-1, combo->findText(QString(1000, u'x')));
+  EXPECT_EQ(1, combo->findText(u"<blank>"_s));
+  for (int i = 2; i < combo->count(); ++i) EXPECT_NE(u"<blank>"_s, combo->itemText(i));
+  table->selectRow(0);
+  EXPECT_NE(-1, combo->findText(u"Not saved"_s));
+
+  // Choosing one from the list.
+  combo->setCurrentIndex(combo->findText(u"Trip-Hop"_s));
+  Q_EMIT combo->activated(combo->currentIndex());
+  EXPECT_TRUE(QTest::qWaitFor([model]() { return model->Value(0, u"genre"_s) == u"Trip-Hop"_s; }));
+  EXPECT_EQ(u"Not saved"_s, model->Value(1, u"genre"_s));
+
+  // A new genre is not replaced by one which begins with it, or which has another case.
+  const QStringList new_genres = QStringList() << u"Pop"_s << u"ambient"_s;
+  for (const QString &genre : new_genres) {
+    combo->setFocus();
+    combo->lineEdit()->selectAll();
+    QTest::keyClicks(combo, genre);
+    QCompleter *completer = combo->lineEdit()->completer();
+    ASSERT_NE(nullptr, completer);
+    EXPECT_GT(completer->completionCount(), 0);
+    // While the suggestions are shown they get the keys.
+    QWidget *receiver = completer->popup()->isVisible() ? static_cast<QWidget*>(completer->popup()) : combo;
+    QTest::keyClick(receiver, Qt::Key_Return);
+    EXPECT_TRUE(QTest::qWaitFor([model, &genre]() { return model->Value(0, u"genre"_s) == genre; })) << model->Value(0, u"genre"_s).toStdString();
+    EXPECT_FALSE(completer->popup()->isVisible());
+  }
+
+  // The text of a cell is taken over by its own delegate.
+  TypeInCell(&editor, TagTableModel::Column_Genre, u"Cell genre"_s);
+  EXPECT_TRUE(TagTableEditorTestAccess::ApplyInput(editor));
+  EXPECT_EQ(u"Cell genre"_s, model->Value(0, u"genre"_s));
+
+  QThreadPool::globalInstance()->waitForDone();
+  collection_backend->Close();
+
+}
+
+// The song which is playing is shown, and its file can be selected.
+TEST_F(TagTableEditorTest, PlayingSong) {
+
+  SongList songs;
+  for (int i = 0; i < 3; ++i) songs << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"%1.mp3"_s.arg(i)));
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  editor.show();
+  QToolButton *button = editor.findChild<QToolButton*>(u"button_playing"_s);
+  ASSERT_NE(nullptr, button);
+  EXPECT_FALSE(button->isVisible());
+
+  Song playing = songs.at(2);
+  playing.set_artist(u"A & B"_s);
+  playing.set_title(u"Song"_s);
+  editor.SetPlayingSong(playing);
+  EXPECT_TRUE(button->isVisible());
+  EXPECT_EQ(u"A && B - Song"_s, button->text());
+  button->click();
+  EXPECT_EQ(QList<int>() << 2, TagTableEditorTestAccess::SelectedOrAllRows(editor));
+
+  // A file which is not open doesn't change the selection.
+  playing.set_url(QUrl::fromLocalFile(dir_.filePath(u"other.mp3"_s)));
+  editor.SetPlayingSong(playing);
+  button->click();
+  EXPECT_EQ(QList<int>() << 2, TagTableEditorTestAccess::SelectedOrAllRows(editor));
+
+  playing.set_title(u"Two\nlines "_s + QString(100000, u'x'));
+  editor.SetPlayingSong(playing);
+  EXPECT_FALSE(button->text().contains(u'\n'));
+  EXPECT_LE(button->accessibleName().length(), 400);
+
+  editor.SetPlayingSong(Song());
+  EXPECT_FALSE(button->isVisible());
 
 }
 

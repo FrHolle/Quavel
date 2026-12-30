@@ -1272,6 +1272,28 @@ QStringList CollectionBackend::GetAll(const QString &column) {
 
 }
 
+QStringList CollectionBackend::GetAllGenres() {
+
+  QMutexLocker l(db_->Mutex());
+  QSqlDatabase db(db_->Connect());
+
+  CollectionQuery query(db, songs_table_);
+  query.SetColumnSpec(u"DISTINCT genre"_s);
+
+  if (!query.Exec()) {
+    ReportErrors(query);
+    return QStringList();
+  }
+
+  QStringList genres;
+  while (query.Next()) {
+    const QString genre = query.Value(0).toString();
+    if (!genre.isEmpty()) genres << genre;
+  }
+  return genres;
+
+}
+
 QStringList CollectionBackend::GetAllArtists() {
 
   return GetAll(u"artist"_s);
