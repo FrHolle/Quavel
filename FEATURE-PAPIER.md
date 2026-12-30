@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-30 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.6.1 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-30 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.6.2 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -431,6 +431,16 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Android 0.9.1
+
+Tag `android-v0.9.1`. Verschlüsselte Sync-Ordner wie in Quavel 5.6.2.
+
+### Quavel 5.6.2
+
+Release-Notes: `releases/release-notes-5.6.2.md`. Dateien in verschlüsselten Sync-Ordnern tragen einen Nachweis, dass sie
+mit dem Schlüssel des Ordners geschrieben wurden (`src/sync/syncage.cpp`, `docs/sync-format-v1.md`), alle Geräte brauchen
+dafür die neue Version. Beschädigte WMA-Dateien werden schnell übersprungen, einheitliche deutsche Begriffe.
 
 ### Quavel 5.6.1
 

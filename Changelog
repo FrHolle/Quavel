@@ -2,17 +2,16 @@ Strawberry Music Player
 =======================
 Changelog
 
-Quavel 5.6.2 (unreleased):
+Quavel 5.6.2 (2026.12.30):
 
   Enhancements:
-    * The sidebar shows a pattern of the Quavel logo
     * The files of an encrypted sync folder show that they were written with the key of the folder. All devices with an encrypted sync folder need this version, folders without encryption work as before
 
   Bugfixes:
     * Reading damaged WMA files doesn't take long anymore
     * German translation: the same words for collection, playlist, cover and tags everywhere
 
-Quavel Android 0.9.1 (unreleased):
+Quavel Android 0.9.1 (2026.12.30):
 
   Enhancements:
     * The files of an encrypted sync folder show that they were written with the key of the folder. All devices with an encrypted sync folder need this version, folders without encryption work as before
