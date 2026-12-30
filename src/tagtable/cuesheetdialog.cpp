@@ -18,6 +18,7 @@
  */
 
 #include "cuesheetdialog.h"
+#include "plaintextmessagebox.h"
 
 #include <QAbstractItemView>
 #include <QDialogButtonBox>
@@ -150,7 +151,7 @@ void CueSheetDialog::accept() {
   if (!cue_sheet.HasSameText(cue_sheet_)) {
     const QString error = cue_sheet.Save();
     if (!error.isEmpty()) {
-      QMessageBox::warning(this, tr("Edit CUE sheet"), error);
+      PlainTextMessageBox::Warning(this, tr("Edit CUE sheet"), error);
       return;
     }
     Q_EMIT Saved(cue_sheet.filename());

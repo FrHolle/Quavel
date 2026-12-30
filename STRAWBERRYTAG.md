@@ -59,7 +59,7 @@ nicht lesen lassen, bleiben weg.
   offenen Änderungen. Kompakt blättern **Voriger** und **Nächster** (Alt+Links,
   Alt+Rechts) durch die geöffneten Dateien.
 - Geänderte Felder sind fett und rot, geänderte Zeilen haben ein `*`.
-- Neben den Feldern gibt es die Reiter **Tags**, **Cover**, **Lyrics** und
+- Neben den Feldern gibt es die Reiter **Tags**, **Cover**, **Songtexte** und
   **Mehr**. Ein `*` am Reiter zeigt ungespeicherte Änderungen der markierten
   Dateien.
 - **Save** (Strg+S) schreibt alles zusammen: je Datei erst die Tags, dann
@@ -257,12 +257,12 @@ keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.
 
 ## Lyrics und Cover
 
-- Der Reiter **Lyrics** bearbeitet normale und synchronisierte Lyrics
+- Der Reiter **Songtexte** bearbeitet normale und synchronisierte Lyrics
   (LRC/SYLT) der markierten Dateien, mit Suche bei Lyrics-Anbietern und
   wählbarem Speicherort. „Songtexte bearbeiten“ in Kontextansicht und Menüs
   öffnet diesen Reiter. Synchronisierte Lyrics ohne gültige Zeiten werden
   nicht gespeichert.
-- **Transkripte:** „Importieren …“ im Reiter Lyrics (bei einem
+- **Transkripte:** „Importieren …“ im Reiter Songtexte (bei einem
   einzelnen Titel) liest SRT-, WebVTT- und LRC-Dateien; Transkripte werden in
   synchronisierte Lyrics umgewandelt, Sprecher stehen als „Name: “ davor.
   „Exportieren …“ schreibt SRT, WebVTT, LRC oder reinen Text. Liegt eine

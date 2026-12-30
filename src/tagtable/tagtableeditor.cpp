@@ -42,6 +42,9 @@
 #include <QCompleter>
 #include <QStringListModel>
 #include <QStyledItemDelegate>
+#include <QStyleOptionViewItem>
+#include <QStyle>
+#include <QFontMetrics>
 #include <QAbstractItemView>
 #include <QThread>
 #include <QFuture>
@@ -154,6 +157,7 @@ constexpr int kMaxPlayingTextLength = 300;
 // The genres are from the tags of any file, a longer text or one with several lines is not a genre to choose.
 constexpr int kMaxGenreLength = 100;
 constexpr int kMaxGenres = 5000;
+constexpr int kGenreEditorCharacters = 28;
 
 QString KeepText() { return QObject::tr("<keep>"); }
 QString BlankText() { return QObject::tr("<blank>"); }
@@ -227,11 +231,44 @@ class GenreItemDelegate : public QStyledItemDelegate {
         completer->setCompletionPrefix(QString());
         completer->complete();
       });
+      // The editor grows with its text from its minimum width, which doesn't include the button.
+      lineedit->setMinimumWidth(lineedit->minimumWidth() + ButtonWidth(lineedit));
+      // While the suggestions are shown they get the keys, the delegate doesn't see Enter then. Also choosing one finishes the cell.
+      GenreItemDelegate *delegate = const_cast<GenreItemDelegate*>(this);
+      const auto finish = [delegate, lineedit]() {
+        // A closed editor is hidden until it's deleted.
+        if (lineedit->isHidden()) return;
+        Q_EMIT delegate->commitData(lineedit);
+        Q_EMIT delegate->closeEditor(lineedit, QAbstractItemDelegate::NoHint);
+      };
+      QObject::connect(lineedit, &QLineEdit::returnPressed, delegate, [lineedit, completer, finish]() {
+        if (completer->popup()->isVisible()) QTimer::singleShot(0, lineedit, finish);
+      });
+      QObject::connect(completer, qOverload<const QString&>(&QCompleter::activated), lineedit, finish, Qt::QueuedConnection);
     }
     return editor;
   }
 
+  void updateEditorGeometry(QWidget *editor, const QStyleOptionViewItem &option, const QModelIndex &idx) const override {
+    QStyledItemDelegate::updateEditorGeometry(editor, option, idx);
+    // The column can be too narrow for the text and the button, the suggestions are as wide as the editor.
+    const QFontMetrics metrics = editor->fontMetrics();
+    const int text_width = metrics.horizontalAdvance(idx.data(Qt::EditRole).toString().left(kMaxGenreLength)) + metrics.averageCharWidth() * 3;
+    const QRect viewport_rect = editor->parentWidget()->rect();
+    const int width = qMin(qMax(metrics.averageCharWidth() * kGenreEditorCharacters, text_width) + ButtonWidth(editor), viewport_rect.width());
+    // Only the visible part of the cell, the column can be scrolled out partly.
+    QRect rect = editor->geometry().intersected(viewport_rect);
+    if (rect.isEmpty() || rect.width() >= width) return;
+    if (editor->isRightToLeft()) rect.setLeft(rect.right() - width + 1);
+    else rect.setWidth(width);
+    if (rect.right() > viewport_rect.right()) rect.moveRight(viewport_rect.right());
+    if (rect.left() < viewport_rect.left()) rect.moveLeft(viewport_rect.left());
+    editor->setGeometry(rect);
+  }
+
  private:
+  static int ButtonWidth(const QWidget *editor) { return editor->style()->pixelMetric(QStyle::PM_SmallIconSize, nullptr, editor) + 8; }
+
   QStringListModel *genres_model_;
 };
 
@@ -551,6 +588,10 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
       // Enter while the suggestions are shown doesn't get to the event filter.
       QObject::connect(combo->lineEdit(), &QLineEdit::returnPressed, this, [this, field]() { FinishField(field, false); }, Qt::QueuedConnection);
     }
+    else if (field != "compilation"_L1) {
+      // It would add the rest of the previous value to a shorter one, so "Album A" could not be changed to "Album".
+      combo->setCompleter(nullptr);
+    }
     // The combo box has the focus, and gives the events to its line edit.
     combo->setProperty(kFieldProperty, field);
     combo->installEventFilter(this);
@@ -562,6 +603,7 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   label_cover_info_->setTextFormat(Qt::PlainText);
   label_status_->setTextFormat(Qt::PlainText);
   label_cover_->setAlignment(Qt::AlignCenter);
+  label_cover_->setWordWrap(true);
   label_cover_->setFrameShape(QFrame::StyledPanel);
   label_cover_->setObjectName(u"label_cover"_s);
   label_cover_->setAcceptDrops(true);
@@ -608,6 +650,12 @@ TagTableEditor::TagTableEditor(const SharedPtr<NetworkAccessManager> network,
   add_tab(lyrics_panel_);
   add_tab(more_tab_);
   UpdateTabTitles(QList<int>());
+  // Scrolling the tabs must not change a value, see eventFilter().
+  const QList<QComboBox*> tab_combos = tabs_->findChildren<QComboBox*>();
+  for (QComboBox *combo : tab_combos) {
+    combo->setFocusPolicy(Qt::StrongFocus);
+    combo->installEventFilter(this);
+  }
   QObject::connect(tabs_, &QTabWidget::currentChanged, this, [this]() {
     CommitTabs();
     UpdateTabs();
@@ -1400,7 +1448,10 @@ void TagTableEditor::UpdateFieldPanel(const QList<int> &rows) {
         combo->addItems(other_genres);
       }
     }
-    combo->setEditText(same ? field == "compilation"_L1 ? TagTableModel::DisplayText(field, values.first()) : values.first() : KeepText());
+    const QString text = same ? field == "compilation"_L1 ? TagTableModel::DisplayText(field, values.first()) : values.first() : KeepText();
+    // The list opens with the current value.
+    combo->setCurrentIndex(text.isEmpty() ? combo->findText(BlankText(), Qt::MatchExactly) : combo->findText(text, Qt::MatchExactly));
+    combo->setEditText(text);
     QFont font = combo->font();
     font.setItalic(!same);
     combo->lineEdit()->setFont(font);
@@ -2057,6 +2108,12 @@ bool TagTableEditor::eventFilter(QObject *o, QEvent *e) {
     }
   }
 
+  // The tab is scrolled instead, the combo box would choose another value, like the one which clears the field.
+  if (e->type() == QEvent::Wheel && qobject_cast<QComboBox*>(o)) {
+    e->ignore();
+    return true;
+  }
+
   const QString field = o->property(kFieldProperty).toString();
   if (!field.isEmpty()) {
     QLineEdit *lineedit = field_combos_.value(field)->lineEdit();
@@ -2088,6 +2145,17 @@ bool TagTableEditor::eventFilter(QObject *o, QEvent *e) {
           SongsChanged();
           lineedit->selectAll();
           return true;
+        }
+        // The combo box would apply the next value right away, also the one which clears the field, so the list is shown to choose from.
+        switch (static_cast<QKeyEvent*>(e)->key()) {
+          case Qt::Key_Up:
+          case Qt::Key_Down:
+          case Qt::Key_PageUp:
+          case Qt::Key_PageDown:
+            field_combos_.value(field)->showPopup();
+            return true;
+          default:
+            break;
         }
         break;
       default:
@@ -2302,7 +2370,7 @@ void TagTableEditor::LoadCoverFromFile() {
 
   // Like a dropped file, only a regular file up to the size limit is read, a named pipe or a device like /dev/zero would block or never end.
   if (!IsCoverFileCandidate(filename)) {
-    PlainTextMessageBox::Warning(this, tr("Cover"), tr("%1 is not an image file which can be used, it must be a regular file of at most %2 MB.").arg(filename).arg(kMaxCoverFileSize / (1024 * 1024)));
+    PlainTextMessageBox::Warning(this, tr("Cover"), tr("%1 is not an image file which can be used, it must be a regular file of at most %2 MB.").arg(filename, QString::number(kMaxCoverFileSize / (1024 * 1024))));
     return;
   }
   QFile file(filename);

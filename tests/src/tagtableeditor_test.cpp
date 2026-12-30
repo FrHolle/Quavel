@@ -53,6 +53,7 @@
 #include <QMimeData>
 #include <QDragEnterEvent>
 #include <QDropEvent>
+#include <QWheelEvent>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QToolButton>
@@ -2669,6 +2670,93 @@ TEST_F(TagTableEditorTest, CompactView) {
 
 }
 
+// Scrolling over a field or pressing an arrow key there must not choose another value, like the one which clears the field.
+TEST_F(TagTableEditorTest, FieldsKeepValueWhenScrolling) {
+
+  SongList songs;
+  for (int i = 0; i < 2; ++i) songs << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"%1.mp3"_s.arg(i)));
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  TagTableModel *model = Model(&editor);
+  Change(&editor, 0, u"album"_s, u"Album A"_s);
+  Change(&editor, 1, u"album"_s, u"Album A"_s);
+  editor.findChild<QTableView*>()->selectAll();
+  editor.show();
+  editor.activateWindow();
+  ASSERT_TRUE(QTest::qWaitForWindowActive(&editor));
+
+  QComboBox *combo = TagTableEditorTestAccess::FieldCombo(editor, u"album"_s);
+  EXPECT_EQ(u"Album A"_s, combo->currentText());
+  const auto expect_unchanged = [&]() {
+    QCoreApplication::processEvents();
+    EXPECT_EQ(u"Album A"_s, combo->currentText());
+    EXPECT_EQ(u"Album A"_s, model->Value(0, u"album"_s));
+    EXPECT_EQ(u"Album A"_s, model->Value(1, u"album"_s));
+  };
+
+  combo->setFocus();
+  for (const int delta : {120, -120}) {
+    const QPointF pos(combo->rect().center());
+    QWheelEvent wheel_event(pos, combo->mapToGlobal(pos), QPoint(), QPoint(0, delta), Qt::NoButton, Qt::NoModifier, Qt::NoScrollPhase, false);
+    QApplication::sendEvent(combo, &wheel_event);
+    expect_unchanged();
+  }
+
+  // The keys show the list, with the current value selected.
+  for (const Qt::Key key : {Qt::Key_Down, Qt::Key_Up, Qt::Key_PageDown, Qt::Key_PageUp}) {
+    QTest::keyClick(combo, key);
+    EXPECT_TRUE(combo->view()->isVisible());
+    EXPECT_EQ(u"Album A"_s, combo->view()->currentIndex().data().toString());
+    combo->hidePopup();
+    expect_unchanged();
+  }
+
+  // The rest of the previous value is not added to a shorter one.
+  combo->setFocus();
+  combo->lineEdit()->selectAll();
+  QTest::keyClicks(combo, u"Album"_s);
+  QTest::keyClick(combo, Qt::Key_Return);
+  EXPECT_TRUE(QTest::qWaitFor([model]() { return model->Value(0, u"album"_s) == u"Album"_s; }));
+  EXPECT_EQ(u"Album"_s, model->Value(1, u"album"_s));
+
+}
+
+// The editor of the genre has room for the text and the button in a narrow column.
+TEST_F(TagTableEditorTest, GenreCellInNarrowColumn) {
+
+  SongList songs;
+  // A single file is shown without the table.
+  for (int i = 0; i < 2; ++i) songs << ReadSong(CopyResource(u":/audio/strawberry.mp3"_s, u"%1.mp3"_s.arg(i)));
+  TagTableEditor editor(nullptr, tagger_client_, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
+  ASSERT_TRUE(editor.SetSongs(songs));
+  editor.resize(1200, 600);
+  editor.show();
+  ASSERT_TRUE(QTest::qWaitForWindowExposed(&editor));
+  QTableView *table = editor.findChild<QTableView*>();
+  table->setColumnWidth(TagTableModel::Column_Genre, 30);
+  // Also a genre which is much too long for one.
+  const QStringList genres = QStringList() << u"Rock"_s << QString(5000, u'x');
+  for (const QString &genre : genres) {
+    Change(&editor, 0, u"genre"_s, genre);
+    const QModelIndex idx = table->model()->index(0, TagTableModel::Column_Genre);
+    table->scrollTo(idx);
+    table->setCurrentIndex(idx);
+    table->edit(idx);
+    QCoreApplication::processEvents();
+    QLineEdit *line_edit = nullptr;
+    for (QLineEdit *e : table->viewport()->findChildren<QLineEdit*>(QString(), Qt::FindDirectChildrenOnly)) {
+      if (!e->isHidden()) line_edit = e;
+    }
+    ASSERT_NE(line_edit, nullptr);
+    EXPECT_EQ(genre, line_edit->text());
+    EXPECT_GT(line_edit->width(), 100);
+    EXPECT_TRUE(table->viewport()->rect().contains(line_edit->geometry()));
+    QTest::keyClick(line_edit, Qt::Key_Escape);
+    QCoreApplication::processEvents();
+  }
+
+}
+
 TEST(TagTableModelTest, ValueFromText) {
 
   EXPECT_EQ(u"1"_s, TagTableModel::ValueFromText(u"compilation"_s, u"Yes"_s).value_or(u"error"_s));
@@ -2682,6 +2770,10 @@ TEST(TagTableModelTest, ValueFromText) {
   EXPECT_FALSE(TagTableModel::ValueFromText(u"year"_s, u"abc"_s).has_value());
   EXPECT_EQ(u"1999"_s, TagTableModel::ValueFromText(u"year"_s, u"1999"_s).value_or(u"error"_s));
   EXPECT_EQ(QString(), TagTableModel::ValueFromText(u"year"_s, QString()).value_or(u"error"_s));
+  // Numbers always have the same text.
+  EXPECT_EQ(u"3"_s, TagTableModel::ValueFromText(u"track"_s, u"03"_s).value_or(u"error"_s));
+  EXPECT_EQ(u"2"_s, TagTableModel::ValueFromText(u"disc"_s, u" 02"_s).value_or(u"error"_s));
+  EXPECT_EQ(u"120.5"_s, TagTableModel::ValueFromText(u"bpm"_s, u"120,5"_s).value_or(u"error"_s));
   // Every shown rating can be typed again.
   for (int half_stars = 1; half_stars <= 10; ++half_stars) {
     const QString value = TagTableModel::RatingText(static_cast<float>(half_stars) / 10.0F);

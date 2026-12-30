@@ -333,7 +333,9 @@ std::optional<QString> TagTableModel::ValueFromText(const QString &field, const 
     // A text which is not a number would leave the field empty.
     Song song;
     SetFieldValue(&song, field, text);
-    if (FieldValue(song, field).isEmpty()) return std::nullopt;
+    const QString value = FieldValue(song, field);
+    // As it's shown, "03" is not another value than "3".
+    return value.isEmpty() ? std::nullopt : std::optional<QString>(value);
   }
   return text;
 
@@ -598,8 +600,8 @@ void TagTableModel::ApplyChanges(const QList<Change> &changes, const QString &de
     if (!EditableFields().contains(change.field)) continue;
     if (!IsFieldSupported(entries_.at(change.row).current, change.field)) continue;
     QString new_value = change.value;
-    // The compilation and the rating always have the same text for the same value.
-    if (change.field == "compilation"_L1 || change.field == "rating"_L1) new_value = ValueFromText(change.field, new_value).value_or(QString());
+    // The compilation, the rating and the numbers always have the same text for the same value.
+    if (change.field == "compilation"_L1 || change.field == "rating"_L1 || change.field == "track"_L1 || change.field == "disc"_L1 || change.field == "year"_L1 || change.field == "bpm"_L1) new_value = ValueFromText(change.field, new_value).value_or(QString());
     if (change.field == "filename"_L1) {
       // The file is renamed within its directory when saving, so a name must not contain a path like "../x".
       new_value = TagFormatParser::SanitizeFilename(new_value, TagFormatParser::LoadFilenameCharacters());

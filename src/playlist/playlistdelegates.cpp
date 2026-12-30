@@ -300,7 +300,7 @@ bool PlaylistDelegateBase::helpEvent(QHelpEvent *event, QAbstractItemView *view,
       return true;
 
     case QEvent::WhatsThis:
-      QWhatsThis::showText(event->globalPos(), text, view);
+      QWhatsThis::showText(event->globalPos(), is_html ? text : Utilities::PlainTextForRichWidget(text), view);
       return true;
 
     default:

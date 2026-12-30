@@ -146,7 +146,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 
 | Bereich | Kurzbeschreibung | Kürzel |
 |---|---|---|
-| **Tag-Tabelle** | Eine Zeile pro Datei, Zellen direkt editierbar, Genres der Bibliothek zur Auswahl, Feld-Panel für alle markierten Dateien (`<keep>`, `<blank>`), Reiter für Tags, Cover, Lyrics und alles Weitere, ein Speichern für alles, das nur geänderte Felder schreibt, Undo/Redo, auch für das letzte Speichern; ein einzelner Titel öffnet kompakt; öffnet auch einen Ordner ohne Bibliothek | Strg+E oder Rechtsklick → *Tags* → *Tags bearbeiten …*, Strg+S, *Ordner öffnen* Strg+O |
+| **Tag-Tabelle** | Eine Zeile pro Datei, Zellen direkt editierbar, Genres der Bibliothek zur Auswahl, Feld-Panel für alle markierten Dateien (`<keep>`, `<blank>`), Reiter für Tags, Cover, Songtexte und alles Weitere, ein Speichern für alles, das nur geänderte Felder schreibt, Undo/Redo, auch für das letzte Speichern; ein einzelner Titel öffnet kompakt; öffnet auch einen Ordner ohne Bibliothek | Strg+E oder Rechtsklick → *Tags* → *Tags bearbeiten …*, Strg+S, *Ordner öffnen* Strg+O |
 | **Konverter** | Filename → Tag, Tag → Filename, Tag → Tag, mit Vorschau; Formatausdrücke mit Funktionen wie `$if(%disc%,%disc%-)$num(%track%,2)` | Alt+1 / Alt+2 / Alt+3 |
 | **Erweiterte Tags** | Alle Textfelder (ID3v2, Vorbis Comments, MP4, APE, ASF), z. B. `ISRC`, `BPM`, `MUSICBRAINZ_*`, `REPLAYGAIN_*` | Alt+T |
 | **Aktionen** | Ersetzen, reguläre Ausdrücke, Groß-/Kleinschreibung, Formatstrings, Feld leeren, Leerzeichen bereinigen; Aktionsgruppen | Alt+6, Schnellaktion Alt+5 |

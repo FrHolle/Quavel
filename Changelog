@@ -2,6 +2,18 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel 5.6.1 (2026.12.30):
+
+  Bugfixes:
+    * Scrolling over a field of the tag table or pressing an arrow key there doesn't change or clear the field for all selected files anymore, the tab is scrolled and the list is shown instead
+    * A value can be replaced by a shorter one with the same start in the tag table, for example "Album A" by "Album"
+    * The genre can be read and chosen in a narrow column of the tag table, and Enter finishes the cell the first time
+    * A track number like "03" is not a change when the file has "3" already
+    * "Set ... to ..." in the menu of the playlist shows the name of the column and the character "&" correctly
+    * Error messages about CUE sheets show file names with special characters correctly
+    * The texts in an empty collection are wrapped in a narrow sidebar
+    * German translation: the same words for collection, cover, lyrics and grouping everywhere in the tag table
+
 Quavel 5.6.0 (2026.12.30):
 
   Enhancements:

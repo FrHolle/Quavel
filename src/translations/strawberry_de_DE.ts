@@ -2767,7 +2767,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Where the lyrics are saved: the collection database only or the tags of the file</source>
-      <translation>Wo der Songtext gespeichert wird: nur in der Datenbank der Sammlung oder in den Tags der Datei</translation>
+      <translation>Wo der Songtext gespeichert wird: nur in der Datenbank der Bibliothek oder in den Tags der Datei</translation>
     </message>
     <message>
       <source>Search for</source>
@@ -2803,15 +2803,15 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Where the synchronized lyrics are saved: the collection database only, the tags of the file or an LRC file next to it</source>
-      <translation>Wo der synchronisierte Songtext gespeichert wird: nur in der Datenbank der Sammlung, in den Tags der Datei oder in einer LRC-Datei daneben</translation>
+      <translation>Wo der synchronisierte Songtext gespeichert wird: nur in der Datenbank der Bibliothek, in den Tags der Datei oder in einer LRC-Datei daneben</translation>
     </message>
     <message>
       <source>Save the synchronized lyrics to the collection database only, to the tags of the file or to an LRC file next to it</source>
-      <translation>Den synchronisierten Songtext nur in der Datenbank der Sammlung, in den Tags der Datei oder in einer LRC-Datei daneben speichern</translation>
+      <translation>Den synchronisierten Songtext nur in der Datenbank der Bibliothek, in den Tags der Datei oder in einer LRC-Datei daneben speichern</translation>
     </message>
     <message>
       <source>Save the lyrics to the collection database only or to the tags of the file</source>
-      <translation>Den Songtext nur in der Datenbank der Sammlung oder in den Tags der Datei speichern</translation>
+      <translation>Den Songtext nur in der Datenbank der Bibliothek oder in den Tags der Datei speichern</translation>
     </message>
     <message>
       <source>Synced lyrics</source>
@@ -3332,7 +3332,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Grouping</source>
-      <translation>Sortierung</translation>
+      <translation>Gruppierung</translation>
     </message>
     <message>
       <source>Album artist</source>
@@ -4144,7 +4144,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Grouping</source>
-      <translation>Sortierung</translation>
+      <translation>Gruppierung</translation>
     </message>
     <message>
       <source>File type</source>
@@ -4831,7 +4831,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Set %1 to &quot;%2&quot;...</source>
-      <translation>%1 zu »%2« einstellen …</translation>
+      <translation>%1 auf »%2« setzen …</translation>
     </message>
     <message>
       <source>Edit tag &quot;%1&quot;...</source>
@@ -5779,7 +5779,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Grouping</source>
-      <translation>Sortierung</translation>
+      <translation>Gruppierung</translation>
     </message>
     <message>
       <source>Track</source>
@@ -5988,7 +5988,7 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     </message>
     <message>
       <source>Grouping</source>
-      <translation>Sortierung</translation>
+      <translation>Gruppierung</translation>
     </message>
     <message>
       <source>Play Count</source>
@@ -7902,7 +7902,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Grouping</source>
-      <translation>Sortierung</translation>
+      <translation>Gruppierung</translation>
     </message>
     <message>
       <source>File type</source>
@@ -10291,11 +10291,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>No embedded cover</source>
-      <translation>Kein eingebettetes Cover</translation>
+      <translation>Kein eingebettetes Titelbild</translation>
     </message>
     <message>
       <source>%1 of %2 selected files have an embedded cover</source>
-      <translation>%1 von %2 ausgewählten Dateien haben ein eingebettetes Cover</translation>
+      <translation>%1 von %2 ausgewählten Dateien haben ein eingebettetes Titelbild</translation>
     </message>
     <message numerus="yes">
       <source>%n file(s)</source>
@@ -10336,7 +10336,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Could not save the cover to %1</source>
-      <translation>Cover konnte nicht nach %1 gespeichert werden</translation>
+      <translation>Titelbild konnte nicht nach %1 gespeichert werden</translation>
     </message>
     <message>
       <source>Tag sources</source>
@@ -10659,7 +10659,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Shows only the fields and the cover of one file.</source>
-      <translation>Zeigt nur die Felder und das Cover einer Datei.</translation>
+      <translation>Zeigt nur die Felder und das Titelbild einer Datei.</translation>
     </message>
     <message>
       <source>File %1 of %2</source>
@@ -10675,7 +10675,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>These cover files exist already. Replace them with the new cover?</source>
-      <translation>Diese Coverdateien gibt es schon. Durch das neue Titelbild ersetzen?</translation>
+      <translation>Diese Titelbild-Dateien gibt es schon. Durch das neue Titelbild ersetzen?</translation>
     </message>
     <message>
       <source>%1 (a link to %2)</source>
@@ -10711,7 +10711,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Lyrics</source>
-      <translation>Lyrics</translation>
+      <translation>Songtexte</translation>
     </message>
     <message>
       <source>More</source>
@@ -10747,15 +10747,15 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>The cover is unset in the collection when saving.</source>
-      <translation>Das Titelbild wird in der Sammlung beim Speichern ausgeblendet.</translation>
+      <translation>Das Titelbild wird in der Bibliothek beim Speichern ausgeblendet.</translation>
     </message>
     <message>
       <source>The cover chosen in the collection is reset when saving.</source>
-      <translation>Das in der Sammlung gewählte Titelbild wird beim Speichern zurückgesetzt.</translation>
+      <translation>Das in der Bibliothek gewählte Titelbild wird beim Speichern zurückgesetzt.</translation>
     </message>
     <message>
       <source>The cover is unset in the collection.</source>
-      <translation>Das Titelbild ist in der Sammlung ausgeblendet.</translation>
+      <translation>Das Titelbild ist in der Bibliothek ausgeblendet.</translation>
     </message>
     <message>
       <source>Embedded cover</source>
@@ -10771,7 +10771,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>No cover</source>
-      <translation>Kein Cover</translation>
+      <translation>Kein Titelbild</translation>
     </message>
     <message>
       <source>Change cover</source>
@@ -10811,11 +10811,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Shows no cover for the songs in the collection, the files are not changed.</source>
-      <translation>Zeigt für die Titel in der Sammlung kein Titelbild an, die Dateien bleiben unverändert.</translation>
+      <translation>Zeigt für die Titel in der Bibliothek kein Titelbild an, die Dateien bleiben unverändert.</translation>
     </message>
     <message>
       <source>Forgets the cover which was chosen or unset in the collection, the cover of the files is shown again.</source>
-      <translation>Verwirft das in der Sammlung gewählte oder ausgeblendete Titelbild, das der Dateien wird wieder angezeigt.</translation>
+      <translation>Verwirft das in der Bibliothek gewählte oder ausgeblendete Titelbild, das der Dateien wird wieder angezeigt.</translation>
     </message>
     <message>
       <source>Removes the embedded cover and deletes the cover files of the songs.</source>
@@ -10905,7 +10905,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Grouping</source>
-      <translation>Sortierung</translation>
+      <translation>Gruppierung</translation>
     </message>
     <message>
       <source>Comment</source>
@@ -11210,15 +11210,15 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Apply the cover</source>
-      <translation>Cover übernehmen</translation>
+      <translation>Titelbild übernehmen</translation>
     </message>
     <message>
       <source>Embed the cover in the files</source>
-      <translation>Cover in die Dateien einbetten</translation>
+      <translation>Titelbild in die Dateien einbetten</translation>
     </message>
     <message>
       <source>Save the cover as cover file in the album directory</source>
-      <translation>Cover als Datei „cover“ im Albumordner speichern</translation>
+      <translation>Titelbild als Datei „cover“ im Albumordner speichern</translation>
     </message>
     <message>
       <source>Tag sources</source>
@@ -11338,11 +11338,11 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Loading the cover...</source>
-      <translation>Cover wird geladen...</translation>
+      <translation>Titelbild wird geladen...</translation>
     </message>
     <message>
       <source>No cover</source>
-      <translation>Kein Cover</translation>
+      <translation>Kein Titelbild</translation>
     </message>
     <message>
       <source>Match by length</source>
@@ -11494,7 +11494,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>The cover and the tags are written when you save in the table.</source>
-      <translation>Cover und Tags werden beim Speichern in der Tabelle geschrieben.</translation>
+      <translation>Titelbild und Tags werden beim Speichern in der Tabelle geschrieben.</translation>
     </message>
   </context>
   <context>
@@ -12721,7 +12721,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Without embedded cover</source>
-      <translation>Ohne eingebettetes Cover</translation>
+      <translation>Ohne eingebettetes Titelbild</translation>
     </message>
     <message>
       <source>Title is the file name</source>
@@ -12737,7 +12737,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Cover files in the album folder are not taken into account.</source>
-      <translation>Cover-Dateien im Albumordner werden nicht berücksichtigt.</translation>
+      <translation>Titelbild-Dateien im Albumordner werden nicht berücksichtigt.</translation>
     </message>
     <message>
       <source>Underscores can be intended, for example as replacement for characters which are not allowed in file names.</source>
@@ -13176,7 +13176,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>The lyrics are edited in the tab &quot;Lyrics&quot;.</source>
-      <translation>Songtexte werden im Reiter „Lyrics“ bearbeitet.</translation>
+      <translation>Songtexte werden im Reiter „Songtexte“ bearbeitet.</translation>
     </message>
     <message>
       <source>Add field</source>
@@ -13275,7 +13275,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>Only songs in the collection have play statistics.</source>
-      <translation>Nur Titel in der Sammlung haben eine Wiedergabestatistik.</translation>
+      <translation>Nur Titel in der Bibliothek haben eine Wiedergabestatistik.</translation>
     </message>
   </context>
   <context>
@@ -13333,7 +13333,7 @@ Möchten Sie wirklich fortfahren?</translation>
     </message>
     <message>
       <source>%1: the cover in the collection was changed by something else since and is kept.</source>
-      <translation>%1: Das Titelbild in der Sammlung wurde inzwischen anderswo geändert und bleibt.</translation>
+      <translation>%1: Das Titelbild in der Bibliothek wurde inzwischen anderswo geändert und bleibt.</translation>
     </message>
     <message>
       <source>%1: the embedded cover was changed by something else since and is kept.</source>

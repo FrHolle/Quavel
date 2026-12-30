@@ -29,6 +29,7 @@
 #include <QPersistentModelIndex>
 #include <QList>
 #include <QString>
+#include <QImage>
 #include <QPixmap>
 
 #include "core/song.h"
@@ -140,7 +141,8 @@ class CollectionTreeView : public AutoExpandingTreeView {
 
   int total_song_count_;
 
-  QPixmap nomusic_;
+  QImage logo_;
+  QPixmap logo_scaled_;
 
   QMenu *context_menu_;
   QPersistentModelIndex context_menu_index_;

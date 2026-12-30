@@ -1,6 +1,6 @@
 # Quavel – Feature-Papier
 
-Stand: 2026-12-30 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.6.0 (Linux-AppImage, Windows-Installer und portables ZIP)
+Stand: 2026-12-30 · Basis: Strawberry bis Dezember 2026 · Letztes Release: 5.6.1 (Linux-AppImage, Windows-Installer und portables ZIP)
 
 ## 1. Zusammenfassung
 
@@ -108,7 +108,7 @@ Komma oder Tab (UTF-8 mit BOM) oder HTML-Tabelle.
   Pfade mit Zeilenumbruch bleiben weg.
 
 ### 3.7 Lyrics und Cover
-- Reiter „Lyrics“ (`TagLyricsPanel`) für die Auswahl: normale und synchronisierte Lyrics
+- Reiter „Songtexte“ (`TagLyricsPanel`) für die Auswahl: normale und synchronisierte Lyrics
   (LRC/SYLT), Suche bei Anbietern. Lyrics werden standardmäßig in die Tags gespeichert, bei Mehrfachauswahl wählbar.
 - Reiter „Cover“ (`TagCoverTab`): aus Datei, URL oder Zwischenablage laden, online suchen, einbetten,
   als Datei im Albumordner speichern, ausblenden, zurücksetzen, löschen.
@@ -431,6 +431,12 @@ Beschreibung in 3.1, 3.2 und 3.6.
   Richtlinien vor dem Bau.
 
 ## 9. Releases
+
+### Quavel 5.6.1
+
+Release-Notes: `releases/release-notes-5.6.1.md`. Fehlerbehebungen in der Tag-Tabelle: Mausrad und Pfeiltasten ändern
+keine Felder mehr, kürzere Werte lassen sich eingeben, die Genre-Zelle ist auch in einer schmalen Spalte lesbar,
+Zahlen wie „03“ gelten nicht mehr als Änderung. Einheitliche deutsche Begriffe.
 
 ### Quavel 5.6.0
 

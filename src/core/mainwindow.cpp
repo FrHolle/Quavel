@@ -2538,8 +2538,10 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
     QString column_name = Playlist::column_name(column);
     QString column_value = app_->playlist_manager()->current()->data(source_index).toString();
     if (column_value.length() > 25) column_value = column_value.left(25) + u"..."_s;
+    // Otherwise it's the mnemonic of the menu item.
+    column_value.replace(u'&', "&&"_L1);
 
-    ui_->action_selection_set_value->setText(tr("Set %1 to \"%2\"...").arg(column_name.toLower(), column_value));
+    ui_->action_selection_set_value->setText(tr("Set %1 to \"%2\"...").arg(column_name, column_value));
     ui_->action_edit_value->setText(tr("Edit tag \"%1\"...").arg(column_name));
 
     // Is it a collection item?
@@ -3710,7 +3712,7 @@ void MainWindow::EditCueSheet(const SongList &songs) {
   CueSheet cue_sheet;
   const QString error = cue_sheet.Load(it->cue_path());
   if (!error.isEmpty()) {
-    QMessageBox::warning(this, tr("Edit CUE sheet"), error);
+    PlainTextMessageBox::Warning(this, tr("Edit CUE sheet"), error);
     return;
   }
 

@@ -33,6 +33,7 @@
 #include <QMimeData>
 #include <QVariant>
 #include <QString>
+#include <QSize>
 #include <QPainter>
 #include <QRect>
 #include <QFont>
@@ -46,6 +47,7 @@
 
 #include "core/iconloader.h"
 #include "core/mimedata.h"
+#include "utilities/imageutils.h"
 #include "filterparser/filterparser.h"
 #include "collectionmodel.h"
 #include "collectionfilter.h"
@@ -56,12 +58,18 @@
 
 using namespace Qt::Literals::StringLiterals;
 
+namespace {
+// The logo has a transparent margin.
+constexpr int kLogoSize = 128;
+constexpr int kEmptyTextMargin = 6;
+}  // namespace
+
 CollectionTreeView::CollectionTreeView(QWidget *parent, const int total_song_count)
     : AutoExpandingTreeView(parent),
       collection_model_(nullptr),
       filter_widget_(nullptr),
       total_song_count_(total_song_count),
-      nomusic_(u":/pictures/nomusic.png"_s),
+      logo_(u":/pictures/strawberry.png"_s),
       context_menu_(nullptr),
       action_load_(nullptr),
       action_add_to_playlist_(nullptr),
@@ -135,9 +143,12 @@ void CollectionTreeView::paintEvent(QPaintEvent *event) {
     QPainter p(viewport());
     const QRect rect(viewport()->rect());
 
-    // Draw the confused strawberry
-    const QRect image_rect((rect.width() - nomusic_.width()) / 2, 50, nomusic_.width(), nomusic_.height());
-    p.drawPixmap(image_rect, nomusic_);
+    // Draw the logo, scaled for the screen so it's sharp there.
+    if (logo_scaled_.isNull() || logo_scaled_.devicePixelRatio() != devicePixelRatioF()) {
+      logo_scaled_ = QPixmap::fromImage(ImageUtils::ScaleImage(logo_, QSize(kLogoSize, kLogoSize), devicePixelRatioF(), ImageUtils::Padding::None));
+    }
+    const QRect image_rect((rect.width() - kLogoSize) / 2, 30, kLogoSize, kLogoSize);
+    p.drawPixmap(image_rect, logo_scaled_);
 
     // Draw the title text
     QFont bold_font;
@@ -146,14 +157,16 @@ void CollectionTreeView::paintEvent(QPaintEvent *event) {
 
     const QFontMetrics metrics(bold_font);
 
-    const QRect title_rect(0, image_rect.bottom() + 20, rect.width(), metrics.height());
-    p.drawText(title_rect, Qt::AlignHCenter, EmptyTitleText());
+    // The texts are wrapped, the view can be narrow.
+    QRect title_rect(kEmptyTextMargin, image_rect.bottom(), rect.width() - 2 * kEmptyTextMargin, rect.height());
+    title_rect.setHeight(metrics.boundingRect(title_rect, Qt::AlignHCenter | Qt::TextWordWrap, EmptyTitleText()).height());
+    p.drawText(title_rect, Qt::AlignHCenter | Qt::TextWordWrap, EmptyTitleText());
 
     // Draw the other text
     p.setFont(QFont());
 
-    const QRect text_rect(0, title_rect.bottom() + 5, rect.width(), metrics.height());
-    p.drawText(text_rect, Qt::AlignHCenter, EmptyText());
+    const QRect text_rect(kEmptyTextMargin, title_rect.bottom() + 5, title_rect.width(), rect.height());
+    p.drawText(text_rect, Qt::AlignHCenter | Qt::TextWordWrap, EmptyText());
   }
   else {
     QTreeView::paintEvent(event);
