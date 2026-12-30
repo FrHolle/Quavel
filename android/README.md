@@ -46,13 +46,27 @@ vergrößern die APK um etwa 10 MB.
 Code: `data/AnimatedImage.kt` (Erkennung), `data/FrameSources.kt`,
 `data/CoverAnimation.kt`, `data/ExtraFormats.kt`, `ui/PlayerArtwork.kt`.
 
-**Analyzer im Cover (in den Einstellungen abschaltbar):** Balken in 28 Bändern von 50 Hz bis 16 kHz am unteren Rand des
-Covers im Vollbild-Player, sonst ist die Ebene durchsichtig. Beim runden Cover stehen sie auf dem Rand der
-Scheibe und drehen sich nicht mit. Bei Pause klingen sie aus, bei „Animationen entfernen“ in den
+**Analyzer im Cover:** Am unteren Rand des Covers im Vollbild-Player, sonst ist die Ebene durchsichtig.
+Unter „Player“ in den Einstellungen stehen „Aus“, Balken (Vorgabe) und die Arten vom Desktop zur Wahl:
+
+| Art | Darstellung | Anders als am Desktop |
+|---|---|---|
+| Balken | 28 helle Balken | nur auf Android |
+| Blöcke | Säulen aus Blöcken, die nachleuchten | 32 Säulen mit 12 Blöcken |
+| Boom | Balken mit Spitzen, die immer schneller fallen | 40 Balken |
+| Turbine | wie Boom, von der Mitte nach oben und unten | 40 Balken |
+| Spektrogramm | läuft durch, neueste Töne rechts, Tiefen unten | leise Stellen sind durchsichtig, das Bild zeigt gut 4 Sekunden |
+| WaveRubber | die Tonwelle | kräftigere Linie mit dunklem Rand |
+| Regenbogen mit Katze, mit Komet | sechs Farbbänder hinter einer Figur | eigene, selbst gezeichnete Figuren, kein Hintergrund |
+
+Alle Arten zeigen 50 Hz bis 16 kHz in gleichen Tonabständen, der Desktop teilt meist gleichmäßig nach Hertz.
+Farben aus der Moodbar gibt es nicht, Blöcke, Boom, Turbine und WaveRubber nehmen die Farbe aus dem Cover auf.
+Beim runden Cover dreht sich die Anzeige nicht mit: Balken und Boom stehen auf dem Rand der Scheibe, die anderen
+Arten etwas weiter oben. Bei Pause klingt sie aus, bei „Animationen entfernen“ in den
 Systemeinstellungen gibt es keine. Die Töne kommen aus der eigenen Wiedergabe, ohne zusätzliche Berechtigung:
 `AnalyzerSink` liest an der Tonausgabe mit, die Anzeige nimmt davon die gerade hörbare Stelle, auch bei anderer
 Geschwindigkeit. Mitgelesen und gerechnet wird nur, solange das Cover zu sehen ist (`analyzer/`,
-`ui/AnalyzerOverlay.kt`).
+`ui/AnalyzerOverlay.kt`, `ui/AnalyzerDrawing.kt`).
 
 **Sortierung:** Titel nach Name, zuletzt gehört, zuletzt hinzugefügt oder
 Interpret, Alben auch nach Jahr; die Wahl bleibt gespeichert. Fehlende Angaben

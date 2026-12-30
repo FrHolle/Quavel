@@ -372,9 +372,10 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 - Android Auto (`android/…/auto/`): Medienbibliothek über `MediaLibraryService` mit den Reitern „Musik“ und „Hörwerke“.
   Nur Unit-Tests und Build, noch nicht mit Android Auto geprüft. Offen: Cover in den Listen, Reiter „Start“,
   Zusatzknöpfe, Suche und Sprachbefehle, Reiter „Server“.
-- Analyzer im Cover (`android/…/analyzer/`, `ui/AnalyzerOverlay.kt`): Schalter in den Einstellungen, ab Werk an. Nur Unit-Tests
-  und Build, noch nicht auf einem Gerät geprüft: Gleichlauf mit dem Ton (Lautsprecher, Bluetooth, 0,25× bis 2×),
-  Lesbarkeit auf hellen Covern, rundes Cover, Querformat, Akkuverbrauch.
+- Analyzer im Cover (`android/…/analyzer/`, `ui/AnalyzerOverlay.kt`, `ui/AnalyzerDrawing.kt`): Balken als Vorgabe, dazu die
+  Arten vom Desktop, Unterschiede in `android/README.md`. Im Emulator geprüft: alle Arten, rundes Cover, Querformat, Pause,
+  Songtext, „Animationen entfernen“. Auf einem Gerät offen: Gleichlauf mit dem Ton (Lautsprecher, Bluetooth, 0,25× bis 2×),
+  flüssiger Lauf, Akkuverbrauch.
 - Wiedergabelisten, Equalizer, ReplayGain.
 - Erweiterte Tags (beliebige Felder), Export CSV/HTML, Discogs.
 - R8 im Release-Bau (jaudiotagger braucht dafür Keep-Regeln) und ein eigener Signaturschlüssel statt des

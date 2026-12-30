@@ -64,6 +64,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import strawberrytag.android.AppModel
 import strawberrytag.android.R
 import strawberrytag.android.text
+import strawberrytag.android.analyzer.AnalyzerStyle
 import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.Song
@@ -289,7 +290,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                         spinningDisc = spinning,
                         onSpinningDiscChange = { spinning = it; app.prefs.spinningDisc = it },
                         // Unter dem Tag-Editor bleibt der Player bestehen, ist aber nicht zu sehen.
-                        analyzer = coverAnalyzer && !editing && !settings,
+                        analyzer = if (editing || settings) AnalyzerStyle.Off else coverAnalyzer,
                         onCollapse = { nowPlaying = false },
                         onEditTags = { actions.editTags(listOf(it)) },
                         serverTrack = serverTrack,

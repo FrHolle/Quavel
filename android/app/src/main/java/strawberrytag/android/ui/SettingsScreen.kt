@@ -8,24 +8,31 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Sync
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,8 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import strawberrytag.android.R
+import strawberrytag.android.analyzer.AnalyzerStyle
 import strawberrytag.android.server.ServerAccess
 
 /** Einstellungen der App: eigener Server, Streaming-Qualität, Player, Abgleich der Hörpositionen. */
@@ -47,8 +56,8 @@ fun SettingsScreen(
     onOpenServer: () -> Unit,
     onOpenSync: () -> Unit,
     onOpenSpokenWorks: () -> Unit,
-    coverAnalyzer: Boolean,
-    onCoverAnalyzerChange: (Boolean) -> Unit,
+    coverAnalyzer: AnalyzerStyle,
+    onCoverAnalyzerChange: (AnalyzerStyle) -> Unit,
     onSettingsChanged: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
@@ -92,7 +101,7 @@ fun SettingsScreen(
         )
 
         Section(stringResource(R.string.settings_player))
-        SwitchRow(stringResource(R.string.cover_analyzer), stringResource(R.string.cover_analyzer_hint), coverAnalyzer, onCoverAnalyzerChange)
+        AnalyzerRow(coverAnalyzer, onCoverAnalyzerChange)
 
         Section(stringResource(R.string.settings_spoken_section))
         ListItem(
@@ -159,6 +168,52 @@ private fun QualityRow(label: String, initial: Int, onChange: (Int) -> Unit) {
             }
         }
     }
+}
+
+private fun analyzerName(style: AnalyzerStyle): Int = when (style) {
+    AnalyzerStyle.Off -> R.string.off
+    AnalyzerStyle.Bars -> R.string.analyzer_bars
+    AnalyzerStyle.Blocks -> R.string.analyzer_blocks
+    AnalyzerStyle.Boom -> R.string.analyzer_boom
+    AnalyzerStyle.Turbine -> R.string.analyzer_turbine
+    AnalyzerStyle.Sonogram -> R.string.analyzer_sonogram
+    AnalyzerStyle.WaveRubber -> R.string.analyzer_waverubber
+    AnalyzerStyle.RainbowCat -> R.string.analyzer_rainbow_cat
+    AnalyzerStyle.RainbowComet -> R.string.analyzer_rainbow_comet
+}
+
+/** Art des Analyzers im Cover, mit Auswahl beim Antippen. */
+@Composable
+private fun AnalyzerRow(style: AnalyzerStyle, onChange: (AnalyzerStyle) -> Unit) {
+    var choosing by remember { mutableStateOf(false) }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.cover_analyzer)) },
+        supportingContent = { Text(stringResource(analyzerName(style))) },
+        leadingContent = { Icon(Icons.Rounded.GraphicEq, null) },
+        modifier = Modifier.clickable { choosing = true },
+    )
+    if (choosing) AlertDialog(
+        onDismissRequest = { choosing = false },
+        title = { Text(stringResource(R.string.cover_analyzer)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.cover_analyzer_hint), Modifier.padding(bottom = 8.dp), style = MaterialTheme.typography.bodySmall)
+                Column(Modifier.selectableGroup()) {
+                    AnalyzerStyle.entries.forEach { entry ->
+                        Row(
+                            Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                .selectable(entry == style, role = Role.RadioButton) { choosing = false; onChange(entry) },
+                            horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            RadioButton(selected = entry == style, onClick = null)
+                            Text(stringResource(analyzerName(entry)), style = MaterialTheme.typography.bodyLarge)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** Schalter mit Text als Zeile. */

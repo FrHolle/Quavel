@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import strawberrytag.android.analyzer.AnalyzerStyle
 import strawberrytag.android.data.AlbumSort
 import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.data.Artwork
@@ -64,9 +65,10 @@ class Prefs(private val context: Context) {
         set(v) = sp.edit { putBoolean("spinning_disc", v) }
 
     /** Analyzer unten im Cover des großen Players. */
-    var coverAnalyzer: Boolean
-        get() = sp.getBoolean("cover_analyzer", true)
-        set(v) = sp.edit { putBoolean("cover_analyzer", v) }
+    var coverAnalyzer: AnalyzerStyle
+        // `cover_analyzer` war früher nur ein Schalter.
+        get() = AnalyzerStyle.stored(sp.getString("cover_analyzer_style", null), enabled = sp.getBoolean("cover_analyzer", true))
+        set(v) = sp.edit { putString("cover_analyzer_style", v.key); remove("cover_analyzer") }
 
     var coverColors: Boolean
         get() = sp.getBoolean("cover_colors", true)

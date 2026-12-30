@@ -250,7 +250,15 @@
     <string name="quality_permission">Berechtigung „Netzwerkstatus“: Nur dafür prüft die App vor jedem Titel vom Server, ob die Verbindung über WLAN oder über mobile Daten läuft (getaktete Netze wie ein Hotspot zählen als mobil). Sie liest dabei keine Netzwerknamen, Standorte oder anderen Daten. Android erteilt diese Berechtigung ohne Rückfrage.</string>
     <string name="settings_player">Player</string>
     <string name="cover_analyzer">Analyzer im Cover</string>
-    <string name="cover_analyzer_hint">Zeigt den Ton als Balken unten im Cover des großen Players. Aus bei „Animationen entfernen“ in den Systemeinstellungen.</string>
+    <string name="cover_analyzer_hint">Zeigt den Ton unten im Cover des großen Players. Aus bei „Animationen entfernen“ in den Systemeinstellungen.</string>
+    <string name="analyzer_bars">Balken</string>
+    <string name="analyzer_blocks">Blöcke</string>
+    <string name="analyzer_boom">Boom</string>
+    <string name="analyzer_turbine">Turbine</string>
+    <string name="analyzer_sonogram">Spektrogramm</string>
+    <string name="analyzer_waverubber">WaveRubber</string>
+    <string name="analyzer_rainbow_cat">Regenbogen mit Katze</string>
+    <string name="analyzer_rainbow_comet">Regenbogen mit Komet</string>
     <string name="settings_spoken_section">Hörbücher, Hörspiele und Podcasts</string>
     <string name="settings_spoken_hint">Erkennung nach Genre und Ordner, Rückfrage, Fristen</string>
     <string name="settings_sync">Mit anderen Geräten abgleichen</string>

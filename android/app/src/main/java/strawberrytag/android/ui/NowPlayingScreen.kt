@@ -103,6 +103,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import kotlinx.coroutines.launch
 import strawberrytag.android.R
+import strawberrytag.android.analyzer.AnalyzerStyle
 import strawberrytag.android.data.Song
 import strawberrytag.android.data.formatDuration
 import strawberrytag.android.lyrics.LyricsPanel
@@ -129,7 +130,7 @@ fun NowPlayingScreen(
     spinningDisc: Boolean,
     onSpinningDiscChange: (Boolean) -> Unit,
     /** Analyzer im Cover zeigen. */
-    analyzer: Boolean,
+    analyzer: AnalyzerStyle,
     onCollapse: () -> Unit,
     onEditTags: (Song) -> Unit,
     /** Nur bei Titeln vom eigenen Server. */
@@ -435,7 +436,7 @@ private fun BottomAction(
 /** Cover mit Wischen für nächsten/vorigen Titel; wahlweise als sich drehende CD wie im Desktop-Miniplayer. */
 @Composable
 private fun SwipeCover(
-    uri: Uri?, data: ByteArray?, playing: Boolean, spinning: Boolean, analyzer: Boolean,
+    uri: Uri?, data: ByteArray?, playing: Boolean, spinning: Boolean, analyzer: AnalyzerStyle,
     onNext: () -> Unit, onPrevious: () -> Unit, onTap: () -> Unit,
 ) {
     val offset = remember { Animatable(0f) }
@@ -479,7 +480,7 @@ private fun SwipeCover(
             sizePx = 1024,
         )
         // Neben dem Cover statt darin, damit sich die Balken nicht mit der Scheibe drehen.
-        if (analyzer) AnalyzerOverlay(playing, round = spinning, Modifier.fillMaxSize().clip(RoundedCornerShape(corner)))
+        if (analyzer != AnalyzerStyle.Off) AnalyzerOverlay(analyzer, playing, round = spinning, Modifier.fillMaxSize().clip(RoundedCornerShape(corner)))
         if (spinning) {
             // Mittelloch der Scheibe.
             Box(Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.background))
