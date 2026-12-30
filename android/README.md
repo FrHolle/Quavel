@@ -105,12 +105,13 @@ lassen sich nicht speichern (`tagging/MidiFile.kt`, `playback/MidiExtractors.kt`
 **Noten:** Die eigene App [Quavel Noten](https://github.com/FrHolle/Quavel-Noten#android) zeigt Noten
 und Tabs zum laufenden Titel und steuert die Wiedergabe. Einzustellen ist dafür hier nichts.
 
-**Android Auto:** Quavel erscheint als Medien-App im Auto, mit den Reitern „Musik“ (Alben, Interpreten,
-Genres, Ordner, Titel) und „Hörwerke“ (oben „Weiterhören“). Ein Titel spielt die Liste, aus der er stammt;
+**Android Auto:** Quavel erscheint als Medien-App im Auto, mit den Reitern „Start“ (Weiterhören, Alles zufällig,
+Zuletzt hinzugefügt), „Musik“ (Alben, Interpreten, Genres, Ordner, Titel) und „Hörwerke“. Alben und Hörwerke
+erscheinen als Kacheln mit Cover, Hörwerke auch mit dem gehörten Anteil. Ein Titel spielt die Liste, aus der er stammt;
 Hörwerke gehen im Auto ohne Rückfrage an der gemerkten Stelle weiter. Lange Listen sind nach
 Anfangsbuchstaben geteilt. Die Anzeige zeichnet Android Auto selbst. Für Apps, die nicht aus dem
 Play Store kommen, müssen in den Entwicklereinstellungen von Android Auto „Unbekannte Quellen“
-erlaubt sein. Cover in den Listen, Suche, Sprachbefehle und der eigene Server fehlen dort noch (`auto/`).
+erlaubt sein. Suche, Sprachbefehle und der eigene Server fehlen dort noch (`auto/`).
 
 **Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den
 Tags. Fehlt er, sucht „Bei LRCLIB suchen“ nach Titel, Interpret, Album und Länge
@@ -238,8 +239,8 @@ mit, die Geräte-ID der Hörpositionen nicht.
 - Der Wiedergabedienst ist für Systemsteuerung, Sperrbildschirm, Bluetooth und
   Auto erreichbar. Apps, denen das System nicht vertraut, dürfen nur steuern
   und den laufenden Titel sehen, aber weder Bibliothek und Warteschlange lesen
-  noch Titel setzen. Android Auto bekommt das Menü nur mit der Signatur von
-  Google (`playback/ForeignControllers.kt`).
+  noch Titel setzen. Menü und Cover bekommt Android Auto nur mit der Signatur von
+  Google (`playback/ForeignControllers.kt`, `auto/CoverProvider.kt`).
 - „Öffnen mit“ nimmt nur `content://` an, kein `http://` oder `file://`.
 - Netzantworten (MusicBrainz und AcoustID 4 MiB, LRCLIB 1 MiB) und Bilder sind in der Größe begrenzt, LRCLIB nur über
   HTTPS ohne Weiterleitungen; Cover werden nur als

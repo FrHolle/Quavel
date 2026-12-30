@@ -369,8 +369,8 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   `/api/get` mit Länge, dann `/api/search`, bester Treffer ±5 s mit synchronisierten zuerst; Anzeige mit
   hervorgehobener Zeile; „In Tags speichern“ nur auf Wunsch, vorhandener Text nur nach Rückfrage. Ungetestet
   auf einem Gerät (nur Unit-Tests und Build).
-- Android Auto (`android/…/auto/`): Medienbibliothek über `MediaLibraryService` mit den Reitern „Musik“ und „Hörwerke“.
-  Nur Unit-Tests und Build, noch nicht mit Android Auto geprüft. Offen: Cover in den Listen, Reiter „Start“,
+- Android Auto (`android/…/auto/`): Medienbibliothek über `MediaLibraryService` mit den Reitern „Start“,
+  „Musik“ und „Hörwerke“, Cover über einen eigenen `ContentProvider`. Im Emulator geprüft, noch nicht mit Android Auto. Offen:
   Zusatzknöpfe, Suche und Sprachbefehle, Reiter „Server“.
 - Analyzer im Cover (`android/…/analyzer/`, `ui/AnalyzerOverlay.kt`, `ui/AnalyzerDrawing.kt`): Balken als Vorgabe, dazu die
   Arten vom Desktop, Unterschiede in `android/README.md`. Im Emulator geprüft: alle Arten, rundes Cover, Querformat, Pause,
@@ -435,6 +435,11 @@ Beschreibung in 3.1, 3.2 und 3.6.
   nicht: Die Anzeige zeichnet Android Auto selbst, und die Richtlinien verbieten Medien-Apps Animationen.
 
 ## 9. Releases
+
+### Android 0.10.0
+
+Tag `android-v0.10.0`. Medienbibliothek für Android Auto (`android/…/auto/`) und Analyzer im Cover (`android/…/analyzer/`),
+Stand und offene Punkte in Abschnitt 8.
 
 ### Quavel 5.6.4
 
