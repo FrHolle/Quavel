@@ -312,7 +312,12 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                             onOpenSpokenWorks = { spokenSettings = true },
                             coverAnalyzer = coverAnalyzer,
                             onCoverAnalyzerChange = { coverAnalyzer = it; app.prefs.coverAnalyzer = it },
-                            onSettingsChanged = { app.server.settingsChanged() },
+                            onSettingsImported = {
+                                spinning = app.prefs.spinningDisc
+                                coverAnalyzer = app.prefs.coverAnalyzer
+                                songSort = app.prefs.songSort
+                                albumSort = app.prefs.albumSort
+                            },
                         )
                     }
                 }

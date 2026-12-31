@@ -69,7 +69,7 @@ object AppResume {
         loadExpiryDays(context)
     }
 
-    private fun loadExpiryDays(context: Context) {
+    fun loadExpiryDays(context: Context) {
         val prefs = prefs(context)
         ResumeRecord.expiryDaysByKind = kinds.associateWith { prefs.getInt(KEY_EXPIRY + it, ResumeRecord.defaultExpiryDays(it)) }
     }

@@ -97,6 +97,9 @@ fun SyncScreen(onClose: () -> Unit) {
                 stringResource(R.string.sync_intro),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            Card(Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.sync_clouds), Modifier.padding(16.dp), style = MaterialTheme.typography.bodySmall)
+            }
 
             if (state.status != AppSync.Status.OFF) {
                 Card(Modifier.fillMaxWidth()) {

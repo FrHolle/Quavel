@@ -238,7 +238,8 @@
 
     <!-- Einstellungen -->
     <string name="own_server">Your own server</string>
-    <string name="server_set_up">Set up server</string>
+    <string name="server_set_up">Set up your own server</string>
+    <string name="server_hint">Optional: stream music that is on your own music server, e.g. Navidrome, Funkwhale or Gonic. Music on this device plays without it. Plain cloud storage is not enough, the server needs a Subsonic API. Syncing audiobook positions does not need a server either, see “Sync with other devices” below.</string>
     <string name="server_connected_to">Connected to %1$s</string>
     <string name="scrobble">Report plays to the server</string>
     <string name="scrobble_hint">Reports songs from the server as played after half of the song or 4 minutes (scrobbling). This keeps “Recently played” and the statistics there correct.</string>
@@ -263,7 +264,25 @@
     <string name="settings_spoken_section">Audiobooks, radio plays and podcasts</string>
     <string name="settings_spoken_hint">Recognition by genre and folder, prompt, expiry</string>
     <string name="settings_sync">Sync with other devices</string>
-    <string name="settings_sync_hint">Through a folder synced by Syncthing, Nextcloud or OpenCloud</string>
+    <string name="settings_sync_hint">Through a shared folder, e.g. with Nextcloud, ownCloud, Google Drive or Syncthing</string>
+    <string name="transfer_section">Back up settings</string>
+    <string name="transfer_hint">Included: player, sorting, actions and patterns for tags, recognition of audiobooks with marked albums and folders, streaming quality. Not included: login data of the server, AcoustID key, sync folder and listening positions.</string>
+    <string name="transfer_export">Export settings</string>
+    <string name="transfer_export_hint">Save to a file, e.g. for a new device</string>
+    <string name="transfer_import">Import settings</string>
+    <string name="transfer_import_hint">Load from an exported file</string>
+    <string name="transfer_exported">Settings exported</string>
+    <string name="transfer_imported">Settings imported</string>
+    <string name="transfer_export_failed">Export failed: %1$s</string>
+    <string name="transfer_import_failed">Import failed: %1$s</string>
+    <string name="transfer_confirm_title">Replace settings?</string>
+    <string name="transfer_confirm">The file was exported with Quavel %1$s. It replaces the current settings; settings missing in the file go back to the default. Login data, sync folder and listening positions stay as they are.</string>
+    <string name="transfer_replace">Replace</string>
+    <string name="transfer_too_large">The file is too large.</string>
+    <string name="transfer_not_settings">This is not a settings file of Quavel for Android.</string>
+    <string name="transfer_too_new">The file comes from a newer version of Quavel. Please update Quavel.</string>
+    <string name="transfer_unreadable">The file cannot be opened.</string>
+    <string name="transfer_not_writable">The file cannot be written.</string>
     <string name="permissions">Permissions</string>
     <string name="permissions_hint">What the app needs the Android permissions for:</string>
     <string name="permission_audio">Music and audio</string>
@@ -347,7 +366,8 @@
 
     <!-- Abgleich der Hörpositionen -->
     <string name="sync_title">Sync positions</string>
-    <string name="sync_intro">Syncs the positions in audiobooks, radio plays and podcasts with other devices, through a folder that Syncthing, the Nextcloud or OpenCloud client or a NAS share keeps the same on all devices. Quavel only reads and writes files in this folder and does not talk to any server.</string>
+    <string name="sync_intro">Syncs the positions in audiobooks, radio plays and podcasts with other devices, through a folder that a cloud or sync app or a NAS share keeps the same on all devices. Quavel only reads and writes files in this folder and does not talk to any server.</string>
+    <string name="sync_clouds">Which services work?\n\n• Nextcloud, ownCloud, OpenCloud: install the app of the service, then choose its folder here.\n• Syncthing: choose the shared folder on the device.\n• Google Drive, OneDrive, Dropbox and others: if the service does not appear in the folder selection, its app does not offer folders to other apps. An additional sync app that keeps a folder on the device the same as the cloud helps; choose that folder here.\n• iCloud: there is no iCloud app for Android, so please use another service together with Apple devices.\n\nThe files can be encrypted with a passphrase during setup, so the service cannot read them.</string>
     <string name="sync_folder">Folder: %1$s</string>
     <string name="sync_folder_encrypted">Folder: %1$s (encrypted)</string>
     <string name="sync_key_in_memory">The key could not be stored securely; after restarting the app the passphrase is needed again.</string>

@@ -161,12 +161,14 @@ Bibliothek einen Ordner wählen, den ein anderes
 Programm auf allen Geräten gleich hält, und dort einen Sync einrichten
 oder einem bestehenden (etwa vom Desktop) beitreten. Optional Ende-zu-Ende mit
 einer Passphrase verschlüsselt (age-Format); der Schlüssel liegt dann mit dem
-Android Keystore geschützt auf dem Gerät. Abgeglichen wird beim Start, kurz
+Android Keystore geschützt auf dem Gerät. Ordner eines Cloud-Dienstes lassen sich
+direkt wählen, wenn dessen App das unterstützt, sonst über eine Abgleich-App, die
+einen Ordner auf dem Gerät mit der Cloud gleich hält. Abgeglichen wird beim Start, kurz
 nach Pause oder Stopp, wenn die App in den Hintergrund geht, und alle 5
 Minuten, solange sie läuft. Format: `../docs/sync-format-v1.md`, Code:
 `app/src/main/java/strawberrytag/android/sync/`.
 
-**Eigener Server (optional, aus):** Über das Server-Symbol oben in der Bibliothek
+**Eigener Server (optional, aus):** In den Einstellungen (Zahnrad) unter „Eigenen Server einrichten“
 einen Server mit Subsonic-Schnittstelle einrichten.
 Hat der Server ein eigenes „Subsonic API password“, dieses aus den Einstellungen nehmen,
 nicht das Kontopasswort. Danach gibt es den Bereich „Server“ mit Alben und Suche.
@@ -179,6 +181,12 @@ den Server. Favoriten (Herz im Player) und Playlists des Servers lassen sich nut
 Hörbücher und Podcasts vom Server merken sich ihre Stelle wie lokale Dateien. Ein
 kleines Wolken-Symbol zeigt Titel vom Server, auch im Widget.
 Code: `app/src/main/java/strawberrytag/android/server/`.
+
+**Einstellungen exportieren und importieren:** In den Einstellungen (Zahnrad) unter „Einstellungen sichern“.
+Der Export ist eine JSON-Datei mit Player, Sortierung, Aktionen und Mustern für Tags, Erkennung der Hörwerke
+und Streaming-Qualität. Zugangsdaten, AcoustID-Schlüssel, Sync-Ordner und Hörpositionen sind nicht dabei und
+bleiben beim Import unverändert. Der Import fragt vorher nach und übernimmt nur bekannte, gültige Werte. Exporte
+vom Desktop lassen sich nicht einlesen (`data/SettingsTransfer.kt`).
 
 ## Tagging
 

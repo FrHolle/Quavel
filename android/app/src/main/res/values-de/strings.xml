@@ -238,7 +238,8 @@
 
     <!-- Einstellungen -->
     <string name="own_server">Eigener Server</string>
-    <string name="server_set_up">Server einrichten</string>
+    <string name="server_set_up">Eigenen Server einrichten</string>
+    <string name="server_hint">Optional: Musik streamen, die auf einem eigenen Musikserver liegt, z. B. Navidrome, Funkwhale oder Gonic. Musik auf diesem Gerät läuft auch ohne. Reiner Cloud-Speicher reicht nicht, der Server braucht eine Subsonic-Schnittstelle. Auch der Abgleich der Hörpositionen braucht keinen Server, siehe unten „Mit anderen Geräten abgleichen“.</string>
     <string name="server_connected_to">Verbunden mit %1$s</string>
     <string name="scrobble">Gehörtes an den Server melden</string>
     <string name="scrobble_hint">Meldet Titel vom Server als gehört, wenn sie zur Hälfte oder 4 Minuten gelaufen sind (Scrobbeln). Dann stimmen dort „Zuletzt gehört“ und die Statistik.</string>
@@ -263,7 +264,25 @@
     <string name="settings_spoken_section">Hörbücher, Hörspiele und Podcasts</string>
     <string name="settings_spoken_hint">Erkennung nach Genre und Ordner, Rückfrage, Fristen</string>
     <string name="settings_sync">Mit anderen Geräten abgleichen</string>
-    <string name="settings_sync_hint">Über einen Ordner, den Syncthing, Nextcloud oder OpenCloud abgleicht</string>
+    <string name="settings_sync_hint">Über einen gemeinsamen Ordner, z. B. mit Nextcloud, ownCloud, Google Drive oder Syncthing</string>
+    <string name="transfer_section">Einstellungen sichern</string>
+    <string name="transfer_hint">Dabei: Player, Sortierung, Aktionen und Muster für Tags, Erkennung der Hörwerke mit markierten Alben und Ordnern, Streaming-Qualität. Nicht dabei: Zugangsdaten des Servers, AcoustID-Schlüssel, Sync-Ordner und Hörpositionen.</string>
+    <string name="transfer_export">Einstellungen exportieren</string>
+    <string name="transfer_export_hint">In eine Datei speichern, z. B. für ein neues Gerät</string>
+    <string name="transfer_import">Einstellungen importieren</string>
+    <string name="transfer_import_hint">Aus einer exportierten Datei laden</string>
+    <string name="transfer_exported">Einstellungen exportiert</string>
+    <string name="transfer_imported">Einstellungen importiert</string>
+    <string name="transfer_export_failed">Export fehlgeschlagen: %1$s</string>
+    <string name="transfer_import_failed">Import fehlgeschlagen: %1$s</string>
+    <string name="transfer_confirm_title">Einstellungen ersetzen?</string>
+    <string name="transfer_confirm">Die Datei wurde mit Quavel %1$s exportiert. Sie ersetzt die jetzigen Einstellungen; was in der Datei fehlt, geht auf die Vorgabe zurück. Zugangsdaten, Sync-Ordner und Hörpositionen bleiben, wie sie sind.</string>
+    <string name="transfer_replace">Ersetzen</string>
+    <string name="transfer_too_large">Die Datei ist zu groß.</string>
+    <string name="transfer_not_settings">Das ist keine Einstellungsdatei von Quavel für Android.</string>
+    <string name="transfer_too_new">Die Datei stammt aus einer neueren Quavel-Version. Bitte Quavel aktualisieren.</string>
+    <string name="transfer_unreadable">Die Datei lässt sich nicht öffnen.</string>
+    <string name="transfer_not_writable">Die Datei lässt sich nicht schreiben.</string>
     <string name="permissions">Berechtigungen</string>
     <string name="permissions_hint">Wofür die App die Berechtigungen von Android braucht:</string>
     <string name="permission_audio">Musik und Audio</string>
@@ -347,7 +366,8 @@
 
     <!-- Abgleich der Hörpositionen -->
     <string name="sync_title">Hörpositionen abgleichen</string>
-    <string name="sync_intro">Gleicht die Stellen in Hörbüchern, Hörspielen und Podcasts mit anderen Geräten ab, über einen Ordner, den Syncthing, der Nextcloud- oder OpenCloud-Client oder eine NAS-Freigabe auf allen Geräten gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und spricht mit keinem Server.</string>
+    <string name="sync_intro">Gleicht die Stellen in Hörbüchern, Hörspielen und Podcasts mit anderen Geräten ab, über einen Ordner, den eine Cloud- oder Abgleich-App oder eine NAS-Freigabe auf allen Geräten gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und spricht mit keinem Server.</string>
+    <string name="sync_clouds">Welche Dienste gehen?\n\n• Nextcloud, ownCloud, OpenCloud: die App des Dienstes installieren und hier deren Ordner wählen.\n• Syncthing: den geteilten Ordner auf dem Gerät wählen.\n• Google Drive, OneDrive, Dropbox und andere: Erscheint der Dienst nicht in der Ordnerauswahl, bietet seine App anderen Apps keine Ordner an. Dann hilft eine zusätzliche Abgleich-App, die einen Ordner auf dem Gerät mit der Cloud gleich hält; hier diesen Ordner wählen.\n• iCloud: Für Android gibt es keine iCloud-App, zusammen mit Apple-Geräten bitte einen anderen Dienst nehmen.\n\nBeim Einrichten lassen sich die Dateien mit einer Passphrase verschlüsseln, dann kann der Dienst sie nicht lesen.</string>
     <string name="sync_folder">Ordner: %1$s</string>
     <string name="sync_folder_encrypted">Ordner: %1$s (verschlüsselt)</string>
     <string name="sync_key_in_memory">Der Schlüssel ließ sich nicht sicher speichern; nach einem Neustart der App wird die Passphrase wieder gebraucht.</string>

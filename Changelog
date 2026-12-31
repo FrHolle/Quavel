@@ -7,6 +7,13 @@ Quavel 5.6.5 (unreleased):
   Bugfixes:
     * The next track always starts after seeking close to the end of a track, in rare cases playback stopped at the end of the track, and the program could hang
 
+Quavel Android 0.12.0 (unreleased):
+
+  Enhancements:
+    * The settings can be exported to a file and imported again, for example on a new device. Login data, keys, the sync folder and the listening positions are not included
+    * The settings explain what your own server is for and that it is not needed for the music on the device
+    * The sync page explains which cloud services work and what to do when a service doesn't appear in the folder selection
+
 Quavel Android 0.11.3 (2026.12.31):
 
   Other:
