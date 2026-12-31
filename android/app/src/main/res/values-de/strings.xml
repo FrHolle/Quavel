@@ -96,6 +96,7 @@
     </plurals>
     <string name="sleep_off">Timer aus</string>
     <string name="timer">Timer</string>
+    <string name="timer_left">noch %1$s</string>
     <string name="shuffle">Zufall</string>
     <string name="repeat">Wiederholen</string>
     <string name="repeat_off">Wiederholen aus</string>

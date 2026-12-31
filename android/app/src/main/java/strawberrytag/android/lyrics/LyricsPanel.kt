@@ -22,11 +22,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalButton
+import strawberrytag.android.ui.LoadingIndicator
+import strawberrytag.android.ui.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import strawberrytag.android.ui.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -206,7 +206,7 @@ fun LyricsPanel(
                 embedded == null || (text.isNotBlank() && lines.isEmpty()) -> Unit
                 lines.isEmpty() -> Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     when (val s = search) {
-                        Search.Running -> CircularProgressIndicator(Modifier.size(32.dp))
+                        Search.Running -> LoadingIndicator(Modifier.size(32.dp))
                         is Search.Failed -> Text(stringResource(R.string.lyrics_search_failed, s.message.text()), textAlign = TextAlign.Center, color = colors.onSurfaceVariant)
                         is Search.Done -> Text(
                             stringResource(R.string.lyrics_none_anywhere),

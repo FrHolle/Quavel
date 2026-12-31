@@ -4,7 +4,8 @@ import android.graphics.Bitmap
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -91,7 +92,7 @@ private val AppTypography = Typography().let { t ->
 @Composable
 fun StrawberryTheme(seed: Color?, content: @Composable () -> Unit) {
     val scheme = schemeFrom(seed ?: Strawberry).animated()
-    MaterialTheme(colorScheme = scheme, typography = AppTypography, content = content)
+    MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), typography = AppTypography, content = content)
 }
 
 fun Color.mix(other: Color, f: Float) = lerp(this, other, f)

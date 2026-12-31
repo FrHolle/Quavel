@@ -2,6 +2,17 @@ Strawberry Music Player
 =======================
 Changelog
 
+Quavel Android 0.11.0 (2026.12.31):
+
+  Enhancements:
+    * While the sleep timer runs, the button below the player shows the remaining time counting down. The timer menu opens at the button
+    * The app uses Material 3 Expressive: buttons change their shape when pressed, connected buttons for choices, grouped settings, new loading indicators and a wavy progress line in the mini player
+    * With "Remove animations" in the system settings the wave, the scrolling title and the loading indicators stand still too
+    * With large system fonts all buttons below the player stay visible
+
+  Bugfixes:
+    * The sleep timer pauses the playback also when the app was closed in the meantime
+
 Quavel Android 0.10.0 (2026.12.30):
 
   Enhancements:

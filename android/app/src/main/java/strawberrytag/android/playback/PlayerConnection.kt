@@ -246,13 +246,8 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         }
     }
 
-    /** Sleep-Timer: Pause nach der Zeit. */
-    private var sleepJob: Job? = null
-    fun sleepIn(minutes: Int?) {
-        sleepJob?.cancel()
-        if (minutes == null) return
-        sleepJob = scope.launch { delay(minutes * 60_000L); controller?.pause() }
-    }
+    /** Sleep-Timer: Pause nach der Zeit, null schaltet ihn aus. */
+    fun sleepIn(minutes: Int?) = PlaybackService.sleepIn(minutes)
 }
 
 /** Aus → Warteschlange → Titel → aus. */

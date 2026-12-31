@@ -16,14 +16,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,6 +83,9 @@ fun SyncScreen(onClose: () -> Unit) {
             }
         }
     }
+
+    // Hier wird die Passphrase eingegeben.
+    SecureWindow()
 
     Column(Modifier.fillMaxSize().statusBarsPadding().verticalScroll(rememberScrollState())) {
         Row(Modifier.padding(start = 4.dp, end = 16.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -156,7 +155,7 @@ fun SyncScreen(onClose: () -> Unit) {
                     }
                 }
             }
-            if (busy) CircularProgressIndicator()
+            if (busy) LoadingIndicator()
             error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
         }
     }

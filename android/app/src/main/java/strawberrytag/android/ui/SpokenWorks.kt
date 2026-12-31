@@ -34,12 +34,10 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +45,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -481,13 +478,13 @@ fun SpokenWorksSettings(snapshot: LibrarySnapshot, onClose: () -> Unit) {
             IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
             Text(stringResource(R.string.spoken_word), style = MaterialTheme.typography.headlineSmall)
         }
-        SwitchRow(stringResource(R.string.remember_positions), stringResource(R.string.remember_positions_hint), AppResume.enabled(context)) {
+        SwitchRow(stringResource(R.string.remember_positions), stringResource(R.string.remember_positions_hint), AppResume.enabled(context), 0, 3) {
             AppResume.setEnabled(context, it)
         }
-        SwitchRow(stringResource(R.string.ask_before_resume), stringResource(R.string.ask_before_resume_hint), AppResume.askBeforeResume(context)) {
+        SwitchRow(stringResource(R.string.ask_before_resume), stringResource(R.string.ask_before_resume_hint), AppResume.askBeforeResume(context), 1, 3) {
             AppResume.setAskBeforeResume(context, it)
         }
-        SwitchRow(stringResource(R.string.music_normal_speed), stringResource(R.string.music_normal_speed_hint), AppResume.musicNormalSpeed(context)) {
+        SwitchRow(stringResource(R.string.music_normal_speed), stringResource(R.string.music_normal_speed_hint), AppResume.musicNormalSpeed(context), 2, 3) {
             AppResume.setMusicNormalSpeed(context, it)
         }
 

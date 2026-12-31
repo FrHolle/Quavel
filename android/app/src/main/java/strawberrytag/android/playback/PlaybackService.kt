@@ -60,6 +60,7 @@ class PlaybackService : MediaLibraryService() {
     private var playedTracker: PlayedTracker? = null
     private var queueFile: QueueFile? = null
     private var abLoop: AbLoopPlayer? = null
+    private var sleepTimer: SleepTimer? = null
     private var saveJob: Job? = null
     private var positionJob: Job? = null
     private var car: CarState? = null
@@ -94,6 +95,7 @@ class PlaybackService : MediaLibraryService() {
         val car = CarState(this, scope).also { it.start(); this.car = it }
         Companion.player = player
         service = this
+        sleepTimer = SleepTimer(scope, sleepFlow, player::pause)
         val loop = AbLoopPlayer(player, scope, abLoopFlow).also { abLoop = it }
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
@@ -265,6 +267,8 @@ class PlaybackService : MediaLibraryService() {
         playedTracker = null
         abLoop?.detach()
         abLoop = null
+        sleepTimer?.stop()
+        sleepTimer = null
         player = null
         scope.cancel()
         PlayerWidget.update(this, WidgetState())
@@ -296,6 +300,16 @@ class PlaybackService : MediaLibraryService() {
 
         /** Zum Setzen der Schleife auf dem Hauptthread; null, wenn der Dienst nicht läuft. */
         val abLoopPlayer: AbLoopPlayer? get() = service?.abLoop
+
+        private val sleepFlow = MutableStateFlow<Long?>(null)
+
+        /** Ende des Sleep-Timers nach `SystemClock.elapsedRealtime`; null ohne Timer. */
+        val sleepEndsAt: StateFlow<Long?> = sleepFlow.asStateFlow()
+
+        /** Stellt den Sleep-Timer auf dem Hauptthread, null schaltet ihn aus. */
+        fun sleepIn(minutes: Int?) {
+            if (minutes == null) service?.sleepTimer?.stop() else service?.sleepTimer?.start(minutes)
+        }
 
         /** Die Oberfläche wurde geschlossen, auf dem Hauptthread aufrufen. */
         fun onAppClosed() {

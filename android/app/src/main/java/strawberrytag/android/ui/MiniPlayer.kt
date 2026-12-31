@@ -20,15 +20,17 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,18 +81,23 @@ fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Uni
                 if (spokenWork == null && state.speed != 1f) {
                     SpeedReset(state.speed, { player.setSpeed(1f) }, Modifier.padding(horizontal = 8.dp))
                 }
-                FilledIconButton(onClick = player::togglePlay, shape = RoundedCornerShape(if (state.isPlaying) 24.dp else 14.dp)) {
+                FilledIconButton(
+                    onClick = player::togglePlay,
+                    shapes = IconButtonDefaults.shapes(shape = RoundedCornerShape(if (state.isPlaying) 24.dp else 14.dp), pressedShape = RoundedCornerShape(8.dp)),
+                ) {
                     Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.isPlaying) stringResource(R.string.pause) else stringResource(R.string.play))
                 }
                 IconButton(onClick = player::next) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next)) }
             }
             Box(Modifier.padding(horizontal = 16.dp).padding(bottom = if (compact) 4.dp else 6.dp)) {
-                LinearProgressIndicator(
+                val animations = rememberSystemAnimations()
+                val stroke = with(LocalDensity.current) { Stroke(3.dp.toPx(), cap = StrokeCap.Round) }
+                // Bei Pause eine gerade Linie.
+                LinearWavyProgressIndicator(
                     progress = { state.progress },
-                    modifier = Modifier.fillMaxWidth().height(3.dp),
-                    strokeCap = StrokeCap.Round,
-                    gapSize = 0.dp,
-                    drawStopIndicator = {},
+                    modifier = Modifier.fillMaxWidth().height(8.dp),
+                    stroke = stroke, trackStroke = stroke, stopSize = 0.dp,
+                    amplitude = { if (state.isPlaying && animations) 1f else 0f },
                 )
             }
         }

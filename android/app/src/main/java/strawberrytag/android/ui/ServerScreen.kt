@@ -30,9 +30,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
@@ -40,15 +37,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Card
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -92,7 +85,7 @@ private tailrec fun Context.activity(): Activity? = when (this) {
 
 /** Solange die Seite offen ist: keine Bildschirmfotos, keine Vorschau in den letzten Apps. */
 @Composable
-private fun SecureWindow() {
+internal fun SecureWindow() {
     val activity = LocalContext.current.activity()
     DisposableEffect(activity) {
         activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -207,7 +200,7 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(onClick = ::check, enabled = !busy) { Text(if (enabled) stringResource(R.string.server_check_save) else stringResource(R.string.server_check_enable)) }
-                if (busy) CircularProgressIndicator(Modifier.size(24.dp))
+                if (busy) LoadingIndicator(Modifier.size(24.dp))
             }
             if (enabled) {
                 OutlinedButton(onClick = { ServerAccess.disable(); enabled = false; message = UiText.Res(R.string.server_turned_off); error = false; onChanged() }, enabled = !busy) {
@@ -308,13 +301,9 @@ fun ServerLibraryTab(
                     ) { Icon(Icons.Rounded.Refresh, stringResource(R.string.server_reload)) }
                 }
                 if (!showSearch) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ServerView.entries.forEach { v ->
-                            FilterChip(selected = view == v, onClick = { view = v }, label = { Text(stringResource(v.label)) })
-                        }
-                    }
+                    ConnectedChoice(ServerView.entries, view, { view = it }) { stringResource(it.label) }
                 }
-                if (state.loading || state.searching) LinearProgressIndicator(Modifier.fillMaxWidth())
+                if (state.loading || state.searching) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                 state.error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             }
         }
@@ -388,7 +377,7 @@ fun ServerPlaylistScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
             Text(playlist.name, style = MaterialTheme.typography.headlineSmall)
-            error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) } ?: CircularProgressIndicator()
+            error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) } ?: LoadingIndicator()
         }
         return
     }
@@ -425,7 +414,7 @@ fun ServerAlbumScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
             Text(album.name, style = MaterialTheme.typography.headlineSmall)
-            error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) } ?: CircularProgressIndicator()
+            error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) } ?: LoadingIndicator()
         }
         return
     }
@@ -450,7 +439,7 @@ fun AddToPlaylistDialog(playlists: List<ServerPlaylist>?, onPick: (ServerPlaylis
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 when {
-                    playlists == null -> CircularProgressIndicator()
+                    playlists == null -> LoadingIndicator()
                     playlists.isEmpty() -> Text(stringResource(R.string.playlists_empty), style = MaterialTheme.typography.bodyMedium)
                     else -> playlists.forEach { p ->
                         ListItem(

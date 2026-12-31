@@ -5,7 +5,9 @@ import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
 import android.widget.Toast
+import android.os.SystemClock
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateDpAsState
@@ -19,6 +21,8 @@ import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -64,9 +68,10 @@ import androidx.compose.material.icons.rounded.SkipPrevious
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SnackbarHost
@@ -75,10 +80,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -87,6 +96,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -101,6 +111,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import strawberrytag.android.R
 import strawberrytag.android.analyzer.AnalyzerStyle
@@ -110,6 +121,7 @@ import strawberrytag.android.lyrics.LyricsPanel
 import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.playback.PlayerState
+import strawberrytag.android.playback.sleepLeft
 import strawberrytag.android.resume.AppResume
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -140,6 +152,7 @@ fun NowPlayingScreen(
     var panel by remember { mutableStateOf(Panel.Cover) }
     var showQueue by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    val animations = rememberSystemAnimations()
     var sleepMenu by remember { mutableStateOf(false) }
     var loopMenu by remember { mutableStateOf(false) }
     val loop by PlaybackService.abLoopRange.collectAsState()
@@ -201,14 +214,6 @@ fun NowPlayingScreen(
                             DropdownMenuItem(text = { Text(stringResource(R.string.add_to_playlist_menu)) }, onClick = { menu = false; serverTrack.onAddToPlaylist() })
                         }
                     }
-                    DropdownMenu(sleepMenu, { sleepMenu = false }) {
-                        // Im Debug-Build zusätzlich 1 Minute, zum Testen.
-                        val debug = (LocalContext.current.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
-                        (if (debug) listOf(1, 15, 30, 45, 60, 90) else listOf(15, 30, 45, 60, 90)).forEach { m ->
-                            DropdownMenuItem(text = { Text(pluralStringResource(R.plurals.sleep_after, m, m)) }, onClick = { player.sleepIn(m); sleepMenu = false })
-                        }
-                        DropdownMenuItem(text = { Text(stringResource(R.string.sleep_off)) }, onClick = { player.sleepIn(null); sleepMenu = false })
-                    }
                 }
             }
         }
@@ -234,7 +239,7 @@ fun NowPlayingScreen(
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     AnimatedContent(state.current?.title.orEmpty(), label = "title") { t ->
-                        Text(t, style = MaterialTheme.typography.headlineSmall, maxLines = 1, modifier = Modifier.basicMarquee())
+                        Text(t, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (animations) Modifier.basicMarquee() else Modifier)
                     }
                     TextWithSource(state.current?.artist.orEmpty(), state.current?.uri, style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, showSource = true)
                 }
@@ -275,34 +280,37 @@ fun NowPlayingScreen(
             Spacer(Modifier.height(if (beside) 4.dp else 12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 // Hörwerke laufen immer in ihrer Reihenfolge.
-                IconButton(onClick = player::toggleShuffle, enabled = spokenWork == null) {
-                    Icon(Icons.Rounded.Shuffle, stringResource(R.string.shuffle), tint = if (spokenWork != null) colors.onSurfaceVariant.copy(alpha = 0.3f) else if (state.shuffle) colors.primary else colors.onSurfaceVariant)
+                IconToggleButton(state.shuffle && spokenWork == null, { player.toggleShuffle() }, IconButtonDefaults.toggleableShapes(), enabled = spokenWork == null, colors = modeColors()) {
+                    Icon(Icons.Rounded.Shuffle, stringResource(R.string.shuffle))
                 }
-                IconButton(onClick = player::previous, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous), Modifier.size(36.dp)) }
+                FilledTonalIconButton(player::previous, IconButtonDefaults.shapes(), Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous), Modifier.size(32.dp)) }
                 PlayButton(state.isPlaying, player::togglePlay)
-                IconButton(onClick = player::next, Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), Modifier.size(36.dp)) }
+                FilledTonalIconButton(player::next, IconButtonDefaults.shapes(), Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), Modifier.size(32.dp)) }
                 val repeatName = stringResource(repeatModeName(state.repeatMode))
-                IconButton(onClick = { player.cycleRepeat()?.let { explainRepeat(it) } }, Modifier.semantics { stateDescription = repeatName }) {
-                    Icon(
-                        if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, stringResource(R.string.repeat),
-                        tint = if (state.repeatMode != Player.REPEAT_MODE_OFF) colors.primary else colors.onSurfaceVariant,
-                    )
+                IconToggleButton(
+                    state.repeatMode != Player.REPEAT_MODE_OFF, { player.cycleRepeat()?.let { explainRepeat(it) } }, IconButtonDefaults.toggleableShapes(),
+                    Modifier.semantics { stateDescription = repeatName }, colors = modeColors(),
+                ) {
+                    Icon(if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, stringResource(R.string.repeat))
                 }
             }
 
             Spacer(Modifier.height(if (beside) 4.dp else 16.dp))
-            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
-                BottomAction(Icons.Rounded.Lyrics, stringResource(R.string.lyrics), panel == Panel.Lyrics) { panel = if (panel == Panel.Lyrics) Panel.Cover else Panel.Lyrics }
-                BottomAction(Icons.Rounded.QueueMusic, stringResource(R.string.queue), showQueue) { showQueue = true }
+            Row(
+                Modifier.padding(bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.surfaceContainerHigh.copy(alpha = 0.7f)).padding(4.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                BottomAction(Icons.Rounded.Lyrics, stringResource(R.string.lyrics), panel == Panel.Lyrics, Modifier.weight(1f)) { panel = if (panel == Panel.Lyrics) Panel.Cover else Panel.Lyrics }
+                BottomAction(Icons.Rounded.QueueMusic, stringResource(R.string.queue), showQueue, Modifier.weight(1.35f)) { showQueue = true }
                 BottomAction(
-                    Icons.Rounded.Speed, formatSpeed(state.speed), state.speed != 1f,
+                    Icons.Rounded.Speed, formatSpeed(state.speed), state.speed != 1f, Modifier.weight(1f),
                     description = stringResource(R.string.speed), stateText = formatSpeed(state.speed),
                 ) { speedDialog = true }
-                Box {
+                Box(Modifier.weight(1f)) {
                     val from = loop.startMs?.let { formatDuration(it) }
                     val to = loop.endMs?.let { formatDuration(it) }
                     BottomAction(
-                        Icons.Rounded.Loop, stringResource(R.string.ab_loop_short), from != null,
+                        Icons.Rounded.Loop, stringResource(R.string.ab_loop_short), from != null, Modifier.fillMaxWidth(),
                         description = stringResource(R.string.ab_loop),
                         stateText = when {
                             from == null -> stringResource(R.string.ab_loop_off)
@@ -333,7 +341,21 @@ fun NowPlayingScreen(
                         )
                     }
                 }
-                BottomAction(Icons.Rounded.Bedtime, stringResource(R.string.timer), false) { sleepMenu = true }
+                Box(Modifier.weight(1f)) {
+                    val left = rememberSleepLeft()?.let { formatDuration(it) }
+                    BottomAction(
+                        Icons.Rounded.Bedtime, left ?: stringResource(R.string.timer), left != null, Modifier.fillMaxWidth(),
+                        description = stringResource(R.string.timer), stateText = left?.let { stringResource(R.string.timer_left, it) } ?: stringResource(R.string.off),
+                    ) { sleepMenu = true }
+                    DropdownMenu(sleepMenu, { sleepMenu = false }) {
+                        // Im Debug-Build zusätzlich 1 Minute, zum Testen.
+                        val debug = (LocalContext.current.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+                        (if (debug) listOf(1, 15, 30, 45, 60, 90) else listOf(15, 30, 45, 60, 90)).forEach { m ->
+                            DropdownMenuItem(text = { Text(pluralStringResource(R.plurals.sleep_after, m, m)) }, onClick = { player.sleepIn(m); sleepMenu = false })
+                        }
+                        DropdownMenuItem(text = { Text(stringResource(R.string.sleep_off)) }, onClick = { player.sleepIn(null); sleepMenu = false })
+                    }
+                }
             }
         }
 
@@ -391,13 +413,40 @@ private fun repeatModeHint(mode: Int): Int = when (mode) {
     else -> R.string.repeat_off_hint
 }
 
+/** Farben für Zufall und Wiederholen: eingeschaltet ausgefüllt. */
+@Composable
+private fun modeColors() = IconButtonDefaults.iconToggleButtonColors(
+    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer, checkedContentColor = MaterialTheme.colorScheme.primary,
+)
+
+/** Restzeit des Sleep-Timers in Millisekunden, jede Sekunde neu; null ohne Timer. */
+@Composable
+private fun rememberSleepLeft(): Long? {
+    val endsAt by PlaybackService.sleepEndsAt.collectAsState()
+    val left by produceState(sleepLeft(endsAt, SystemClock.elapsedRealtime()), endsAt) {
+        while (true) {
+            val now = SystemClock.elapsedRealtime()
+            value = sleepLeft(endsAt, now)
+            val end = endsAt ?: break
+            if (end <= now) break
+            // Bis die nächste volle Sekunde anbricht.
+            delay((end - now) % 1000 + 1)
+        }
+    }
+    return left
+}
+
 /** Großer Knopf: abgerundetes Quadrat bei Pause, Kreis während der Wiedergabe. */
 @Composable
 private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
-    val corner by animateDpAsState(if (playing) 40.dp else 26.dp, spring(dampingRatio = 0.55f), label = "corner")
+    val touch = remember { MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    val corner by animateDpAsState(if (pressed) 16.dp else if (playing) 40.dp else 26.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corner")
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(corner),
+        interactionSource = touch,
+        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
         color = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
         modifier = Modifier.size(80.dp),
@@ -412,23 +461,27 @@ private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun BottomAction(
-    icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean,
+    icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, active: Boolean, modifier: Modifier = Modifier,
     /** Für Screenreader: ausführlicher Name statt [label] und aktueller Zustand. */
     description: String? = null,
     stateText: String? = null,
     onClick: () -> Unit,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val background by animateColorAsState(if (active) colors.secondaryContainer else Color.Transparent, MaterialTheme.motionScheme.fastEffectsSpec(), label = "action")
     Column(
-        Modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = onClick)
+        modifier.clip(RoundedCornerShape(24.dp)).background(background).clickable(onClick = onClick)
             .semantics { if (stateText != null) stateDescription = stateText }
             // Schmaler Rand, damit fünf Knöpfe nebeneinander passen.
-            .widthIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 6.dp),
+            .padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Icon(icon, null, tint = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+        Icon(icon, null, tint = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant)
         Text(
-            label, if (description != null) Modifier.semantics { contentDescription = description } else Modifier, maxLines = 1,
-            style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            label, if (description != null) Modifier.semantics { contentDescription = description } else Modifier, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            // Bei großer Systemschrift nur so groß, wie die Beschriftung in den Knopf passt.
+            autoSize = TextAutoSize.StepBased(minFontSize = with(LocalDensity.current) { 10.dp.toSp() }, maxFontSize = MaterialTheme.typography.labelSmall.fontSize, stepSize = 0.5.sp),
+            style = MaterialTheme.typography.labelSmall, color = if (active) colors.onSecondaryContainer else colors.onSurfaceVariant,
         )
     }
 }

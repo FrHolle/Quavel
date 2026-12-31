@@ -1,13 +1,14 @@
 package strawberrytag.android.ui
 
 import android.net.Uri
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -23,16 +24,11 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,18 +66,16 @@ fun SettingsScreen(
         val host = remember(serverEnabled) {
             if (serverEnabled) runCatching { Uri.parse(ServerAccess.credentials().url).host }.getOrNull().orEmpty() else ""
         }
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.server_set_up)) },
-            supportingContent = { Text(if (serverEnabled) stringResource(R.string.server_connected_to, host) else stringResource(R.string.off)) },
-            leadingContent = { Icon(Icons.Rounded.Dns, null) },
-            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
-            modifier = Modifier.clickable(onClick = onOpenServer),
+        GroupedRow(
+            stringResource(R.string.server_set_up), if (serverEnabled) stringResource(R.string.server_connected_to, host) else stringResource(R.string.off), 0, 2, onClick = onOpenServer,
+            leading = { Icon(Icons.Rounded.Dns, null) },
+            trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
         )
 
         SwitchRow(
             stringResource(R.string.scrobble),
             stringResource(R.string.scrobble_hint),
-            ServerAccess.scrobble,
+            ServerAccess.scrobble, 1, 2,
         ) { ServerAccess.scrobble = it }
 
         Section(stringResource(R.string.quality))
@@ -104,19 +98,15 @@ fun SettingsScreen(
         AnalyzerRow(coverAnalyzer, onCoverAnalyzerChange)
 
         Section(stringResource(R.string.settings_spoken_section))
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.spoken_word)) },
-            supportingContent = { Text(stringResource(R.string.settings_spoken_hint)) },
-            leadingContent = { Icon(Icons.Rounded.Headphones, null) },
-            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
-            modifier = Modifier.clickable(onClick = onOpenSpokenWorks),
+        GroupedRow(
+            stringResource(R.string.spoken_word), stringResource(R.string.settings_spoken_hint), 0, 2, onClick = onOpenSpokenWorks,
+            leading = { Icon(Icons.Rounded.Headphones, null) },
+            trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
         )
-        ListItem(
-            headlineContent = { Text(stringResource(R.string.settings_sync)) },
-            supportingContent = { Text(stringResource(R.string.settings_sync_hint)) },
-            leadingContent = { Icon(Icons.Rounded.Sync, null) },
-            trailingContent = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
-            modifier = Modifier.clickable(onClick = onOpenSync),
+        GroupedRow(
+            stringResource(R.string.settings_sync), stringResource(R.string.settings_sync_hint), 1, 2, onClick = onOpenSync,
+            leading = { Icon(Icons.Rounded.Sync, null) },
+            trailing = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null) },
         )
 
         Section(stringResource(R.string.permissions))
@@ -126,12 +116,8 @@ fun SettingsScreen(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        PERMISSIONS.forEach { (name, purpose) ->
-            ListItem(
-                headlineContent = { Text(stringResource(name), style = MaterialTheme.typography.bodyMedium) },
-                supportingContent = { Text(stringResource(purpose), style = MaterialTheme.typography.bodySmall) },
-            )
-        }
+        PERMISSIONS.forEachIndexed { i, (name, purpose) -> GroupedRow(stringResource(name), stringResource(purpose), i, PERMISSIONS.size) }
+        Spacer(Modifier.height(24.dp))
     }
 }
 
@@ -146,9 +132,8 @@ private val PERMISSIONS = listOf(
 
 @Composable
 fun Section(title: String) {
-    HorizontalDivider(Modifier.padding(top = 12.dp))
     Text(
-        title, Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
+        title, Modifier.padding(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 4.dp),
         style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
     )
 }
@@ -158,14 +143,8 @@ private fun QualityRow(label: String, initial: Int, onChange: (Int) -> Unit) {
     var value by remember { mutableIntStateOf(initial) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
         Text(label, style = MaterialTheme.typography.bodyLarge)
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            ServerAccess.QUALITIES.forEach { q ->
-                FilterChip(
-                    selected = value == q,
-                    onClick = { value = q; onChange(q) },
-                    label = { Text(if (q == 0) stringResource(R.string.quality_original) else stringResource(R.string.quality_kbps, q)) },
-                )
-            }
+        ConnectedChoice(ServerAccess.QUALITIES, value, { value = it; onChange(it) }, Modifier.horizontalScroll(rememberScrollState())) { q ->
+            if (q == 0) stringResource(R.string.quality_original) else stringResource(R.string.quality_kbps, q)
         }
     }
 }
@@ -186,11 +165,9 @@ private fun analyzerName(style: AnalyzerStyle): Int = when (style) {
 @Composable
 private fun AnalyzerRow(style: AnalyzerStyle, onChange: (AnalyzerStyle) -> Unit) {
     var choosing by remember { mutableStateOf(false) }
-    ListItem(
-        headlineContent = { Text(stringResource(R.string.cover_analyzer)) },
-        supportingContent = { Text(stringResource(analyzerName(style))) },
-        leadingContent = { Icon(Icons.Rounded.GraphicEq, null) },
-        modifier = Modifier.clickable { choosing = true },
+    GroupedRow(
+        stringResource(R.string.cover_analyzer), stringResource(analyzerName(style)), onClick = { choosing = true },
+        leading = { Icon(Icons.Rounded.GraphicEq, null) },
     )
     if (choosing) AlertDialog(
         onDismissRequest = { choosing = false },
@@ -218,12 +195,10 @@ private fun AnalyzerRow(style: AnalyzerStyle, onChange: (AnalyzerStyle) -> Unit)
 
 /** Schalter mit Text als Zeile. */
 @Composable
-fun SwitchRow(title: String, description: String, initial: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchRow(title: String, description: String, initial: Boolean, index: Int = 0, count: Int = 1, onChange: (Boolean) -> Unit) {
     var checked by remember { mutableStateOf(initial) }
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(description) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = { checked = it; onChange(it) }) },
-        modifier = Modifier.clickable { checked = !checked; onChange(checked) },
+    GroupedRow(
+        title, description, index, count, onClick = { checked = !checked; onChange(checked) },
+        trailing = { Switch(checked = checked, onCheckedChange = { checked = it; onChange(it) }) },
     )
 }

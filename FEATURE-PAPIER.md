@@ -436,6 +436,11 @@ Beschreibung in 3.1, 3.2 und 3.6.
 
 ## 9. Releases
 
+### Android 0.11.0
+
+Tag `android-v0.11.0`. Oberfläche mit Material 3 Expressive (`android/…/ui/Expressive.kt`), Restzeit des Sleep-Timers in der
+Leiste des Players. Der Timer läuft im Wiedergabedienst (`android/…/playback/SleepTimer.kt`) und gilt auch bei geschlossener App.
+
 ### Android 0.10.0
 
 Tag `android-v0.10.0`. Medienbibliothek für Android Auto (`android/…/auto/`) und Analyzer im Cover (`android/…/analyzer/`),

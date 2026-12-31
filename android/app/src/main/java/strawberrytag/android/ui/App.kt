@@ -31,14 +31,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.Sell
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.ShortNavigationBar
+import androidx.compose.material3.ShortNavigationBarItem
+import androidx.compose.material3.WideNavigationRail
+import androidx.compose.material3.WideNavigationRailDefaults
+import androidx.compose.material3.WideNavigationRailItem
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -203,13 +202,13 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
             Box(Modifier.fillMaxSize()) {
                 Row(Modifier.fillMaxSize()) {
                     if (compact) {
-                        NavigationRail(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        WideNavigationRail(
+                            colors = WideNavigationRailDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                             // Nicht safeDrawing: Das enthielte auch die Tastatur.
                             windowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Start + WindowInsetsSides.Vertical),
                         ) {
-                            NavigationRailItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text(stringResource(R.string.library)) })
-                            NavigationRailItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text(stringResource(R.string.workshop), Modifier.padding(horizontal = 8.dp), textAlign = TextAlign.Center) })
+                            WideNavigationRailItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text(stringResource(R.string.library)) }, railExpanded = false)
+                            WideNavigationRailItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text(stringResource(R.string.workshop), textAlign = TextAlign.Center) }, railExpanded = false)
                         }
                     }
                     Column(Modifier.weight(1f)) {
@@ -273,9 +272,9 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                 MiniPlayer(playerState, app.player, onExpand = { nowPlaying = true }, compact = compact)
                             }
                         }
-                        if (!compact) NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                            NavigationBarItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text(stringResource(R.string.library)) })
-                            NavigationBarItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text(stringResource(R.string.workshop)) })
+                        if (!compact) ShortNavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+                            ShortNavigationBarItem(tab == 0, { tab = 0; stack.clear() }, { Icon(Icons.Rounded.LibraryMusic, null) }, label = { Text(stringResource(R.string.library)) })
+                            ShortNavigationBarItem(tab == 1, { tab = 1; stack.clear() }, { Icon(Icons.Rounded.Sell, null) }, label = { Text(stringResource(R.string.workshop)) })
                         }
                     }
                 }
@@ -364,6 +363,6 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
 private fun LoadingPage(onBack: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().padding(16.dp)) {
         IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
-        CircularProgressIndicator()
+        LoadingIndicator()
     }
 }

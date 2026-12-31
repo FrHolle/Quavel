@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -41,13 +42,10 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -161,7 +159,7 @@ fun LibraryScreen(
     val compact = rememberCompactHeight()
     val tabRow = @Composable { modifier: Modifier ->
         PrimaryScrollableTabRow(selectedTabIndex = tab.coerceAtMost(tabs.lastIndex), modifier = modifier, edgePadding = 16.dp, containerColor = Color.Transparent, divider = {}) {
-            tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(t.label)) }) }
+            tabs.forEachIndexed { i, t -> Tab(selected = tab == i, onClick = { tab = i }, text = { Text(stringResource(t.label)) }, unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 
@@ -180,7 +178,7 @@ fun LibraryScreen(
             // Bei wenig Höhe stehen die Reiter statt der Überschrift neben den Knöpfen.
             Row(Modifier.statusBarsPadding().padding(start = if (compact) 0.dp else 20.dp, end = 8.dp, top = if (compact) 0.dp else 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (compact) tabRow(Modifier.weight(1f))
-                else Text(stringResource(R.string.library), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                else Text(stringResource(R.string.library), style = MaterialTheme.typography.headlineMediumEmphasized, modifier = Modifier.weight(1f))
                 IconButton(onClick = onOpenSettings) { Icon(Icons.Rounded.Settings, stringResource(R.string.settings)) }
                 IconButton(onClick = onOpenSync) { Icon(Icons.Rounded.Sync, stringResource(R.string.sync_title)) }
                 IconButton(onClick = { searching = !searching; if (!searching) query = "" }) {
@@ -209,7 +207,7 @@ fun LibraryScreen(
                 if (q.isEmpty()) item { ContinueRow(works.works, actions) }
                 item {
                     Row(Modifier.padding(start = 8.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { actions.play(songs, 0, shuffle = true) }, enabled = songs.isNotEmpty()) {
                                 Icon(Icons.Rounded.Shuffle, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.shuffle_play), maxLines = 1)
                             }

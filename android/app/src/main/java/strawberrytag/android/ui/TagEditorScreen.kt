@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -47,24 +48,20 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -174,14 +171,14 @@ fun TagEditorScreen(model: TagEditorModel, state: TagEditorState, prefs: Prefs, 
                     enabled = state.modifiedCount > 0 && !state.saving,
                     modifier = Modifier.padding(end = 8.dp),
                 ) {
-                    if (state.saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    if (state.saving) LoadingIndicator(Modifier.size(24.dp), color = LocalContentColor.current)
                     else Text(if (state.modifiedCount > 0) stringResource(R.string.save_count, state.modifiedCount) else stringResource(R.string.save))
                 }
             },
         )
 
         if (state.loading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
             return@Column
         }
 
@@ -541,9 +538,7 @@ private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEdit
         Text("MusicBrainz", style = MaterialTheme.typography.titleLarge)
         val d = detail
         if (d == null) {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                MbMode.entries.forEach { m -> FilterChip(selected = mode == m, onClick = { mode = m; error = null }, label = { Text(stringResource(m.label)) }) }
-            }
+            ConnectedChoice(MbMode.entries, mode, { mode = it; error = null }, Modifier.horizontalScroll(rememberScrollState())) { stringResource(it.label) }
             Text(
                 when (mode) {
                     MbMode.Album -> stringResource(R.string.mb_album_hint)
@@ -604,13 +599,13 @@ private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEdit
                         ) { Text(if (state.acoustId.isEmpty()) pluralStringResource(R.plurals.identify_files, state.entries.size, state.entries.size) else stringResource(R.string.identify_again)) }
                     } else {
                         Text(stringResource(R.string.identify_progress, progress.first, progress.second), modifier = Modifier.padding(top = 8.dp))
-                        LinearProgressIndicator(progress = { progress.first.toFloat() / progress.second.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
+                        LinearWavyProgressIndicator(progress = { progress.first.toFloat() / progress.second.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp))
                         TextButton(onClick = { model.cancelIdentify() }) { Text(stringResource(R.string.cancel)) }
                     }
                     state.identifyError?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
                 }
             }
-            if (busy) CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+            if (busy) LoadingIndicator(Modifier.align(Alignment.CenterHorizontally))
             error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) }
             LazyColumn(Modifier.heightIn(max = 360.dp)) {
                 when (mode) {

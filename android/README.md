@@ -1,7 +1,7 @@
 # Quavel für Android
 
 Moderner Musikplayer für die eigene Musiksammlung, mit den Tag-Werkzeugen des
-Desktop-Quavel. Kotlin, Jetpack Compose (Material 3), Media3/ExoPlayer,
+Desktop-Quavel. Kotlin, Jetpack Compose (Material 3 Expressive), Media3/ExoPlayer,
 jaudiotagger. Mindestens Android 11.
 
 Die Oberfläche gibt es auf Englisch (Standard, `res/values/strings.xml`) und
@@ -20,6 +20,8 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 | schwebender Miniplayer, der zum Vollbild aufgeht | Miniplayer über der Navigation, Tippen/Wischen nach oben öffnet, seitlich wischen springt |
 | großes Cover, wischen für Weiter/Zurück | Cover im Vollbild-Player, mit Wischgeste |
 | wellige Fortschrittsleiste (Material 3 Expressive) | `WavySeekBar`, schwingt nur während der Wiedergabe |
+| Knöpfe mit Formwechsel, verbundene Auswahl, Gruppen in den Einstellungen (Material 3 Expressive) | `ui/Expressive.kt`; bei „Animationen entfernen“ steht alles still |
+| Sleep-Timer mit Restzeit in der Leiste des Players | `SleepTimer`, läuft im Wiedergabedienst weiter, auch wenn die App geschlossen ist |
 | Mehrfachwerte bei Interpreten (`;`, `feat.`) | Interpreten-Liste teilt Mehrfachwerte auf |
 | Warteschlange als eigenes Blatt | Warteschlange: springen, am Griff verschieben, zum Entfernen wischen, leeren, mit „Rückgängig“ |
 | synchronisierte Songtexte | LRC aus den Tags (auch ID3 `SYLT`), einer Datei oder von LRCLIB, aktuelle Zeile hervorgehoben, Antippen springt |
@@ -280,7 +282,8 @@ mit `build.dir=/pfad/außerhalb` in `local.properties` dorthin verlegen; die APK
 liegt dann unter `<build.dir>/app/outputs/apk/release/`.
 
 Hinweis: Die Compose-BOM steht auf `2026.09.00`, weil neuere Versionen
-compileSdk 37.1 verlangen, installiert ist 37.0.
+compileSdk 37.1 verlangen, installiert ist 37.0. Material 3 ist einzeln auf
+`1.5.0` angehoben (Material 3 Expressive), das kommt mit 37.0 aus.
 
 Offene Punkte und Ideen: [FEATURE-PAPIER.md, Abschnitt 8 „Android“](../FEATURE-PAPIER.md).
 

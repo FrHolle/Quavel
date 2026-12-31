@@ -1,14 +1,9 @@
 package strawberrytag.android.ui
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -36,6 +31,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -126,11 +128,12 @@ fun SongRow(
     onLongClick: () -> Unit = {},
     trailing: @Composable (() -> Unit)? = null,
 ) {
-    val bg = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
+    val bg = if (selected) MaterialTheme.colorScheme.primaryContainer else if (playing) MaterialTheme.colorScheme.surfaceContainerHigh else Color.Transparent
+    val corner by animateDpAsState(if (selected || playing) 24.dp else 14.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "rowCorner")
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(corner))
             .background(bg)
             .combinedClickable(onClick = onClick, onLongClick = onLongClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -193,22 +196,34 @@ fun WavySeekBar(
     var dragValue by remember { mutableFloatStateOf(0f) }
     val shown = if (dragging) dragValue else progress
     val amplitude by animateFloatAsState(if (playing && !dragging) 1f else 0f, tween(400), label = "amp")
-    val phase by rememberInfiniteTransition(label = "wave").animateFloat(
-        0f, (2 * PI).toFloat(),
-        infiniteRepeatable(tween(1600, easing = LinearEasing), RepeatMode.Restart), label = "phase",
-    )
+    // Die Welle läuft nur beim Abspielen; bei Pause und bei „Animationen entfernen“ steht sie und kostet keinen Strom.
+    val phase = remember { mutableFloatStateOf(0f) }
+    val moving = playing && rememberSystemAnimations()
+    LaunchedEffect(moving) {
+        if (!moving) return@LaunchedEffect
+        var last = withFrameNanos { it }
+        while (true) withFrameNanos { now ->
+            phase.floatValue = (phase.floatValue + (now - last) / 1.6e9f * 2 * PI.toFloat()) % (2 * PI.toFloat())
+            last = now
+        }
+    }
+    val seek by rememberUpdatedState(onSeek)
     val density = LocalDensity.current
     Canvas(
         modifier
             .fillMaxWidth()
             .height(height)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(progress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f, 0f..1f)
+                setProgress { seek(it.coerceIn(0f, 1f)); true }
+            }
             .pointerInput(Unit) {
-                detectTapGestures { onSeek((it.x / size.width).coerceIn(0f, 1f)) }
+                detectTapGestures { seek((it.x / size.width).coerceIn(0f, 1f)) }
             }
             .pointerInput(Unit) {
                 detectHorizontalDragGestures(
                     onDragStart = { dragging = true; dragValue = (it.x / size.width).coerceIn(0f, 1f) },
-                    onDragEnd = { dragging = false; onSeek(dragValue) },
+                    onDragEnd = { dragging = false; seek(dragValue) },
                     onDragCancel = { dragging = false },
                 ) { change, _ -> dragValue = (change.position.x / size.width).coerceIn(0f, 1f) }
             },
@@ -232,7 +247,7 @@ fun WavySeekBar(
             moveTo(0f, cy)
             var px = 0f
             while (px <= x) {
-                lineTo(px, cy + amp * sin(px / wavelength * 2 * PI.toFloat() - phase))
+                lineTo(px, cy + amp * sin(px / wavelength * 2 * PI.toFloat() - phase.floatValue))
                 px += 2f
             }
         }
