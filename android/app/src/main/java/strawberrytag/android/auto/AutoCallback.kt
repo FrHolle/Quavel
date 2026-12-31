@@ -266,9 +266,9 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
     private companion object {
         const val TAG = "AutoCallback"
 
-        /** Unter den 10 Sekunden, die Android Auto höchstens warten soll. */
         /** Mehr ist kein Name mehr, und die Suche soll kurz bleiben. */
-        private const val MAX_QUERY = 200
+        const val MAX_QUERY = 200
+        /** Unter den 10 Sekunden, die Android Auto höchstens warten soll. */
         const val LOAD_TIMEOUT_MS = 8_000L
         /** Längeres zeigt das Auto nicht, es würde nur die Antwort vergrößern. */
         const val MAX_TEXT = 120

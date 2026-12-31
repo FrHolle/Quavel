@@ -54,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
@@ -64,6 +65,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.launch
 import strawberrytag.android.R
 import strawberrytag.android.UiText
@@ -87,9 +89,12 @@ private tailrec fun Context.activity(): Activity? = when (this) {
 @Composable
 internal fun SecureWindow() {
     val activity = LocalContext.current.activity()
-    DisposableEffect(activity) {
-        activity?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        onDispose { activity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+    // Ausklappfenster und Dialoge haben ein eigenes Fenster, das den Schutz nur beim Öffnen übernimmt.
+    val dialog = (LocalView.current.parent as? DialogWindowProvider)?.window
+    DisposableEffect(activity, dialog) {
+        val windows = listOfNotNull(activity?.window, dialog)
+        windows.forEach { it.addFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+        onDispose { windows.forEach { it.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) } }
     }
 }
 

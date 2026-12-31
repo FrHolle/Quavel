@@ -579,6 +579,7 @@ private fun MusicBrainzSheet(state: TagEditorState, prefs: Prefs, model: TagEdit
                     ) { Text(stringResource(R.string.mb_search_song)) }
                 }
                 MbMode.Fingerprint -> {
+                    SecureWindow()
                     OutlinedTextField(
                         apiKey, { apiKey = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.acoustid_key)) }, singleLine = true,
                         shape = RoundedCornerShape(14.dp),
