@@ -32,6 +32,13 @@ Changes are shown before saving and can be undone until you save.
 
 > **Note:** Quavel writes directly to your music files. Make a backup before saving.
 
+### Highlights
+
+- **Analyzer in moodbar colors (desktop):** all analyzers, the spectrogram included, can take their colors from the moodbar of the playing song at the current position.
+- **Tag tools on desktop and phone:** converters with preview and action groups, on the desktop and in the Android app.
+- **Audiobooks across devices:** position and speed for each audiobook, radio play and podcast episode, synced through a folder of your own, optionally end-to-end encrypted, without an account.
+- **Listening and practising in one program:** A-B loop, speed without changing the pitch, tempo estimate and sheet music for the current track.
+
 ### Features
 
 | Area | Summary | Shortcut |
@@ -59,6 +66,17 @@ All keyboard shortcuts: *Help → Keyboard shortcuts...*, with a search field.
 
 Detailed usage (German): [STRAWBERRYTAG.md](STRAWBERRYTAG.md),
 feature scope with limits and history: [FEATURE-PAPIER.md](FEATURE-PAPIER.md).
+
+### Android app
+
+The [Android app](android/) (Android 11 or newer) is a player for the music on the phone with the tools of the desktop version:
+
+- **Tags:** field panel, converters with preview, action groups, MusicBrainz, identification by fingerprint, finding incomplete tags
+- **Audiobooks and podcasts:** continue listening, speed per work, position sync with the desktop
+- **Player:** analyzer in the cover, lyrics, A-B loop, speed, sleep timer, home screen widget, Android Auto
+- **Optional:** your own server with a Subsonic interface
+
+There is no APK to download yet, the app is built from source.
 
 ### Download
 
@@ -143,6 +161,13 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 
 > **Hinweis:** Quavel schreibt direkt in die Musikdateien. Vor dem Speichern eine Sicherung anlegen.
 
+### Besonderheiten
+
+- **Analyzer in den Farben der Moodbar (Desktop):** Alle Analyzer, auch das Spektrogramm, können ihre Farben aus der Moodbar des laufenden Titels an der Abspielposition nehmen.
+- **Tag-Werkzeuge auf Rechner und Handy:** Konverter mit Vorschau und Aktionsgruppen, am Desktop und in der Android-App.
+- **Hörbücher über Geräte hinweg:** Stelle und Geschwindigkeit je Hörbuch, Hörspiel und Podcast-Folge, abgeglichen über einen eigenen Ordner, auf Wunsch Ende-zu-Ende verschlüsselt, ohne Konto.
+- **Hören und Üben in einem Programm:** A-B-Schleife, Geschwindigkeit bei gleicher Tonhöhe, Tempo-Schätzung und Noten zum laufenden Titel.
+
 ### Funktionen
 
 | Bereich | Kurzbeschreibung | Kürzel |
@@ -170,6 +195,17 @@ Alle Tastenkürzel: *Hilfe → Tastenkürzel …*, mit Suchfeld. Alle Änderunge
 
 Die ausführliche Bedienung steht in [STRAWBERRYTAG.md](STRAWBERRYTAG.md),
 der Funktionsumfang mit Grenzen und Historie im [FEATURE-PAPIER.md](FEATURE-PAPIER.md).
+
+### Android-App
+
+Die [Android-App](android/) (ab Android 11) ist ein Player für die Musik auf dem Handy mit den Werkzeugen des Desktop-Programms:
+
+- **Tags:** Feld-Panel, Konverter mit Vorschau, Aktionsgruppen, MusicBrainz, Erkennung per Fingerabdruck, Suche nach unvollständigen Tags
+- **Hörbücher und Podcasts:** Weiterhören, Geschwindigkeit je Werk, Abgleich der Positionen mit dem Desktop
+- **Player:** Analyzer im Cover, Songtexte, A-B-Schleife, Geschwindigkeit, Sleep-Timer, Widget für den Startbildschirm, Android Auto
+- **Optional:** eigener Server mit Subsonic-Schnittstelle
+
+Eine APK zum Herunterladen gibt es noch nicht, die App wird aus dem Quelltext gebaut.
 
 ### Download
 
