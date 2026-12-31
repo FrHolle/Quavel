@@ -76,7 +76,7 @@ The [Android app](android/) (Android 11 or newer) is a player for the music on t
 - **Player:** analyzer in the cover, lyrics, A-B loop, speed, sleep timer, home screen widget, Android Auto
 - **Optional:** your own server with a Subsonic interface
 
-There is no APK to download yet, the app is built from source.
+[Download the APK](https://github.com/FrHolle/Quavel/releases/tag/android-v0.11.2), or build the app from source.
 
 ### Download
 
@@ -205,7 +205,7 @@ Die [Android-App](android/) (ab Android 11) ist ein Player für die Musik auf de
 - **Player:** Analyzer im Cover, Songtexte, A-B-Schleife, Geschwindigkeit, Sleep-Timer, Widget für den Startbildschirm, Android Auto
 - **Optional:** eigener Server mit Subsonic-Schnittstelle
 
-Eine APK zum Herunterladen gibt es noch nicht, die App wird aus dem Quelltext gebaut.
+Die APK gibt es [zum Herunterladen](https://github.com/FrHolle/Quavel/releases/tag/android-v0.11.2), die App lässt sich auch aus dem Quelltext bauen.
 
 ### Download
 

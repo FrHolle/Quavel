@@ -443,7 +443,7 @@ Deadlock beim Aufbau des nächsten Titels in `playbin3` behoben (`gstenginepipel
 Zustandssperre des neuen `parsebin` schon beim Hinzufügen, bevor ein Zustandswechsel auf einem anderen Thread es starten kann.
 Test: `GstEnginePipelineTest.SourceParsebinIsOnlyStartedByStreamingThread`.
 
-### Android 0.11.2 (unveröffentlicht)
+### Android 0.11.2 (31.12.2026)
 
 Reihenfolge in Ordnern: CD- und Titelnummer, wenn der Ordner genau ein Album mit eindeutigen Nummern enthält, sonst Dateiname
 (`sortedInFolder` in `Library.kt`). Die geöffnete Ordnerseite übernimmt sie, vorher war sie nach Titel sortiert (`groupSongs`

@@ -7,7 +7,7 @@ Quavel 5.6.5 (unreleased):
   Bugfixes:
     * The next track always starts after seeking close to the end of a track, in rare cases playback stopped at the end of the track, and the program could hang
 
-Quavel Android 0.11.2 (unreleased):
+Quavel Android 0.11.2 (2026.12.31):
 
   Bugfixes:
     * A folder is shown and played in its own order instead of by title, a folder with one album by disc and track number, also in Android Auto, so the chapters of an audiobook on several discs are in the right order
