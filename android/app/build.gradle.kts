@@ -19,7 +19,7 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Vorerst dieselbe Signatur wie die bisherigen Debug-APKs, damit Updates darüber installierbar bleiben.
+            // Zunächst der Debug-Schlüssel, die fertige APK wird danach mit dem eigenen Schlüssel neu signiert (Schlüsselrotation).
             // Herausgegeben wird der Release-Build: Im Debug-Build dauert die Schlüsselableitung (scrypt) für den Sync-Ordner Minuten statt Sekunden,
             // und die App-Daten wären über adb auslesbar.
             signingConfig = signingConfigs.getByName("debug")

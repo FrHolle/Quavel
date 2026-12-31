@@ -380,8 +380,7 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   flüssiger Lauf, Akkuverbrauch.
 - Wiedergabelisten, Equalizer, ReplayGain.
 - Erweiterte Tags (beliebige Felder), Export CSV/HTML, Discogs.
-- R8 im Release-Bau (jaudiotagger braucht dafür Keep-Regeln) und ein eigener Signaturschlüssel statt des
-  Debug-Schlüssels (der Wechsel verlangt eine Neuinstallation).
+- R8 im Release-Bau (jaudiotagger braucht dafür Keep-Regeln).
 - Abgleich der Hörpositionen (`android/…/sync/`) auf dem Pixel getestet: verschlüsselten Ordner einrichten,
   mit einer unabhängigen age-Umsetzung (Python) entschlüsselt, Eintrag eines zweiten Geräts übernommen,
   Wiedergabe steigt an dessen Stelle ein. Erkennung per Fingerabdruck (AcoustID): nur Unit-Tests.

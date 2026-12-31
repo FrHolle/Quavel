@@ -273,9 +273,9 @@ im User-Agent für MusicBrainz. Die Änderungen je Version stehen in
 `../FEATURE-PAPIER.md`, Abschnitt 9. Herausgegeben wird seit 0.3.0 der
 Release-Build: Im Debug-Build dauert die Schlüsselableitung für einen
 verschlüsselten Sync-Ordner Minuten statt etwa 5 Sekunden, und die App-Daten
-wären über adb auslesbar. Signiert ist er vorerst mit dem Debug-Schlüssel, damit
-er sich über die älteren Versionen installieren lässt; ein eigener
-Signaturschlüssel und R8 stehen noch aus.
+wären über adb auslesbar.
+
+R8 steht noch aus.
 
 APK: `app/build/outputs/apk/release/app-release.apk`. Braucht JDK 17 und das
 Android-SDK mit Plattform 37 (`local.properties`).
