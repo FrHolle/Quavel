@@ -26,6 +26,30 @@ jobs:
             exit 1
           fi
 
+  build-android:
+    name: Build Android app
+    if: github.event_name != 'release'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Java
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Unit tests and release build
+        working-directory: android
+        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+      - name: Test report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-tests
+          path: android/app/build/reports/tests
+          if-no-files-found: ignore
+
   build-opensuse:
     name: Build openSUSE
     if: (github.event_name == 'push' && (github.repository == 'strawberrymusicplayer/strawberry' || (github.repository == 'FrHolle/Quavel' && github.ref_name == 'master')) && github.ref_name != 'l10n_master' && github.ref_name != 'macos' && github.ref_name != 'nsi') ||

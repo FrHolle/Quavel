@@ -473,6 +473,10 @@ mit der Warteschlange weiter, ist sie leer, mit aller Musik zufällig. Zusätzli
 Gegenstellen und stehen deshalb auch in der Benachrichtigung. Der Sleep-Timer hält auf Wunsch am Ende des Titels an; er teilt sich
 den Schalter des Players mit der A-B-Schleife (`playback/AbLoopPlayer.kt`).
 
+Der Release-Bau lässt nicht benutzten Code weg (R8, `android/app/proguard-rules.pro`), ohne Namen zu ändern. Tag-Bibliothek,
+MIDI-Klänge und Bilddecoder bleiben vollständig, weil sie Klassen über ihren Namen suchen. Unit-Tests und Release-Bau der App
+laufen in der CI.
+
 Fehler der Wiedergabe (`playback/PlaybackProblems.kt`): Defekte oder fehlende Dateien werden gemeldet und übersprungen, nach drei
 in Folge hält die Wiedergabe an. Bei fehlender Verbindung zum Server wird das Laden bis zu 15-mal wiederholt, danach hält sie an der
 Stelle an. Für Titel vom Server bleibt auch das WLAN wach.

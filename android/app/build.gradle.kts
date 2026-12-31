@@ -19,7 +19,10 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // Lässt nicht benutzten Code und Ressourcen weg, vor allem aus der Symbolsammlung.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             // Zunächst der Debug-Schlüssel, die fertige APK wird danach mit dem eigenen Schlüssel neu signiert.
             // Herausgegeben wird der Release-Build: Im Debug-Build dauert die Schlüsselableitung (scrypt) für den Sync-Ordner Minuten statt Sekunden,
             // und die App-Daten wären über adb auslesbar.
