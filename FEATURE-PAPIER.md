@@ -378,7 +378,7 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   Arten vom Desktop, Unterschiede in `android/README.md`. Im Emulator geprüft: alle Arten, rundes Cover, Querformat, Pause,
   Songtext, „Animationen entfernen“. Auf einem Gerät offen: Gleichlauf mit dem Ton (Lautsprecher, Bluetooth, 0,25× bis 2×),
   flüssiger Lauf, Akkuverbrauch.
-- Wiedergabelisten, Equalizer, ReplayGain.
+- Wiedergabelisten, Equalizer.
 - Erweiterte Tags (beliebige Felder), Export CSV/HTML, Discogs.
 - R8 im Release-Bau (jaudiotagger braucht dafür Keep-Regeln).
 - Abgleich der Hörpositionen (`android/…/sync/`) auf dem Pixel getestet: verschlüsselten Ordner einrichten,
@@ -443,12 +443,21 @@ Deadlock beim Aufbau des nächsten Titels in `playbin3` behoben (`gstenginepipel
 Zustandssperre des neuen `parsebin` schon beim Hinzufügen, bevor ein Zustandswechsel auf einem anderen Thread es starten kann.
 Test: `GstEnginePipelineTest.SourceParsebinIsOnlyStartedByStreamingThread`.
 
-### Android 0.12.0 (unveröffentlicht)
+### Android 1.0.0 (unveröffentlicht)
 
 Einstellungen exportieren und importieren (`android/…/data/SettingsTransfer.kt`): JSON-Datei mit einer festen Liste erlaubter
 Schlüssel, jeder Wert wird geprüft. Zugangsdaten, AcoustID-Schlüssel, Sync-Ordner, Geräte-ID und Hörpositionen sind nicht dabei.
 Das Format ist nicht das vom Desktop. Dazu Hinweise zum eigenen Server und zu Cloud-Diensten beim Abgleich: Ein Dienst erscheint
 in der Ordnerauswahl nur, wenn seine App die Auswahl ganzer Ordner unterstützt.
+
+Lautstärkeangleich mit ReplayGain (`android/…/playback/ReplayGain.kt`): Titel oder Album, Vorverstärkung −6 bis +6 dB. Die Werte
+kommen aus den Metadaten, die der Player beim Öffnen liest (ID3 `TXXX`, Vorbis Comments, MP4, bei Opus `R128_*`), und wirken als
+Teil der Tonausgabe genau ab der Titelgrenze. Der Spitzenwert begrenzt die Verstärkung, ohne ihn wird nicht verstärkt. Die App
+misst nicht selbst.
+
+Fehler der Wiedergabe (`playback/PlaybackProblems.kt`): Defekte oder fehlende Dateien werden gemeldet und übersprungen, nach drei
+in Folge hält die Wiedergabe an. Bei fehlender Verbindung zum Server wird das Laden bis zu 15-mal wiederholt, danach hält sie an der
+Stelle an. Für Titel vom Server bleibt auch das WLAN wach.
 
 ### Android 0.11.3 (31.12.2026)
 

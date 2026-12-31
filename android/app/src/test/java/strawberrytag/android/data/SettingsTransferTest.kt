@@ -22,8 +22,8 @@ class SettingsTransferTest {
         """{"format":"quavel-android-settings","version":$version,"app_version":"1.0","settings":$settings}"""
 
     @Test fun settingsSurviveTheRoundTrip() {
-        val content = parse(SettingsTransfer.build(stored, "0.12.0"))
-        assertEquals("0.12.0", content.appVersion)
+        val content = parse(SettingsTransfer.build(stored, "1.0.0"))
+        assertEquals("1.0.0", content.appVersion)
         assertEquals(mapOf("song_sort" to "Artist", "spinning_disc" to true, "recent_tag_to_tag" to "%artist%\n%title%"), content.values["strawberrytag"])
         assertEquals(mapOf("scrobble" to true, "quality_mobile" to 96), content.values["server"])
         val spoken = content.values.getValue("hoerpositionen")
@@ -39,6 +39,12 @@ class SettingsTransferTest {
         val content = parse(file("""{"server":{"enabled":true,"server_url":"https://x"},"hoerpositionen":{"device_id":"0"},"geheim":{"server_url":"x"},"resume_sync":{"tree":"x"}}"""))
         assertEquals(setOf("strawberrytag", "hoerpositionen", "server"), content.values.keys)
         assertEquals(emptyList<String>(), content.values.values.flatMap { it.keys })
+    }
+
+    @Test fun replayGainIsTransferred() {
+        val values = mapOf("replay_gain" to "album", "replay_gain_preamp" to -3)
+        assertEquals(values, parse(SettingsTransfer.build(mapOf("strawberrytag" to values), "1")).values["strawberrytag"])
+        assertEquals(emptyMap<String, Any>(), parse(file("""{"strawberrytag":{"replay_gain":"laut","replay_gain_preamp":40}}""")).values["strawberrytag"])
     }
 
     @Test fun invalidValuesAreLeftOut() {

@@ -68,6 +68,7 @@ import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.Song
 import strawberrytag.android.playback.Enqueued
+import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.server.ServerAccess
 import android.widget.Toast
@@ -147,6 +148,15 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
             },
             onAddToPlaylist = { app.server.loadPlaylists(); playlistDialogFor = id },
         )
+    }
+
+    // Fehler der Wiedergabe. Als Toast, weil er auch über dem großen Player zu sehen sein muss.
+    val problem by PlaybackService.problem.collectAsState()
+    LaunchedEffect(problem) {
+        problem?.let {
+            Toast.makeText(context, it.resolve(resources), Toast.LENGTH_LONG).show()
+            PlaybackService.problemShown(it)
+        }
     }
 
     // Meldung nach dem Einreihen, mit „Rückgängig“.

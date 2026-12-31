@@ -53,6 +53,8 @@ import strawberrytag.android.R
 import strawberrytag.android.UiText
 import strawberrytag.android.analyzer.AnalyzerStyle
 import strawberrytag.android.data.SettingsTransfer
+import strawberrytag.android.playback.ReplayGainMode
+import strawberrytag.android.playback.ReplayGainSettings
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.text
 import strawberrytag.android.uiText
@@ -121,6 +123,7 @@ fun SettingsScreen(
 
         Section(stringResource(R.string.settings_player))
         AnalyzerRow(coverAnalyzer, onCoverAnalyzerChange)
+        key(imports) { ReplayGainRows() }
 
         Section(stringResource(R.string.settings_spoken_section))
         GroupedRow(
@@ -243,6 +246,33 @@ private fun QualityRow(label: String, initial: Int, onChange: (Int) -> Unit) {
         ConnectedChoice(ServerAccess.QUALITIES, value, { value = it; onChange(it) }, Modifier.horizontalScroll(rememberScrollState())) { q ->
             if (q == 0) stringResource(R.string.quality_original) else stringResource(R.string.quality_kbps, q)
         }
+    }
+}
+
+/** Lautstärkeangleich, die Vorverstärkung nur, wenn er eingeschaltet ist. */
+@Composable
+private fun ReplayGainRows() {
+    val context = LocalContext.current
+    var mode by remember { mutableStateOf(ReplayGainSettings.mode) }
+    var preamp by remember { mutableIntStateOf(ReplayGainSettings.preampDb) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+        Text(stringResource(R.string.replay_gain), style = MaterialTheme.typography.bodyLarge)
+        Text(stringResource(R.string.replay_gain_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        ConnectedChoice(ReplayGainMode.entries, mode, { mode = it; ReplayGainSettings.setMode(context, it) }, Modifier.horizontalScroll(rememberScrollState())) {
+            stringResource(
+                when (it) {
+                    ReplayGainMode.Off -> R.string.off
+                    ReplayGainMode.Track -> R.string.replay_gain_track
+                    ReplayGainMode.Album -> R.string.replay_gain_album
+                },
+            )
+        }
+    }
+    if (mode != ReplayGainMode.Off) Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)) {
+        Text(stringResource(R.string.replay_gain_preamp), style = MaterialTheme.typography.bodyLarge)
+        ConnectedChoice(
+            ReplayGainSettings.PREAMPS, preamp, { preamp = it; ReplayGainSettings.setPreamp(context, it) }, Modifier.horizontalScroll(rememberScrollState()),
+        ) { stringResource(R.string.decibel, if (it > 0) "+$it" else it.toString().replace('-', '−')) }
     }
 }
 

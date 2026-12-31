@@ -8,7 +8,10 @@ import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
+import strawberrytag.android.playback.ReplayGainProcessor
+import strawberrytag.android.playback.ReplayGainSink
 import java.nio.ByteBuffer
 
 /** Verbindet die Tonausgabe des Dienstes mit der Anzeige im Player; ohne offene Anzeige wird nichts mitgeschrieben. */
@@ -39,11 +42,18 @@ object AnalyzerTap {
     }
 }
 
-/** Die üblichen Renderer, ihre Tondaten kommen aber auch bei [AnalyzerTap] vorbei. */
+/** Die üblichen Renderer, ihre Tondaten kommen aber auch bei [AnalyzerTap] vorbei, danach gleicht [ReplayGainProcessor] die Lautstärke an. */
 @OptIn(UnstableApi::class)
 class AnalyzerRenderersFactory(context: Context) : DefaultRenderersFactory(context) {
-    override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink? =
-        super.buildAudioSink(context, enableFloatOutput, enableAudioOutputPlaybackParams)?.let(::AnalyzerSink)
+    override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink {
+        val gain = ReplayGainProcessor()
+        val sink = DefaultAudioSink.Builder(context)
+            .setEnableFloatOutput(enableFloatOutput)
+            .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+            .setAudioProcessors(arrayOf(gain))
+            .build()
+        return AnalyzerSink(ReplayGainSink(sink, gain))
+    }
 }
 
 /**

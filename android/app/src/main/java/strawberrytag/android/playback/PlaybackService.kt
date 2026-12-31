@@ -31,6 +31,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
 import strawberrytag.android.MainActivity
 import strawberrytag.android.R
+import strawberrytag.android.UiText
 import strawberrytag.android.analyzer.AnalyzerRenderersFactory
 import strawberrytag.android.auto.AutoCallback
 import strawberrytag.android.auto.CarState
@@ -69,9 +70,10 @@ class PlaybackService : MediaLibraryService() {
     override fun onCreate() {
         super.onCreate()
         ServerAccess.init(this)
+        ReplayGainSettings.load(this)
         val player = ExoPlayer.Builder(this, AnalyzerRenderersFactory(this).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON))
             // Titel vom eigenen Server erst hier in die Adresse mit Anmeldung übersetzen.
-            .setMediaSourceFactory(DefaultMediaSourceFactory(ServerStreams.dataSourceFactory(this), MidiExtractors()))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(ServerStreams.dataSourceFactory(this), MidiExtractors()).setLoadErrorHandlingPolicy(PatientLoading()))
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -97,8 +99,10 @@ class PlaybackService : MediaLibraryService() {
         service = this
         sleepTimer = SleepTimer(scope, sleepFlow, player::pause)
         val loop = AbLoopPlayer(player, scope, abLoopFlow).also { abLoop = it }
+        player.addListener(PlaybackProblems(player, problemFlow))
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
+                if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) keepAwake(player as ExoPlayer)
                 if (events.containsAny(
                         Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_MEDIA_METADATA_CHANGED,
                         Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_PLAY_WHEN_READY_CHANGED, Player.EVENT_TIMELINE_CHANGED,
@@ -138,6 +142,18 @@ class PlaybackService : MediaLibraryService() {
         queueFile = QueueFile(this).also { restoreQueue(player, it) }
         // Abgleich der Hörpositionen mit anderen Geräten, falls eingerichtet.
         AppSync.start(this)
+    }
+
+    /**
+     * Beim Streamen darf mit dem Bildschirm nicht auch das WLAN einschlafen; Dateien auf dem Gerät brauchen es nicht.
+     * Der nächste Titel zählt mit, weil er schon vor dem Ende des laufenden geladen wird.
+     */
+    @OptIn(UnstableApi::class)
+    private fun keepAwake(player: ExoPlayer) {
+        val next = player.nextMediaItemIndex
+        val streams = listOfNotNull(player.currentMediaItem, if (next == C.INDEX_UNSET) null else player.getMediaItemAt(next))
+            .any { ServerAccess.isServerUri(it.localConfiguration?.uri) }
+        player.setWakeMode(if (streams) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
     }
 
     /** Zuletzt gespielte Warteschlange angehalten an der gemerkten Stelle laden, damit sie nach dem Beenden weiter im Player ist. */
@@ -300,6 +316,15 @@ class PlaybackService : MediaLibraryService() {
 
         /** Zum Setzen der Schleife auf dem Hauptthread; null, wenn der Dienst nicht läuft. */
         val abLoopPlayer: AbLoopPlayer? get() = service?.abLoop
+
+        private val problemFlow = MutableStateFlow<UiText?>(null)
+
+        /** Letzter Fehler der Wiedergabe, bis die Oberfläche ihn gezeigt hat. */
+        val problem: StateFlow<UiText?> = problemFlow.asStateFlow()
+
+        fun problemShown(text: UiText) {
+            problemFlow.compareAndSet(text, null)
+        }
 
         private val sleepFlow = MutableStateFlow<Long?>(null)
 

@@ -19,6 +19,7 @@ import strawberrytag.android.data.SecretStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.data.SongSort
 import strawberrytag.android.playback.PlayerConnection
+import strawberrytag.android.playback.ReplayGainSettings
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.server.ServerLibrary
 import strawberrytag.android.sync.AppSync
@@ -97,6 +98,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     val server = ServerLibrary(viewModelScope)
 
     init {
+        ReplayGainSettings.load(app)
         AppSync.start(app)
     }
 

@@ -98,6 +98,11 @@ kommt. Nichts davon wird gespeichert (`playback/AbLoop.kt`, `playback/AbLoopPlay
 Mitschreiben. Bei Musik gilt sie über Titel hinweg bis zum Zurückstellen oder Beenden und wird
 nicht gespeichert; Hörwerke behalten ihre eigene. Läuft Musik nicht normal schnell, zeigen beide
 Player das an, ein Tipp darauf stellt zurück.
+**Lautstärke angleichen** (ReplayGain, ab Werk aus): nach Titel oder Album, mit Vorverstärkung, aus den Werten in den Tags,
+bei Opus auch `R128_TRACK_GAIN` und `R128_ALBUM_GAIN`. Lauter wird ein Titel nur, soweit sein Spitzenwert es ohne Übersteuern
+zulässt. Titel ohne Werte bleiben unverändert (`playback/ReplayGain.kt`).
+**Fehler bei der Wiedergabe:** Ein defekter Titel wird gemeldet und übersprungen, nach drei hintereinander hält die Wiedergabe an.
+Fehlt die Verbindung zum Server, versucht es die App eine Weile weiter und hält dann an der Stelle an (`playback/PlaybackProblems.kt`).
 **Wiederholen** schaltet zwischen aus, Warteschlange und Titel um und nennt den Modus.
 
 **MIDI- und Karaoke-Dateien** (`.mid`, `.midi`, `.kar`) spielt das MIDI-Modul von

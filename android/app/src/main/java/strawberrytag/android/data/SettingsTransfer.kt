@@ -12,6 +12,8 @@ import strawberrytag.android.BuildConfig
 import strawberrytag.android.R
 import strawberrytag.android.TextException
 import strawberrytag.android.analyzer.AnalyzerStyle
+import strawberrytag.android.playback.ReplayGainMode
+import strawberrytag.android.playback.ReplayGainSettings
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.ResumeRecord
@@ -62,6 +64,8 @@ object SettingsTransfer {
             // Früherer Schalter, gilt, solange keine Art gewählt ist.
             "cover_analyzer" to bool,
             "cover_colors" to bool,
+            ReplayGainSettings.KEY_MODE to text { key -> key.takeIf { k -> ReplayGainMode.entries.any { it.key == k } } },
+            ReplayGainSettings.KEY_PREAMP to number { it in ReplayGainSettings.PREAMPS },
             "song_sort" to text { name -> name.takeIf { n -> SongSort.entries.any { it.name == n } } },
             "album_sort" to text { name -> name.takeIf { n -> AlbumSort.entries.any { it.name == n } } },
         ),
@@ -157,5 +161,6 @@ object SettingsTransfer {
         }
         AppResume.loadExpiryDays(context)
         AppWorks.reload(context)
+        ReplayGainSettings.load(context)
     }
 }
