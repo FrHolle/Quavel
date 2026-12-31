@@ -1560,6 +1560,66 @@ TEST(GstEnginePipelineTest, SeekNearEndWithNextUrlContinuesPlayback) {
 
 }
 
+struct SourceParsebinLock {
+  ~SourceParsebinLock() {
+    if (parsebin) gst_object_unref(parsebin.load());
+  }
+  // Whether another thread can take the state lock of the parsebin.
+  bool OtherThreadCanLock() const {
+    bool locked = false;
+    std::thread([this, &locked]() {
+      locked = GST_STATE_TRYLOCK(parsebin.load());
+      if (locked) GST_STATE_UNLOCK(parsebin.load());
+    }).join();
+    return locked;
+  }
+  std::atomic<GstElement*> parsebin {nullptr};
+  std::atomic<bool> can_lock_when_added {false};
+};
+
+void SourceParsebinAddedCallback(GstBin *bin, GstBin *sub_bin, GstElement *element, gpointer data) {
+
+  Q_UNUSED(bin)
+
+  SourceParsebinLock *lock = reinterpret_cast<SourceParsebinLock*>(data);
+  if (lock->parsebin || g_strcmp0(G_OBJECT_TYPE_NAME(sub_bin), "GstURISourceBin") != 0 || g_strcmp0(G_OBJECT_TYPE_NAME(element), "GstParseBin") != 0) return;
+  lock->parsebin = GST_ELEMENT(gst_object_ref(element));
+  lock->can_lock_when_added = lock->OtherThreadCanLock();
+
+}
+
+// Regression test: a state change on another thread, like when playback continued after a seek, could start the parsebin of the next track while the streaming thread was setting it up, and both waited for the lock of the other, so the next track never started, and deleting the pipeline never returned.
+// The streaming thread must have the state lock from adding the parsebin until it's set up.
+TEST(GstEnginePipelineTest, SourceParsebinIsOnlyStartedByStreamingThread) {
+
+  InitializeGStreamer();
+
+  TemporaryResource res(u":/audio/strawberry.wav"_s);
+  ASSERT_TRUE(QFile::exists(res.fileName()));
+  const QUrl url = QUrl::fromLocalFile(res.fileName());
+
+  // The handler isn't disconnected by the pipeline, so this is declared before it, and is deleted after it.
+  SourceParsebinLock lock;
+
+  GstEnginePipeline pipeline;
+  pipeline.set_output_device(u"fakesink"_s, QVariant());
+  QString error;
+  ASSERT_TRUE(pipeline.InitFromUrl(url, url, url.toEncoded(), 0, 0, 0.0, error)) << error.toStdString();
+  if (!GstEnginePipelineTest::UsesPlaybin3(pipeline)) {
+    GTEST_SKIP() << "playbin3 is not supported by this GStreamer version.";
+  }
+  GstEnginePipelineTest::SyncAudioSink(pipeline);
+  GstEnginePipelineTest::ConnectPlaybinSignal(pipeline, "deep-element-added", G_CALLBACK(SourceParsebinAddedCallback), &lock);
+
+  pipeline.Play(false, 0);
+  ASSERT_TRUE(WaitFor([&pipeline]() { return pipeline.state() == GST_STATE_PLAYING; }));
+  ASSERT_NE(nullptr, lock.parsebin.load());
+  EXPECT_FALSE(lock.can_lock_when_added.load());
+  // The lock is released when the parsebin is set up.
+  EXPECT_TRUE(WaitFor([&lock]() { return lock.OtherThreadCanLock(); }));
+
+}
+
 // Regression test: the equalizer shows the preamp in dB like the bands, from -24 dB to +12 dB, but it was applied as a volume from 0.0 to 2.0, so -100 was silence, and +100 was +6 dB.
 TEST(GstEnginePipelineTest, EqualizerPreampIsAppliedInDecibels) {
 

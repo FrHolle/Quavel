@@ -600,6 +600,76 @@ bool GstEnginePipeline::Finish() {
 
 }
 
+namespace {
+
+bool IsElementOfFactory(GstElement *element, const char *factory_name) {
+
+  GstElementFactory *factory = gst_element_get_factory(element);
+  return factory && g_strcmp0(GST_OBJECT_NAME(factory), factory_name) == 0;
+
+}
+
+// urisourcebin adds a parsebin on the streaming thread when the typefind element found the type of the source, and sets it to its own state.
+// When the state of the pipeline is changed on another thread at the same time, like when playback continues after a seek while the source of the next track is set up, that thread can start the new parsebin first.
+// It then has the state lock of the parsebin and waits for the stream lock of the typefind element, while the streaming thread has the stream lock and waits for the state lock.
+// The next track then never starts, and setting the pipeline to NULL never returns.
+// So the streaming thread takes the state lock of the parsebin when it is added, before other threads can start it, and releases it when the type was handled, so the locks are always taken in the same order.
+// These callbacks don't use the pipeline instance, and stay connected until the elements are deleted, otherwise the state lock would not be released when they are disconnected in between.
+struct SourceParsebin {
+  // The urisourcebin whose typefind element is handling the type on this thread, only compared, so no reference is kept.
+  GstObject *urisourcebin = nullptr;
+  // The parsebin added by it, with the state lock taken.
+  GstElement *parsebin = nullptr;
+};
+thread_local SourceParsebin source_parsebin;
+
+void SourceTypeFoundCallback(GstElement *typefind, const guint probability, GstCaps *caps, gpointer data) {
+
+  Q_UNUSED(probability)
+  Q_UNUSED(caps)
+  Q_UNUSED(data)
+
+  source_parsebin.urisourcebin = GST_OBJECT_PARENT(typefind);
+
+}
+
+void SourceTypeHandledCallback(GstElement *typefind, const guint probability, GstCaps *caps, gpointer data) {
+
+  Q_UNUSED(typefind)
+  Q_UNUSED(probability)
+  Q_UNUSED(caps)
+  Q_UNUSED(data)
+
+  GstElement *parsebin = source_parsebin.parsebin;
+  source_parsebin = SourceParsebin();
+  if (parsebin) {
+    GST_STATE_UNLOCK(parsebin);
+    gst_object_unref(parsebin);
+  }
+
+}
+
+void SourceElementAddedCallback(GstBin *bin, GstBin *sub_bin, GstElement *element, gpointer data) {
+
+  Q_UNUSED(bin)
+  Q_UNUSED(data)
+
+  if (!IsElementOfFactory(GST_ELEMENT(sub_bin), "urisourcebin")) return;
+
+  if (IsElementOfFactory(element, "typefind")) {
+    // urisourcebin connects its own handler after the element was added, so it runs between these.
+    CHECKED_GCONNECT(G_OBJECT(element), "have-type", &SourceTypeFoundCallback, nullptr);
+    g_signal_connect_after(G_OBJECT(element), "have-type", G_CALLBACK(&SourceTypeHandledCallback), nullptr);
+  }
+  else if (source_parsebin.urisourcebin == GST_OBJECT(sub_bin) && !source_parsebin.parsebin && IsElementOfFactory(element, "parsebin")) {
+    source_parsebin.parsebin = GST_ELEMENT(gst_object_ref(element));
+    GST_STATE_LOCK(element);
+  }
+
+}
+
+}  // namespace
+
 bool GstEnginePipeline::InitFromUrl(const QUrl &media_url, const QUrl &stream_url, const QByteArray &gst_url, const qint64 beginning_offset_nanosec, const qint64 end_offset_nanosec, const double ebur128_loudness_normalizing_gain_db, QString &error) {
 
   raw_stream_metadata_ = EngineMetadata();
@@ -624,6 +694,7 @@ bool GstEnginePipeline::InitFromUrl(const QUrl &media_url, const QUrl &stream_ur
   pad_added_cb_id_ = CHECKED_GCONNECT(G_OBJECT(pipeline_), "pad-added", &PadAddedCallback, this);
   notify_source_cb_id_ = CHECKED_GCONNECT(G_OBJECT(pipeline_), "source-setup", &SourceSetupCallback, this);
   about_to_finish_cb_id_ = CHECKED_GCONNECT(G_OBJECT(pipeline_), "about-to-finish", &AboutToFinishCallback, this);
+  CHECKED_GCONNECT(G_OBJECT(pipeline_), "deep-element-added", &SourceElementAddedCallback, nullptr);
   GstMidi::Connect(pipeline_);
 
   if (!InitAudioBin(error)) return false;
