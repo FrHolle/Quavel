@@ -370,8 +370,10 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   hervorgehobener Zeile; „In Tags speichern“ nur auf Wunsch, vorhandener Text nur nach Rückfrage. Ungetestet
   auf einem Gerät (nur Unit-Tests und Build).
 - Android Auto (`android/…/auto/`): Medienbibliothek über `MediaLibraryService` mit den Reitern „Start“,
-  „Musik“ und „Hörwerke“, Cover über einen eigenen `ContentProvider`. Geprüft mit Android Auto in der Desktop Head Unit, noch nicht in einem Auto. Offen:
-  Zusatzknöpfe, Suche und Sprachbefehle, Reiter „Server“.
+  „Musik“ und „Hörwerke“, Cover über einen eigenen `ContentProvider`. Mit 0.11.1 in der Desktop Head Unit geprüft: Menü,
+  Cover, Titelstart aus Album, Genre und Ordner, Hörbuch fortsetzen, Zufall, Kaltstart, App wegwischen, Navigation im Vollbild
+  und mit Player daneben. Offen: Test in einem Auto, mit Anruf und Navigationsansage, ohne Berechtigung; Zusatzknöpfe, Suche
+  und Sprachbefehle, Reiter „Server“.
 - Analyzer im Cover (`android/…/analyzer/`, `ui/AnalyzerOverlay.kt`, `ui/AnalyzerDrawing.kt`): Balken als Vorgabe, dazu die
   Arten vom Desktop, Unterschiede in `android/README.md`. Im Emulator geprüft: alle Arten, rundes Cover, Querformat, Pause,
   Songtext, „Animationen entfernen“. Auf einem Gerät offen: Gleichlauf mit dem Ton (Lautsprecher, Bluetooth, 0,25× bis 2×),
@@ -435,6 +437,18 @@ Beschreibung in 3.1, 3.2 und 3.6.
   nicht: Die Anzeige zeichnet Android Auto selbst, und die Richtlinien verbieten Medien-Apps Animationen.
 
 ## 9. Releases
+
+### Quavel 5.6.5 (unveröffentlicht)
+
+Deadlock beim Aufbau des nächsten Titels in `playbin3` behoben (`gstenginepipeline.cpp`): Der Streaming-Thread nimmt die
+Zustandssperre des neuen `parsebin` schon beim Hinzufügen, bevor ein Zustandswechsel auf einem anderen Thread es starten kann.
+Test: `GstEnginePipelineTest.SourceParsebinIsOnlyStartedByStreamingThread`.
+
+### Android 0.11.2 (unveröffentlicht)
+
+Reihenfolge in Ordnern: CD- und Titelnummer, wenn der Ordner genau ein Album mit eindeutigen Nummern enthält, sonst Dateiname
+(`sortedInFolder` in `Library.kt`). Die geöffnete Ordnerseite übernimmt sie, vorher war sie nach Titel sortiert (`groupSongs`
+in `Pages.kt`).
 
 ### Android 0.11.1
 

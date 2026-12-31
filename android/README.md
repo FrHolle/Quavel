@@ -73,6 +73,9 @@ Geschwindigkeit. Mitgelesen und gerechnet wird nur, solange das Cover zu sehen i
 **Sortierung:** Titel nach Name, zuletzt gehört, zuletzt hinzugefügt oder
 Interpret, Alben auch nach Jahr; die Wahl bleibt gespeichert. Fehlende Angaben
 stehen am Ende. Abgespielt wird in der sichtbaren Reihenfolge (`data/Sorting.kt`).
+Ordner haben eine eigene Reihenfolge, auch in Android Auto: Enthält ein Ordner genau ein
+Album mit eindeutigen Nummern, gelten CD- und Titelnummer, sonst der Dateiname
+(`sortedInFolder` in `data/Library.kt`).
 Als gehört gilt Musik vom Gerät nach 10 Sekunden am Stück; Hörwerke zählen nicht
 mit, sie stehen unter „Weiterhören“ (`playback/PlayedTracker.kt`,
 `data/PlayHistory.kt`).
