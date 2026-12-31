@@ -13,6 +13,7 @@ Quavel Android 1.0.0 (unreleased):
     * The settings can be exported to a file and imported again, for example on a new device. Login data, keys, the sync folder and the listening positions are not included
     * The settings explain what your own server is for and that it is not needed for the music on the device
     * The sync page explains which cloud services work and what to do when a service doesn't appear in the folder selection
+    * There is a light theme now. Light, dark or like the system can be chosen in the settings, like the system is the default
     * The volume can be evened out with ReplayGain, per track or per album, with a preamp and without clipping, also with the R128 values of Opus files. It is off by default
     * A file that can't be played is reported and skipped, after three in a row playback pauses. Without a connection to the server the app keeps trying for a while and then pauses at the same position
     * Tracks from the server keep playing while the screen is off, the Wi-Fi stays awake for them

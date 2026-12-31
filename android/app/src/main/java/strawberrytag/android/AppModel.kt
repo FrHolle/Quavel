@@ -25,6 +25,7 @@ import strawberrytag.android.server.ServerLibrary
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.tagging.TagActions
 import strawberrytag.android.tagging.TagFormat
+import strawberrytag.android.ui.theme.ThemeMode
 
 /** Einstellungen, nur auf dem Gerät (keine Cloud-Sicherung, siehe data_extraction_rules.xml). */
 class Prefs(private val context: Context) {
@@ -71,6 +72,10 @@ class Prefs(private val context: Context) {
         get() = AnalyzerStyle.stored(sp.getString("cover_analyzer_style", null), enabled = sp.getBoolean("cover_analyzer", true))
         set(v) = sp.edit { putString("cover_analyzer_style", v.key); remove("cover_analyzer") }
 
+    var themeMode: ThemeMode
+        get() = ThemeMode.stored(sp.getString("theme", null))
+        set(v) = sp.edit { putString("theme", v.key) }
+
     var coverColors: Boolean
         get() = sp.getBoolean("cover_colors", true)
         set(v) = sp.edit { putBoolean("cover_colors", v) }
@@ -86,6 +91,15 @@ class Prefs(private val context: Context) {
 
 class AppModel(app: Application) : AndroidViewModel(app) {
     val prefs = Prefs(app).also { ServerAccess.init(app) }
+
+    private val _theme = MutableStateFlow(prefs.themeMode)
+    val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
+
+    fun setTheme(mode: ThemeMode) {
+        prefs.themeMode = mode
+        _theme.value = mode
+        mode.applyToSystem(getApplication())
+    }
 
     val snapshot: StateFlow<LibrarySnapshot> = AppLibrary.snapshot
 

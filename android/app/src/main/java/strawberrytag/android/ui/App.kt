@@ -84,7 +84,7 @@ import strawberrytag.android.ui.theme.StrawberryTheme
 import strawberrytag.android.ui.theme.seedFromCover
 
 @Composable
-fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
+fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
     val snapshot by app.snapshot.collectAsState()
     val playerState by app.player.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -99,6 +99,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
     val serverState by app.server.state.collectAsState()
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
     var coverAnalyzer by remember { mutableStateOf(app.prefs.coverAnalyzer) }
+    val theme by app.theme.collectAsState()
     var songSort by remember { mutableStateOf(app.prefs.songSort) }
     var albumSort by remember { mutableStateOf(app.prefs.albumSort) }
     val tagState by tagModel.state.collectAsState()
@@ -201,7 +202,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
         }
     }
 
-    StrawberryTheme(seed) {
+    StrawberryTheme(seed, dark) {
         // Reiter, Suche und Scrollstelle der Bibliothek behalten, während eine Seite darüber offen ist.
         val tabStates = rememberSaveableStateHolder()
         val compact = rememberCompactHeight()
@@ -320,6 +321,8 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                             onOpenServer = { serverSettings = true },
                             onOpenSync = { syncSettings = true },
                             onOpenSpokenWorks = { spokenSettings = true },
+                            theme = theme,
+                            onThemeChange = app::setTheme,
                             coverAnalyzer = coverAnalyzer,
                             onCoverAnalyzerChange = { coverAnalyzer = it; app.prefs.coverAnalyzer = it },
                             onSettingsImported = {
@@ -327,6 +330,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                 coverAnalyzer = app.prefs.coverAnalyzer
                                 songSort = app.prefs.songSort
                                 albumSort = app.prefs.albumSort
+                                app.setTheme(app.prefs.themeMode)
                             },
                         )
                     }

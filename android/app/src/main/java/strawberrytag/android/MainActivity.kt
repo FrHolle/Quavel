@@ -3,6 +3,7 @@ package strawberrytag.android
 import android.Manifest
 import android.content.ContentResolver
 import android.content.Intent
+import android.graphics.Color.TRANSPARENT
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -24,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +42,7 @@ import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.ui.App
 import strawberrytag.android.ui.theme.StrawberryTheme
+import strawberrytag.android.ui.theme.isDark
 import strawberrytag.android.widget.PlayerWidget
 
 class MainActivity : ComponentActivity() {
@@ -47,11 +50,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var openOnce: OpenOnce
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // Helle Symbole in Status- und Navigationsleiste, die App ist immer dunkel.
-        enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-        )
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         openOnce = OpenOnce(
             savedInstanceState?.getBoolean(STATE_OPENED),
@@ -61,6 +60,13 @@ class MainActivity : ComponentActivity() {
         // Nach dem Wechsel der App-Sprache entsteht die Activity neu; das Widget soll mitziehen.
         PlayerWidget.refresh(this)
         setContent {
+            val theme by app.theme.collectAsState()
+            val dark = theme.isDark()
+            // Symbole in Status- und Navigationsleiste passend zur App, nicht zum System.
+            LaunchedEffect(dark) {
+                val style = if (dark) SystemBarStyle.dark(TRANSPARENT) else SystemBarStyle.light(TRANSPARENT, TRANSPARENT)
+                enableEdgeToEdge(style, style)
+            }
             var granted by remember { mutableStateOf(hasAudioPermission()) }
             val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
                 granted = result[audioPermission] == true
@@ -71,7 +77,7 @@ class MainActivity : ComponentActivity() {
                     if (openOnce.takeStart()) handleViewIntent(intent)
                 }
             }
-            if (granted) App(app) else Welcome {
+            if (granted) App(app, dark) else Welcome(dark) {
                 val perms = buildList {
                     add(audioPermission)
                     if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -131,8 +137,8 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-private fun Welcome(onGrant: () -> Unit) {
-    StrawberryTheme(null) {
+private fun Welcome(dark: Boolean, onGrant: () -> Unit) {
+    StrawberryTheme(null, dark) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Column(
                 Modifier.padding(32.dp),

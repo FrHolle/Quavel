@@ -1,13 +1,18 @@
 package strawberrytag.android.ui.theme
 
+import android.app.UiModeManager
+import android.content.Context
 import android.graphics.Bitmap
+import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.Color
@@ -29,6 +34,80 @@ fun seedFromCover(bitmap: Bitmap?): Color? {
     val p = Palette.from(bitmap).maximumColorCount(16).generate()
     val swatch = p.vibrantSwatch ?: p.lightVibrantSwatch ?: p.dominantSwatch ?: return null
     return Color(swatch.rgb)
+}
+
+/** Hell, dunkel oder wie das System. */
+enum class ThemeMode(val key: String) {
+    System("system"), Light("light"), Dark("dark");
+
+    /** Für Android selbst, damit auch der Startbildschirm der App dazu passt (ab Android 12). */
+    fun applyToSystem(context: Context) {
+        if (Build.VERSION.SDK_INT < 31) return
+        context.getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (this) {
+                System -> UiModeManager.MODE_NIGHT_AUTO
+                Light -> UiModeManager.MODE_NIGHT_NO
+                Dark -> UiModeManager.MODE_NIGHT_YES
+            },
+        )
+    }
+
+    companion object {
+        fun stored(key: String?): ThemeMode = entries.firstOrNull { it.key == key } ?: System
+    }
+}
+
+/** Ob die Oberfläche dunkel ist. */
+@Composable
+fun ThemeMode.isDark(): Boolean = when (this) {
+    ThemeMode.System -> isSystemInDarkTheme()
+    ThemeMode.Light -> false
+    ThemeMode.Dark -> true
+}
+
+/** Helles Farbschema aus einer Grundfarbe. Kräftige Farben werden so weit abgedunkelt, dass Text darin lesbar ist, auch bei Gelb. */
+fun lightSchemeFrom(seed: Color): ColorScheme {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(seed.toArgb(), hsl)
+    fun tone(l: Float, s: Float = hsl[1]) = Color(ColorUtils.HSLToColor(floatArrayOf(hsl[0], s.coerceIn(0f, 1f), l)))
+    val sat = hsl[1].coerceIn(0.35f, 0.85f)
+    val highest = tone(0.86f, sat * 0.35f)
+    fun readable(start: Float, s: Float): Color {
+        var l = start
+        while (l > 0.1f && ColorUtils.calculateContrast(tone(l, s).toArgb(), highest.toArgb()) < 4.5) l -= 0.02f
+        return tone(l, s)
+    }
+    return lightColorScheme(
+        primary = readable(0.42f, sat),
+        onPrimary = Color.White,
+        primaryContainer = tone(0.86f, sat),
+        onPrimaryContainer = tone(0.14f, sat),
+        inversePrimary = tone(0.75f, sat),
+        secondary = readable(0.40f, sat * 0.5f),
+        onSecondary = Color.White,
+        secondaryContainer = tone(0.86f, sat * 0.6f),
+        onSecondaryContainer = tone(0.14f, sat * 0.5f),
+        tertiary = Color(0xFF256B31),
+        onTertiary = Color.White,
+        background = tone(0.975f, sat * 0.5f),
+        onBackground = tone(0.10f, 0.15f),
+        surface = tone(0.975f, sat * 0.5f),
+        onSurface = tone(0.10f, 0.15f),
+        surfaceVariant = tone(0.88f, sat * 0.35f),
+        onSurfaceVariant = tone(0.28f, 0.12f),
+        surfaceTint = readable(0.42f, sat),
+        surfaceBright = tone(0.985f, sat * 0.5f),
+        surfaceDim = tone(0.86f, sat * 0.35f),
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = tone(0.955f, sat * 0.4f),
+        surfaceContainer = tone(0.935f, sat * 0.4f),
+        surfaceContainerHigh = tone(0.91f, sat * 0.38f),
+        surfaceContainerHighest = highest,
+        inverseSurface = tone(0.18f, 0.12f),
+        inverseOnSurface = tone(0.95f, 0.1f),
+        outline = tone(0.45f, 0.12f),
+        outlineVariant = tone(0.78f, 0.15f),
+    )
 }
 
 /** Dunkles Farbschema aus einer Grundfarbe; Helligkeit wird angeglichen, damit Text lesbar bleibt. */
@@ -90,8 +169,8 @@ private val AppTypography = Typography().let { t ->
 }
 
 @Composable
-fun StrawberryTheme(seed: Color?, content: @Composable () -> Unit) {
-    val scheme = schemeFrom(seed ?: Strawberry).animated()
+fun StrawberryTheme(seed: Color?, dark: Boolean, content: @Composable () -> Unit) {
+    val scheme = (if (dark) schemeFrom(seed ?: Strawberry) else lightSchemeFrom(seed ?: Strawberry)).animated()
     MaterialExpressiveTheme(colorScheme = scheme, motionScheme = MotionScheme.expressive(), typography = AppTypography, content = content)
 }
 

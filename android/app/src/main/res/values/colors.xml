@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="background">#FF1A1012</color>
+    <color name="background">#FFFDF5F6</color>
+    <!-- Bleibt in beiden Farbschemas gleich. -->
+    <color name="icon_background">#FF1A1012</color>
     <color name="strawberry">#FFE0384E</color>
     <color name="leaf">#FF3FA34D</color>
 </resources>

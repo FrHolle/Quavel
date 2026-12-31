@@ -21,6 +21,7 @@ import strawberrytag.android.resume.WorkMarks
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.tagging.TagActions
 import strawberrytag.android.tagging.TagFormat
+import strawberrytag.android.ui.theme.ThemeMode
 
 /** Prüft einen Wert und gibt ihn bereinigt zurück, null = ungültig. */
 private typealias Check = (Any) -> Any?
@@ -66,6 +67,7 @@ object SettingsTransfer {
             "cover_colors" to bool,
             ReplayGainSettings.KEY_MODE to text { key -> key.takeIf { k -> ReplayGainMode.entries.any { it.key == k } } },
             ReplayGainSettings.KEY_PREAMP to number { it in ReplayGainSettings.PREAMPS },
+            "theme" to text { key -> key.takeIf { k -> ThemeMode.entries.any { it.key == k } } },
             "song_sort" to text { name -> name.takeIf { n -> SongSort.entries.any { it.name == n } } },
             "album_sort" to text { name -> name.takeIf { n -> AlbumSort.entries.any { it.name == n } } },
         ),

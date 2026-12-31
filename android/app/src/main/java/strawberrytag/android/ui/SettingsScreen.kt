@@ -56,6 +56,7 @@ import strawberrytag.android.data.SettingsTransfer
 import strawberrytag.android.playback.ReplayGainMode
 import strawberrytag.android.playback.ReplayGainSettings
 import strawberrytag.android.server.ServerAccess
+import strawberrytag.android.ui.theme.ThemeMode
 import strawberrytag.android.text
 import strawberrytag.android.uiText
 
@@ -67,6 +68,8 @@ fun SettingsScreen(
     onOpenServer: () -> Unit,
     onOpenSync: () -> Unit,
     onOpenSpokenWorks: () -> Unit,
+    theme: ThemeMode,
+    onThemeChange: (ThemeMode) -> Unit,
     coverAnalyzer: AnalyzerStyle,
     onCoverAnalyzerChange: (AnalyzerStyle) -> Unit,
     onSettingsImported: () -> Unit,
@@ -78,6 +81,9 @@ fun SettingsScreen(
             IconButton(onClick = onClose) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.back)) }
             Text(stringResource(R.string.settings), style = MaterialTheme.typography.headlineSmall)
         }
+
+        Section(stringResource(R.string.settings_appearance))
+        ThemeRow(theme, onThemeChange)
 
         Section(stringResource(R.string.own_server))
         Text(
@@ -246,6 +252,19 @@ private fun QualityRow(label: String, initial: Int, onChange: (Int) -> Unit) {
         ConnectedChoice(ServerAccess.QUALITIES, value, { value = it; onChange(it) }, Modifier.horizontalScroll(rememberScrollState())) { q ->
             if (q == 0) stringResource(R.string.quality_original) else stringResource(R.string.quality_kbps, q)
         }
+    }
+}
+
+@Composable
+private fun ThemeRow(theme: ThemeMode, onChange: (ThemeMode) -> Unit) {
+    ConnectedChoice(ThemeMode.entries, theme, onChange, Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 6.dp)) {
+        stringResource(
+            when (it) {
+                ThemeMode.System -> R.string.theme_system
+                ThemeMode.Light -> R.string.theme_light
+                ThemeMode.Dark -> R.string.theme_dark
+            },
+        )
     }
 }
 

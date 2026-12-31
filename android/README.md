@@ -98,6 +98,7 @@ kommt. Nichts davon wird gespeichert (`playback/AbLoop.kt`, `playback/AbLoopPlay
 Mitschreiben. Bei Musik gilt sie über Titel hinweg bis zum Zurückstellen oder Beenden und wird
 nicht gespeichert; Hörwerke behalten ihre eigene. Läuft Musik nicht normal schnell, zeigen beide
 Player das an, ein Tipp darauf stellt zurück.
+**Hell und dunkel:** wie das System (Vorgabe), hell oder dunkel, in den Einstellungen wählbar (`ui/theme/Theme.kt`).
 **Lautstärke angleichen** (ReplayGain, ab Werk aus): nach Titel oder Album, mit Vorverstärkung, aus den Werten in den Tags,
 bei Opus auch `R128_TRACK_GAIN` und `R128_ALBUM_GAIN`. Lauter wird ein Titel nur, soweit sein Spitzenwert es ohne Übersteuern
 zulässt. Titel ohne Werte bleiben unverändert (`playback/ReplayGain.kt`).

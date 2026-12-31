@@ -251,6 +251,10 @@
     <string name="quality_kbps">%1$d kbps</string>
     <string name="quality_permission">Berechtigung „Netzwerkstatus“: Nur dafür prüft die App vor jedem Titel vom Server, ob die Verbindung über WLAN oder über mobile Daten läuft (getaktete Netze wie ein Hotspot zählen als mobil). Sie liest dabei keine Netzwerknamen, Standorte oder anderen Daten. Android erteilt diese Berechtigung ohne Rückfrage.</string>
     <string name="settings_player">Player</string>
+    <string name="settings_appearance">Darstellung</string>
+    <string name="theme_system">Wie System</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
     <string name="replay_gain">Lautstärke angleichen (ReplayGain)</string>
     <string name="replay_gain_hint">Nutzt die Werte aus den Tags. „Album“ behält die Unterschiede innerhalb eines Albums. Titel ohne Werte bleiben unverändert.</string>
     <string name="replay_gain_track">Titel</string>

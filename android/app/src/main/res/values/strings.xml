@@ -251,6 +251,10 @@
     <string name="quality_kbps">%1$d kbps</string>
     <string name="quality_permission">“Network state” permission: only for this, the app checks before each song from the server whether the connection uses Wi-Fi or mobile data (metered networks such as a hotspot count as mobile). It reads no network names, locations or other data. Android grants this permission without asking.</string>
     <string name="settings_player">Player</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="replay_gain">Even out the volume (ReplayGain)</string>
     <string name="replay_gain_hint">Uses the values in the tags. “Album” keeps the differences within an album. Tracks without values stay as they are.</string>
     <string name="replay_gain_track">Track</string>

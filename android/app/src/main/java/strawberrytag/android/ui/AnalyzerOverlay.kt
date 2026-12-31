@@ -11,6 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
@@ -67,7 +70,8 @@ fun AnalyzerOverlay(
             }
         }
     }
-    val accent = MaterialTheme.colorScheme.primary
+    // Gezeichnet wird auf dem Cover; die dunkle Farbe des hellen Farbschemas wäre dort schlecht zu sehen.
+    val accent = MaterialTheme.colorScheme.primary.let { if (it.luminance() < 0.3f) lerp(it, Color.White, 0.5f) else it }
     val sonogram = remember { SonogramBitmap() }
     Canvas(modifier) { frame?.let { drawAnalyzer(it, round, accent, sonogram) } }
 }
