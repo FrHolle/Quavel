@@ -65,12 +65,16 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
         return ForeignControllers.connect(context, session, controller)
     }
 
+    /**
+     * Die Antwort muss sofort fertig sein, keine Coroutine: Media3 blockiert bei Verbindungen über den `MediaBrowser` von Android
+     * (Android Auto, Systemoberfläche) den Hauptthread, bis sie da ist. Käme sie erst über den Hauptthread, hinge die App für immer.
+     */
     override fun onGetLibraryRoot(session: MediaLibrarySession, browser: ControllerInfo, params: LibraryParams?): ListenableFuture<LibraryResult<MediaItem>> =
-        scope.future {
+        Futures.immediateFuture(
             // Die Karte „Zuletzt gehört“ des Systems gibt es nicht; mit dem Menü könnte sie nichts anfangen.
             if (params?.isRecent == true) LibraryResult.ofError(SessionError.ERROR_NOT_SUPPORTED)
-            else LibraryResult.ofItem(folder(AutoEntry(AutoId.ROOT, UiText.Raw("Quavel"))), null)
-        }
+            else LibraryResult.ofItem(folder(AutoEntry(AutoId.ROOT, UiText.Raw("Quavel"))), null),
+        )
 
     override fun onGetItem(session: MediaLibrarySession, browser: ControllerInfo, mediaId: String): ListenableFuture<LibraryResult<MediaItem>> =
         scope.future {

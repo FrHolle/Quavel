@@ -370,7 +370,7 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   hervorgehobener Zeile; „In Tags speichern“ nur auf Wunsch, vorhandener Text nur nach Rückfrage. Ungetestet
   auf einem Gerät (nur Unit-Tests und Build).
 - Android Auto (`android/…/auto/`): Medienbibliothek über `MediaLibraryService` mit den Reitern „Start“,
-  „Musik“ und „Hörwerke“, Cover über einen eigenen `ContentProvider`. Im Emulator geprüft, noch nicht mit Android Auto. Offen:
+  „Musik“ und „Hörwerke“, Cover über einen eigenen `ContentProvider`. Geprüft mit Android Auto in der Desktop Head Unit, noch nicht in einem Auto. Offen:
   Zusatzknöpfe, Suche und Sprachbefehle, Reiter „Server“.
 - Analyzer im Cover (`android/…/analyzer/`, `ui/AnalyzerOverlay.kt`, `ui/AnalyzerDrawing.kt`): Balken als Vorgabe, dazu die
   Arten vom Desktop, Unterschiede in `android/README.md`. Im Emulator geprüft: alle Arten, rundes Cover, Querformat, Pause,
@@ -435,6 +435,12 @@ Beschreibung in 3.1, 3.2 und 3.6.
   nicht: Die Anzeige zeichnet Android Auto selbst, und die Richtlinien verbieten Medien-Apps Animationen.
 
 ## 9. Releases
+
+### Android 0.11.1
+
+Tag `android-v0.11.1`. Die Antwort auf die Menüwurzel (`AutoCallback.onGetLibraryRoot`) steht sofort fest: Media3 blockiert bei
+Verbindungen über den `MediaBrowser` den Hauptthread, bis sie da ist. Die Suche ist für andere Apps nicht mehr als Befehl freigegeben,
+solange es sie nicht gibt (`ForeignControllers.kt`).
 
 ### Android 0.11.0
 

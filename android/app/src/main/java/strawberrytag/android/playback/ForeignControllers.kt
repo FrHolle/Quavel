@@ -21,7 +21,7 @@ import androidx.media3.session.SessionCommands
 internal object ForeignControllers {
     fun connect(context: Context, session: MediaSession, controller: MediaSession.ControllerInfo): MediaSession.ConnectionResult {
         if (isOwn(controller) || isAndroidAuto(context, controller) || (controller.isTrusted && isSystem(context, controller))) {
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session).setAvailableSessionCommands(FULL_SESSION_COMMANDS).build()
         }
         // Vertraut sind auch Apps mit Zugriff auf Benachrichtigungen; sie steuern alles, brauchen aber die Bibliothek nicht.
         if (controller.isTrusted) {
@@ -61,6 +61,12 @@ internal object ForeignControllers {
         "fdb00c43dbde8b51cb312aa81d3b5fa17713adb94b28f598d77f8eb89daceedf",
         "1ca8dcc0bed3cbd872d2cb791200c0292ca9975768a82d676b8b424fb65b5295",
     ).map { hex -> hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray() }
+
+    /** Alles außer der Suche: Es gibt sie noch nicht, und Android Auto zeigt sonst einen Suchknopf, der nie etwas findet. */
+    private val FULL_SESSION_COMMANDS = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+        .remove(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH)
+        .remove(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT)
+        .build()
 
     /**
      * Ohne die Wurzel des Menüs weist Media3 jede Verbindung über den `MediaBrowser` ab, auch die von Quavel Noten.

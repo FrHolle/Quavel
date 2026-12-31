@@ -7,6 +7,12 @@ Quavel 5.6.5 (unreleased):
   Bugfixes:
     * The next track always starts after seeking close to the end of a track, in rare cases playback stopped at the end of the track, and the program could hang
 
+Quavel Android 0.11.1 (2026.12.31):
+
+  Bugfixes:
+    * The app doesn't hang anymore when Android Auto connects, the menu and the player appear there right away
+    * Android Auto doesn't show a search button anymore, which never found anything
+
 Quavel Android 0.11.0 (2026.12.31):
 
   Enhancements:
