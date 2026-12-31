@@ -68,6 +68,17 @@ private val artistSeparators = Regex("""\s*(;|\s/\s|\s+feat\.?\s+|\s+ft\.?\s+|\s
 fun splitArtists(value: String): List<String> =
     value.split(artistSeparators).map { it.trim() }.filter { it.isNotEmpty() }.ifEmpty { listOf(value) }
 
+/**
+ * Die Titel eines Ordners nach Dateiname. Enthält er genau ein Album mit eindeutigen Nummern, gelten CD- und Titelnummer:
+ * Bei mehreren CDs beginnen die Dateinamen oft auf jeder CD wieder bei 01, die Kapitel eines Hörbuchs kämen durcheinander.
+ */
+fun sortedInFolder(songs: List<Song>): List<Song> {
+    val album = songs.firstOrNull()?.album.orEmpty()
+    val oneAlbum = album.isNotBlank() && songs.all { it.album == album }
+    val numbered = songs.all { it.track > 0 } && songs.distinctBy { it.disc to it.track }.size == songs.size
+    return if (oneAlbum && numbered) songs.sortedWith(compareBy({ it.disc }, { it.track })) else songs.sortedBy { it.displayName }
+}
+
 /** Ob der Titel nur der Dateiname ist, mit oder ohne Endung; Groß- und Kleinschreibung spielt keine Rolle. */
 fun titleIsFilename(title: String, displayName: String): Boolean =
     title.equals(displayName, ignoreCase = true) || title.equals(displayName.substringBeforeLast('.'), ignoreCase = true)
@@ -147,7 +158,7 @@ class MediaStoreLibrary(private val context: Context) {
                 .map { (name, list) -> Group(name, list) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name.ifBlank { noGenre } }),
             folders = songs.groupBy { it.folder }
-                .map { (name, list) -> Group(name, list.sortedBy { it.displayName }) }
+                .map { (name, list) -> Group(name, sortedInFolder(list)) }
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }),
             loaded = true,
         )

@@ -234,8 +234,7 @@ fun App(app: AppModel = viewModel(), tagModel: TagEditorModel = viewModel()) {
                                         onBack = { stack.close(page) }, bottomPadding,
                                     )
                                     is Page.GroupPage -> {
-                                        val ids = page.group.songs.map { it.id }.toSet()
-                                        val songs = snapshot.songs.filter { it.id in ids }.ifEmpty { page.group.songs }
+                                        val songs = remember(page, snapshot) { groupSongs(page.kind, page.group, snapshot) }
                                         SongListScreen(
                                             groupTitle(page.kind, page.group).text(), groupSubtitle(page.kind, page.group), songs, null, numbered = false,
                                             playerState.current?.mediaId, actions, onBack = { stack.close(page) }, bottomPadding,

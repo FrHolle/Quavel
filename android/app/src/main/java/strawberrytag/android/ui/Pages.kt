@@ -9,6 +9,8 @@ import strawberrytag.android.UiText
 import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
 import strawberrytag.android.data.LibrarySnapshot
+import strawberrytag.android.data.Song
+import strawberrytag.android.data.sortedInFolder
 import strawberrytag.android.server.ServerAlbum
 import strawberrytag.android.server.ServerPlaylist
 
@@ -89,6 +91,13 @@ fun restorePage(key: List<String>, library: LibrarySnapshot, serverEnabled: Bool
         }
         else -> null
     }
+}
+
+/** Die Titel einer geöffneten Gruppe auf dem Stand der Bibliothek, Ordner in ihrer Reihenfolge, sonst nach Titel. */
+fun groupSongs(kind: GroupKind, group: Group, library: LibrarySnapshot): List<Song> {
+    val ids = group.songs.map { it.id }.toSet()
+    val songs = library.songs.filter { it.id in ids }.ifEmpty { group.songs }
+    return if (kind == GroupKind.Folder) sortedInFolder(songs) else songs
 }
 
 /** Löst wartende Seiten auf und lässt verschwundene weg; offene Seiten bleiben, wie sie sind. */

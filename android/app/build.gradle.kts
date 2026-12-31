@@ -12,8 +12,8 @@ android {
         // Android 11: Schreibzugriff auf fremde Musikdateien über MediaStore.createWriteRequest.
         minSdk = 30
         targetSdk = 37
-        versionCode = 20
-        versionName = "0.11.1"
+        versionCode = 21
+        versionName = "0.11.2"
     }
 
     buildTypes {
