@@ -1,0 +1,86 @@
+1.0.0 (31.12.2026)
+* Helles Farbschema, wählbar sind hell, dunkel und wie das System
+* Playlists und Favoriten auf dem Gerät, mit Import und Export als M3U
+* Android Auto: Suche, Sprachbefehle, Playlists und zusätzliche Knöpfe, auch in der Benachrichtigung
+* ReplayGain gleicht die Lautstärke je Titel oder Album an
+* Der Sleep-Timer kann am Ende des Titels oder Kapitels anhalten
+* Einstellungen übersichtlicher, Export in eine Datei und Import, Changelog in der App
+* Nicht lesbare Dateien werden gemeldet und übersprungen
+* Titel vom eigenen Server laufen auch bei ausgeschaltetem Bildschirm weiter
+* Deutlich kleiner zum Herunterladen
+
+0.11.3 (31.12.2026)
+* Neue App-Kennung: Die App wird neben einer früheren Fassung installiert
+
+0.11.2 (31.12.2026)
+* Ordner in ihrer eigenen Reihenfolge, Alben auf mehreren CDs nach CD- und Titelnummer
+
+0.11.1 (31.12.2026)
+* Die App hängt nicht mehr, wenn sich Android Auto verbindet
+
+0.11.0 (31.12.2026)
+* Neue Oberfläche mit Material 3 Expressive
+* Der Sleep-Timer zeigt die Restzeit und hält auch bei geschlossener App an
+* Bei großer Systemschrift bleiben alle Knöpfe sichtbar
+
+0.10.0 (30.12.2026)
+* Android Auto mit Musik, Hörbüchern, Hörspielen und Podcasts
+* Analyzer im Cover des Players
+
+0.9.1 (30.12.2026)
+* Verschlüsselte Sync-Ordner sind besser geschützt; alle Geräte brauchen diese Version
+
+0.9.0 (26.12.2026)
+* MIDI- und Karaoke-Dateien
+
+0.8.1 (26.12.2026)
+* Schlägt das Speichern von Tags fehl, wird die Musikdatei wiederhergestellt
+
+0.8.0 (25.12.2026)
+* A-B-Schleife und Geschwindigkeit zum Üben
+* Titel nach „Zuletzt gehört“ sortieren
+
+0.7.2 (25.12.2026)
+* Mehr Platz im Querformat
+
+0.7.1 (24.12.2026)
+* Im Tag-Editor getippter Text geht nicht mehr verloren
+
+0.7.0 (24.12.2026)
+* Tags, Songtexte und Cover von Opus-Dateien bearbeiten
+* Tags von WAV, AIFF, DSF und WMA direkt aus den Dateien
+
+0.6.1 (24.12.2026)
+* Tags direkt aus den Dateien statt aus dem Medienverzeichnis von Android
+
+0.6.0 (24.12.2026)
+* Deutsch und Englisch
+* Titel und Alben sortieren; Warteschlange verschieben, entfernen und leeren
+
+0.5.2 (24.12.2026)
+* Langer Druck auf Alben, Interpreten, Genres und Ordner öffnet ein Menü
+* Rückgängig nach dem Einreihen in die Warteschlange
+
+0.5.1 (23.12.2026)
+* Die Wiedergabe läuft weiter, wenn die App weggewischt wird
+
+0.5.0 (23.12.2026)
+* Neuer Name Quavel
+* Reiter für Hörwerke, Weiterhören, Geschwindigkeit
+* Transkripte und Songtext-Dateien, animierte Cover
+
+0.4.0 (23.12.2026)
+* Warteschlange und Stelle bleiben beim Schließen erhalten
+
+0.3.0 (16.12.2026)
+* Abgleich der Hörpositionen, auf Wunsch verschlüsselt
+* Songtexte von LRCLIB, Erkennung per Fingerabdruck
+
+0.2.0 (16.12.2026)
+* Hörbücher, Hörspiele und Podcasts merken sich die Stelle
+
+0.1.1 (12.12.2026)
+* Widget mit den Knöpfen unter dem Titel
+
+0.1.0 (12.12.2026)
+* Erste Version: Player, Tag-Editor, MusicBrainz und Widget

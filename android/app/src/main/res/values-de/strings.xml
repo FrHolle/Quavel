@@ -264,6 +264,9 @@
     <string name="version">Version %1$s</string>
     <string name="on">An</string>
     <string name="settings_replay_gain_state">ReplayGain: %1$s</string>
+    <string name="settings_changelog">Changelog</string>
+    <string name="settings_changelog_hint">Was sich je Version geändert hat</string>
+    <string name="changelog_version">%1$s · %2$s</string>
     <string name="settings_transfer_hint">Als Datei speichern oder laden</string>
     <string name="cover_colors">Farben aus dem Cover</string>
     <string name="cover_colors_hint">Die App nimmt die Farbe des laufenden Covers an.</string>

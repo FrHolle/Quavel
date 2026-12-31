@@ -1,0 +1,86 @@
+1.0.0 (2026-12-31)
+* Light theme; light, dark or like the system can be chosen
+* Playlists and favorites on the device, with import and export as M3U
+* Android Auto: search, voice commands, playlists and more buttons, also in the notification
+* ReplayGain evens out the volume per track or album
+* The sleep timer can stop at the end of the track or chapter
+* Settings arranged more clearly, export to a file and import, changelog in the app
+* Files that can't be played are reported and skipped
+* Tracks from your own server keep playing while the screen is off
+* The download is much smaller
+
+0.11.3 (2026-12-31)
+* New app ID: the app is installed next to an earlier version
+
+0.11.2 (2026-12-31)
+* Folders are shown and played in their own order, albums on several discs by disc and track number
+
+0.11.1 (2026-12-31)
+* The app no longer hangs when Android Auto connects
+
+0.11.0 (2026-12-31)
+* New look with Material 3 Expressive
+* The sleep timer shows the remaining time and also pauses when the app is closed
+* All buttons stay visible with large system fonts
+
+0.10.0 (2026-12-30)
+* Android Auto with music, audiobooks, radio plays and podcasts
+* Analyzer in the cover of the player
+
+0.9.1 (2026-12-30)
+* Encrypted sync folders are protected better; all devices need this version
+
+0.9.0 (2026-12-26)
+* MIDI and karaoke files
+
+0.8.1 (2026-12-26)
+* A music file is restored when saving its tags fails
+
+0.8.0 (2026-12-25)
+* A-B loop and speed for practising
+* Sort songs by when they were last played
+
+0.7.2 (2026-12-25)
+* Better use of the space in landscape orientation
+
+0.7.1 (2026-12-24)
+* Text typed in the tag editor no longer gets lost
+
+0.7.0 (2026-12-24)
+* Edit the tags, lyrics and covers of Opus files
+* Read the tags of WAV, AIFF, DSF and WMA from the files
+
+0.6.1 (2026-12-24)
+* Read the tags from the files instead of from the media index of Android
+
+0.6.0 (2026-12-24)
+* English and German
+* Sort songs and albums; reorder, remove and clear the queue
+
+0.5.2 (2026-12-24)
+* Long press on albums, artists, genres and folders opens a menu
+* Undo after adding to the queue
+
+0.5.1 (2026-12-23)
+* Playback continues when the app is swiped away
+
+0.5.0 (2026-12-23)
+* New name Quavel
+* Tab for audiobooks, continue listening, playback speed
+* Transcripts and lyrics files, animated covers
+
+0.4.0 (2026-12-23)
+* Queue and position are kept when the app is closed
+
+0.3.0 (2026-12-16)
+* Sync of the listening positions, encrypted if wanted
+* Lyrics from LRCLIB, recognition by fingerprint
+
+0.2.0 (2026-12-16)
+* Audiobooks, radio plays and podcasts keep their position
+
+0.1.1 (2026-12-12)
+* Widget with the buttons below the title
+
+0.1.0 (2026-12-12)
+* First version: player, tag editor, MusicBrainz and widget

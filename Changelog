@@ -19,6 +19,7 @@ Quavel Android 1.0.0 (2026.12.31):
     * The heart in the player works for the songs on the device too, the favorites are a playlist of their own. Playlists and favorites also appear in Android Auto
     * Android Auto has a search and voice commands now: "Play ... on Quavel" finds audiobooks, playlists, albums, artists, songs and genres, without a name the queue continues
     * Android Auto and the notification have more buttons: shuffle, repeat and favorite for music, 10 seconds back, 30 seconds forward and speed for audiobooks and podcasts
+    * The settings show the changelog of the app
     * The app is much smaller, the download shrinks from about 70 to 17 MB
     * The sleep timer can also stop at the end of the track or chapter
     * The volume can be evened out with ReplayGain, per track or per album, with a preamp and without clipping, also with the R128 values of Opus files. It is off by default

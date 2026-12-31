@@ -1,8 +1,8 @@
 package strawberrytag.android.ui
 
-import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.ImportExport
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -48,8 +49,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import java.time.LocalDate
@@ -58,19 +63,21 @@ import strawberrytag.android.BuildConfig
 import strawberrytag.android.R
 import strawberrytag.android.UiText
 import strawberrytag.android.analyzer.AnalyzerStyle
+import strawberrytag.android.data.AppChangelog
 import strawberrytag.android.data.SettingsTransfer
 import strawberrytag.android.playback.ReplayGainMode
 import strawberrytag.android.playback.ReplayGainSettings
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.sync.AppSync
-import strawberrytag.android.ui.theme.ThemeMode
 import strawberrytag.android.text
+import strawberrytag.android.ui.theme.ThemeMode
 import strawberrytag.android.uiText
 
 /** Seiten der Einstellungen; [Overview] führt zu den anderen. */
 enum class SettingsPage(@get:StringRes val title: Int) {
     Overview(R.string.settings), Appearance(R.string.settings_appearance), Playback(R.string.settings_playback),
     Server(R.string.own_server), Transfer(R.string.transfer_section), Permissions(R.string.settings_about),
+    Changelog(R.string.settings_changelog),
 }
 
 /** Einstellungen der App: eine kurze Übersicht mit dem jeweiligen Stand, alles Weitere auf eigenen Seiten. */
@@ -121,6 +128,7 @@ fun SettingsScreen(
                 SettingsHint(stringResource(R.string.permissions_hint))
                 PERMISSIONS.forEachIndexed { i, (name, purpose) -> GroupedRow(stringResource(name), stringResource(purpose), i, PERMISSIONS.size) }
             }
+            SettingsPage.Changelog -> ChangelogPage()
         }
     }
 }
@@ -141,6 +149,8 @@ private fun Overview(serverEnabled: Boolean, theme: ThemeMode, onPage: (Settings
     PageRow(Icons.Rounded.Dns, R.string.own_server, serverState(serverEnabled), 0, 3) { onPage(SettingsPage.Server) }
     PageRow(Icons.Rounded.ImportExport, R.string.transfer_section, stringResource(R.string.settings_transfer_hint), 1, 3) { onPage(SettingsPage.Transfer) }
     PageRow(Icons.Rounded.Info, R.string.settings_about, stringResource(R.string.version, BuildConfig.VERSION_NAME), 2, 3) { onPage(SettingsPage.Permissions) }
+    Spacer(Modifier.height(16.dp))
+    PageRow(Icons.Rounded.History, R.string.settings_changelog, stringResource(R.string.settings_changelog_hint), 0, 1) { onPage(SettingsPage.Changelog) }
 }
 
 @Composable
@@ -155,6 +165,26 @@ private fun SettingsHint(text: String) = Text(
     text, Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
 )
+
+/** Was sich je Version geändert hat; für Screenreader ist jede Version eine Überschrift. */
+@Composable
+private fun ChangelogPage() {
+    val resources = LocalResources.current
+    val changes = remember(resources) { AppChangelog.parse(resources.openRawResource(R.raw.changelog).use { it.readBytes().decodeToString() }) }
+    changes.forEach { change ->
+        Text(
+            stringResource(R.string.changelog_version, change.version, change.date),
+            Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+        )
+        change.points.forEach { point ->
+            Row(Modifier.padding(horizontal = 20.dp, vertical = 3.dp)) {
+                Text("•", Modifier.padding(end = 10.dp).clearAndSetSemantics {})
+                Text(point, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}
 
 @Composable
 private fun serverState(enabled: Boolean): String {
