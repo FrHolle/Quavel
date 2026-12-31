@@ -21,7 +21,7 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 | großes Cover, wischen für Weiter/Zurück | Cover im Vollbild-Player, mit Wischgeste |
 | wellige Fortschrittsleiste (Material 3 Expressive) | `WavySeekBar`, schwingt nur während der Wiedergabe |
 | Knöpfe mit Formwechsel, verbundene Auswahl, Gruppen in den Einstellungen (Material 3 Expressive) | `ui/Expressive.kt`; bei „Animationen entfernen“ steht alles still |
-| Sleep-Timer mit Restzeit in der Leiste des Players | `SleepTimer`, läuft im Wiedergabedienst weiter, auch wenn die App geschlossen ist |
+| Sleep-Timer mit Restzeit in der Leiste des Players | `SleepTimer`, läuft im Wiedergabedienst weiter, auch wenn die App geschlossen ist; auf Wunsch bis zum Ende des Titels oder Kapitels |
 | Mehrfachwerte bei Interpreten (`;`, `feat.`) | Interpreten-Liste teilt Mehrfachwerte auf |
 | Warteschlange als eigenes Blatt | Warteschlange: springen, am Griff verschieben, zum Entfernen wischen, leeren, mit „Rückgängig“ |
 | synchronisierte Songtexte | LRC aus den Tags (auch ID3 `SYLT`), einer Datei oder von LRCLIB, aktuelle Zeile hervorgehoben, Antippen springt |
@@ -117,12 +117,15 @@ lassen sich nicht speichern (`tagging/MidiFile.kt`, `playback/MidiExtractors.kt`
 und Tabs zum laufenden Titel und steuert die Wiedergabe. Einzustellen ist dafür hier nichts.
 
 **Android Auto:** Quavel erscheint als Medien-App im Auto, mit den Reitern „Start“ (Weiterhören, Alles zufällig,
-Zuletzt hinzugefügt), „Musik“ (Alben, Interpreten, Genres, Ordner, Titel) und „Hörwerke“. Alben und Hörwerke
+Zuletzt hinzugefügt), „Musik“ (Playlists, Alben, Interpreten, Genres, Ordner, Titel) und „Hörwerke“. Alben und Hörwerke
 erscheinen als Kacheln mit Cover, Hörwerke auch mit dem gehörten Anteil. Ein Titel spielt die Liste, aus der er stammt;
 Hörwerke gehen im Auto ohne Rückfrage an der gemerkten Stelle weiter. Lange Listen sind nach
 Anfangsbuchstaben geteilt. Die Anzeige zeichnet Android Auto selbst. Für Apps, die nicht aus dem
 Play Store kommen, müssen in den Entwicklereinstellungen von Android Auto „Unbekannte Quellen“
-erlaubt sein. Suche, Sprachbefehle und der eigene Server fehlen dort noch (`auto/`).
+erlaubt sein. Die Suche findet Hörwerke, Playlists, Alben, Interpreten, Titel und Genres; „Spiele … mit Quavel“ spielt
+den besten Treffer, ohne Namen geht es mit der Warteschlange weiter. Zusätzliche Knöpfe, auch in der Benachrichtigung:
+bei Musik Zufall, Wiederholen und Favorit, bei Hörwerken 10 Sekunden zurück, 30 Sekunden vor und Geschwindigkeit.
+Der eigene Server fehlt dort noch (`auto/`).
 
 **Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den
 Tags. Fehlt er, sucht „Bei LRCLIB suchen“ nach Titel, Interpret, Album und Länge

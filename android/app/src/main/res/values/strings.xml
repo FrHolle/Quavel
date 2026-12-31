@@ -94,6 +94,13 @@
         <item quantity="one">Stop after %1$d minute</item>
         <item quantity="other">Stop after %1$d minutes</item>
     </plurals>
+    <string name="sleep_at_end_track">Stop at the end of the track</string>
+    <string name="sleep_at_end_chapter">Stop at the end of the chapter</string>
+    <string name="sleep_at_end_short">At end</string>
+    <string name="auto_shuffle_on">Turn shuffle on</string>
+    <string name="auto_shuffle_off">Turn shuffle off</string>
+    <string name="auto_back">10 seconds back</string>
+    <string name="auto_forward">30 seconds forward</string>
     <string name="sleep_off">Timer off</string>
     <string name="timer">Timer</string>
     <string name="timer_left">%1$s left</string>

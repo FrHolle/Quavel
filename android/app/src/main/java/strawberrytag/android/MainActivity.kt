@@ -1,11 +1,13 @@
 package strawberrytag.android
 
 import android.Manifest
+import android.app.SearchManager
 import android.content.ContentResolver
 import android.content.Intent
 import android.graphics.Color.TRANSPARENT
 import android.os.Build
 import android.os.Bundle
+import android.provider.MediaStore
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -74,7 +76,7 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(granted) {
                 if (granted) {
                     app.reload()
-                    if (openOnce.takeStart()) handleViewIntent(intent)
+                    if (openOnce.takeStart()) handleIntent(intent)
                 }
             }
             if (granted) App(app, dark) else Welcome(dark) {
@@ -114,11 +116,17 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        if (handleViewIntent(intent)) openOnce.replaced()
+        if (handleIntent(intent)) openOnce.replaced()
     }
 
-    /** „Öffnen mit Quavel“ aus einer Dateiverwaltung; false, wenn der Intent etwas anderes ist. */
-    private fun handleViewIntent(intent: Intent?): Boolean {
+    /** Sprachbefehl oder „Öffnen mit Quavel“ aus einer Dateiverwaltung; false, wenn der Intent etwas anderes ist. */
+    private fun handleIntent(intent: Intent?): Boolean {
+        if (intent?.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            // Nur die Art der gesuchten Musik übernehmen, nicht alles, was der Absender mitschickt.
+            val kind = Bundle().apply { putString(MediaStore.EXTRA_MEDIA_FOCUS, intent.getStringExtra(MediaStore.EXTRA_MEDIA_FOCUS)) }
+            app.player.playFromSearch(intent.getStringExtra(SearchManager.QUERY).orEmpty().take(MAX_QUERY), kind)
+            return true
+        }
         if (intent?.action != Intent.ACTION_VIEW) return false
         // Nur content://-Adressen: Ein explizites Intent umgeht den Filter im Manifest und könnte sonst
         // die App dazu bringen, http://- oder file://-Adressen zu öffnen.
@@ -133,6 +141,7 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val STATE_OPENED = "opened"
+        const val MAX_QUERY = 200
     }
 }
 

@@ -58,8 +58,25 @@ class AbLoopPlayerTest {
         }
     } as ExoPlayer
 
+    private var sleepAtEnd = false
     private val range = MutableStateFlow(AbLoopRange())
-    private val loop = AbLoopPlayer(player, scope, range, now = { now }).also { it.attach() }
+    private val loop = AbLoopPlayer(player, scope, range, now = { now }, pauseAtEnd = { sleepAtEnd }).also { it.attach() }
+
+    @Test fun sleepTimerAndLoopShareTheSwitch() {
+        sleepAtEnd = true
+        loop.refresh()
+        assertTrue(pauseAtEnd)
+        // Eine Schleife, die entfällt, nimmt den Timer nicht mit.
+        playAt(10_000)
+        loop.setStart()
+        position = 20_000
+        loop.setEnd()
+        loop.clear()
+        assertTrue(pauseAtEnd)
+        sleepAtEnd = false
+        loop.refresh()
+        assertFalse(pauseAtEnd)
+    }
 
     @After fun stop() = scope.cancel()
 

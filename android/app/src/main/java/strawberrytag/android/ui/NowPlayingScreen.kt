@@ -342,12 +342,15 @@ fun NowPlayingScreen(
                     }
                 }
                 Box(Modifier.weight(1f)) {
+                    val atEnd by PlaybackService.sleepAtEnd.collectAsState()
+                    val endText = stringResource(if (spokenWork != null) R.string.sleep_at_end_chapter else R.string.sleep_at_end_track)
                     val left = rememberSleepLeft()?.let { formatDuration(it) }
                     BottomAction(
-                        Icons.Rounded.Bedtime, left ?: stringResource(R.string.timer), left != null, Modifier.fillMaxWidth(),
-                        description = stringResource(R.string.timer), stateText = left?.let { stringResource(R.string.timer_left, it) } ?: stringResource(R.string.off),
+                        Icons.Rounded.Bedtime, left ?: stringResource(if (atEnd) R.string.sleep_at_end_short else R.string.timer), left != null || atEnd, Modifier.fillMaxWidth(),
+                        description = stringResource(R.string.timer), stateText = left?.let { stringResource(R.string.timer_left, it) } ?: if (atEnd) endText else stringResource(R.string.off),
                     ) { sleepMenu = true }
                     DropdownMenu(sleepMenu, { sleepMenu = false }) {
+                        DropdownMenuItem(text = { Text(endText) }, onClick = { player.sleepAtEnd(); sleepMenu = false })
                         // Im Debug-Build zusätzlich 1 Minute, zum Testen.
                         val debug = (LocalContext.current.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
                         (if (debug) listOf(1, 15, 30, 45, 60, 90) else listOf(15, 30, 45, 60, 90)).forEach { m ->

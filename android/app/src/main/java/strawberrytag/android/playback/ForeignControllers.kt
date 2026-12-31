@@ -10,6 +10,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionCommands
+import strawberrytag.android.auto.AutoButtons
 
 /**
  * Der Dienst ist exportiert, damit Systemsteuerung, Sperrbildschirm, Bluetooth und Auto ihn erreichen.
@@ -27,7 +28,8 @@ internal object ForeignControllers {
         if (controller.isTrusted) {
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(
-                    MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon().add(SessionCommand.COMMAND_CODE_LIBRARY_GET_LIBRARY_ROOT).build(),
+                    MediaSession.ConnectionResult.DEFAULT_SESSION_COMMANDS.buildUpon()
+                        .add(SessionCommand.COMMAND_CODE_LIBRARY_GET_LIBRARY_ROOT).addSessionCommands(AutoButtons.commands).build(),
                 )
                 .build()
         }
@@ -62,11 +64,8 @@ internal object ForeignControllers {
         "1ca8dcc0bed3cbd872d2cb791200c0292ca9975768a82d676b8b424fb65b5295",
     ).map { hex -> hex.chunked(2).map { it.toInt(16).toByte() }.toByteArray() }
 
-    /** Alles außer der Suche: Es gibt sie noch nicht, und Android Auto zeigt sonst einen Suchknopf, der nie etwas findet. */
-    private val FULL_SESSION_COMMANDS = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
-        .remove(SessionCommand.COMMAND_CODE_LIBRARY_SEARCH)
-        .remove(SessionCommand.COMMAND_CODE_LIBRARY_GET_SEARCH_RESULT)
-        .build()
+    /** Mit Suche und den eigenen Knöpfen. */
+    private val FULL_SESSION_COMMANDS = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().addSessionCommands(AutoButtons.commands).build()
 
     /**
      * Ohne die Wurzel des Menüs weist Media3 jede Verbindung über den `MediaBrowser` ab, auch die von Quavel Noten.

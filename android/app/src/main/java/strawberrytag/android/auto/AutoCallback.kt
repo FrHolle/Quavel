@@ -4,11 +4,13 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.provider.MediaStore
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaConstants
@@ -16,7 +18,9 @@ import androidx.media3.session.MediaLibraryService.LibraryParams
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ControllerInfo
+import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
+import androidx.media3.session.SessionResult
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -42,6 +46,7 @@ import strawberrytag.android.data.PlaylistMatcher
 import strawberrytag.android.data.PlaylistStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.playback.ForeignControllers
+import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.playback.toMediaItem
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
@@ -112,14 +117,26 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
     override fun onSetMediaItems(
         mediaSession: MediaSession, controller: ControllerInfo, mediaItems: MutableList<MediaItem>, startIndex: Int, startPositionMs: Long,
     ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
-        val id = mediaItems.singleOrNull()?.takeIf { it.localConfiguration == null }?.mediaId.orEmpty()
-        if (id.isEmpty()) return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+        val item = mediaItems.singleOrNull()?.takeIf { it.localConfiguration == null }
+        val query = item?.requestMetadata?.searchQuery
+        if (item == null || (item.mediaId.isEmpty() && query == null)) return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
         return scope.future {
-            val start = tree()?.let { tree -> withContext(Dispatchers.Default) { tree.start(id) } }
+            if (query != null && query.isBlank()) resumeQueue(mediaSession.player)?.let { return@future it }
+            val start = tree()?.let { tree ->
+                withContext(Dispatchers.Default) {
+                    when {
+                        query == null -> tree.start(item.mediaId)
+                        // „Spiel Musik“ ohne Namen, und es gibt nichts fortzusetzen.
+                        query.isBlank() -> tree.start(AutoId.SHUFFLE)
+                        else -> search(tree, query, item.requestMetadata.extras)
+                    }
+                }
+            }
             if (start == null) {
                 // Media3 verwirft einen misslungenen Start ohne Meldung.
-                val message = context.getString(if (AppLibrary.canRead(context)) R.string.auto_not_found else R.string.auto_permission)
-                mediaSession.sendError(SessionError(SessionError.ERROR_BAD_VALUE, message))
+                val message = if (!AppLibrary.canRead(context)) R.string.auto_permission else if (query != null) R.string.auto_empty else R.string.auto_not_found
+                mediaSession.sendError(SessionError(SessionError.ERROR_BAD_VALUE, context.getString(message)))
+                if (ForeignControllers.isOwn(controller)) PlaybackService.report(UiText.Res(message))
                 Log.w(TAG, "Eintrag nicht gefunden")
                 throw IllegalArgumentException("unknown item")
             }
@@ -131,6 +148,47 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
             MediaSession.MediaItemsWithStartPosition(items, index, if (start.positionMs > 0) start.positionMs else C.TIME_UNSET)
         }
     }
+
+    /** Die Warteschlange an ihrer Stelle; null, wenn sie leer ist. */
+    private fun resumeQueue(player: Player): MediaSession.MediaItemsWithStartPosition? {
+        if (player.mediaItemCount == 0) return null
+        AppResume.choosePosition()
+        val items = (0 until player.mediaItemCount).map(player::getMediaItemAt)
+        return MediaSession.MediaItemsWithStartPosition(items, player.currentMediaItemIndex, if (player.playbackState == Player.STATE_ENDED) 0 else player.currentPosition)
+    }
+
+    /** Nennt der Sprachbefehl eine Art, etwa „das Album …“, geht sie vor. */
+    private fun search(tree: AutoTree, query: String, extras: Bundle?): AutoStart? {
+        val kind = when (extras?.getString(MediaStore.EXTRA_MEDIA_FOCUS)) {
+            MediaStore.Audio.Artists.ENTRY_CONTENT_TYPE -> AutoSearch.Kind.Artist
+            MediaStore.Audio.Albums.ENTRY_CONTENT_TYPE -> AutoSearch.Kind.Album
+            MediaStore.Audio.Genres.ENTRY_CONTENT_TYPE -> AutoSearch.Kind.Genre
+            else -> null
+        }
+        return AutoSearch(tree).start(query.take(MAX_QUERY), kind)
+    }
+
+    override fun onSearch(session: MediaLibrarySession, browser: ControllerInfo, query: String, params: LibraryParams?): ListenableFuture<LibraryResult<Void>> =
+        scope.future {
+            session.notifySearchResultChanged(browser, query, searchEntries(query).size, params)
+            LibraryResult.ofVoid()
+        }
+
+    override fun onGetSearchResult(
+        session: MediaLibrarySession, browser: ControllerInfo, query: String, page: Int, pageSize: Int, params: LibraryParams?,
+    ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> = scope.future {
+        val shown = searchEntries(query).drop((page.toLong() * pageSize).coerceIn(0, Int.MAX_VALUE.toLong()).toInt()).take(pageSize)
+        LibraryResult.ofItemList(shown.map { it.toItem() }, null)
+    }
+
+    private suspend fun searchEntries(query: String): List<AutoEntry> =
+        tree()?.let { tree -> withContext(Dispatchers.Default) { AutoSearch(tree).entries(query.take(MAX_QUERY)) } }.orEmpty()
+
+    /** Von [PlaybackService] gesetzt, sobald die Sitzung steht. */
+    var buttons: AutoButtons? = null
+
+    override fun onCustomCommand(session: MediaSession, controller: ControllerInfo, customCommand: SessionCommand, args: Bundle): ListenableFuture<SessionResult> =
+        Futures.immediateFuture(SessionResult(if (buttons?.run(customCommand.customAction) == true) SessionResult.RESULT_SUCCESS else SessionError.ERROR_NOT_SUPPORTED))
 
     /** Fertige Titel mit Adresse nimmt der Dienst nur von der App selbst; alle anderen wählen aus dem Menü. */
     override fun onAddMediaItems(
@@ -209,6 +267,8 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
         const val TAG = "AutoCallback"
 
         /** Unter den 10 Sekunden, die Android Auto höchstens warten soll. */
+        /** Mehr ist kein Name mehr, und die Suche soll kurz bleiben. */
+        private const val MAX_QUERY = 200
         const val LOAD_TIMEOUT_MS = 8_000L
         /** Längeres zeigt das Auto nicht, es würde nur die Antwort vergrößern. */
         const val MAX_TEXT = 120

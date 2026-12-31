@@ -81,6 +81,63 @@ class AutoTreeTest {
         assertNull(tree.children(AutoId.of(AutoId.PLAYLIST, "weg")))
     }
 
+    private fun search(songs: List<Song> = book + music, records: List<ResumeRecord> = emptyList()): AutoSearch {
+        val resolver = WorkResolver(library = songs.map { it.toWorkInput() })
+        val lists = listOf(AutoPlaylist("a", UiText.Raw("Reise"), listOf(music[1])), AutoPlaylist("favorites", UiText.Res(R.string.server_favorites), music))
+        return AutoSearch(AutoTree(library(songs), SpokenWork.fromSongs(songs, resolver) { it.toWorkInput() }, records, now, playlists = lists))
+    }
+
+    @Test fun searchRanksExactNamesFirst() {
+        assertEquals(listOf("beyonce", "live"), AutoSearch.words("Beyoncé – Live!"))
+        fun rank(query: String, name: String, more: String = "") = AutoSearch.rank(AutoSearch.words(query), name, more)
+        assertEquals(listOf(5, 4, 3, 2, 1, 0, 0), listOf(
+            rank("ac dc", "AC/DC"), rank("lied", "Lied 11"), rank("lied neu", "Das neue Lied"), rank("lied band", "Lied", "Band"),
+            rank("lied von band", "Lied", "Band"), rank("lied von anderen", "Lied", "Band"), rank("band", "Lied", "Band"),
+        ))
+        assertEquals(0, rank("x", "", ""))
+    }
+
+    @Test fun voiceCommandsFindSongsAlbumsAndArtists() {
+        val song = search().start("Lied 12 von AC/DC")!!
+        assertEquals("Lied 12", song.songs[song.index].title)
+        assertEquals(3, song.songs.size)
+        assertEquals(listOf(11L, 12L, 13L), search().start("album")!!.songs.map { it.id })
+        assertTrue(search().start("ac dc")!!.shuffle)
+        assertEquals(listOf(12L), search().start("Reise")!!.songs.map { it.id })
+        assertNull(search().start("gibt es nicht"))
+        assertNull(search().start("!?"))
+        // Genannte Art geht vor.
+        val same = listOf(song(21, "Rot", "Rot", "Pop"), song(22, "Blau", "Rot", "Rot"))
+        assertEquals(1, search(same).start("rot", AutoSearch.Kind.Genre)!!.songs.size)
+        assertEquals(2, search(same).start("rot")!!.songs.size)
+    }
+
+    @Test fun voiceCommandContinuesTheBook() {
+        assertEquals(0, search().start("Buch")!!.index)
+        val start = search(records = listOf(record(book[1], 120_000))).start("buch")!!
+        assertEquals(1, start.index)
+        assertTrue(start.chosen)
+        assertTrue(start.positionMs in 60_000..120_000)
+    }
+
+    @Test fun searchResultsAreGroupedAndUsable() {
+        val search = search()
+        val entries = search.entries("lied")
+        assertEquals(listOf(UiText.Res(R.string.tab_songs)), entries.map { it.group }.distinct())
+        assertEquals(3, entries.size)
+        val tree = tree(book + music)
+        val mixed = search.entries("al")
+        assertEquals(mixed.map { it.group }, mixed.groupBy { it.group }.values.flatten().map { it.group })
+        (entries + mixed).forEach { assertTrue(it.id, if (it.playable) tree.start(it.id) != null else tree.children(it.id) != null) }
+        assertEquals(emptyList<AutoEntry>(), search.entries(""))
+    }
+
+    @Test fun speedGoesUpInSteps() {
+        assertEquals(listOf(1.2f, 1.5f, 1.8f, 2f, 1f), listOf(1f, 1.2f, 1.5f, 1.8f, 2f).map(AutoButtons::nextSpeed))
+        assertEquals(1.5f, AutoButtons.nextSpeed(1.3f))
+        assertEquals(1f, AutoButtons.nextSpeed(3f))
+    }
+
     @Test fun rootHasAtMostFourFolders() {
         val tabs = tree(music).children(AutoId.ROOT)!!
         assertEquals(listOf(AutoId.START, AutoId.MUSIC, AutoId.WORKS), tabs.map { it.id })

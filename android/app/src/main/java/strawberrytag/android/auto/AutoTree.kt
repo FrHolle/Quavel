@@ -50,13 +50,13 @@ data class AutoPlaylist(val id: String, val title: UiText, val songs: List<Song>
  * werden nach Anfangsbuchstaben geteilt, was keine Reihenfolge nach Namen hat, in Teile zu [limit].
  */
 class AutoTree(
-    private val library: LibrarySnapshot,
-    private val works: List<SpokenWork<Song>>,
+    internal val library: LibrarySnapshot,
+    internal val works: List<SpokenWork<Song>>,
     private val records: List<ResumeRecord>,
     private val nowMs: Long,
     private val limit: Int = LIMIT,
     /** Ohne leere. */
-    private val playlists: List<AutoPlaylist> = emptyList(),
+    internal val playlists: List<AutoPlaylist> = emptyList(),
 ) {
     private class Named(val name: String, val entry: AutoEntry)
 
@@ -140,11 +140,11 @@ class AutoTree(
 
     private fun list(parts: List<String>): List<AutoEntry>? {
         // Die Favoriten stehen vorn, eine Einteilung nach Buchstaben passt hier nicht.
-        if (parts.getOrNull(1) == PLAYLISTS) return split(parts, 2, playlists.map { AutoEntry(AutoId.of(AutoId.PLAYLIST, it.id), it.title, count(it.songs)) })
+        if (parts.getOrNull(1) == PLAYLISTS) return split(parts, 2, playlists.map(::playlistEntry))
         val entries = when (parts.getOrNull(1)) {
             ALBUMS -> library.albums.map { Named(it.title, albumEntry(it)) }
-            ARTISTS -> library.artists.map { Named(it.name, AutoEntry(AutoId.of(AutoId.ARTIST, AutoId.key(it.name)), named(it.name), count(it.songs))) }
-            GENRES -> library.genres.map { Named(it.name, AutoEntry(AutoId.of(AutoId.GENRE, AutoId.key(it.name)), genreTitle(it.name), count(it.songs))) }
+            ARTISTS -> library.artists.map { Named(it.name, artistEntry(it)) }
+            GENRES -> library.genres.map { Named(it.name, genreEntry(it)) }
             FOLDERS -> library.folders.map {
                 val name = it.name.substringAfterLast('/')
                 Named(name, AutoEntry(AutoId.of(AutoId.FOLDER, AutoId.key(it.name)), named(name), UiText.Raw(it.name.substringBeforeLast('/', ""))))
@@ -170,13 +170,21 @@ class AutoTree(
         }
     }
 
-    private fun songEntry(source: List<String>, song: Song) = AutoEntry(
+    internal fun artistEntry(artist: Group) = AutoEntry(AutoId.of(AutoId.ARTIST, AutoId.key(artist.name)), named(artist.name), count(artist.songs))
+
+    internal fun genreEntry(genre: Group) = AutoEntry(AutoId.of(AutoId.GENRE, AutoId.key(genre.name)), genreTitle(genre.name), count(genre.songs))
+
+    internal fun playlistEntry(list: AutoPlaylist) = AutoEntry(AutoId.of(AutoId.PLAYLIST, list.id), list.title, count(list.songs))
+
+    internal fun workId(work: SpokenWork<Song>) = AutoId.key(work.info.work)
+
+    internal fun songEntry(source: List<String>, song: Song) = AutoEntry(
         AutoId.of(listOf(AutoId.PLAY) + source + song.id.toString()),
         if (song.title.isBlank()) UiText.Res(R.string.unknown_song) else UiText.Raw(song.title),
         UiText.Raw(song.artist), playable = true, cover = song.id,
     )
 
-    private fun albumEntry(album: Album) = AutoEntry(AutoId.of(AutoId.ALBUM, album.id.toString()), albumTitle(album), UiText.Raw(album.artist), cover = album.coverSong.id)
+    internal fun albumEntry(album: Album) = AutoEntry(AutoId.of(AutoId.ALBUM, album.id.toString()), albumTitle(album), UiText.Raw(album.artist), cover = album.coverSong.id)
 
     private fun albumTitle(album: Album) = if (album.title.isBlank()) UiText.Res(R.string.unknown_album) else UiText.Raw(album.title)
 
@@ -218,15 +226,17 @@ class AutoTree(
     private fun workEntries(): List<AutoEntry> {
         val all = works.map { it to it.status(records, nowMs) }
         return openEntries() + workKinds.flatMap { (kind, title) ->
-            all.filter { it.first.info.kind == kind }.map { (work, status) ->
-                // Eine einzelne Datei ohne gemerkte Stelle hat nichts auszuwählen.
-                val direct = work.songs.size == 1 && status.current < 0
-                AutoEntry(
-                    AutoId.of(if (direct) AutoId.RESTART else AutoId.WORK, AutoId.key(work.info.work)), UiText.Raw(work.title), UiText.Raw(work.artist),
-                    playable = direct, group = UiText.Res(title), cover = work.songs.first().id, progress = progress(work, status),
-                )
-            }
+            all.filter { it.first.info.kind == kind }.map { (work, status) -> workEntry(work, status).copy(group = UiText.Res(title)) }
         }
+    }
+
+    internal fun workEntry(work: SpokenWork<Song>, status: WorkStatus = work.status(records, nowMs)): AutoEntry {
+        // Eine einzelne Datei ohne gemerkte Stelle hat nichts auszuwählen.
+        val direct = work.songs.size == 1 && status.current < 0
+        return AutoEntry(
+            AutoId.of(if (direct) AutoId.RESTART else AutoId.WORK, workId(work)), UiText.Raw(work.title), UiText.Raw(work.artist),
+            playable = direct, cover = work.songs.first().id, progress = progress(work, status),
+        )
     }
 
     private fun progress(work: SpokenWork<Song>, status: WorkStatus): Double = when {

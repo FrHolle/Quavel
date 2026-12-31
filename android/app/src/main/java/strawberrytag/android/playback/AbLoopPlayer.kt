@@ -26,6 +26,8 @@ class AbLoopPlayer(
     private val scope: CoroutineScope,
     private val range: MutableStateFlow<AbLoopRange> = MutableStateFlow(AbLoopRange()),
     private val now: () -> Long = { System.nanoTime() / 1_000_000 },
+    /** Soll auch ohne Schleife am Ende des Titels angehalten werden? Der Player kennt dafür nur einen Schalter. */
+    private val pauseAtEnd: () -> Boolean = { false },
 ) : Player.Listener {
     private val loop = AbLoop()
     private var job: Job? = null
@@ -39,6 +41,11 @@ class AbLoopPlayer(
      */
     var isJumping = false
         private set
+
+    val isActive: Boolean get() = loop.isActive
+
+    /** Nach einer Änderung von [pauseAtEnd]. */
+    fun refresh() = update()
 
     fun attach() = player.addListener(this)
 
@@ -117,7 +124,8 @@ class AbLoopPlayer(
 
     private fun update() {
         range.value = AbLoopRange(loop.startMs, loop.endMs)
-        if (player.pauseAtEndOfMediaItems != loop.isActive) player.pauseAtEndOfMediaItems = loop.isActive
+        val pause = loop.isActive || pauseAtEnd()
+        if (player.pauseAtEndOfMediaItems != pause) player.pauseAtEndOfMediaItems = pause
         job?.cancel()
         if (!loop.isActive || !player.isPlaying) return
         job = scope.launch {

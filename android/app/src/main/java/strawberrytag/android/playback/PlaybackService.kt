@@ -33,6 +33,7 @@ import strawberrytag.android.MainActivity
 import strawberrytag.android.R
 import strawberrytag.android.UiText
 import strawberrytag.android.analyzer.AnalyzerRenderersFactory
+import strawberrytag.android.auto.AutoButtons
 import strawberrytag.android.auto.AutoCallback
 import strawberrytag.android.auto.CarState
 import strawberrytag.android.data.AppLibrary
@@ -98,8 +99,18 @@ class PlaybackService : MediaLibraryService() {
         Companion.player = player
         service = this
         sleepTimer = SleepTimer(scope, sleepFlow, player::pause)
-        val loop = AbLoopPlayer(player, scope, abLoopFlow).also { abLoop = it }
+        val loop = AbLoopPlayer(player, scope, abLoopFlow, pauseAtEnd = { sleepAtEndFlow.value }).also { abLoop = it }
         player.addListener(PlaybackProblems(player, problemFlow))
+        player.addListener(object : Player.Listener {
+            // Sleep-Timer „Ende des Titels“: Der Player hat angehalten, danach läuft es wieder normal.
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                if (!playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM && !loop.isActive) sleepAtEnd(false)
+            }
+
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_ENDED) sleepAtEnd(false)
+            }
+        })
         player.addListener(object : Player.Listener {
             override fun onEvents(player: Player, events: Player.Events) {
                 if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) keepAwake(player as ExoPlayer)
@@ -125,6 +136,7 @@ class PlaybackService : MediaLibraryService() {
         // Beim Start über das Widget oder aus dem Auto kennt sonst niemand die Alben der Bibliothek.
         AppLibrary.ensureLoaded(this)
         menu.watch(session)
+        menu.buttons = AutoButtons(this, session, scope).also { it.attach() }
         // Hörpositionen für Hörbücher und Podcasts; eigener Listener, greift auch beim Start über das Widget.
         resumeTracker = ResumeTracker(player, AppResume.store(this), scope, resolver = { AppWorks.resolver.value },
             // Im Auto wäre die Rückfrage nicht zu sehen, nur 5 Sekunden Stille.
@@ -285,6 +297,7 @@ class PlaybackService : MediaLibraryService() {
         abLoop = null
         sleepTimer?.stop()
         sleepTimer = null
+        sleepAtEndFlow.value = false
         player = null
         scope.cancel()
         PlayerWidget.update(this, WidgetState())
@@ -322,6 +335,11 @@ class PlaybackService : MediaLibraryService() {
         /** Letzter Fehler der Wiedergabe, bis die Oberfläche ihn gezeigt hat. */
         val problem: StateFlow<UiText?> = problemFlow.asStateFlow()
 
+        /** Meldet der Oberfläche, warum ein Auftrag nicht ging. */
+        fun report(text: UiText) {
+            problemFlow.value = text
+        }
+
         fun problemShown(text: UiText) {
             problemFlow.compareAndSet(text, null)
         }
@@ -333,7 +351,21 @@ class PlaybackService : MediaLibraryService() {
 
         /** Stellt den Sleep-Timer auf dem Hauptthread, null schaltet ihn aus. */
         fun sleepIn(minutes: Int?) {
+            sleepAtEnd(false)
             if (minutes == null) service?.sleepTimer?.stop() else service?.sleepTimer?.start(minutes)
+        }
+
+        private val sleepAtEndFlow = MutableStateFlow(false)
+
+        /** Ob nach dem laufenden Titel oder Kapitel angehalten wird. */
+        val sleepAtEnd: StateFlow<Boolean> = sleepAtEndFlow.asStateFlow()
+
+        /** Nach dem laufenden Titel anhalten statt nach einer Zeit, auf dem Hauptthread. */
+        fun sleepAtEnd(on: Boolean) {
+            if (on) service?.sleepTimer?.stop()
+            if (sleepAtEndFlow.value == on) return
+            sleepAtEndFlow.value = on && service != null
+            service?.abLoop?.refresh()
         }
 
         /** Die Oberfläche wurde geschlossen, auf dem Hauptthread aufrufen. */

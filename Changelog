@@ -17,6 +17,9 @@ Quavel Android 1.0.0 (unreleased):
     * The settings are tidied up: a short overview with the current state, everything else on pages of its own. The colors from the cover can be switched off, the round cover can be chosen there too
     * There are playlists on the device now, with reordering, renaming and an M3U import and export. Renamed files and changed tags are found again, missing songs stay in the list and are marked
     * The heart in the player works for the songs on the device too, the favorites are a playlist of their own. Playlists and favorites also appear in Android Auto
+    * Android Auto has a search and voice commands now: "Play ... on Quavel" finds audiobooks, playlists, albums, artists, songs and genres, without a name the queue continues
+    * Android Auto and the notification have more buttons: shuffle, repeat and favorite for music, 10 seconds back, 30 seconds forward and speed for audiobooks and podcasts
+    * The sleep timer can also stop at the end of the track or chapter
     * The volume can be evened out with ReplayGain, per track or per album, with a preamp and without clipping, also with the R128 values of Opus files. It is off by default
     * A file that can't be played is reported and skipped, after three in a row playback pauses. Without a connection to the server the app keeps trying for a while and then pauses at the same position
     * Tracks from the server keep playing while the screen is off, the Wi-Fi stays awake for them

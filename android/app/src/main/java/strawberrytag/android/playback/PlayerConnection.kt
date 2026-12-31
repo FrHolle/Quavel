@@ -63,6 +63,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     /** „Öffnen mit“ vor dem Ende des Verbindens, wird gleich danach gespielt. */
     private var pendingUri: Uri? = null
+    private var pendingSearch: Pair<String, Bundle?>? = null
 
     private val listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = publish()
@@ -78,6 +79,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             c.addListener(listener)
             publish()
             pendingUri?.let(::playUri)
+            pendingSearch?.let { (query, extras) -> playFromSearch(query, extras) }
             ticker = scope.launch {
                 while (isActive) {
                     controller?.let { p -> if (p.isPlaying) _state.update { it.copy(positionMs = p.currentPosition) } }
@@ -183,6 +185,16 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
         p.play()
     }
 
+    /** „Spiele … mit Quavel“; ohne Text geht es mit der Warteschlange weiter. Was gespielt wird, sucht der Dienst. */
+    fun playFromSearch(query: String, extras: Bundle?) {
+        val p = controller
+        pendingSearch = if (p == null) query to extras else null
+        if (p == null) return
+        p.setMediaItem(MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(query).setExtras(extras).build()).build(), false)
+        p.prepare()
+        p.play()
+    }
+
     fun togglePlay() = controller?.run { if (isPlaying || state.value.isPlaying) pause() else { if (playbackState == Player.STATE_ENDED) seekTo(0); play() } }
     fun next() = controller?.seekToNext()
     fun previous() = controller?.seekToPrevious()
@@ -248,6 +260,9 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
 
     /** Sleep-Timer: Pause nach der Zeit, null schaltet ihn aus. */
     fun sleepIn(minutes: Int?) = PlaybackService.sleepIn(minutes)
+
+    /** Sleep-Timer: Pause am Ende des laufenden Titels. */
+    fun sleepAtEnd() = PlaybackService.sleepAtEnd(true)
 }
 
 /** Aus → Warteschlange → Titel → aus. */

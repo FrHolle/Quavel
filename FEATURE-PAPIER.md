@@ -467,6 +467,12 @@ dem Pfad, dann nach ID und Länge, dann nach Titel, Interpret und Länge; bei je
 M3U (`data/M3u.kt`): Export in UTF-8, im gemeinsamen Speicher mit Pfaden relativ zur Datei. Der Import vergleicht die Pfade vom
 Ende her und nutzt Länge und Titel, wenn der Dateiname nicht eindeutig ist. Verschieben wie in der Warteschlange (`ui/Reorder.kt`).
 
+Android Auto: Suche und Sprachbefehle (`auto/AutoSearch.kt`), genaue Namen zuerst, bei gleichem Rang Hörwerk vor Playlist,
+Album, Interpret, Titel und Genre. Interpreten und Genres laufen zufällig, ein Titel spielt sein Album weiter. Ohne Namen geht es
+mit der Warteschlange weiter, ist sie leer, mit aller Musik zufällig. Zusätzliche Knöpfe (`auto/AutoButtons.kt`) gelten für alle
+Gegenstellen und stehen deshalb auch in der Benachrichtigung. Der Sleep-Timer hält auf Wunsch am Ende des Titels an; er teilt sich
+den Schalter des Players mit der A-B-Schleife (`playback/AbLoopPlayer.kt`).
+
 Fehler der Wiedergabe (`playback/PlaybackProblems.kt`): Defekte oder fehlende Dateien werden gemeldet und übersprungen, nach drei
 in Folge hält die Wiedergabe an. Bei fehlender Verbindung zum Server wird das Laden bis zu 15-mal wiederholt, danach hält sie an der
 Stelle an. Für Titel vom Server bleibt auch das WLAN wach.

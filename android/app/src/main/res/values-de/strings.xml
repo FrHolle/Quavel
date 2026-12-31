@@ -94,6 +94,13 @@
         <item quantity="one">Nach %1$d Minute anhalten</item>
         <item quantity="other">Nach %1$d Minuten anhalten</item>
     </plurals>
+    <string name="sleep_at_end_track">Am Ende des Titels anhalten</string>
+    <string name="sleep_at_end_chapter">Am Ende des Kapitels anhalten</string>
+    <string name="sleep_at_end_short">Am Ende</string>
+    <string name="auto_shuffle_on">Zufall einschalten</string>
+    <string name="auto_shuffle_off">Zufall ausschalten</string>
+    <string name="auto_back">10 Sekunden zurück</string>
+    <string name="auto_forward">30 Sekunden vor</string>
     <string name="sleep_off">Timer aus</string>
     <string name="timer">Timer</string>
     <string name="timer_left">noch %1$s</string>
