@@ -453,6 +453,9 @@ in der Ordnerauswahl nur, wenn seine App die Auswahl ganzer Ordner unterstützt.
 Helles Farbschema (`android/…/ui/theme/Theme.kt`), wählbar sind hell, dunkel und wie das System (Vorgabe). Auch hell kommen die
 Farben aus dem Cover, abgedunkelt auf einen Kontrast von mindestens 4,5:1.
 
+Einstellungen neu geordnet (`android/…/ui/SettingsScreen.kt`): Übersicht mit dem jeweiligen Stand, dahinter je eine Seite für
+Darstellung, Wiedergabe, Server, Sicherung und Berechtigungen. „Farben aus dem Cover“ und das runde Cover sind dort Schalter.
+
 Lautstärkeangleich mit ReplayGain (`android/…/playback/ReplayGain.kt`): Titel oder Album, Vorverstärkung −6 bis +6 dB. Die Werte
 kommen aus den Metadaten, die der Player beim Öffnen liest (ID3 `TXXX`, Vorbis Comments, MP4, bei Opus `R128_*`), und wirken als
 Teil der Tonausgabe genau ab der Titelgrenze. Der Spitzenwert begrenzt die Verstärkung, ohne ihn wird nicht verstärkt. Die App

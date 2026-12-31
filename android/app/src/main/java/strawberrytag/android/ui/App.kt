@@ -96,6 +96,8 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
     var spokenSettings by rememberSaveable { mutableStateOf(false) }
     val prompt by AppResume.prompt.collectAsState()
     var settings by rememberSaveable { mutableStateOf(false) }
+    var settingsPage by rememberSaveable { mutableStateOf(SettingsPage.Overview) }
+    var coverColors by remember { mutableStateOf(app.prefs.coverColors) }
     val serverState by app.server.state.collectAsState()
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
     var coverAnalyzer by remember { mutableStateOf(app.prefs.coverAnalyzer) }
@@ -128,7 +130,7 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
     // Farben aus dem Cover des laufenden Titels.
     val currentUri = artworkUriFor(playerState.current?.mediaId) ?: playerState.current?.uri
     val coverBitmap = rememberArtwork(currentUri, 128, playerState.artworkData)
-    val seed = remember(coverBitmap) { if (app.prefs.coverColors) seedFromCover(coverBitmap) else null }
+    val seed = remember(coverBitmap, coverColors) { if (coverColors) seedFromCover(coverBitmap) else null }
     val currentSong = playerState.current?.mediaId?.let(app::songById)
 
     // Titel vom eigenen Server: Favorit und Playlist im Player.
@@ -258,7 +260,7 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
                                             0 -> LibraryScreen(
                                                 snapshot, playerState.current?.mediaId, actions, bottomPadding,
                                                 onOpenSync = { syncSettings = true },
-                                                onOpenSettings = { settings = true },
+                                                onOpenSettings = { settingsPage = SettingsPage.Overview; settings = true },
                                                 covered = covered,
                                                 songSort = songSort, onSongSort = { songSort = it; app.prefs.songSort = it },
                                                 albumSort = albumSort, onAlbumSort = { albumSort = it; app.prefs.albumSort = it },
@@ -316,6 +318,8 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
                 AnimatedVisibility(settings, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
                         SettingsScreen(
+                            page = settingsPage,
+                            onPage = { settingsPage = it },
                             serverEnabled = serverState.enabled,
                             onClose = { settings = false },
                             onOpenServer = { serverSettings = true },
@@ -323,11 +327,16 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
                             onOpenSpokenWorks = { spokenSettings = true },
                             theme = theme,
                             onThemeChange = app::setTheme,
+                            coverColors = coverColors,
+                            onCoverColorsChange = { coverColors = it; app.prefs.coverColors = it },
+                            spinningDisc = spinning,
+                            onSpinningDiscChange = { spinning = it; app.prefs.spinningDisc = it },
                             coverAnalyzer = coverAnalyzer,
                             onCoverAnalyzerChange = { coverAnalyzer = it; app.prefs.coverAnalyzer = it },
                             onSettingsImported = {
                                 spinning = app.prefs.spinningDisc
                                 coverAnalyzer = app.prefs.coverAnalyzer
+                                coverColors = app.prefs.coverColors
                                 songSort = app.prefs.songSort
                                 albumSort = app.prefs.albumSort
                                 app.setTheme(app.prefs.themeMode)
@@ -371,7 +380,7 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
         }
 
         BackHandler(enabled = !editing && (covered || stack.isNotEmpty())) {
-            if (serverSettings) serverSettings = false else if (spokenSettings) spokenSettings = false else if (syncSettings) syncSettings = false else if (settings) settings = false else if (nowPlaying) nowPlaying = false else stack.removeLastOrNull()
+            if (serverSettings) serverSettings = false else if (spokenSettings) spokenSettings = false else if (syncSettings) syncSettings = false else if (settings && settingsPage != SettingsPage.Overview) settingsPage = SettingsPage.Overview else if (settings) settings = false else if (nowPlaying) nowPlaying = false else stack.removeLastOrNull()
         }
     }
 }

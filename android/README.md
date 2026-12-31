@@ -49,7 +49,7 @@ Code: `data/AnimatedImage.kt` (Erkennung), `data/FrameSources.kt`,
 `data/CoverAnimation.kt`, `data/ExtraFormats.kt`, `ui/PlayerArtwork.kt`.
 
 **Analyzer im Cover:** Am unteren Rand des Covers im Vollbild-Player, sonst ist die Ebene durchsichtig.
-Unter „Player“ in den Einstellungen stehen „Aus“, Balken (Vorgabe) und die Arten vom Desktop zur Wahl:
+Unter „Darstellung“ in den Einstellungen stehen „Aus“, Balken (Vorgabe) und die Arten vom Desktop zur Wahl:
 
 | Art | Darstellung | Anders als am Desktop |
 |---|---|---|
@@ -174,7 +174,7 @@ nach Pause oder Stopp, wenn die App in den Hintergrund geht, und alle 5
 Minuten, solange sie läuft. Format: `../docs/sync-format-v1.md`, Code:
 `app/src/main/java/strawberrytag/android/sync/`.
 
-**Eigener Server (optional, aus):** In den Einstellungen (Zahnrad) unter „Eigenen Server einrichten“
+**Eigener Server (optional, aus):** In den Einstellungen (Zahnrad) unter „Eigener Server“
 einen Server mit Subsonic-Schnittstelle einrichten.
 Hat der Server ein eigenes „Subsonic API password“, dieses aus den Einstellungen nehmen,
 nicht das Kontopasswort. Danach gibt es den Bereich „Server“ mit Alben und Suche.
@@ -189,7 +189,7 @@ kleines Wolken-Symbol zeigt Titel vom Server, auch im Widget.
 Code: `app/src/main/java/strawberrytag/android/server/`.
 
 **Einstellungen exportieren und importieren:** In den Einstellungen (Zahnrad) unter „Einstellungen sichern“.
-Der Export ist eine JSON-Datei mit Player, Sortierung, Aktionen und Mustern für Tags, Erkennung der Hörwerke
+Der Export ist eine JSON-Datei mit Darstellung, Wiedergabe, Sortierung, Aktionen und Mustern für Tags, Erkennung der Hörwerke
 und Streaming-Qualität. Zugangsdaten, AcoustID-Schlüssel, Sync-Ordner und Hörpositionen sind nicht dabei und
 bleiben beim Import unverändert. Der Import fragt vorher nach und übernimmt nur bekannte, gültige Werte. Exporte
 vom Desktop lassen sich nicht einlesen (`data/SettingsTransfer.kt`).

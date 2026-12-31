@@ -239,7 +239,7 @@
     <!-- Einstellungen -->
     <string name="own_server">Eigener Server</string>
     <string name="server_set_up">Eigenen Server einrichten</string>
-    <string name="server_hint">Optional: Musik streamen, die auf einem eigenen Musikserver liegt, z. B. Navidrome, Funkwhale oder Gonic. Musik auf diesem Gerät läuft auch ohne. Reiner Cloud-Speicher reicht nicht, der Server braucht eine Subsonic-Schnittstelle. Auch der Abgleich der Hörpositionen braucht keinen Server, siehe unten „Mit anderen Geräten abgleichen“.</string>
+    <string name="server_hint">Optional: Musik streamen, die auf einem eigenen Musikserver liegt, z. B. Navidrome, Funkwhale oder Gonic. Musik auf diesem Gerät läuft auch ohne. Reiner Cloud-Speicher reicht nicht, der Server braucht eine Subsonic-Schnittstelle. Auch der Abgleich der Hörpositionen braucht keinen Server, siehe „Mit anderen Geräten abgleichen“ in der Übersicht der Einstellungen.</string>
     <string name="server_connected_to">Verbunden mit %1$s</string>
     <string name="scrobble">Gehörtes an den Server melden</string>
     <string name="scrobble_hint">Meldet Titel vom Server als gehört, wenn sie zur Hälfte oder 4 Minuten gelaufen sind (Scrobbeln). Dann stimmen dort „Zuletzt gehört“ und die Statistik.</string>
@@ -250,7 +250,18 @@
     <string name="quality_original">Original</string>
     <string name="quality_kbps">%1$d kbps</string>
     <string name="quality_permission">Berechtigung „Netzwerkstatus“: Nur dafür prüft die App vor jedem Titel vom Server, ob die Verbindung über WLAN oder über mobile Daten läuft (getaktete Netze wie ein Hotspot zählen als mobil). Sie liest dabei keine Netzwerknamen, Standorte oder anderen Daten. Android erteilt diese Berechtigung ohne Rückfrage.</string>
-    <string name="settings_player">Player</string>
+    <string name="settings_theme">Farbschema</string>
+    <string name="settings_cover">Cover</string>
+    <string name="settings_playback">Wiedergabe</string>
+    <string name="settings_about">Über Quavel und Berechtigungen</string>
+    <string name="version">Version %1$s</string>
+    <string name="on">An</string>
+    <string name="settings_replay_gain_state">ReplayGain: %1$s</string>
+    <string name="settings_transfer_hint">Als Datei speichern oder laden</string>
+    <string name="cover_colors">Farben aus dem Cover</string>
+    <string name="cover_colors_hint">Die App nimmt die Farbe des laufenden Covers an.</string>
+    <string name="settings_spinning">Rundes Cover, das sich dreht</string>
+    <string name="settings_spinning_hint">Wie eine CD, im großen Player.</string>
     <string name="settings_appearance">Darstellung</string>
     <string name="theme_system">Wie System</string>
     <string name="theme_light">Hell</string>
@@ -277,12 +288,10 @@
     <string name="analyzer_waverubber">WaveRubber</string>
     <string name="analyzer_rainbow_cat">Regenbogen mit Katze</string>
     <string name="analyzer_rainbow_comet">Regenbogen mit Komet</string>
-    <string name="settings_spoken_section">Hörbücher, Hörspiele und Podcasts</string>
-    <string name="settings_spoken_hint">Erkennung nach Genre und Ordner, Rückfrage, Fristen</string>
+    <string name="settings_spoken_hint">Erkennung, Rückfrage, Fristen</string>
     <string name="settings_sync">Mit anderen Geräten abgleichen</string>
-    <string name="settings_sync_hint">Über einen gemeinsamen Ordner, z. B. mit Nextcloud, ownCloud, Google Drive oder Syncthing</string>
     <string name="transfer_section">Einstellungen sichern</string>
-    <string name="transfer_hint">Dabei: Player, Sortierung, Aktionen und Muster für Tags, Erkennung der Hörwerke mit markierten Alben und Ordnern, Streaming-Qualität. Nicht dabei: Zugangsdaten des Servers, AcoustID-Schlüssel, Sync-Ordner und Hörpositionen.</string>
+    <string name="transfer_hint">Dabei: Darstellung, Wiedergabe, Sortierung, Aktionen und Muster für Tags, Erkennung der Hörwerke mit markierten Alben und Ordnern, Streaming-Qualität. Nicht dabei: Zugangsdaten des Servers, AcoustID-Schlüssel, Sync-Ordner und Hörpositionen.</string>
     <string name="transfer_export">Einstellungen exportieren</string>
     <string name="transfer_export_hint">In eine Datei speichern, z. B. für ein neues Gerät</string>
     <string name="transfer_import">Einstellungen importieren</string>

@@ -239,7 +239,7 @@
     <!-- Einstellungen -->
     <string name="own_server">Your own server</string>
     <string name="server_set_up">Set up your own server</string>
-    <string name="server_hint">Optional: stream music that is on your own music server, e.g. Navidrome, Funkwhale or Gonic. Music on this device plays without it. Plain cloud storage is not enough, the server needs a Subsonic API. Syncing audiobook positions does not need a server either, see “Sync with other devices” below.</string>
+    <string name="server_hint">Optional: stream music that is on your own music server, e.g. Navidrome, Funkwhale or Gonic. Music on this device plays without it. Plain cloud storage is not enough, the server needs a Subsonic API. Syncing audiobook positions does not need a server either, see “Sync with other devices” in the overview of the settings.</string>
     <string name="server_connected_to">Connected to %1$s</string>
     <string name="scrobble">Report plays to the server</string>
     <string name="scrobble_hint">Reports songs from the server as played after half of the song or 4 minutes (scrobbling). This keeps “Recently played” and the statistics there correct.</string>
@@ -250,7 +250,18 @@
     <string name="quality_original">Original</string>
     <string name="quality_kbps">%1$d kbps</string>
     <string name="quality_permission">“Network state” permission: only for this, the app checks before each song from the server whether the connection uses Wi-Fi or mobile data (metered networks such as a hotspot count as mobile). It reads no network names, locations or other data. Android grants this permission without asking.</string>
-    <string name="settings_player">Player</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_cover">Cover</string>
+    <string name="settings_playback">Playback</string>
+    <string name="settings_about">About and permissions</string>
+    <string name="version">Version %1$s</string>
+    <string name="on">On</string>
+    <string name="settings_replay_gain_state">ReplayGain: %1$s</string>
+    <string name="settings_transfer_hint">Save as a file or load one</string>
+    <string name="cover_colors">Colors from the cover</string>
+    <string name="cover_colors_hint">The app takes on the color of the current cover.</string>
+    <string name="settings_spinning">Round, spinning cover</string>
+    <string name="settings_spinning_hint">Like a CD, in the full-screen player.</string>
     <string name="settings_appearance">Appearance</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
@@ -277,12 +288,10 @@
     <string name="analyzer_waverubber">WaveRubber</string>
     <string name="analyzer_rainbow_cat">Rainbow with cat</string>
     <string name="analyzer_rainbow_comet">Rainbow with comet</string>
-    <string name="settings_spoken_section">Audiobooks, radio plays and podcasts</string>
-    <string name="settings_spoken_hint">Recognition by genre and folder, prompt, expiry</string>
+    <string name="settings_spoken_hint">Recognition, prompt, expiry</string>
     <string name="settings_sync">Sync with other devices</string>
-    <string name="settings_sync_hint">Through a shared folder, e.g. with Nextcloud, ownCloud, Google Drive or Syncthing</string>
     <string name="transfer_section">Back up settings</string>
-    <string name="transfer_hint">Included: player, sorting, actions and patterns for tags, recognition of audiobooks with marked albums and folders, streaming quality. Not included: login data of the server, AcoustID key, sync folder and listening positions.</string>
+    <string name="transfer_hint">Included: appearance, playback, sorting, actions and patterns for tags, recognition of audiobooks with marked albums and folders, streaming quality. Not included: login data of the server, AcoustID key, sync folder and listening positions.</string>
     <string name="transfer_export">Export settings</string>
     <string name="transfer_export_hint">Save to a file, e.g. for a new device</string>
     <string name="transfer_import">Import settings</string>
