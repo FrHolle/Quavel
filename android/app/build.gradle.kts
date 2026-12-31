@@ -8,18 +8,19 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "strawberrytag.android"
+        // Seit 0.11.3, vorher strawberrytag.android. Die Pakete im Code (namespace) behalten den alten Namen.
+        applicationId = "quavel.android"
         // Android 11: Schreibzugriff auf fremde Musikdateien über MediaStore.createWriteRequest.
         minSdk = 30
         targetSdk = 37
-        versionCode = 21
-        versionName = "0.11.2"
+        versionCode = 22
+        versionName = "0.11.3"
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Zunächst der Debug-Schlüssel, die fertige APK wird danach mit dem eigenen Schlüssel neu signiert (Schlüsselrotation).
+            // Zunächst der Debug-Schlüssel, die fertige APK wird danach mit dem eigenen Schlüssel neu signiert.
             // Herausgegeben wird der Release-Build: Im Debug-Build dauert die Schlüsselableitung (scrypt) für den Sync-Ordner Minuten statt Sekunden,
             // und die App-Daten wären über adb auslesbar.
             signingConfig = signingConfigs.getByName("debug")

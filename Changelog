@@ -7,6 +7,11 @@ Quavel 5.6.5 (unreleased):
   Bugfixes:
     * The next track always starts after seeking close to the end of a track, in rare cases playback stopped at the end of the track, and the program could hang
 
+Quavel Android 0.11.3 (2026.12.31):
+
+  Other:
+    * The app ID is now "quavel.android" instead of "strawberrytag.android". Android treats it as a new app: it is installed next to an earlier version and starts without its settings. Listening positions come back through the sync folder
+
 Quavel Android 0.11.2 (2026.12.31):
 
   Bugfixes:

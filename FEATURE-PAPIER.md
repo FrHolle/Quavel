@@ -443,6 +443,11 @@ Deadlock beim Aufbau des nächsten Titels in `playbin3` behoben (`gstenginepipel
 Zustandssperre des neuen `parsebin` schon beim Hinzufügen, bevor ein Zustandswechsel auf einem anderen Thread es starten kann.
 Test: `GstEnginePipelineTest.SourceParsebinIsOnlyStartedByStreamingThread`.
 
+### Android 0.11.3 (31.12.2026)
+
+App-Kennung `quavel.android` statt `strawberrytag.android` (`applicationId`). Für Android ist das eine neue App, Einstellungen und
+Berechtigungen der alten gehen nicht über. Die Pakete im Code (`namespace`) heißen weiter `strawberrytag.android`.
+
 ### Android 0.11.2 (31.12.2026)
 
 Reihenfolge in Ordnern: CD- und Titelnummer, wenn der Ordner genau ein Album mit eindeutigen Nummern enthält, sonst Dateiname

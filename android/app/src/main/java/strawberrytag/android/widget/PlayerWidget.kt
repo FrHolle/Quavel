@@ -130,9 +130,9 @@ class WidgetActionReceiver : BroadcastReceiver() {
     }
 
     companion object {
-        const val PLAY_PAUSE = "strawberrytag.android.widget.PLAY_PAUSE"
-        const val NEXT = "strawberrytag.android.widget.NEXT"
-        const val PREVIOUS = "strawberrytag.android.widget.PREVIOUS"
+        const val PLAY_PAUSE = "quavel.android.widget.PLAY_PAUSE"
+        const val NEXT = "quavel.android.widget.NEXT"
+        const val PREVIOUS = "quavel.android.widget.PREVIOUS"
     }
 }
 
