@@ -461,6 +461,12 @@ kommen aus den Metadaten, die der Player beim Öffnen liest (ID3 `TXXX`, Vorbis 
 Teil der Tonausgabe genau ab der Titelgrenze. Der Spitzenwert begrenzt die Verstärkung, ohne ihn wird nicht verstärkt. Die App
 misst nicht selbst.
 
+Playlists auf dem Gerät (`android/…/data/Playlists.kt`, `PlaylistStore.kt`, `ui/PlaylistScreens.kt`) mit den Favoriten als fester
+erster Liste, gespeichert in `playlists.json`. Ein Eintrag merkt sich ID, Pfad, Titel, Interpret und Länge. Gesucht wird erst nach
+dem Pfad, dann nach ID und Länge, dann nach Titel, Interpret und Länge; bei jedem Einlesen wird der gefundene Stand übernommen.
+M3U (`data/M3u.kt`): Export in UTF-8, im gemeinsamen Speicher mit Pfaden relativ zur Datei. Der Import vergleicht die Pfade vom
+Ende her und nutzt Länge und Titel, wenn der Dateiname nicht eindeutig ist. Verschieben wie in der Warteschlange (`ui/Reorder.kt`).
+
 Fehler der Wiedergabe (`playback/PlaybackProblems.kt`): Defekte oder fehlende Dateien werden gemeldet und übersprungen, nach drei
 in Folge hält die Wiedergabe an. Bei fehlender Verbindung zum Server wird das Laden bis zu 15-mal wiederholt, danach hält sie an der
 Stelle an. Für Titel vom Server bleibt auch das WLAN wach.

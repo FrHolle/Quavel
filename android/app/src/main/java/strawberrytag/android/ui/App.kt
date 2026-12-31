@@ -66,6 +66,8 @@ import strawberrytag.android.text
 import strawberrytag.android.analyzer.AnalyzerStyle
 import strawberrytag.android.data.Album
 import strawberrytag.android.data.Group
+import strawberrytag.android.data.PlaylistMatcher
+import strawberrytag.android.data.PlaylistStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.playback.Enqueued
 import strawberrytag.android.playback.PlaybackService
@@ -141,8 +143,14 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
     val serverTrackId = playerState.current?.uri?.let(ServerAccess::trackId)?.takeIf { serverState.enabled }
     // Favoriten laden, sobald ein Titel vom Server läuft, damit das Herz stimmt.
     LaunchedEffect(serverTrackId != null) { if (serverTrackId != null && serverState.starred == null) app.server.loadStarred() }
-    val serverTrack = serverTrackId?.let { id ->
-        ServerTrackUi(
+    // Playlists und Favoriten auf dem Gerät.
+    val playlistStore = remember { PlaylistStore.get(context) }
+    val playlists by playlistStore.lists.collectAsState()
+    val matcher = remember(snapshot) { PlaylistMatcher(snapshot.songs) }
+    val favorites = remember(playlists, matcher) { playlists.first { it.isFavorites }.entries.mapNotNullTo(HashSet()) { matcher.find(it)?.id } }
+    var addToPlaylist by remember { mutableStateOf<List<Song>>(emptyList()) }
+    val track = serverTrackId?.let { id ->
+        TrackUi(
             favorite = id in serverState.starredIds,
             onToggleFavorite = {
                 scope.launch {
@@ -151,6 +159,8 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
             },
             onAddToPlaylist = { app.server.loadPlaylists(); playlistDialogFor = id },
         )
+    } ?: currentSong?.let { song ->
+        TrackUi(song.id in favorites, { playlistStore.setFavorite(song, song.id !in favorites) }, { addToPlaylist = listOf(song) })
     }
 
     // Fehler der Wiedergabe. Als Toast, weil er auch über dem großen Player zu sehen sein muss.
@@ -182,6 +192,7 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
             override fun playWork(songs: List<Song>, index: Int, positionMs: Long) = app.player.playWork(songs, index, positionMs)
             override fun playNext(songs: List<Song>) = showEnqueued(app.player.playNext(songs))
             override fun enqueue(songs: List<Song>) = showEnqueued(app.player.enqueue(songs))
+            override fun addToPlaylist(songs: List<Song>) { addToPlaylist = songs.filterNot { it.isServer } }
             override fun editTags(songs: List<Song>) {
                 // Titel vom Server lassen sich nicht bearbeiten, nur Dateien auf dem Gerät.
                 val local = songs.filterNot { it.isServer }
@@ -238,6 +249,15 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
                                             onBack = { stack.close(page) }, bottomPadding, canTreatAs = true,
                                         )
                                     }
+                                    is Page.PlaylistPage -> {
+                                        val list = playlists.firstOrNull { it.id == page.id }
+                                        if (list != null) PlaylistScreen(list, matcher, playerState.current?.mediaId, actions, onBack = { stack.close(page) }, bottomPadding)
+                                        else LaunchedEffect(Unit) {
+                                            // Gelöscht, oder nach dem Neustart noch nicht gelesen.
+                                            playlistStore.awaitRead()
+                                            if (playlistStore.lists.value.none { it.id == page.id }) stack.remove(page)
+                                        }
+                                    }
                                     is Page.ServerPlaylistPage -> ServerPlaylistScreen(
                                         app.server, page.playlist, playerState.current?.mediaId, actions,
                                         onBack = { stack.close(page) }, bottomPadding,
@@ -264,6 +284,9 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
                                                 covered = covered,
                                                 songSort = songSort, onSongSort = { songSort = it; app.prefs.songSort = it },
                                                 albumSort = albumSort, onAlbumSort = { albumSort = it; app.prefs.albumSort = it },
+                                                playlists = { query, padding ->
+                                                    PlaylistsTab(playlists, snapshot.songs, matcher, query, padding, actions, onOpen = { stack.add(Page.PlaylistPage(it.id)) })
+                                                },
                                                 server = if (!serverState.enabled) null else { query, padding ->
                                                     ServerLibraryTab(
                                                         app.server, serverState, query, playerState.current?.mediaId, actions, padding,
@@ -304,7 +327,7 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
                         analyzer = if (editing || settings) AnalyzerStyle.Off else coverAnalyzer,
                         onCollapse = { nowPlaying = false },
                         onEditTags = { actions.editTags(listOf(it)) },
-                        serverTrack = serverTrack,
+                        track = track,
                     )
                 }
 
@@ -369,13 +392,28 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
         prompt?.let { Box(Modifier.fillMaxSize().navigationBarsPadding().padding(bottom = if (compact) 84.dp else 168.dp), contentAlignment = Alignment.BottomCenter) { ResumePromptCard(it) } }
 
         playlistDialogFor?.let { id ->
-            AddToPlaylistDialog(
-                serverState.playlists,
-                onPick = { playlist, name ->
+            PlaylistPicker(
+                serverState.playlists?.map { it.name.ifBlank { stringResource(R.string.unnamed) } to it.songCount }, stringResource(R.string.playlists_empty),
+                onPick = { index, name ->
+                    val playlist = index?.let { serverState.playlists?.getOrNull(it) }
                     playlistDialogFor = null
                     scope.launch { Toast.makeText(context, app.server.addToPlaylist(listOf(id), playlist, name).resolve(resources), Toast.LENGTH_SHORT).show() }
                 },
                 onDismiss = { playlistDialogFor = null },
+            )
+        }
+
+        if (addToPlaylist.isNotEmpty()) {
+            val titles = playlists.map { it.title() }
+            PlaylistPicker(
+                playlists.mapIndexed { i, list -> titles[i] to list.entries.size }, stringResource(R.string.playlists_none),
+                onPick = { index, name ->
+                    if (index == null) playlistStore.create(name, addToPlaylist) else playlistStore.add(playlists[index].id, addToPlaylist)
+                    addToPlaylist = emptyList()
+                    val message = if (index == null) resources.getString(R.string.playlist_created, name.trim()) else resources.getString(R.string.playlist_added, titles[index])
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                },
+                onDismiss = { addToPlaylist = emptyList() },
             )
         }
 

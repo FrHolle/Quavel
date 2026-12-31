@@ -34,12 +34,12 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.DropdownMenu
@@ -98,6 +98,7 @@ interface LibraryActions {
     fun playWork(songs: List<Song>, index: Int, positionMs: Long)
     fun playNext(songs: List<Song>)
     fun enqueue(songs: List<Song>)
+    fun addToPlaylist(songs: List<Song>)
     fun editTags(songs: List<Song>)
     fun openAlbum(album: Album)
     fun openGroup(kind: GroupKind, group: Group)
@@ -105,7 +106,7 @@ interface LibraryActions {
 
 /** Reiter der Bibliothek in der Reihenfolge der Anzeige. */
 private enum class LibraryTab(@get:StringRes val label: Int) {
-    Songs(R.string.tab_songs), SpokenWorks(R.string.spoken_word), Albums(R.string.tab_albums), Artists(R.string.tab_artists),
+    Songs(R.string.tab_songs), Playlists(R.string.tab_playlists), SpokenWorks(R.string.spoken_word), Albums(R.string.tab_albums), Artists(R.string.tab_artists),
     Genres(R.string.tab_genres), Folders(R.string.tab_folders), Server(R.string.tab_server)
 }
 
@@ -124,6 +125,7 @@ fun LibraryScreen(
     onSongSort: (SongSort) -> Unit = {},
     albumSort: AlbumSort = AlbumSort.Name,
     onAlbumSort: (AlbumSort) -> Unit = {},
+    playlists: @Composable (query: String, padding: PaddingValues) -> Unit = { _, _ -> },
     server: (@Composable (query: String, padding: PaddingValues) -> Unit)? = null,
 ) {
     // Der Bereich „Server“ erscheint nur, wenn die Anbindung eingeschaltet ist.
@@ -172,6 +174,7 @@ fun LibraryScreen(
                 onPlay = { actions.play(selected); selection = emptySet() },
                 onPlayNext = { actions.playNext(selected); selection = emptySet() },
                 onEnqueue = { actions.enqueue(selected); selection = emptySet() },
+                onPlaylist = { actions.addToPlaylist(selected); selection = emptySet() },
                 onTags = { actions.editTags(selected); selection = emptySet() },
             )
         } else {
@@ -232,6 +235,7 @@ fun LibraryScreen(
                     )
                 }
             }
+            LibraryTab.Playlists -> playlists(q, contentPadding)
             LibraryTab.SpokenWorks -> SpokenWorksTab(works, q, contentPadding, actions)
             LibraryTab.Albums -> AlbumGrid(sortedAlbums.filter { q.isEmpty() || it.title.contains(q, true) || it.artist.contains(q, true) }, q, albumSort, onAlbumSort, contentPadding, actions)
             LibraryTab.Artists -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, q, GroupKind.Artist, Icons.Rounded.Person, contentPadding, actions)
@@ -250,16 +254,23 @@ private fun Set<Long>.toggle(id: Long) = if (id in this) this - id else this + i
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SelectionBar(count: Int, onClear: () -> Unit, onPlay: () -> Unit, onPlayNext: () -> Unit, onEnqueue: () -> Unit, onTags: () -> Unit) {
+private fun SelectionBar(count: Int, onClear: () -> Unit, onPlay: () -> Unit, onPlayNext: () -> Unit, onEnqueue: () -> Unit, onPlaylist: () -> Unit, onTags: () -> Unit) {
+    var menu by remember { mutableStateOf(false) }
     TopAppBar(
         title = { Text("$count", maxLines = 1) },
         navigationIcon = { IconButton(onClick = onClear) { Icon(Icons.Rounded.Close, stringResource(R.string.clear_selection)) } },
         actions = {
             IconButton(onClick = onPlay) { Icon(Icons.Rounded.PlayArrow, stringResource(R.string.play)) }
-            IconButton(onClick = onPlayNext) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.play_next)) }
-            IconButton(onClick = onEnqueue) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.enqueue)) }
-            FilledTonalButton(onClick = onTags, modifier = Modifier.padding(end = 8.dp)) {
+            IconButton(onClick = onPlaylist) { Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, stringResource(R.string.add_to_playlist)) }
+            FilledTonalButton(onClick = onTags) {
                 Icon(Icons.Rounded.Sell, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.tags))
+            }
+            Box {
+                IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem(text = { Text(stringResource(R.string.play_next)) }, onClick = { menu = false; onPlayNext() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.enqueue)) }, onClick = { menu = false; onEnqueue() })
+                }
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -288,7 +299,7 @@ private fun <T> SortButton(choices: List<T>, selected: T, label: @Composable (T)
 
 /** Hinweis statt einer leeren Seite, wenn die Suche nichts findet; Screenreader lesen ihn vor. */
 @Composable
-private fun NothingFound(query: String) {
+fun NothingFound(query: String) {
     Text(
         stringResource(R.string.search_nothing_found, query),
         Modifier.fillMaxWidth().padding(24.dp).semantics { liveRegion = LiveRegionMode.Polite },
@@ -306,6 +317,7 @@ private fun SongsMenu(expanded: Boolean, songs: List<Song>, actions: LibraryActi
         entry(stringResource(R.string.play)) { actions.play(songs) }
         entry(stringResource(R.string.play_next)) { actions.playNext(songs) }
         entry(stringResource(R.string.enqueue)) { actions.enqueue(songs) }
+        entry(stringResource(R.string.add_to_playlist)) { actions.addToPlaylist(songs) }
         entry(stringResource(R.string.edit_tags)) { actions.editTags(songs) }
     }
 }

@@ -38,6 +38,8 @@ import strawberrytag.android.R
 import strawberrytag.android.UiText
 import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.data.LibrarySnapshot
+import strawberrytag.android.data.PlaylistMatcher
+import strawberrytag.android.data.PlaylistStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.playback.ForeignControllers
 import strawberrytag.android.playback.toMediaItem
@@ -50,7 +52,9 @@ import strawberrytag.android.resume.toWorkInput
 /** Menü und Titelstart für Android Auto; wer es lesen darf, entscheidet [ForeignControllers]. */
 @OptIn(UnstableApi::class)
 class AutoCallback(private val context: Context, private val scope: CoroutineScope) : MediaLibrarySession.Callback {
-    private class Works(val snapshot: LibrarySnapshot, val resolver: WorkResolver, val list: List<SpokenWork<Song>>)
+    private class Works(val snapshot: LibrarySnapshot, val resolver: WorkResolver, val list: List<SpokenWork<Song>>) {
+        val matcher = PlaylistMatcher(snapshot.songs)
+    }
 
     /** Die Hörwerke zum letzten Stand der Bibliothek, das Erkennen dauert bei großen Sammlungen. */
     @Volatile private var works: Works? = null
@@ -139,7 +143,7 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
     fun watch(session: MediaLibrarySession) {
         val open = AppResume.store(context).visible.map { records -> records.map { it.work to it.track } }.distinctUntilChanged()
         scope.launch {
-            combine(AppLibrary.snapshot, AppWorks.resolver, open) { snapshot, resolver, works -> Triple(snapshot, resolver, works) }.collectLatest {
+            combine(AppLibrary.snapshot, AppWorks.resolver, open, PlaylistStore.get(context).lists) { state -> state.toList() }.collectLatest {
                 delay(CHANGE_DELAY_MS)
                 opened.toList().forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
             }
@@ -155,7 +159,11 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
             val resolver = AppWorks.resolver.value
             val current = works?.takeIf { it.snapshot === snapshot && it.resolver === resolver }
                 ?: Works(snapshot, resolver, SpokenWork.fromSongs(snapshot.songs, resolver) { it.toWorkInput(it.isPodcast, it.isAudiobook) }).also { works = it }
-            AutoTree(snapshot, current.list, AppResume.store(context).records(), System.currentTimeMillis())
+            val playlists = PlaylistStore.get(context).apply { awaitRead() }.lists.value.map { list ->
+                val title = if (list.isFavorites) UiText.Res(R.string.server_favorites) else if (list.name.isBlank()) UiText.Res(R.string.unnamed) else UiText.Raw(list.name)
+                AutoPlaylist(list.id, title, list.entries.mapNotNull(current.matcher::find))
+            }
+            AutoTree(snapshot, current.list, AppResume.store(context).records(), System.currentTimeMillis(), playlists = playlists.filter { it.songs.isNotEmpty() })
         }
     }
 

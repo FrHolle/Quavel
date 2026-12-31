@@ -188,6 +188,12 @@ Hörbücher und Podcasts vom Server merken sich ihre Stelle wie lokale Dateien. 
 kleines Wolken-Symbol zeigt Titel vom Server, auch im Widget.
 Code: `app/src/main/java/strawberrytag/android/server/`.
 
+**Playlists:** Im Reiter „Playlists“ stehen die Favoriten und eigene Listen. Titel kommen über langes Drücken und
+„Zur Playlist hinzufügen“ hinein, der laufende Titel auch über das Menü oder das Herz im Player. In der Liste am Griff
+verschieben, zum Entfernen wischen. Umbenannte Dateien findet die App wieder, fehlende bleiben ausgegraut stehen.
+Import und Export als M3U-Datei; beim Import dürfen die Pfade von einem anderen Gerät stammen
+(`data/Playlists.kt`, `data/M3u.kt`, `ui/PlaylistScreens.kt`).
+
 **Einstellungen exportieren und importieren:** In den Einstellungen (Zahnrad) unter „Einstellungen sichern“.
 Der Export ist eine JSON-Datei mit Darstellung, Wiedergabe, Sortierung, Aktionen und Mustern für Tags, Erkennung der Hörwerke
 und Streaming-Qualität. Zugangsdaten, AcoustID-Schlüssel, Sync-Ordner und Hörpositionen sind nicht dabei und

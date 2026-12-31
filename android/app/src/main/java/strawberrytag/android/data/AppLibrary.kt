@@ -63,6 +63,7 @@ object AppLibrary {
         // Vorab nur für die Anzeige: Die Schlüssel der Hörwerke brauchen die Tags aus den Dateien.
         val snap = source.load(changed) { preview -> if (!_snapshot.value.loaded) _snapshot.value = preview }
         AppWorks.setLibrary(app, snap.songs)
+        PlaylistStore.get(app).refresh(snap.songs)
         _snapshot.value = snap
         complete = true
         return snap

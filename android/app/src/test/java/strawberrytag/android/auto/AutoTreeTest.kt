@@ -67,6 +67,20 @@ class AutoTreeTest {
         assertEquals(emptyList<String>(), AutoId.parts("%zz"))
     }
 
+    @Test fun playlistsAppearOnlyWhenThereAreAny() {
+        assertTrue(tree(music).children(AutoId.MUSIC)!!.none { it.id == AutoId.of(AutoId.LIST, "playlists") })
+        val lists = listOf(AutoPlaylist("favorites", UiText.Res(R.string.server_favorites), listOf(music[2], music[0])), AutoPlaylist("a", UiText.Raw("Zug"), listOf(music[1])))
+        val tree = AutoTree(library(music), emptyList(), emptyList(), now, playlists = lists)
+        val folder = tree.children(AutoId.MUSIC)!!.first()
+        assertEquals(listOf("favorites", "a"), tree.children(folder.id)!!.map { AutoId.parts(it.id)[1] })
+        val songs = tree.children(AutoId.of(AutoId.PLAYLIST, "favorites"))!!
+        assertEquals(listOf("Lied 13", "Lied 11"), songs.map { (it.title as UiText.Raw).value })
+        val start = tree.start(songs[1].id)!!
+        assertEquals(listOf(13L, 11L), start.songs.map { it.id })
+        assertEquals(1, start.index)
+        assertNull(tree.children(AutoId.of(AutoId.PLAYLIST, "weg")))
+    }
+
     @Test fun rootHasAtMostFourFolders() {
         val tabs = tree(music).children(AutoId.ROOT)!!
         assertEquals(listOf(AutoId.START, AutoId.MUSIC, AutoId.WORKS), tabs.map { it.id })

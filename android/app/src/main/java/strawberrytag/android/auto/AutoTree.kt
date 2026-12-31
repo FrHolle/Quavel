@@ -41,6 +41,9 @@ data class AutoStart(
     val shuffle: Boolean = false,
 )
 
+/** Playlist mit den Titeln, die es auf dem Gerät gibt. */
+data class AutoPlaylist(val id: String, val title: UiText, val songs: List<Song>)
+
 /**
  * Menü für Android Auto aus einem Stand der Bibliothek.
  * Media3 kürzt zu große Antworten ohne Meldung, deshalb hat keine Ebene mehr als [limit] Einträge: Lange Listen
@@ -52,6 +55,8 @@ class AutoTree(
     private val records: List<ResumeRecord>,
     private val nowMs: Long,
     private val limit: Int = LIMIT,
+    /** Ohne leere. */
+    private val playlists: List<AutoPlaylist> = emptyList(),
 ) {
     private class Named(val name: String, val entry: AutoEntry)
 
@@ -61,12 +66,12 @@ class AutoTree(
         return when (parts.firstOrNull()) {
             AutoId.ROOT -> tabs
             AutoId.START -> startEntries()
-            AutoId.MUSIC -> musicLists.map { (list, title) ->
+            AutoId.MUSIC -> musicLists.filter { it.first != PLAYLISTS || playlists.isNotEmpty() }.map { (list, title) ->
                 AutoEntry(AutoId.of(AutoId.LIST, list), UiText.Res(title), grid = list == ALBUMS && library.albums.size <= limit)
             }
             AutoId.WORKS -> split(parts, 1, workEntries(), grid = true)
             AutoId.LIST -> list(parts)
-            AutoId.ALBUM, AutoId.ARTIST, AutoId.GENRE, AutoId.FOLDER -> {
+            AutoId.ALBUM, AutoId.ARTIST, AutoId.GENRE, AutoId.FOLDER, AutoId.PLAYLIST -> {
                 val source = parts.take(2)
                 songsOf(source)?.let { songs -> split(parts, 2, songs.map { songEntry(source, it) }) }
             }
@@ -111,6 +116,7 @@ class AutoTree(
         AutoId.GENRE -> genreTitle(library.genres.byKey(parts[1])!!.name)
         AutoId.FOLDER -> named(library.folders.byKey(parts[1])!!.name.substringAfterLast('/'))
         AutoId.WORK -> UiText.Raw(work(parts[1])!!.title)
+        AutoId.PLAYLIST -> playlists.first { it.id == parts[1] }.title
         else -> named(library.artists.byKey(parts[1])!!.name)
     }
 
@@ -123,6 +129,7 @@ class AutoTree(
             AutoId.GENRE -> library.genres.byKey(name)?.songs
             AutoId.FOLDER -> library.folders.byKey(name)?.songs
             AutoId.WORK -> work(name)?.songs
+            AutoId.PLAYLIST -> playlists.firstOrNull { it.id == name }?.songs
             else -> null
         }
     }
@@ -132,6 +139,8 @@ class AutoTree(
     private fun work(key: String?) = works.firstOrNull { AutoId.key(it.info.work) == key }
 
     private fun list(parts: List<String>): List<AutoEntry>? {
+        // Die Favoriten stehen vorn, eine Einteilung nach Buchstaben passt hier nicht.
+        if (parts.getOrNull(1) == PLAYLISTS) return split(parts, 2, playlists.map { AutoEntry(AutoId.of(AutoId.PLAYLIST, it.id), it.title, count(it.songs)) })
         val entries = when (parts.getOrNull(1)) {
             ALBUMS -> library.albums.map { Named(it.title, albumEntry(it)) }
             ARTISTS -> library.artists.map { Named(it.name, AutoEntry(AutoId.of(AutoId.ARTIST, AutoId.key(it.name)), named(it.name), count(it.songs))) }
@@ -246,6 +255,7 @@ class AutoTree(
         private const val START_WORKS = 10
         private const val START_ALBUMS = 20
 
+        private const val PLAYLISTS = "playlists"
         private const val ALBUMS = "albums"
         private const val ARTISTS = "artists"
         private const val GENRES = "genres"
@@ -260,7 +270,7 @@ class AutoTree(
         )
 
         private val musicLists = listOf(
-            ALBUMS to R.string.tab_albums, ARTISTS to R.string.tab_artists, GENRES to R.string.tab_genres,
+            PLAYLISTS to R.string.tab_playlists, ALBUMS to R.string.tab_albums, ARTISTS to R.string.tab_artists, GENRES to R.string.tab_genres,
             FOLDERS to R.string.tab_folders, SONGS to R.string.tab_songs,
         )
 

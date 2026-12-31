@@ -145,8 +145,8 @@ fun NowPlayingScreen(
     analyzer: AnalyzerStyle,
     onCollapse: () -> Unit,
     onEditTags: (Song) -> Unit,
-    /** Nur bei Titeln vom eigenen Server. */
-    serverTrack: ServerTrackUi? = null,
+    /** Fehlt bei Dateien, die nicht in der Bibliothek stehen. */
+    track: TrackUi? = null,
 ) {
     val uri = artworkUriFor(state.current?.mediaId) ?: state.current?.uri
     var panel by remember { mutableStateOf(Panel.Cover) }
@@ -210,8 +210,8 @@ fun NowPlayingScreen(
                             onClick = { onSpinningDiscChange(!spinningDisc); menu = false },
                         )
                         DropdownMenuItem(text = { Text(stringResource(R.string.sleep_timer)) }, onClick = { menu = false; sleepMenu = true })
-                        if (serverTrack != null) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.add_to_playlist_menu)) }, onClick = { menu = false; serverTrack.onAddToPlaylist() })
+                        if (track != null) {
+                            DropdownMenuItem(text = { Text(stringResource(R.string.add_to_playlist_menu)) }, onClick = { menu = false; track.onAddToPlaylist() })
                         }
                     }
                 }
@@ -243,12 +243,12 @@ fun NowPlayingScreen(
                     }
                     TextWithSource(state.current?.artist.orEmpty(), state.current?.uri, style = MaterialTheme.typography.titleMedium, color = colors.onSurfaceVariant, showSource = true)
                 }
-                if (serverTrack != null) {
-                    IconButton(onClick = serverTrack.onToggleFavorite) {
+                if (track != null) {
+                    IconButton(onClick = track.onToggleFavorite) {
                         Icon(
-                            if (serverTrack.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
-                            if (serverTrack.favorite) stringResource(R.string.favorite_remove) else stringResource(R.string.favorite_add),
-                            tint = if (serverTrack.favorite) colors.primary else colors.onSurfaceVariant,
+                            if (track.favorite) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                            if (track.favorite) stringResource(R.string.favorite_remove) else stringResource(R.string.favorite_add),
+                            tint = if (track.favorite) colors.primary else colors.onSurfaceVariant,
                         )
                     }
                 }

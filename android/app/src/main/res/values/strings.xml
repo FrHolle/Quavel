@@ -386,6 +386,25 @@
     <string name="playlist_created">Playlist “%1$s” created</string>
     <string name="add_to_playlist">Add to playlist</string>
     <string name="playlists_empty">No playlists on the server yet.</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="playlist_name">Name</string>
+    <string name="playlist_rename">Rename</string>
+    <string name="playlist_rename_title">Rename playlist</string>
+    <string name="playlist_delete">Delete</string>
+    <string name="playlist_delete_title">Delete “%1$s”?</string>
+    <string name="playlist_delete_text">The songs stay on the device.</string>
+    <string name="playlist_import">Import</string>
+    <string name="playlist_export">Export as M3U file</string>
+    <string name="playlist_exported">Playlist exported</string>
+    <string name="playlist_export_failed">Export failed: %1$s</string>
+    <string name="playlist_imported">“%1$s”: %2$d of %3$d songs found</string>
+    <string name="playlist_import_failed">Import failed: %1$s</string>
+    <string name="playlist_import_nothing">None of the songs in the file are on this device.</string>
+    <string name="playlist_missing">Not found on this device</string>
+    <string name="playlist_missing_count">%1$d not found</string>
+    <string name="playlist_empty">Nothing here yet. Songs, albums and folders get here with a long press and “Add to playlist”.</string>
+    <string name="favorites_empty">Nothing here yet. The heart in the player adds the current song.</string>
+    <string name="playlists_none">No playlists yet.</string>
     <string name="playlist_new">New playlist</string>
     <string name="playlist_create">Create</string>
 

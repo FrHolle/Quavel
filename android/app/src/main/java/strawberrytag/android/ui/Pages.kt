@@ -35,6 +35,7 @@ fun MutableList<Page>.close(page: Page) {
 
 private const val KEY_ALBUM = "album"
 private const val KEY_GROUP = "group"
+private const val KEY_PLAYLIST = "playlist"
 private const val KEY_SERVER_ALBUM = "server_album"
 private const val KEY_SERVER_PLAYLIST = "server_playlist"
 
@@ -51,6 +52,10 @@ sealed interface Page {
 
     data class GroupPage(val kind: GroupKind, val group: Group) : Page {
         override val key get() = arrayListOf(KEY_GROUP, kind.name, group.name)
+    }
+
+    data class PlaylistPage(val id: String) : Page {
+        override val key get() = arrayListOf(KEY_PLAYLIST, id)
     }
 
     data class ServerAlbumPage(val album: ServerAlbum) : Page {
@@ -74,6 +79,7 @@ fun restorePage(key: List<String>, library: LibrarySnapshot, serverEnabled: Bool
             if (serverEnabled) Page.ServerAlbumPage(ServerAlbum(text(1), text(2), text(3), number(4).toInt(), text(5), number(6).toInt())) else null
         KEY_SERVER_PLAYLIST ->
             if (serverEnabled) Page.ServerPlaylistPage(ServerPlaylist(text(1), text(2), number(3).toInt(), number(4), text(5), text(6))) else null
+        KEY_PLAYLIST -> Page.PlaylistPage(text(1))
         KEY_ALBUM -> {
             if (!library.loaded) return Page.Pending(key)
             library.albums.firstOrNull { it.id.toString() == text(1) }?.let(Page::AlbumPage)

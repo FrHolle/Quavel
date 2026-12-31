@@ -18,6 +18,7 @@ object AutoId {
     const val GENRE = "genre"
     const val FOLDER = "folder"
     const val WORK = "work"
+    const val PLAYLIST = "playlist"
 
     /** Ein Titel mit der Liste, aus der er stammt: `play/album/42/1001`. */
     const val PLAY = "play"

@@ -386,6 +386,25 @@
     <string name="playlist_created">Playlist „%1$s“ angelegt</string>
     <string name="add_to_playlist">Zur Playlist hinzufügen</string>
     <string name="playlists_empty">Noch keine Playlists auf dem Server.</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="playlist_name">Name</string>
+    <string name="playlist_rename">Umbenennen</string>
+    <string name="playlist_rename_title">Playlist umbenennen</string>
+    <string name="playlist_delete">Löschen</string>
+    <string name="playlist_delete_title">„%1$s“ löschen?</string>
+    <string name="playlist_delete_text">Die Titel bleiben auf dem Gerät.</string>
+    <string name="playlist_import">Importieren</string>
+    <string name="playlist_export">Als M3U-Datei exportieren</string>
+    <string name="playlist_exported">Playlist exportiert</string>
+    <string name="playlist_export_failed">Export fehlgeschlagen: %1$s</string>
+    <string name="playlist_imported">„%1$s“: %2$d von %3$d Titeln gefunden</string>
+    <string name="playlist_import_failed">Import fehlgeschlagen: %1$s</string>
+    <string name="playlist_import_nothing">Kein Titel der Datei ist auf diesem Gerät.</string>
+    <string name="playlist_missing">Auf diesem Gerät nicht gefunden</string>
+    <string name="playlist_missing_count">%1$d nicht gefunden</string>
+    <string name="playlist_empty">Noch leer. Titel, Alben und Ordner kommen mit langem Druck und „Zur Playlist hinzufügen“ hierher.</string>
+    <string name="favorites_empty">Noch leer. Das Herz im Player nimmt den laufenden Titel auf.</string>
+    <string name="playlists_none">Noch keine Playlists.</string>
     <string name="playlist_new">Neue Playlist</string>
     <string name="playlist_create">Anlegen</string>
 

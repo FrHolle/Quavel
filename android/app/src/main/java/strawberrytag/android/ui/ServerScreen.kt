@@ -426,34 +426,5 @@ fun ServerAlbumScreen(
     )
 }
 
-/** Was der Player für einen Titel vom Server anbietet: Favorit und „Zur Playlist hinzufügen“. */
-class ServerTrackUi(val favorite: Boolean, val onToggleFavorite: () -> Unit, val onAddToPlaylist: () -> Unit)
-
-/** Auswahl der Playlist auf dem Server, oder eine neue anlegen. */
-@Composable
-fun AddToPlaylistDialog(playlists: List<ServerPlaylist>?, onPick: (ServerPlaylist?, String) -> Unit, onDismiss: () -> Unit) {
-    var newName by remember { mutableStateOf("") }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.add_to_playlist)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                when {
-                    playlists == null -> LoadingIndicator()
-                    playlists.isEmpty() -> Text(stringResource(R.string.playlists_empty), style = MaterialTheme.typography.bodyMedium)
-                    else -> playlists.forEach { p ->
-                        ListItem(
-                            headlineContent = { Text(p.name.ifBlank { stringResource(R.string.unnamed) }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            supportingContent = { Text(pluralStringResource(R.plurals.songs_count, p.songCount, p.songCount)) },
-                            modifier = Modifier.clickable { onPick(p, "") },
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedTextField(newName, { newName = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.playlist_new)) }, singleLine = true)
-            }
-        },
-        confirmButton = { TextButton(onClick = { onPick(null, newName) }, enabled = newName.isNotBlank()) { Text(stringResource(R.string.playlist_create)) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
+/** Was der Player für einen Titel anbietet: Favorit und „Zur Playlist hinzufügen“, auf dem Gerät oder auf dem Server. */
+class TrackUi(val favorite: Boolean, val onToggleFavorite: () -> Unit, val onAddToPlaylist: () -> Unit)
