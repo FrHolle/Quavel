@@ -443,7 +443,7 @@ Deadlock beim Aufbau des nächsten Titels in `playbin3` behoben (`gstenginepipel
 Zustandssperre des neuen `parsebin` schon beim Hinzufügen, bevor ein Zustandswechsel auf einem anderen Thread es starten kann.
 Test: `GstEnginePipelineTest.SourceParsebinIsOnlyStartedByStreamingThread`.
 
-### Android 1.0.0 (unveröffentlicht)
+### Android 1.0.0 (31.12.2026)
 
 Einstellungen exportieren und importieren (`android/…/data/SettingsTransfer.kt`): JSON-Datei mit einer festen Liste erlaubter
 Schlüssel, jeder Wert wird geprüft. Zugangsdaten, AcoustID-Schlüssel, Sync-Ordner, Geräte-ID und Hörpositionen sind nicht dabei.

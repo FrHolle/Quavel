@@ -73,12 +73,12 @@ The [Android app](android/) (Android 11 or newer) is a player for the music on t
 
 - **Tags:** field panel, converters with preview, action groups, MusicBrainz, identification by fingerprint, finding incomplete tags
 - **Audiobooks and podcasts:** continue listening, speed per work, position sync with the desktop
-- **Player:** analyzer in the cover, lyrics, A-B loop, speed, ReplayGain (from 1.0.0), sleep timer, home screen widget, Android Auto
+- **Player:** analyzer in the cover, lyrics, A-B loop, speed, ReplayGain, sleep timer, home screen widget, Android Auto with search and voice commands
 - **Optional:** your own server with a Subsonic interface
-- **Playlists:** favorites and playlists on the device, import and export as M3U (from 1.0.0)
-- **Settings:** export to a file and import, without login data (from 1.0.0)
+- **Playlists:** favorites and playlists on the device, import and export as M3U
+- **Settings:** export to a file and import, without login data
 
-[Download the APK](https://github.com/FrHolle/Quavel/releases/tag/android-v0.11.3), or build the app from source.
+[Download the APK](https://github.com/FrHolle/Quavel/releases/tag/android-v1.0.0), or build the app from source.
 
 ### Download
 
@@ -204,12 +204,12 @@ Die [Android-App](android/) (ab Android 11) ist ein Player für die Musik auf de
 
 - **Tags:** Feld-Panel, Konverter mit Vorschau, Aktionsgruppen, MusicBrainz, Erkennung per Fingerabdruck, Suche nach unvollständigen Tags
 - **Hörbücher und Podcasts:** Weiterhören, Geschwindigkeit je Werk, Abgleich der Positionen mit dem Desktop
-- **Player:** Analyzer im Cover, Songtexte, A-B-Schleife, Geschwindigkeit, ReplayGain (ab 1.0.0), Sleep-Timer, Widget für den Startbildschirm, Android Auto
+- **Player:** Analyzer im Cover, Songtexte, A-B-Schleife, Geschwindigkeit, ReplayGain, Sleep-Timer, Widget für den Startbildschirm, Android Auto mit Suche und Sprachbefehlen
 - **Optional:** eigener Server mit Subsonic-Schnittstelle
-- **Playlists:** Favoriten und Playlists auf dem Gerät, Import und Export als M3U (ab 1.0.0)
-- **Einstellungen:** Export in eine Datei und Import, ohne Zugangsdaten (ab 1.0.0)
+- **Playlists:** Favoriten und Playlists auf dem Gerät, Import und Export als M3U
+- **Einstellungen:** Export in eine Datei und Import, ohne Zugangsdaten
 
-Die APK gibt es [zum Herunterladen](https://github.com/FrHolle/Quavel/releases/tag/android-v0.11.3), die App lässt sich auch aus dem Quelltext bauen.
+Die APK gibt es [zum Herunterladen](https://github.com/FrHolle/Quavel/releases/tag/android-v1.0.0), die App lässt sich auch aus dem Quelltext bauen.
 
 ### Download
 
