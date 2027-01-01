@@ -88,6 +88,7 @@ void SyncSongTracker::ReadCollection() {
   // The collection is read after these changes.
   changed_.clear();
   deleted_.clear();
+  Q_EMIT ReadingStarted();
   collection_backend_->GetAllSongsAsync(kRequestId);
 
 }
@@ -144,6 +145,7 @@ void SyncSongTracker::Process() {
   if (!active_ || reading_) return;
 
   QList<qint64> updated;
+  SongList seen;
   {
     SyncState::Transaction transaction(*state_);
     if (scan_pos_ < scan_.count()) {
@@ -151,6 +153,7 @@ void SyncSongTracker::Process() {
       for (; scan_pos_ < end; ++scan_pos_) {
         bool changed = false;
         const qint64 id = songs_->Observe(scan_[scan_pos_], &changed);
+        seen << scan_[scan_pos_];
         if (changed) updated << id;
       }
     }
@@ -161,6 +164,7 @@ void SyncSongTracker::Process() {
         const bool was_missing = songs_->IdOf(song) == -1;
         bool changed = false;
         const qint64 id = songs_->Observe(song, &changed);
+        seen << song;
         if (id != -1 && (changed || was_missing)) updated << id;
       }
       changed_.clear();
@@ -175,6 +179,7 @@ void SyncSongTracker::Process() {
     scan_pos_ = 0;
   }
   if (!updated.isEmpty()) Q_EMIT SongsUpdated(updated);
+  if (!seen.isEmpty()) Q_EMIT SongsSeen(seen);
   if (scan_finished) Q_EMIT Ready();
   // The rest of the collection, or what changed while it was processed.
   if (!ready_) timer_->start(0);

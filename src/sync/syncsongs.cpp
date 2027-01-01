@@ -120,8 +120,7 @@ void SyncSongs::Put(const Entry &entry) {
 
 bool SyncSongs::Save(const Entry &entry) {
 
-  QSqlQuery q(state_->db());
-  q.prepare(u"UPDATE sync_songs SET keys = ?, files = ?, title = ?, artist = ?, length_ms = ?, collection_id = ?, location = ? WHERE id = ?"_s);
+  QSqlQuery &q = state_->Prepared(u"UPDATE sync_songs SET keys = ?, files = ?, title = ?, artist = ?, length_ms = ?, collection_id = ?, location = ? WHERE id = ?"_s);
   q.addBindValue(ListToText(entry.ref.keys));
   q.addBindValue(ListToText(entry.ref.files));
   q.addBindValue(NotNull(entry.ref.title));
@@ -195,8 +194,7 @@ qint64 SyncSongs::Observe(const Song &song, bool *changed) {
     entry.ref = ref;
     entry.collection_id = song.id();
     entry.location = location;
-    QSqlQuery q(state_->db());
-    q.prepare(u"INSERT INTO sync_songs (uid, keys, files, title, artist, length_ms, collection_id, location) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"_s);
+    QSqlQuery &q = state_->Prepared(u"INSERT INTO sync_songs (uid, keys, files, title, artist, length_ms, collection_id, location) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"_s);
     q.addBindValue(entry.uid);
     q.addBindValue(ListToText(ref.keys));
     q.addBindValue(ListToText(ref.files));

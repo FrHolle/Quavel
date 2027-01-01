@@ -2283,6 +2283,7 @@ void CollectionBackend::IncrementPlayCount(const int id) {
   if (!new_song.is_valid()) return;
 
   Q_EMIT SongsStatisticsChanged(SongList() << new_song);
+  Q_EMIT SongsStatisticsEdited(SongList() << new_song, StatisticsChange::Played);
 
 }
 
@@ -2308,6 +2309,7 @@ void CollectionBackend::IncrementSkipCount(const int id, const float progress) {
   if (!new_song.is_valid()) return;
 
   Q_EMIT SongsStatisticsChanged(SongList() << new_song);
+  Q_EMIT SongsStatisticsEdited(SongList() << new_song, StatisticsChange::Skipped);
 
 }
 
@@ -2333,6 +2335,7 @@ void CollectionBackend::ResetPlayStatistics(const QList<int> &id_list, const boo
   if (success) {
     const SongList songs = GetSongsById(id_list);
     Q_EMIT SongsStatisticsChanged(songs, save_tags);
+    Q_EMIT SongsStatisticsEdited(songs, StatisticsChange::Reset);
   }
 
 }
@@ -2482,7 +2485,9 @@ void CollectionBackend::UpdateLastPlayed(const QString &artist, const QString &a
 
   if (updated_ids.isEmpty()) return;
 
-  Q_EMIT SongsStatisticsChanged(GetSongsById(updated_ids, db));
+  const SongList updated_songs = GetSongsById(updated_ids, db);
+  Q_EMIT SongsStatisticsChanged(updated_songs);
+  Q_EMIT SongsStatisticsEdited(updated_songs, StatisticsChange::LastPlayedSet);
 
 }
 
@@ -2523,7 +2528,9 @@ void CollectionBackend::UpdatePlayCount(const QString &artist, const QString &ti
 
   if (updated_ids.isEmpty()) return;
 
-  Q_EMIT SongsStatisticsChanged(GetSongsById(updated_ids, db), save_tags);
+  const SongList updated_songs = GetSongsById(updated_ids, db);
+  Q_EMIT SongsStatisticsChanged(updated_songs, save_tags);
+  Q_EMIT SongsStatisticsEdited(updated_songs, StatisticsChange::PlayCountSet);
 
 }
 
@@ -2559,6 +2566,75 @@ void CollectionBackend::UpdateSongsRating(const QList<int> &id_list, const float
   SongList new_song_list = GetSongsById(id_str_list, db);
 
   Q_EMIT SongsRatingChanged(new_song_list, save_tags);
+
+}
+
+void CollectionBackend::UpdateSyncedStatisticsAsync(const QList<SyncedStatistics> &statistics) {
+
+  // In parts, so the collection isn't locked for long.
+  constexpr qsizetype kMaxSongs = 500;
+  for (qsizetype i = 0; i < statistics.count(); i += kMaxSongs) {
+    const QList<SyncedStatistics> part = statistics.mid(i, kMaxSongs);
+    QMetaObject::invokeMethod(this, [this, part]() { UpdateSyncedStatistics(part); }, Qt::QueuedConnection);
+  }
+
+}
+
+void CollectionBackend::UpdateSyncedStatistics(const QList<SyncedStatistics> &statistics) {
+
+  if (statistics.isEmpty()) return;
+
+  QMutexLocker l(db_->Mutex());
+  QSqlDatabase db(db_->Connect());
+
+  ScopedTransaction transaction(&db);
+  if (!transaction.started()) return;
+
+  QStringList ids;
+  for (const SyncedStatistics &song_statistics : statistics) ids << QString::number(song_statistics.id);
+  QHash<int, Song> songs;
+  const SongList current_songs = GetSongsById(ids, db);
+  for (const Song &song : current_songs) songs.insert(song.id(), song);
+  ids.clear();
+
+  QStringList ids_to_save;
+  for (const SyncedStatistics &song_statistics : statistics) {
+    const Song song = songs.value(song_statistics.id);
+    if (!song.is_valid() || song.url() != song_statistics.url) continue;
+    const QString id = QString::number(song_statistics.id);
+    if (song_statistics.set_rating) {
+      SqlQuery q(db);
+      q.prepare(QStringLiteral("UPDATE %1 SET rating = :rating WHERE ROWID = :id").arg(songs_table_));
+      q.BindValue(u":rating"_s, song_statistics.rating);
+      q.BindValue(u":id"_s, song_statistics.id);
+      if (!q.Exec()) {
+        db_->ReportErrors(q);
+        return;
+      }
+      if (song_statistics.save_rating && song.rating() != song_statistics.rating) ids_to_save << id;
+    }
+    if (song_statistics.set_plays) {
+      SqlQuery q(db);
+      q.prepare(QStringLiteral("UPDATE %1 SET playcount = :playcount, skipcount = :skipcount, lastplayed = :lastplayed WHERE ROWID = :id").arg(songs_table_));
+      q.BindValue(u":playcount"_s, song_statistics.playcount);
+      q.BindValue(u":skipcount"_s, song_statistics.skipcount);
+      q.BindValue(u":lastplayed"_s, song_statistics.lastplayed);
+      q.BindValue(u":id"_s, song_statistics.id);
+      if (!q.Exec()) {
+        db_->ReportErrors(q);
+        return;
+      }
+    }
+    ids << id;
+  }
+
+  if (!transaction.Commit()) return;
+  if (ids.isEmpty()) return;
+
+  Q_EMIT SongsSynced(GetSongsById(ids, db));
+  if (!ids_to_save.isEmpty()) {
+    Q_EMIT SyncedRatingsToSave(GetSongsById(ids_to_save, db));
+  }
 
 }
 

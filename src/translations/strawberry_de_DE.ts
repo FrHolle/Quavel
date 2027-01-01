@@ -12437,6 +12437,64 @@ Möchten Sie wirklich fortfahren?</translation>
   <context>
       <name>SyncSettingsPage</name>
       <message>
+        <source>Ratings</source>
+        <translation>Bewertungen</translation>
+      </message>
+      <message>
+        <source>Also save ratings from other devices in the files</source>
+        <translation>Bewertungen anderer Geräte auch in den Dateien speichern</translation>
+      </message>
+      <message>
+        <source>Play counts, skip counts and when a song was last played</source>
+        <translation>Abspielzähler, Übersprungen-Zähler und wann ein Titel zuletzt lief</translation>
+      </message>
+      <message>
+        <source>Start syncing</source>
+        <translation>Abgleich starten</translation>
+      </message>
+      <message>
+        <source>What is synced</source>
+        <translation>Was abgeglichen wird</translation>
+      </message>
+      <message>
+        <source>The resume positions are always synced. Without encryption, everyone who can read the sync folder also sees the titles of the songs, the ratings and how often you played them.</source>
+        <translation>Die Hörpositionen werden immer abgeglichen. Ohne Verschlüsselung sieht jeder, der den Sync-Ordner lesen kann, auch die Namen der Titel, die Bewertungen und wie oft du sie gehört hast.</translation>
+      </message>
+      <message>
+        <source>Only turn this on on one computer, otherwise several computers write the same files. Needs &quot;Save ratings to song tags when possible&quot; in the collection settings.</source>
+        <translation>Nur auf einem Computer einschalten, sonst schreiben mehrere dieselben Dateien. Dafür muss in den Einstellungen der Bibliothek das Speichern der Bewertungen in den Dateien eingeschaltet sein.</translation>
+      </message>
+      <message>
+        <source>Ratings: %1 from here for the other devices, %2 songs get another rating here.</source>
+        <translation>Bewertungen: %1 von hier für die anderen Geräte, %2 Titel bekommen hier eine andere Bewertung.</translation>
+      </message>
+      <message>
+        <source>Play counts: %1 from here for the other devices, %2 songs get another play count here.</source>
+        <translation>Zähler: %1 von hier für die anderen Geräte, %2 Titel bekommen hier einen anderen Zählerstand.</translation>
+      </message>
+      <message>
+        <source>Nothing is changed or written until you start it.</source>
+        <translation>Bis zum Start wird nichts geändert oder geschrieben.</translation>
+      </message>
+      <message>
+        <source>The collection and the sync folder are being read …</source>
+        <translation>Die Bibliothek und der Sync-Ordner werden gelesen …</translation>
+      </message>
+      <message numerus="yes">
+        <source>%n song(s) of other devices are not in the collection here.</source>
+        <translation>
+          <numerusform>%n Titel anderer Geräte fehlt hier in der Bibliothek.</numerusform>
+          <numerusform>%n Titel anderer Geräte fehlen hier in der Bibliothek.</numerusform>
+        </translation>
+      </message>
+      <message numerus="yes">
+        <source>%n song(s) of other devices fit to more than one song here and are left out.</source>
+        <translation>
+          <numerusform>%n Titel anderer Geräte passt hier zu mehreren Titeln und wird ausgelassen.</numerusform>
+          <numerusform>%n Titel anderer Geräte passen hier zu mehreren Titeln und werden ausgelassen.</numerusform>
+        </translation>
+      </message>
+      <message>
         <source>Choose …</source>
         <translation>Auswählen …</translation>
       </message>
@@ -12465,8 +12523,8 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>Synchronisation</translation>
       </message>
       <message>
-        <source>Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them.</source>
-        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts mit deinen anderen Geräten ab, über einen Ordner, den ein Synchronisationsprogramm oder eine NAS-Freigabe überall gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen, dafür gibt es den Export der Einstellungen.</translation>
+        <source>Syncs the resume positions of audiobooks, radio plays and podcasts, and if you want the ratings and play counts of your songs, with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings and playlists are not synced, use the export of the settings for them.</source>
+        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts und auf Wunsch die Bewertungen und Zähler deiner Titel mit deinen anderen Geräten ab, über einen Ordner, den ein Synchronisationsprogramm oder eine NAS-Freigabe überall gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Einstellungen und Wiedergabelisten werden nicht abgeglichen, dafür gibt es den Export der Einstellungen.</translation>
       </message>
       <message>
         <source>State</source>
@@ -12533,8 +12591,8 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>Gib die Passphrase des Sync-Ordners ein.</translation>
       </message>
       <message>
-        <source>Stop syncing the resume positions on this device? The sync folder and the positions on this device are kept.</source>
-        <translation>Den Abgleich der Hörpositionen auf diesem Gerät beenden? Der Sync-Ordner und die Positionen auf diesem Gerät bleiben erhalten.</translation>
+        <source>Stop syncing on this device? The sync folder and everything on this device are kept.</source>
+        <translation>Auf diesem Gerät nicht mehr abgleichen? Der Sync-Ordner und alles auf diesem Gerät bleiben erhalten.</translation>
       </message>
       <message>
         <source>Sync: %1</source>
@@ -12574,6 +12632,10 @@ Möchten Sie wirklich fortfahren?</translation>
   </context>
   <context>
       <name>ResumeSync</name>
+      <message>
+        <source>Could not read the ratings and play counts of other devices: %1</source>
+        <translation>Die Bewertungen und Zähler anderer Geräte konnten nicht gelesen werden: %1</translation>
+      </message>
       <message>
         <source>Could not open the data of the sync on this device: %1</source>
         <translation>Die Sync-Daten auf diesem Gerät konnten nicht geöffnet werden: %1</translation>

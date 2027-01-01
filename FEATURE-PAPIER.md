@@ -226,6 +226,19 @@ Verlassen wieder ans Ende der Warteschlange.
   Für Android gibt es sie als eigene App, die sich mit der Quavel-App verbindet.
 - Grenzen: Karaoke-Text wird nicht angezeigt, unter Windows lassen sich MIDI-Dateien voraussichtlich nicht abspielen.
 
+### 3.15 Abgleich von Bewertungen und Zählern
+
+Auf Wunsch über den Sync-Ordner der Hörpositionen, Format und Regeln in `docs/sync-format-v1.md` („Ratings and play
+counts“). Desktop: `src/sync/titlestats.*` (Regeln) und `titlesyncmodule.*`, Android: `sync/TitleStats.kt`, `TitleStore.kt` und
+`TitleSyncModule.kt`; beide prüfen die Regeln mit `tests/data/sync/title-stats.json`.
+
+- Jedes Gerät schreibt nur, was es selbst bewertet und gezählt hat. Bewertung: die neueste gilt. Zähler: Summe aller Geräte
+  plus der höchste Stand von vor dem Einschalten; Zurücksetzen beginnt auf allen Geräten neu.
+- Gezählt wird das Ereignis, nicht der Unterschied in der Datenbank. Werte aus Dateien oder von einem zweiten
+  Programm mit derselben Bibliothek ersetzen abgeglichene Werte nicht.
+- Vor dem ersten Abgleich eine Vorschau mit Zahlen, vorher wird nichts geändert oder geschrieben.
+- Android speichert Bewertungen und Zähler in `quavel-sync.db`, auch ohne Abgleich, nicht in den Dateien.
+
 ## 4. Querschnittsanforderungen
 
 ### 4.1 Datensicherheit und Datenschutz
@@ -289,8 +302,8 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 - Portable: eigene Bibliothek, keine Übernahme der installierten Bibliothek.
 - Ohne Schlüsselbund speichert der Dialog den Discogs-Token verschleiert (Base64) in der
   Einstellungsdatei, ohne vorher nachzufragen; er zeigt es nur an.
-- Der Abgleich zwischen Geräten (seit tag4.7.0) umfasst nur die Hörpositionen samt Geschwindigkeit, nicht
-  die Markierungen „Album behandeln als“ und die Ordner.
+- Der Abgleich zwischen Geräten umfasst die Hörpositionen samt Geschwindigkeit (seit tag4.7.0), Bewertungen und
+  Zähler, nicht die Markierungen „Album behandeln als“ und die Ordner.
 - Die Geschwindigkeit braucht das GStreamer-Element `scaletempo`; fehlt es, sind Knopf und Menü ausgegraut.
 - Cover-Formate AVIF und JPEG XL werden nur mitgebaut, wenn `libavif` bzw. `libjxl` beim
   Kompilieren gefunden werden: im Linux-AppImage enthalten, im Windows-Build ab tag4.1.1.

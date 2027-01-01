@@ -155,6 +155,48 @@ reference among its songs like this, with their earlier keys and file names:
    length is unknown, or when the key has neither artist nor album.
 5. Otherwise the reference is ambiguous, and nothing is applied.
 
+### Ratings and play counts
+
+`titles-0` to `titles-f`, format `strawberrytag-sync-titles`. The first hex
+digit of the `id` of a record is the one of its file, so a played song only
+changes a small file.
+
+```json
+{"kind": "desktop", "records": [
+  {"id": "<32 hex digits>", "song": <song reference>,
+   "rating": {"v": 0.8, "t": "<clock>"},
+   "plays": {"epoch": "", "base": 12, "n": 5, "skip_base": 1, "skips": 0, "last": 1798812000}}
+]}
+```
+
+- `kind`: `desktop` or `phone`.
+- `id`: random, the same for a song as long as the device knows it. Different
+  on every device, songs are found with `song`.
+- A device only writes songs it has rated or counted itself. `rating` and
+  `plays` are each missing when there is nothing to say. What a device has
+  written stays in its files when it turns the content off.
+- `rating`: `v` is 0 to 1, or `null` when the rating was removed. The highest
+  `t` of all devices wins. Ratings from before the sync was turned on have the
+  time `0000000000001-0000-<device id>`. When only such ratings are there, the
+  highest `v` wins. No rating is no value and replaces nothing.
+- `plays`: only the devices with the highest `epoch` count, an empty one is the
+  lowest. **Plays = highest `base` + sum of all `n`**, skips in the same way
+  with `skip_base` and `skips`. `last` (seconds since the epoch, 0 for never)
+  is the highest one.
+- `n` and `skips` are what the device itself has counted since the sync was
+  turned on, they only go up. `base` is the number from before. A desktop that
+  joins subtracts the `n` of the other desktops that are in the folder already,
+  because they can be in its number too. A phone has no `base`.
+- Resetting the play count, or setting it, starts a new `epoch` (a clock value)
+  with a new `base` and `n` 0. A device that reads a higher `epoch` takes it
+  over with `base` and `n` 0.
+- A `t` or `epoch` more than 24 hours ahead is left out until its time has come.
+- Counts go up to 1 000 000 000. A damaged `rating` or `plays` is left out, the
+  rest of the record counts.
+
+Both apps check these rules with the same cases,
+`tests/data/sync/title-stats.json`.
+
 ## Clock
 
 `t` = `<milliseconds since the epoch, 13 digits>-<counter, at least 4

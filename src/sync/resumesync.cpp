@@ -41,6 +41,7 @@
 #include "syncsongtracker.h"
 #include "syncstate.h"
 #include "resumesyncmodule.h"
+#include "titlesyncmodule.h"
 #include "resumesync.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -63,6 +64,7 @@ ResumeSync::ResumeSync(const SharedPtr<ResumeStore> store, const SharedPtr<Crede
       state_db_(new SyncState()),
       songs_(new SyncSongs(&*state_db_)),
       song_tracker_(new SyncSongTracker(&*songs_, &*state_db_, collection_backend, this)),
+      titles_(new TitleSyncModule(collection_backend)),
       clock_(QString()),
       sync_timer_(new QTimer(this)),
       periodic_timer_(new QTimer(this)),
@@ -77,6 +79,7 @@ ResumeSync::ResumeSync(const SharedPtr<ResumeStore> store, const SharedPtr<Crede
       key_not_saved_(false) {
 
   AddModule(new ResumeSyncModule(store_));
+  AddModule(titles_);
   QObject::connect(song_tracker_, &SyncSongTracker::Ready, this, &ResumeSync::SyncNow);
 
   sync_timer_->setSingleShot(true);

@@ -35,6 +35,7 @@
 #include "syncfolder.h"
 #include "resumesync.h"
 #include "tagtable/plaintextmessagebox.h"
+#include "titlesyncmodule.h"
 #include "syncsettingspage.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -58,6 +59,11 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
       setup_button_(new QPushButton(this)),
       sync_button_(new QPushButton(tr("Sync now"), this)),
       off_button_(new QPushButton(tr("Turn off on this device"), this)),
+      ratings_checkbox_(new QCheckBox(tr("Ratings"), this)),
+      save_ratings_checkbox_(new QCheckBox(tr("Also save ratings from other devices in the files"), this)),
+      playcounts_checkbox_(new QCheckBox(tr("Play counts, skip counts and when a song was last played"), this)),
+      contents_label_(new QLabel(this)),
+      contents_button_(new QPushButton(tr("Start syncing"), this)),
       folder_exists_(false),
       folder_encrypted_(false) {
 
@@ -66,7 +72,7 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
 
   QVBoxLayout *layout = new QVBoxLayout(this);
 
-  QLabel *intro = new QLabel(tr("Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them."), this);
+  QLabel *intro = new QLabel(tr("Syncs the resume positions of audiobooks, radio plays and podcasts, and if you want the ratings and play counts of your songs, with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings and playlists are not synced, use the export of the settings for them."), this);
   intro->setWordWrap(true);
   layout->addWidget(intro);
 
@@ -82,6 +88,28 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
   state_buttons->addStretch();
   state_layout->addLayout(state_buttons);
   layout->addWidget(state_box);
+
+  QGroupBox *contents_box = new QGroupBox(tr("What is synced"), this);
+  QVBoxLayout *contents_layout = new QVBoxLayout(contents_box);
+  QLabel *contents_info = new QLabel(tr("The resume positions are always synced. Without encryption, everyone who can read the sync folder also sees the titles of the songs, the ratings and how often you played them."), this);
+  contents_info->setWordWrap(true);
+  contents_layout->addWidget(contents_info);
+  contents_layout->addWidget(ratings_checkbox_);
+  save_ratings_checkbox_->setToolTip(tr("Only turn this on on one computer, otherwise several computers write the same files. Needs \"Save ratings to song tags when possible\" in the collection settings."));
+  QHBoxLayout *save_ratings_layout = new QHBoxLayout;
+  save_ratings_layout->addSpacing(24);
+  save_ratings_layout->addWidget(save_ratings_checkbox_);
+  save_ratings_layout->addStretch();
+  contents_layout->addLayout(save_ratings_layout);
+  contents_layout->addWidget(playcounts_checkbox_);
+  contents_label_->setWordWrap(true);
+  contents_label_->setTextFormat(Qt::PlainText);
+  contents_layout->addWidget(contents_label_);
+  QHBoxLayout *contents_buttons = new QHBoxLayout;
+  contents_buttons->addWidget(contents_button_);
+  contents_buttons->addStretch();
+  contents_layout->addLayout(contents_buttons);
+  layout->addWidget(contents_box);
 
   QGroupBox *setup_box = new QGroupBox(tr("Set up"), this);
   QFormLayout *form = new QFormLayout(setup_box);
@@ -112,6 +140,11 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
   QObject::connect(sync_button_, &QPushButton::clicked, &*resume_sync_, &ResumeSync::SyncNow);
   QObject::connect(off_button_, &QPushButton::clicked, this, &SyncSettingsPage::TurnOff);
   QObject::connect(&*resume_sync_, &ResumeSync::StateChanged, this, &SyncSettingsPage::UpdateState);
+  QObject::connect(ratings_checkbox_, &QCheckBox::clicked, this, &SyncSettingsPage::ContentsChanged);
+  QObject::connect(save_ratings_checkbox_, &QCheckBox::clicked, this, &SyncSettingsPage::ContentsChanged);
+  QObject::connect(playcounts_checkbox_, &QCheckBox::clicked, this, &SyncSettingsPage::ContentsChanged);
+  QObject::connect(contents_button_, &QPushButton::clicked, this, &SyncSettingsPage::StartContents);
+  QObject::connect(resume_sync_->titles(), &TitleSyncModule::StatusChanged, this, &SyncSettingsPage::UpdateContents);
   QObject::connect(&*resume_sync_, &ResumeSync::SetupFinished, this, &SyncSettingsPage::SetupFinished);
 
 }
@@ -218,7 +251,7 @@ void SyncSettingsPage::SetupFinished(const bool success, const QString &error) {
 
 void SyncSettingsPage::TurnOff() {
 
-  if (QMessageBox::question(this, tr("Sync"), tr("Stop syncing the resume positions on this device? The sync folder and the positions on this device are kept.")) != QMessageBox::Yes) return;
+  if (QMessageBox::question(this, tr("Sync"), tr("Stop syncing on this device? The sync folder and everything on this device are kept.")) != QMessageBox::Yes) return;
   resume_sync_->Disable();
   FolderChanged();
 
@@ -249,5 +282,46 @@ void SyncSettingsPage::UpdateState() {
   sync_button_->setEnabled(state == ResumeSync::State::Idle || state == ResumeSync::State::Error);
   off_button_->setEnabled(state != ResumeSync::State::Off);
   FolderChanged();
+  UpdateContents();
+
+}
+
+void SyncSettingsPage::ContentsChanged() {
+  resume_sync_->titles()->SetOptions(ratings_checkbox_->isChecked(), playcounts_checkbox_->isChecked(), save_ratings_checkbox_->isChecked());
+  UpdateContents();
+}
+
+void SyncSettingsPage::StartContents() {
+  resume_sync_->titles()->Confirm();
+}
+
+void SyncSettingsPage::UpdateContents() {
+
+  const TitleSyncModule *titles = resume_sync_->titles();
+  const bool on = resume_sync_->state() != ResumeSync::State::Off;
+  ratings_checkbox_->setChecked(titles->ratings());
+  playcounts_checkbox_->setChecked(titles->play_counts());
+  save_ratings_checkbox_->setChecked(titles->save_ratings());
+  ratings_checkbox_->setEnabled(on);
+  playcounts_checkbox_->setEnabled(on);
+  save_ratings_checkbox_->setEnabled(on && titles->ratings());
+
+  QStringList lines;
+  const TitleSyncModule::Preview &preview = titles->preview();
+  if (on && preview.is_valid()) {
+    if (preview.ratings) lines << tr("Ratings: %1 from here for the other devices, %2 songs get another rating here.").arg(preview.ratings_out).arg(preview.ratings_in);
+    if (preview.plays) lines << tr("Play counts: %1 from here for the other devices, %2 songs get another play count here.").arg(preview.plays_out).arg(preview.plays_in);
+    lines << tr("Nothing is changed or written until you start it.");
+  }
+  else if (on && titles->needs_preview()) {
+    lines << tr("The collection and the sync folder are being read …");
+  }
+  if (on && titles->enabled()) {
+    if (titles->missing() > 0) lines << tr("%n song(s) of other devices are not in the collection here.", nullptr, titles->missing());
+    if (titles->ambiguous() > 0) lines << tr("%n song(s) of other devices fit to more than one song here and are left out.", nullptr, titles->ambiguous());
+  }
+  contents_label_->setText(lines.join(u'\n'));
+  contents_label_->setVisible(!lines.isEmpty());
+  contents_button_->setVisible(on && preview.is_valid());
 
 }

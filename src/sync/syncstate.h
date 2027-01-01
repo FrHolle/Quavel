@@ -20,9 +20,12 @@
 #ifndef SYNCSTATE_H
 #define SYNCSTATE_H
 
+#include <map>
+
 #include <QtGlobal>
 #include <QByteArray>
 #include <QSqlDatabase>
+#include <QSqlQuery>
 #include <QString>
 #include <QStringList>
 
@@ -39,6 +42,8 @@ class SyncState {
   void Close();
   bool is_open() const { return open_; }
   QSqlDatabase db() const;
+  // Prepared once, for statements that run for every song.
+  QSqlQuery &Prepared(const QString &statement);
 
   // Brings the tables of a module up to date. Each step is a list of SQL statements, steps that already ran are skipped, so a released step is
   // never changed, only new ones are added behind it. Fails when a newer version made the tables.
@@ -71,6 +76,7 @@ class SyncState {
   QString filename_;
   QString connection_name_;
   bool open_;
+  std::map<QString, QSqlQuery> prepared_;
 };
 
 #endif  // SYNCSTATE_H

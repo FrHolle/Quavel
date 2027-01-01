@@ -17,6 +17,8 @@
  *
  */
 
+#include <utility>
+
 #include <QDir>
 #include <QFileInfo>
 #include <QSqlError>
@@ -59,6 +61,18 @@ QSqlDatabase SyncState::db() const {
   return QSqlDatabase::database(connection_name_, false);
 }
 
+QSqlQuery &SyncState::Prepared(const QString &statement) {
+
+  auto it = prepared_.find(statement);
+  if (it == prepared_.end()) {
+    QSqlQuery q(db());
+    q.prepare(statement);
+    it = prepared_.emplace(statement, std::move(q)).first;
+  }
+  return it->second;
+
+}
+
 bool SyncState::Open(QString *error) {
 
   if (open_) return true;
@@ -93,6 +107,7 @@ void SyncState::Close() {
 
   if (!open_) return;
   open_ = false;
+  prepared_.clear();
   { QSqlDatabase db = this->db(); db.close(); }
   QSqlDatabase::removeDatabase(connection_name_);
 

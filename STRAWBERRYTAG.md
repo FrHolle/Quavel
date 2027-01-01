@@ -562,7 +562,7 @@ zwischendurch Musik hört, verliert die Stelle nicht.
   mit Strawberry teilt. Alles bleibt auf dem Rechner, nichts geht ins Netz.
 - **Einstellungen → Hörwerke:** Funktion und Rückfrage an- und abschalten,
   Fristen, Genres, Ordner und markierte Alben. Diese Einstellungen gelten nur
-  auf diesem Gerät, abgeglichen werden nur die Hörpositionen.
+  auf diesem Gerät, abgeglichen werden nur die Hörpositionen selbst.
 
 ### Hörpositionen zwischen Geräten abgleichen
 
@@ -587,12 +587,36 @@ Optional, standardmäßig aus: **Einstellungen → Synchronisation**.
   werden nur Dateien, die mit dem Schlüssel des Ordners geschrieben wurden.
   Dafür müssen alle Geräte mindestens Quavel 5.6.2 oder die Android-App 0.9.1
   haben; meldet Quavel einen fehlenden Nachweis, dieses Gerät aktualisieren.
-- Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen:
-  dafür den Export der Einstellungen nutzen, Bewertungen in die Tags
-  schreiben lassen und Wiedergabelisten als M3U speichern.
+- Einstellungen und Wiedergabelisten werden nicht abgeglichen: dafür den
+  Export der Einstellungen nutzen und Wiedergabelisten als M3U speichern.
 - Die Android-App kann denselben Ordner nutzen (Sync-Symbol oben in der
   Bibliothek), auch verschlüsselt.
 - Format für andere Programme: `docs/sync-format-v1.md`.
+
+### Bewertungen und Zähler abgleichen
+
+Optional, unter **Einstellungen → Synchronisation → Was abgeglichen wird**,
+auf jedem Gerät einzeln.
+
+- **Bewertungen:** Es gilt die neueste Bewertung aller Geräte. Bei Bewertungen
+  aus der Zeit vor dem Einschalten gilt die höhere.
+- **Zähler:** Gehörte und übersprungene Titel aller Geräte werden
+  zusammengezählt, dazu kommt der höchste Stand aus der Zeit vor dem
+  Einschalten. Zurücksetzen gilt für alle Geräte.
+- **Vorschau:** Nach dem Einschalten steht dort, wie viele Titel sich ändern.
+  Geändert und geschrieben wird erst nach **Abgleich starten**.
+- **Gleiche Titel** werden an Tags, Länge und Dateiname erkannt, auch nach
+  einer Umbenennung. Was nicht eindeutig passt, wird ausgelassen und gezählt.
+- **Bewertungen anderer Geräte auch in den Dateien speichern** ist ab Werk
+  aus. Nur auf einem Computer einschalten, sonst schreiben mehrere dieselben
+  Dateien. In den Einstellungen der Bibliothek muss dafür das Speichern der
+  Bewertungen eingeschaltet sein.
+- Abgeglichene Werte gehen vor: Andere Werte aus den Dateien ersetzen sie beim
+  Einlesen nicht.
+- Wird der Abgleich ausgeschaltet, bleibt das bisher Geschriebene für die
+  anderen Geräte erhalten.
+- Ohne Verschlüsselung stehen Titelnamen, Bewertungen und Zähler lesbar im
+  Ordner.
 
 ## Windows
 

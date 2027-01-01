@@ -957,6 +957,8 @@ set(SOURCES
   src/sync/syncsongs.cpp
   src/sync/syncsongtracker.cpp
   src/sync/resumesyncmodule.cpp
+  src/sync/titlestats.cpp
+  src/sync/titlesyncmodule.cpp
   src/sync/resumesync.cpp
   src/sync/syncsettingspage.cpp
 
@@ -1311,6 +1313,7 @@ set(HEADERS
   src/sync/syncmodule.h
   src/sync/syncsongtracker.h
   src/sync/resumesyncmodule.h
+  src/sync/titlesyncmodule.h
   src/sync/resumesync.h
   src/sync/syncsettingspage.h
 

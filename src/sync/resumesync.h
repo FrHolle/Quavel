@@ -38,6 +38,7 @@ class ResumeStore;
 class CredentialsManager;
 class SyncJob;
 class SyncModule;
+class TitleSyncModule;
 class SyncState;
 class SyncSongs;
 class SyncSongTracker;
@@ -70,6 +71,8 @@ class ResumeSync : public QObject {
   void AddModule(SyncModule *module);
   // Call after the resume store is loaded and has its device id.
   void Init();
+
+  TitleSyncModule *titles() const { return titles_; }
 
   State state() const { return state_; }
   QString folder() const { return folder_; }
@@ -143,6 +146,7 @@ class ResumeSync : public QObject {
   SyncSongTracker *song_tracker_;
   QString songs_error_;
   QList<SyncModule*> modules_;
+  TitleSyncModule *titles_;
   SyncClock clock_;
   QTimer *sync_timer_;
   QTimer *periodic_timer_;

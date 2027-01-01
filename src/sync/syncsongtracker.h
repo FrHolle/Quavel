@@ -45,12 +45,18 @@ class SyncSongTracker : public QObject {
   void Stop();
   // Whether the whole collection was read.
   bool ready() const { return ready_; }
+  bool active() const { return active_; }
+  // Whether the collection was requested, but isn't there yet.
+  bool reading() const { return reading_; }
 
   // The id of a song of the collection, for storing something for it right now. Takes in the song when it's new. -1 for other songs.
   qint64 IdFor(const Song &song);
 
  Q_SIGNALS:
+  void ReadingStarted();
   void Ready();
+  // All songs as they are in the collection, in portions while it's read, then the ones that are new or changed. After SongsUpdated, before Ready.
+  void SongsSeen(const SongList &songs);
   // Songs that are new, or have other keys, files or texts, or that are back in the collection.
   void SongsUpdated(const QList<qint64> &ids);
 
