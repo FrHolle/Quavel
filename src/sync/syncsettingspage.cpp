@@ -17,7 +17,11 @@
  *
  */
 
+#include <algorithm>
+
 #include <QCheckBox>
+#include <QComboBox>
+#include <QDateTime>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFormLayout>
@@ -35,6 +39,9 @@
 #include "syncfolder.h"
 #include "resumesync.h"
 #include "tagtable/plaintextmessagebox.h"
+#include "titlesyncmodule.h"
+#include "playlistsyncmodule.h"
+#include "tagsyncmodule.h"
 #include "syncsettingspage.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -58,6 +65,16 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
       setup_button_(new QPushButton(this)),
       sync_button_(new QPushButton(tr("Sync now"), this)),
       off_button_(new QPushButton(tr("Turn off on this device"), this)),
+      ratings_checkbox_(new QCheckBox(tr("Ratings"), this)),
+      save_ratings_checkbox_(new QCheckBox(tr("Also save ratings from other devices in the files"), this)),
+      playcounts_checkbox_(new QCheckBox(tr("Play counts, skip counts and when a song was last played"), this)),
+      playlists_checkbox_(new QCheckBox(tr("Playlists with a star"), this)),
+      tags_checkbox_(new QCheckBox(tr("Tag changes"), this)),
+      contents_label_(new QLabel(this)),
+      contents_button_(new QPushButton(tr("Start syncing"), this)),
+      removed_label_(new QLabel(tr("Removed playlists:"), this)),
+      removed_combobox_(new QComboBox(this)),
+      restore_button_(new QPushButton(tr("Bring back"), this)),
       folder_exists_(false),
       folder_encrypted_(false) {
 
@@ -66,7 +83,7 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
 
   QVBoxLayout *layout = new QVBoxLayout(this);
 
-  QLabel *intro = new QLabel(tr("Syncs the resume positions of audiobooks, radio plays and podcasts with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings, ratings and playlists are not synced, use the export of the settings for them."), this);
+  QLabel *intro = new QLabel(tr("Syncs the resume positions of audiobooks, radio plays and podcasts, and if you want the ratings and play counts of your songs, your playlists and tag changes, with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. The settings are not synced, use their export for that."), this);
   intro->setWordWrap(true);
   layout->addWidget(intro);
 
@@ -82,6 +99,37 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
   state_buttons->addStretch();
   state_layout->addLayout(state_buttons);
   layout->addWidget(state_box);
+
+  QGroupBox *contents_box = new QGroupBox(tr("What is synced"), this);
+  QVBoxLayout *contents_layout = new QVBoxLayout(contents_box);
+  QLabel *contents_info = new QLabel(tr("The resume positions are always synced. Without encryption, everyone who can read the sync folder also sees the titles of the songs, the ratings, how often you played them, the playlists and the changed tags with their old values."), this);
+  contents_info->setWordWrap(true);
+  contents_layout->addWidget(contents_info);
+  contents_layout->addWidget(ratings_checkbox_);
+  save_ratings_checkbox_->setToolTip(tr("Only turn this on on one computer, otherwise several computers write the same files. Needs \"Save ratings to song tags when possible\" in the collection settings."));
+  QHBoxLayout *save_ratings_layout = new QHBoxLayout;
+  save_ratings_layout->addSpacing(24);
+  save_ratings_layout->addWidget(save_ratings_checkbox_);
+  save_ratings_layout->addStretch();
+  contents_layout->addLayout(save_ratings_layout);
+  contents_layout->addWidget(playcounts_checkbox_);
+  playlists_checkbox_->setToolTip(tr("Smart playlists, radio stations and songs of streaming services are not synced."));
+  contents_layout->addWidget(playlists_checkbox_);
+  tags_checkbox_->setToolTip(tr("Changes made from now on are offered to the other devices. Changes of other devices are only shown, in the menu Tools, and written to your files when you save them in the tag table. No music files and covers are synced."));
+  contents_layout->addWidget(tags_checkbox_);
+  contents_label_->setWordWrap(true);
+  contents_label_->setTextFormat(Qt::PlainText);
+  contents_layout->addWidget(contents_label_);
+  QHBoxLayout *contents_buttons = new QHBoxLayout;
+  contents_buttons->addWidget(contents_button_);
+  contents_buttons->addStretch();
+  contents_layout->addLayout(contents_buttons);
+  QHBoxLayout *removed_layout = new QHBoxLayout;
+  removed_layout->addWidget(removed_label_);
+  removed_layout->addWidget(removed_combobox_, 1);
+  removed_layout->addWidget(restore_button_);
+  contents_layout->addLayout(removed_layout);
+  layout->addWidget(contents_box);
 
   QGroupBox *setup_box = new QGroupBox(tr("Set up"), this);
   QFormLayout *form = new QFormLayout(setup_box);
@@ -112,6 +160,16 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
   QObject::connect(sync_button_, &QPushButton::clicked, &*resume_sync_, &ResumeSync::SyncNow);
   QObject::connect(off_button_, &QPushButton::clicked, this, &SyncSettingsPage::TurnOff);
   QObject::connect(&*resume_sync_, &ResumeSync::StateChanged, this, &SyncSettingsPage::UpdateState);
+  QObject::connect(ratings_checkbox_, &QCheckBox::clicked, this, &SyncSettingsPage::ContentsChanged);
+  QObject::connect(save_ratings_checkbox_, &QCheckBox::clicked, this, &SyncSettingsPage::ContentsChanged);
+  QObject::connect(playcounts_checkbox_, &QCheckBox::clicked, this, &SyncSettingsPage::ContentsChanged);
+  QObject::connect(playlists_checkbox_, &QCheckBox::clicked, this, &SyncSettingsPage::ContentsChanged);
+  QObject::connect(tags_checkbox_, &QCheckBox::clicked, this, &SyncSettingsPage::ContentsChanged);
+  QObject::connect(contents_button_, &QPushButton::clicked, this, &SyncSettingsPage::StartContents);
+  QObject::connect(restore_button_, &QPushButton::clicked, this, &SyncSettingsPage::RestorePlaylist);
+  QObject::connect(resume_sync_->titles(), &TitleSyncModule::StatusChanged, this, &SyncSettingsPage::UpdateContents);
+  if (resume_sync_->playlists()) QObject::connect(resume_sync_->playlists(), &PlaylistSyncModule::StatusChanged, this, &SyncSettingsPage::UpdateContents);
+  if (resume_sync_->tags()) QObject::connect(resume_sync_->tags(), &TagSyncModule::ProposalsChanged, this, &SyncSettingsPage::UpdateContents);
   QObject::connect(&*resume_sync_, &ResumeSync::SetupFinished, this, &SyncSettingsPage::SetupFinished);
 
 }
@@ -218,7 +276,7 @@ void SyncSettingsPage::SetupFinished(const bool success, const QString &error) {
 
 void SyncSettingsPage::TurnOff() {
 
-  if (QMessageBox::question(this, tr("Sync"), tr("Stop syncing the resume positions on this device? The sync folder and the positions on this device are kept.")) != QMessageBox::Yes) return;
+  if (QMessageBox::question(this, tr("Sync"), tr("Stop syncing on this device? The sync folder and everything on this device are kept.")) != QMessageBox::Yes) return;
   resume_sync_->Disable();
   FolderChanged();
 
@@ -249,5 +307,90 @@ void SyncSettingsPage::UpdateState() {
   sync_button_->setEnabled(state == ResumeSync::State::Idle || state == ResumeSync::State::Error);
   off_button_->setEnabled(state != ResumeSync::State::Off);
   FolderChanged();
+  UpdateContents();
+
+}
+
+void SyncSettingsPage::ContentsChanged() {
+  resume_sync_->titles()->SetOptions(ratings_checkbox_->isChecked(), playcounts_checkbox_->isChecked(), save_ratings_checkbox_->isChecked());
+  if (resume_sync_->playlists()) resume_sync_->playlists()->SetEnabled(playlists_checkbox_->isChecked());
+  if (resume_sync_->tags()) resume_sync_->tags()->SetEnabled(tags_checkbox_->isChecked());
+  UpdateContents();
+}
+
+void SyncSettingsPage::StartContents() {
+  resume_sync_->titles()->Confirm();
+  if (resume_sync_->playlists()) resume_sync_->playlists()->Confirm();
+}
+
+void SyncSettingsPage::RestorePlaylist() {
+
+  const QString list = removed_combobox_->currentData().toString();
+  if (!list.isEmpty() && resume_sync_->playlists()) resume_sync_->playlists()->Restore(list);
+
+}
+
+void SyncSettingsPage::UpdateContents() {
+
+  const TitleSyncModule *titles = resume_sync_->titles();
+  const bool on = resume_sync_->state() != ResumeSync::State::Off;
+  ratings_checkbox_->setChecked(titles->ratings());
+  playcounts_checkbox_->setChecked(titles->play_counts());
+  save_ratings_checkbox_->setChecked(titles->save_ratings());
+  ratings_checkbox_->setEnabled(on);
+  playcounts_checkbox_->setEnabled(on);
+  save_ratings_checkbox_->setEnabled(on && titles->ratings());
+
+  QStringList lines;
+  const TitleSyncModule::Preview &preview = titles->preview();
+  const PlaylistSyncModule *playlists = resume_sync_->playlists();
+  const PlaylistSyncModule::Preview playlists_preview = playlists ? playlists->preview() : PlaylistSyncModule::Preview();
+  playlists_checkbox_->setVisible(playlists);
+  playlists_checkbox_->setChecked(playlists && playlists->enabled());
+  playlists_checkbox_->setEnabled(on);
+  const TagSyncModule *tags = resume_sync_->tags();
+  tags_checkbox_->setVisible(tags);
+  tags_checkbox_->setChecked(tags && tags->enabled());
+  tags_checkbox_->setEnabled(on);
+  const bool has_preview = on && (preview.is_valid() || playlists_preview.is_valid());
+  if (has_preview) {
+    if (preview.ratings) lines << tr("Ratings: %1 from here for the other devices, %2 songs get another rating here.").arg(preview.ratings_out).arg(preview.ratings_in);
+    if (preview.plays) lines << tr("Play counts: %1 from here for the other devices, %2 songs get another play count here.").arg(preview.plays_out).arg(preview.plays_in);
+    if (playlists_preview.is_valid()) {
+      lines << tr("Playlists: %1 from here for the other devices, %2 are new here.").arg(playlists_preview.lists_out).arg(playlists_preview.lists_in);
+      if (playlists_preview.missing > 0) lines << tr("%n song(s) in the new playlists are not in the collection here.", nullptr, playlists_preview.missing);
+    }
+    lines << tr("Nothing is changed or written until you start it.");
+  }
+  if (on && ((titles->needs_preview() && !preview.is_valid()) || (playlists && playlists->needs_preview() && !playlists_preview.is_valid()))) {
+    lines << tr("The collection and the sync folder are being read …");
+  }
+  if (on && titles->enabled()) {
+    if (titles->missing() > 0) lines << tr("%n song(s) of other devices are not in the collection here.", nullptr, titles->missing());
+    if (titles->ambiguous() > 0) lines << tr("%n song(s) of other devices fit to more than one song here and are left out.", nullptr, titles->ambiguous());
+  }
+  if (on && playlists && playlists->enabled()) {
+    if (playlists->missing() > 0) lines << tr("%n song(s) in the synced playlists are not in the collection here.", nullptr, playlists->missing());
+    if (playlists->not_synced() > 0) lines << tr("%n item(s) of the playlists here, like radio stations, are not synced.", nullptr, playlists->not_synced());
+  }
+  if (on && tags && tags->enabled()) {
+    if (tags->open_count() > 0) lines << tr("%n file(s) with tag changes of other devices to decide, see Tools - Tag changes of other devices.", nullptr, tags->open_count());
+    if (tags->waiting() > 0) lines << tr("%n song(s) with changed tags are offered later, the file in the sync folder is full.", nullptr, tags->waiting());
+  }
+  contents_label_->setText(lines.join(u'\n'));
+  contents_label_->setVisible(!lines.isEmpty());
+  contents_button_->setVisible(has_preview);
+
+  const QString selected = removed_combobox_->currentData().toString();
+  const QList<SyncPlaylists::Removed> removed = on && playlists ? playlists->removed() : QList<SyncPlaylists::Removed>();
+  removed_combobox_->clear();
+  for (const SyncPlaylists::Removed &list : removed) {
+    const QString name = list.name.isEmpty() ? tr("Playlist") : list.name.left(100);
+    removed_combobox_->addItem(list.deleted ? tr("%1 (removed on all devices on %2)").arg(name, QLocale().toString(QDateTime::fromMSecsSinceEpoch(list.time_ms).date(), QLocale::ShortFormat)) : tr("%1 (removed only here)").arg(name), list.list);
+  }
+  removed_combobox_->setCurrentIndex(std::max(0, removed_combobox_->findData(selected)));
+  removed_label_->setVisible(!removed.isEmpty());
+  removed_combobox_->setVisible(!removed.isEmpty());
+  restore_button_->setVisible(!removed.isEmpty());
 
 }

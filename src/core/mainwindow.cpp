@@ -122,6 +122,8 @@
 #include "resume/spokenworksview.h"
 #include "resume/treatasmenu.h"
 #include "sync/resumesync.h"
+#include "sync/tagsyncmodule.h"
+#include "sync/tagsyncdialog.h"
 #include "core/appearance.h"
 #include "utilities/envutils.h"
 #include "utilities/filemanagerutils.h"
@@ -173,6 +175,7 @@
 #include "playlist/playlistcontainer.h"
 #include "playlist/playlistlistcontainer.h"
 #include "playlist/playlistmanager.h"
+#include "playlist/playlistsync.h"
 #include "playlist/playlistsequence.h"
 #include "core/settingstransfer.h"
 #include "playlist/playlistview.h"
@@ -514,7 +517,12 @@ MainWindow::MainWindow(Application *app,
     playlist_layout->insertWidget(playlist_layout->indexOf(ui_->playlist->view()), new ResumePromptBar(&*app_->resume_manager(), ui_->playlist));
   }
   ui_->layout_player_controls->insertWidget(ui_->layout_player_controls->indexOf(ui_->widget_love), new SpeedButton(app_->resume_manager(), ui_->menu_speed, ui_->player_controls));
+  PlaylistSync *playlist_sync = new PlaylistSync(app_->playlist_manager(), app_->playlist_backend(), app_->collection_backend());
+  playlist_sync->SetModule(app_->resume_sync()->SetPlaylists(playlist_sync));
+  TagSyncModule *tag_sync = app_->resume_sync()->SetTagger(app_->tagger_client());
+  QObject::connect(tag_sync, &TagSyncModule::ProposalsChanged, this, &MainWindow::UpdateTagChanges);
   app_->resume_sync()->Init();
+  UpdateTagChanges();
 
   const uint volume = app_->player()->GetVolume();
   ui_->volume->SetValue(volume);
@@ -592,6 +600,7 @@ MainWindow::MainWindow(Application *app,
   ui_->action_equalizer->setIcon(IconLoader::Load(u"equalizer"_s));
   ui_->action_transcoder->setIcon(IconLoader::Load(u"tools-wizard"_s));
   ui_->action_tag_table->setIcon(IconLoader::Load(u"edit-rename"_s));
+  ui_->action_tag_changes->setIcon(IconLoader::Load(u"view-refresh"_s));
   ui_->action_tag_table_folder->setIcon(IconLoader::Load(u"document-open-folder"_s));
   ui_->action_update_collection->setIcon(IconLoader::Load(u"view-refresh"_s));
   ui_->action_full_collection_scan->setIcon(IconLoader::Load(u"view-refresh"_s));
@@ -708,6 +717,7 @@ MainWindow::MainWindow(Application *app,
   QObject::connect(ui_->action_transcoder, &QAction::triggered, this, &MainWindow::ShowTranscodeDialog);
   QObject::connect(ui_->action_tag_table, &QAction::triggered, this, &MainWindow::ShowTagTable);
   QObject::connect(ui_->action_tag_table_folder, &QAction::triggered, this, &MainWindow::ShowTagTableFolder);
+  QObject::connect(ui_->action_tag_changes, &QAction::triggered, this, &MainWindow::ShowTagChanges);
   QObject::connect(ui_->action_jump, &QAction::triggered, ui_->playlist->view(), &PlaylistView::JumpToCurrentlyPlayingTrack);
   QObject::connect(ui_->action_update_collection, &QAction::triggered, &*app_->collection(), &CollectionManager::IncrementalScan);
   QObject::connect(ui_->action_full_collection_scan, &QAction::triggered, &*app_->collection(), &CollectionManager::FullScan);
@@ -3664,6 +3674,8 @@ TagTableEditor *MainWindow::CreateTagTableEditor() {
   TagTableEditor *tag_table_editor = new TagTableEditor(app_->network(), app_->tagger_client(), app_->collection_backend(), app_->albumcover_loader(), app_->current_albumcover_loader(), app_->cover_providers(), app_->lyrics_providers(), app_->streaming_services(), app_->credentials_manager());
   QObject::connect(tag_table_editor, &TagTableEditor::Error, this, &MainWindow::ShowErrorDialog);
   QObject::connect(tag_table_editor, &TagTableEditor::SongsSaved, this, &MainWindow::TagTableSongsSaved);
+  QObject::connect(tag_table_editor, &TagTableEditor::TagsSaved, app_->resume_sync()->tags(), &TagSyncModule::TagsSaved);
+  QObject::connect(tag_table_editor, &TagTableEditor::EditsDiscarded, app_->resume_sync()->tags(), &TagSyncModule::EditsDiscarded);
   QObject::connect(tag_table_editor, &TagTableEditor::AddToPlaylist, this, &MainWindow::AddToPlaylist);
   // Files opened from a folder are not from the playlist the tag table was opened from before.
   QObject::connect(tag_table_editor, &TagTableEditor::FolderOpened, this, [this]() { tag_table_playlist_.clear(); });
@@ -3769,6 +3781,40 @@ void MainWindow::OpenInTagTable(const SongList &songs, Playlist *playlist, const
     // From the event loop, it opens a dialog.
     if (complete_tags) QTimer::singleShot(0, &*tag_table_editor_, &TagTableEditor::IdentifySongs);
   });
+
+}
+
+void MainWindow::UpdateTagChanges() {
+
+  const TagSyncModule *tags = app_->resume_sync()->tags();
+  const int count = tags->open_count();
+  ui_->action_tag_changes->setVisible(tags->enabled());
+  ui_->action_tag_changes->setText(count > 0 ? tr("Tag changes of other devices (%1)...").arg(count) : tr("Tag changes of other devices..."));
+
+}
+
+void MainWindow::ShowTagChanges() {
+
+  if (!tag_sync_dialog_) {
+    TagSyncDialog *dialog = new TagSyncDialog(app_->resume_sync()->tags(), app_->collection_backend(), this);
+    dialog->setAttribute(Qt::WA_DeleteOnClose);
+    QObject::connect(dialog, &TagSyncDialog::TakeOver, this, [this](const SongList &songs, const QList<TagSyncModule::Choice> &choices) {
+      if (tag_table_editor_->isVisible()) ShowTagTableWindow();
+      tag_table_editor_->SetSongs(songs, [this, choices]() {
+        tag_table_playlist_.clear();
+        tag_table_editor_->ShowTab(TagTableEditor::Tab::Tags);
+        // Opening the files discards what was accepted before, so it's accepted after that.
+        const int left_out = tag_table_editor_->ApplyTagChanges(app_->resume_sync()->tags()->Accept(choices));
+        if (left_out > 0) app_->resume_sync()->tags()->Refresh();
+        ShowTagTableWindow();
+      });
+    });
+    QObject::connect(dialog, &TagSyncDialog::SearchCover, this, [this](const Song &song) { OpenInTagTable(SongList() << song, nullptr, TagTableEditor::Tab::Cover); });
+    tag_sync_dialog_ = dialog;
+  }
+  tag_sync_dialog_->show();
+  tag_sync_dialog_->raise();
+  tag_sync_dialog_->activateWindow();
 
 }
 

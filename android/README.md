@@ -60,8 +60,8 @@ Code: `data/AlbumFolder.kt`.
 **Analyzer im Cover:** Balken (Vorgabe) und die Arten vom Desktop am unteren Rand des Covers, aus dem
 laufenden Ton berechnet. Beschreibung: [docs/analyzer.md](docs/analyzer.md).
 
-**Sortierung:** Titel nach Name, zuletzt gehört, zuletzt hinzugefügt oder
-Interpret, Alben auch nach Jahr; die Wahl bleibt gespeichert. Fehlende Angaben
+**Sortierung:** Titel nach Name, zuletzt gehört, zuletzt hinzugefügt,
+Interpret, Bewertung oder Häufigkeit, Alben auch nach Jahr; die Wahl bleibt gespeichert. Fehlende Angaben
 stehen am Ende. Abgespielt wird in der sichtbaren Reihenfolge (`data/Sorting.kt`).
 Ordner haben eine eigene Reihenfolge, auch in Android Auto: Enthält ein Ordner genau ein
 Album mit eindeutigen Nummern, gelten CD- und Titelnummer, sonst der Dateiname
@@ -170,7 +170,7 @@ Reiter ausgegraut unter „Weiterhören“ und lassen sich dort nicht abspielen.
 Cover kommt vom eigenen Server, wenn die Anbindung eingeschaltet ist und es das
 Album dort gibt (`resume/MissingWork.kt`).
 
-**Hörpositionen abgleichen (optional, aus):** Über das Sync-Symbol oben in der
+**Mit anderen Geräten abgleichen (optional, aus):** Über das Sync-Symbol oben in der
 Bibliothek einen Ordner wählen, den ein anderes
 Programm auf allen Geräten gleich hält, und dort einen Sync einrichten
 oder einem bestehenden (etwa vom Desktop) beitreten. Optional Ende-zu-Ende mit
@@ -181,6 +181,29 @@ einen Ordner auf dem Gerät mit der Cloud gleich hält. Abgeglichen wird beim St
 nach Pause oder Stopp, wenn die App in den Hintergrund geht, und alle 5
 Minuten, solange sie läuft. Format: `../docs/sync-format-v1.md`, Code:
 `app/src/main/java/strawberrytag/android/sync/`.
+
+**Bewertungen und Zähler:** Sterne im Player, im Querformat in dessen Menü, und für
+mehrere Titel über langes Drücken und „Bewerten …“; der gewählte Stern
+noch einmal angetippt entfernt die Bewertung. Gezählt wird Musik vom Gerät, die bis
+zum Ende lief, nicht eine A-B-Schleife, Hörwerke oder Titel vom Server
+(`playback/PlayCounter.kt`). Beides liegt in `quavel-sync.db`, nicht in den Dateien
+(`sync/TitleStore.kt`). Auf der Seite des Abgleichs lässt sich beides mit
+anderen Geräten abgleichen; vor dem ersten Mal zeigt eine Vorschau, was sich ändert.
+
+**Playlists abgleichen:** Auf derselben Seite, mit derselben Vorschau: die Favoriten und
+alle eigenen Playlists, am Desktop die mit Stern. Titel, die auf dem Gerät fehlen,
+bleiben ausgegraut an ihrer Stelle. Beim Löschen einer abgeglichenen Playlist gibt es
+die Wahl „Nur hier“ oder „Auf allen Geräten“; entfernte Playlists lassen sich auf der
+Seite des Abgleichs zurückholen (`sync/PlaylistSyncModule.kt`, `sync/SyncPlaylists.kt`).
+
+**Tag-Änderungen abgleichen:** Auf derselben Seite, ab Werk aus. Ab dem Einschalten
+gespeicherte Tags werden den anderen Geräten angeboten, ihre Änderungen stehen unter
+„Tag-Änderungen anderer Geräte“ je Feld zur Wahl: übernehmen, hier nicht, später.
+Konflikte sind nie vorausgewählt, die Wahl gilt dann für alle Geräte. Geschrieben wird
+nur, wenn in der Datei noch der gezeigte Wert steht, und das Letzte lässt sich
+zurücknehmen. Musikdateien und Cover werden nicht übertragen. Format:
+`../docs/sync-tags-format-v1.md`, Code: `sync/TagChangeStore.kt`, `sync/TagProposals.kt`,
+`sync/TagApplier.kt`, `ui/TagChangesScreen.kt`.
 
 **Eigener Server (optional, aus):** In den Einstellungen (Zahnrad) unter „Eigener Server“
 einen Server mit Subsonic-Schnittstelle einrichten.
@@ -216,6 +239,7 @@ vom Desktop lassen sich nicht einlesen (`data/SettingsTransfer.kt`).
   „Abspielen“, „Als Nächstes“, „Anhängen“ und „Tags bearbeiten“.
 - **Feld-Panel** wie in der Tag-Tabelle: unterschiedliche Werte stehen als
   `<keep>`, `<blank>` leert ein Feld; geänderte Felder sind rot mit `*`.
+  Hat ein Feld in der Datei mehrere Werte, steht das darunter; eine Änderung ersetzt alle.
 - **Dateiname → Tag**, **Tag → Dateiname**, **Tag → Tag** mit Vorschau,
   `%dummy%`, Ordnerebenen mit `/`, `%track2%`/`%disc2%` zweistellig,
   `%track3%`/`%track4%` drei-/vierstellig; zuletzt benutzte Muster werden gemerkt.

@@ -241,6 +241,30 @@ class CollectionBackend : public CollectionBackendInterface {
   void UpdateSongRatingAsync(const int id, const float rating, const bool save_tags = false);
   void UpdateSongsRatingAsync(const QList<int> &ids, const float rating, const bool save_tags = false);
 
+  // Ratings and play statistics that come from other devices. They are not a change made here: SongsSynced is emitted instead of the other signals.
+  struct SyncedStatistics {
+    SyncedStatistics() : id(-1), set_rating(false), save_rating(false), rating(-1.0F), set_plays(false), playcount(0), skipcount(0), lastplayed(-1) {}
+    int id;
+    QUrl url;  // The ID can belong to another song by now.
+    bool set_rating;
+    bool save_rating;  // Also in the file, when saving ratings is turned on.
+    float rating;
+    bool set_plays;
+    uint playcount;
+    uint skipcount;
+    qint64 lastplayed;
+  };
+  void UpdateSyncedStatisticsAsync(const QList<SyncedStatistics> &statistics);
+
+  enum class StatisticsChange {
+    Played,        // Counted once.
+    Skipped,       // Counted once.
+    Reset,
+    PlayCountSet,  // To a value from somewhere else.
+    LastPlayedSet,
+  };
+  Q_ENUM(StatisticsChange)
+
   // Sets the lyrics, or the synchronized lyrics when synced_lyrics is true, and where they are stored, empty lyrics clear them.
   // With only_if_empty, the lyrics are only set if the song has none and they were not cleared, so lyrics found automatically do not replace lyrics added or cleared in the meantime.
   void UpdateSongLyricsAsync(const int id, const bool synced_lyrics, const QString &lyrics, const Song::StorageType storage_type, const bool only_if_empty, const bool save_tags = false);
@@ -296,6 +320,7 @@ class CollectionBackend : public CollectionBackendInterface {
 
   void UpdateSongRating(const int id, const float rating, const bool save_tags = false);
   void UpdateSongsRating(const QList<int> &id_list, const float rating, const bool save_tags = false);
+  void UpdateSyncedStatistics(const QList<CollectionBackend::SyncedStatistics> &statistics);
   void UpdateSongLyrics(const int id, const bool synced_lyrics, const QString &lyrics, const int storage_type, const bool only_if_empty, const bool save_tags);
   void UpdateSongsLyrics(const SongList &lyrics_songs, const SongList &synced_lyrics_songs);
   void UpdateSongLyricsStorageType(const int id, const bool synced_lyrics, const QString &expected_lyrics, const int expected_storage_type, const int storage_type);
@@ -312,6 +337,11 @@ class CollectionBackend : public CollectionBackendInterface {
   void SongsDeleted(const SongList &songs);
   void SongsChanged(const SongList &songs);
   void SongsStatisticsChanged(const SongList &songs, const bool save_tags = false);
+  // What was done, in addition to SongsStatisticsChanged.
+  void SongsStatisticsEdited(const SongList &songs, const CollectionBackend::StatisticsChange change);
+  // After UpdateSyncedStatistics().
+  void SongsSynced(const SongList &songs);
+  void SyncedRatingsToSave(const SongList &songs);
   void AlbumArtChanged(const SongList &songs);
 
   void DatabaseReset();

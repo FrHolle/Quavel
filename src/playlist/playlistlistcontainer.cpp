@@ -138,6 +138,8 @@ void PlaylistListContainer::Init(const SharedPtr<TaskManager> task_manager,
   QObject::connect(&*playlist_manager, &PlaylistManager::PlaylistAdded, this, &PlaylistListContainer::AddPlaylist);
   QObject::connect(&*playlist_manager, &PlaylistManager::PlaylistFavorited, this, &PlaylistListContainer::PlaylistFavoriteStateChanged);
   QObject::connect(&*playlist_manager, &PlaylistManager::PlaylistRenamed, this, &PlaylistListContainer::PlaylistRenamed);
+  QObject::connect(&*playlist_manager, &PlaylistManager::ClosedFavoriteCreated, this, &PlaylistListContainer::AddClosedPlaylist);
+  QObject::connect(&*playlist_manager, &PlaylistManager::MissingSongsChanged, this, &PlaylistListContainer::MissingSongsChanged);
   QObject::connect(&*playlist_manager, &PlaylistManager::CurrentChanged, this, &PlaylistListContainer::CurrentChanged);
   QObject::connect(&*playlist_manager, &PlaylistManager::ActiveChanged, this, &PlaylistListContainer::ActiveChanged);
 
@@ -247,6 +249,22 @@ void PlaylistListContainer::AddPlaylist(const int id, const QString &name, const
   QStandardItem *playlist_item = model_->NewPlaylist(name, id);
   QStandardItem *parent_folder = model_->FolderByPath(ui_path);
   parent_folder->appendRow(playlist_item);
+
+}
+
+void PlaylistListContainer::AddClosedPlaylist(const int id, const QString &name) {
+
+  if (model_->PlaylistById(id)) return;
+  model_->invisibleRootItem()->appendRow(model_->NewPlaylist(name, id));
+
+}
+
+void PlaylistListContainer::MissingSongsChanged(const int id, const int count) {
+
+  QStandardItem *item = model_->PlaylistById(id);
+  if (!item) return;
+  const QString text = count > 0 ? tr("%n song(s) of this playlist are only on other devices.", nullptr, count) : QString();
+  if (item->toolTip() != text) item->setToolTip(text);
 
 }
 
@@ -460,7 +478,9 @@ void PlaylistListContainer::Delete() {
   }
 
   // Make sure the user really wants to unfavorite all these playlists.
-  if (ids.count() > 1) {
+  const PlaylistManager::Answer answer = playlist_manager_->AskRemoveFavorites(ids.values());
+  if (answer == PlaylistManager::Answer::Cancel) return;
+  if (answer == PlaylistManager::Answer::NotAsked && ids.count() > 1) {
     const int button = QMessageBox::question(this, tr("Remove playlists"), tr("You are about to remove %1 playlists from your favorites, are you sure?").arg(ids.count()), QMessageBox::Yes, QMessageBox::Cancel);
 
     if (button != QMessageBox::Yes) {

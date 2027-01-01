@@ -737,6 +737,7 @@ set(SOURCES
   src/playlist/playlistlistview.cpp
   src/playlist/playlistmanagerinterface.cpp
   src/playlist/playlistmanager.cpp
+  src/playlist/playlistsync.cpp
   src/playlist/playlistsaveoptionsdialog.cpp
   src/playlist/playlistsequence.cpp
   src/playlist/playlisttabbar.cpp
@@ -951,6 +952,23 @@ set(SOURCES
   src/sync/synchlc.cpp
   src/sync/syncage.cpp
   src/sync/syncfolder.cpp
+  src/sync/syncdocument.cpp
+  src/sync/songref.cpp
+  src/sync/syncstate.cpp
+  src/sync/tagchangerules.cpp
+  src/sync/tagchangelist.cpp
+  src/sync/tagchangevalues.cpp
+  src/sync/tagchangejournal.cpp
+  src/sync/tagchangestore.cpp
+  src/sync/tagsyncmodule.cpp
+  src/sync/tagsyncdialog.cpp
+  src/sync/syncsongs.cpp
+  src/sync/syncsongtracker.cpp
+  src/sync/resumesyncmodule.cpp
+  src/sync/titlestats.cpp
+  src/sync/titlesyncmodule.cpp
+  src/sync/syncplaylists.cpp
+  src/sync/playlistsyncmodule.cpp
   src/sync/resumesync.cpp
   src/sync/syncsettingspage.cpp
 
@@ -1123,6 +1141,7 @@ set(HEADERS
   src/playlist/playlistlistsortfiltermodel.h
   src/playlist/playlistmanagerinterface.h
   src/playlist/playlistmanager.h
+  src/playlist/playlistsync.h
   src/playlist/playlistsaveoptionsdialog.h
   src/playlist/playlistsequence.h
   src/playlist/playlisttabbar.h
@@ -1302,6 +1321,15 @@ set(HEADERS
   src/resume/speedbutton.h
   src/resume/spokenworkssettingspage.h
 
+  src/sync/syncmodule.h
+  src/sync/syncsongtracker.h
+  src/sync/resumesyncmodule.h
+  src/sync/titlesyncmodule.h
+  src/sync/tagchangejournal.h
+  src/sync/tagsyncmodule.h
+  src/sync/tagsyncdialog.h
+  src/sync/localplaylists.h
+  src/sync/playlistsyncmodule.h
   src/sync/resumesync.h
   src/sync/syncsettingspage.h
 

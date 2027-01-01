@@ -172,7 +172,14 @@ void PlaylistContainer::SetManager(SharedPtr<PlaylistManager> manager) {
   QObject::connect(ui_->tab_bar, &PlaylistTabBar::CurrentIdChanged, &*manager, &PlaylistManager::SetCurrentPlaylist);
   QObject::connect(ui_->tab_bar, &PlaylistTabBar::Rename, &*manager, &PlaylistManager::Rename);
   QObject::connect(ui_->tab_bar, &PlaylistTabBar::Close, &*manager, &PlaylistManager::Close);
-  QObject::connect(ui_->tab_bar, &PlaylistTabBar::PlaylistFavorited, &*manager, &PlaylistManager::Favorite);
+  QObject::connect(ui_->tab_bar, &PlaylistTabBar::PlaylistFavorited, this, [this](const int id, const bool favorite) {
+    if (!favorite && manager_->AskRemoveFavorites(QList<int>() << id) == PlaylistManager::Answer::Cancel) {
+      // The star is shown as taken away already.
+      ui_->tab_bar->PlaylistFavoritedSlot(id, true);
+      return;
+    }
+    manager_->Favorite(id, favorite);
+  });
 
   QObject::connect(ui_->tab_bar, &PlaylistTabBar::PlaylistOrderChanged, &*manager, &PlaylistManager::ChangePlaylistOrder);
 

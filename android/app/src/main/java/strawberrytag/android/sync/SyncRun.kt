@@ -18,6 +18,27 @@ object SyncRun {
         store.setClock { clock.now().toString() }
     }
 
+    class ModulesResult(val applied: Int, val errors: List<UiText>, val clockAhead: Boolean, val profileCopied: Boolean)
+
+    /**
+     * Führt die eingeschalteten Module aus; die mit Titelverweisen nur, wenn [library] da ist. Nach einem Hinweis auf kopierte App-Daten
+     * ist Schluss, weil mit dieser Geräte-ID nichts mehr geschrieben werden darf.
+     */
+    fun runModules(modules: List<SyncModule>, folder: SyncFolder, context: SyncModule.Context, library: SyncModule.Library?): ModulesResult {
+        var applied = 0
+        var ahead = false
+        val errors = mutableListOf<UiText>()
+        for (module in modules) {
+            if (!module.enabled || (module.usesSongs && library == null)) continue
+            val result = module.run(folder, context, library.takeIf { module.usesSongs })
+            applied += result.applied
+            errors += result.errors
+            ahead = ahead || result.clockAhead
+            if (result.profileCopied) return ModulesResult(applied, errors, ahead, profileCopied = true)
+        }
+        return ModulesResult(applied, errors, ahead, profileCopied = false)
+    }
+
     /**
      * Einträge der anderen Geräte übernehmen (letzte Änderung gewinnt), dann die eigene Datei schreiben.
      * [adaptExtra] wandelt unbekannte Felder für den Speicher um (auf dem Gerät in org.json-Werte).

@@ -19,7 +19,13 @@ interface SyncDir {
     /** Namen der Unterordner, leer, wenn es den Ordner nicht gibt. */
     fun listDirs(path: String): List<String>
 
+    /** Dateien eines Ordners, leer, wenn es ihn nicht gibt. */
+    fun listFiles(path: String): List<Entry>
+
     fun exists(path: String): Boolean
+
+    /** [size] -1 und [modifiedMs] 0, wenn der Anbieter sie nicht nennt. */
+    data class Entry(val name: String, val size: Long, val modifiedMs: Long)
 }
 
 /** Ordner im Dateisystem; ersetzt Dateien über eine temporäre Datei. */
@@ -47,6 +53,9 @@ class FileSyncDir(private val root: File) : SyncDir {
 
     override fun listDirs(path: String): List<String> =
         file(path).listFiles()?.filter { it.isDirectory }?.map { it.name }?.sorted() ?: emptyList()
+
+    override fun listFiles(path: String): List<SyncDir.Entry> =
+        file(path).listFiles()?.filter { it.isFile }?.map { SyncDir.Entry(it.name, it.length(), it.lastModified()) }?.sortedBy { it.name } ?: emptyList()
 
     override fun exists(path: String) = file(path).exists()
 }

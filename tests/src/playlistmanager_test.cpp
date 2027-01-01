@@ -40,6 +40,7 @@
 #include <QThreadPool>
 #include <QTimer>
 #include <QUrl>
+#include <QUuid>
 
 #include "includes/scoped_ptr.h"
 #include "includes/shared_ptr.h"
@@ -58,6 +59,7 @@
 #include "playlist/playlistcontainer.h"
 #include "playlist/playlistitem.h"
 #include "playlist/playlistmanager.h"
+#include "playlist/playlistsync.h"
 #include "smartplaylists/playlistgenerator.h"
 #include "playlist/playlistsequence.h"
 #include "playlist/playlistfilter.h"
@@ -893,6 +895,115 @@ TEST_F(PlaylistManagerTest, SwitchingPlaylistsKeepsTheirSortState) {
   EXPECT_TRUE(first_playlist->is_sorted());
   EXPECT_EQ(Playlist::Column::Title, first_playlist->sort_column());
   EXPECT_EQ(static_cast<int>(Playlist::Column::Title), view->header()->sortIndicatorSection());
+
+}
+
+// The sync changes an open playlist through its model: the current track stays, and the items have the ids they were given.
+TEST_F(PlaylistManagerTest, SyncChangesPlaylists) {
+
+  collection_backend_->AddDirectory(u"/a"_s);
+  SongList songs;
+  for (const QString &title : {u"One"_s, u"Two"_s, u"Three"_s, u"Four"_s}) {
+    Song song(Song::Source::Collection);
+    song.Init(title, u"Artist"_s, u"Album"_s, 123);
+    song.set_directory_id(1);
+    song.set_url(QUrl::fromLocalFile(u"/a/"_s + title));
+    song.set_filetype(Song::FileType::MPEG);
+    song.set_valid(true);
+    song.set_mtime(1);
+    song.set_ctime(1);
+    song.set_filesize(1);
+    songs << song;
+  }
+  collection_backend_->AddOrUpdateSongs(songs);
+  const auto song = [this](const QString &title) { return collection_backend_->GetSongByUrl(QUrl::fromLocalFile(u"/a/"_s + title)); };
+
+  PlaylistSync sync(SharedPtr<PlaylistManager>(&*playlist_manager_, [](PlaylistManager*) {}), playlist_backend_, collection_backend_);
+  QSignalSpy changed(&sync, &LocalPlaylists::Changed);
+  QSignalSpy removed(&sync, &LocalPlaylists::Removed);
+  QSignalSpy saved(&sync, &LocalPlaylists::Saved);
+
+  playlist_manager_->New(u"Road"_s);
+  const int id = playlist_manager_->current_id();
+  const QString name = QString::number(id);
+  Playlist *playlist = playlist_manager_->playlist(id);
+  EXPECT_EQ(LocalPlaylists::Access::Busy, sync.CheckAccess(name));
+  WaitForRestoreFinished(playlist);
+  EXPECT_EQ(LocalPlaylists::Access::Gone, sync.CheckAccess(name));
+  EXPECT_TRUE(changed.isEmpty());
+  playlist_manager_->Favorite(id, true);
+  EXPECT_EQ(QStringList() << name, sync.playlists());
+  EXPECT_EQ(LocalPlaylists::Access::Ready, sync.CheckAccess(name));
+  playlist->InsertItems(PlaylistItemPtrList() << PlaylistItem::NewFromSong(song(u"One"_s)) << MakeStreamItem(u"Radio"_s) << PlaylistItem::NewFromSong(song(u"Two"_s)));
+  QCoreApplication::processEvents();
+  EXPECT_FALSE(changed.isEmpty());
+
+  const LocalPlaylists::List list = sync.Read(name);
+  EXPECT_EQ(u"Road"_s, list.name);
+  ASSERT_EQ(3, list.entries.count());
+  playlist->set_current_row(2);
+  const PlaylistItemPtr current = playlist->current_item();
+
+  // Without the first one, the current one with another id and at the start, and a new one.
+  const auto make_target = [](const QString &target_id, const QString &existing, const int collection_id) {
+    LocalPlaylists::Target target;
+    target.id = target_id;
+    target.existing = existing;
+    target.collection_id = collection_id;
+    return target;
+  };
+  const QString id_two = QUuid::createUuid().toString(QUuid::WithoutBraces);
+  const QString id_three = QUuid::createUuid().toString(QUuid::WithoutBraces);
+  changed.clear();
+  const QStringList wanted = QStringList() << id_two << id_three << list.entries[1].id;
+  EXPECT_EQ(wanted, sync.Apply(name, QList<LocalPlaylists::Target>() << make_target(id_two, list.entries[2].id, -1) << make_target(id_three, QString(), song(u"Three"_s).id()) << make_target(list.entries[1].id, list.entries[1].id, -1)));
+  QCoreApplication::processEvents();
+  EXPECT_TRUE(changed.isEmpty());
+  const auto ids = [&sync](const QString &playlist_name) {
+    QStringList result;
+    const LocalPlaylists::List current_list = sync.Read(playlist_name);
+    for (const LocalPlaylists::Entry &entry : current_list.entries) result << entry.id;
+    return result;
+  };
+  EXPECT_EQ(wanted, ids(name));
+  EXPECT_EQ(current, playlist->current_item());
+  EXPECT_EQ(0, playlist->current_row());
+
+  // It's in the database when it says so.
+  sync.Save(name);
+  ASSERT_TRUE(QTest::qWaitFor([&saved]() { return !saved.isEmpty(); }, 5000));
+  PlaylistItemPtrList items = playlist_backend_->GetPlaylistItems(id);
+  ASSERT_EQ(3, items.count());
+  EXPECT_EQ(QUuid::fromString(id_two), items.first()->uuid());
+
+  // The current track is removed.
+  EXPECT_EQ(QStringList() << id_three, sync.Apply(name, QList<LocalPlaylists::Target>() << make_target(id_three, id_three, -1)));
+  EXPECT_EQ(1, playlist->rowCount(QModelIndex()));
+
+  // Closed, it's changed in the database.
+  ASSERT_TRUE(playlist_manager_->Close(id));
+  ASSERT_TRUE(QTest::qWaitFor([&sync, &name]() { return sync.CheckAccess(name) == LocalPlaylists::Access::Ready; }, 5000));
+  const QString id_four = QUuid::createUuid().toString(QUuid::WithoutBraces);
+  const QStringList wanted_closed = QStringList() << id_four << id_three;
+  EXPECT_EQ(wanted_closed, sync.Apply(name, QList<LocalPlaylists::Target>() << make_target(id_four, QString(), song(u"Four"_s).id()) << make_target(id_three, id_three, -1)));
+  EXPECT_EQ(wanted_closed, ids(name));
+  sync.Rename(name, u"Highway"_s);
+  EXPECT_EQ(u"Highway"_s, sync.Read(name).name);
+
+  // A new one isn't opened, also not at the next start.
+  const QString new_name = sync.Create(u"New"_s);
+  ASSERT_FALSE(new_name.isEmpty());
+  EXPECT_FALSE(playlist_manager_->IsPlaylistOpen(new_name.toInt()));
+  EXPECT_TRUE(sync.playlists().contains(new_name));
+  const PlaylistBackend::PlaylistList open_playlists = playlist_backend_->GetAllOpenPlaylists();
+  for (const PlaylistBackend::Playlist &open_playlist : open_playlists) EXPECT_NE(new_name.toInt(), open_playlist.id);
+  EXPECT_TRUE(ids(new_name).isEmpty());
+
+  removed.clear();
+  sync.Remove(new_name);
+  EXPECT_FALSE(sync.Exists(new_name));
+  EXPECT_FALSE(sync.playlists().contains(new_name));
+  EXPECT_TRUE(sync.Exists(name));
 
 }
 

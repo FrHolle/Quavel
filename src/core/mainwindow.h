@@ -91,6 +91,7 @@ class GlobalShortcutsManager;
 class MimeData;
 class OrganizeDialog;
 class PlaylistListContainer;
+class TagSyncDialog;
 class QueueView;
 class SystemTrayIcon;
 class MiniPlayer;
@@ -197,6 +198,8 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   void EditCollectionLyrics(const SongList &songs);
   void ShowTagTable();
   void ShowTagTableFolder();
+  void ShowTagChanges();
+  void UpdateTagChanges();
   void TagTableSongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files, const QSet<QUrl> &cover_files, const QSet<QUrl> &statistics_files);
   void RenumberTracks();
   void SelectionSetValue();
@@ -417,6 +420,7 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   Lazy<TagTableEditor> tag_table_editor_;
   // The playlist the songs of the tag table were opened from.
   QPointer<Playlist> tag_table_playlist_;
+  QPointer<TagSyncDialog> tag_sync_dialog_;
   AlbumCoverChoiceController *album_cover_choice_controller_;
   AnimatedCover *animated_cover_;
 

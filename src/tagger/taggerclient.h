@@ -49,6 +49,7 @@
 #include "savetagsoptions.h"
 #include "savetagcoverdata.h"
 #include "tagid3v2version.h"
+#include "tagwriteobserver.h"
 
 class QThread;
 class Song;
@@ -63,6 +64,9 @@ class TaggerClient : public QObject {
   // Stops processing the requests reading files when the application starts exiting, the requests writing to files are still processed until the tagger exits.
   void AbortReads();
   void ExitAsync();
+
+  // Gets to know all changes of the tags from now on. Can be called in any thread, without an observer it's removed.
+  void SetWriteObserver(const SharedPtr<TagWriteObserver> observer);
 
   using SaveOption = SaveTagsOption;
   using SaveOptions = SaveTagsOptions;
@@ -122,6 +126,25 @@ class TaggerClient : public QObject {
   TaggerResult WritePropertiesBlocking(const QString &filename, const QMap<QString, QStringList> &properties, QStringList *unsupported_keys = nullptr);
 
  private:
+  // Reads the file before and after it's written, while it's locked, for the observer. Made after the lock.
+  class WriteRecorder {
+   public:
+    explicit WriteRecorder(const TaggerClient *client, const QString &filename, const TagWriteObserver::Cover cover = TagWriteObserver::Cover::Unchanged);
+    ~WriteRecorder();
+    // The result of writing, a cover only counts when it was written.
+    TaggerResult Written(const TaggerResult &result);
+
+   private:
+    Q_DISABLE_COPY(WriteRecorder)
+    const TaggerClient *client_;
+    SharedPtr<TagWriteObserver> observer_;
+    QString filename_;
+    QString name_;
+    TagWriteObserver::Cover cover_;
+    bool written_;
+  };
+  static TagWriteObserver::Cover CoverWrite(const SaveTagsOptions save_tags_options, const SaveTagCoverData &save_tag_cover_data);
+
   bool HaveRequests() const;
   void EnqueueRequest(TaggerRequestPtr request);
   TaggerRequestPtr DequeueRequest();
@@ -147,6 +170,8 @@ class TaggerClient : public QObject {
   QThread *original_thread_;
   QQueue<TaggerRequestPtr> requests_;
   mutable QMutex mutex_requests_;
+  mutable QMutex mutex_observer_;
+  SharedPtr<TagWriteObserver> observer_;
   // A file is locked for writing while writing its tags, and for reading while reading it, the blocking functions are also called from other threads than the queued requests, like the GUI thread.
   // Two writes to the same file at once can corrupt it, and on Windows a file which is open for reading can't be opened for writing, and the other way around, so a read at the same time makes the write fail.
   // Each file has its own lock, so reading a file doesn't wait for writing another file, which can take long for large files.

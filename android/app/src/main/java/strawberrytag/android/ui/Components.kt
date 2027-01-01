@@ -124,6 +124,8 @@ fun SongRow(
     playing: Boolean = false,
     selected: Boolean = false,
     showArt: Boolean = true,
+    /** 0 bis 1, siehe [RatingMark]. */
+    rating: Double = 0.0,
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
     trailing: @Composable (() -> Unit)? = null,
@@ -169,6 +171,7 @@ fun SongRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+        RatingMark(rating, Modifier.padding(start = 8.dp, end = 8.dp))
         Text(formatDuration(song.durationMs), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         trailing?.invoke()
     }

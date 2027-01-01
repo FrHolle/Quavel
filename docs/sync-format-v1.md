@@ -2,7 +2,8 @@
 
 Syncs the resume positions of audiobooks, radio plays and podcasts
 (`src/resume/`, Android `strawberrytag.android.resume`) between devices.
-Nothing else is synced. Desktop and Android must follow this document
+Further contents have files of their own, see "Further device files".
+Desktop and Android must follow this document
 exactly. The desktop implementation is `src/sync/` with the tests
 `tests/src/sync_test.cpp`; the Android implementation is
 `android/app/src/main/java/strawberrytag/android/sync/` with the tests
@@ -22,6 +23,7 @@ Strawberrytag only reads and writes files in it and contacts no server.
   keys/group.key.age                       only when encrypted
   devices/<device id>/resume.json          not encrypted
   devices/<device id>/resume.json.age      encrypted
+  devices/<device id>/<name>.json[.age]    further device files
 ```
 
 - `<device id>`: 32 lowercase hex digits, random, made once per device and
@@ -82,6 +84,174 @@ Strawberrytag only reads and writes files in it and contacts no server.
   without these fields work as before.
 - A reader skips records whose `t` is invalid or from another device than
   `device`, and refuses a file whose `device` isn't the name of its folder.
+
+## Further device files
+
+Every other content has one or more files of its own next to `resume.json`,
+encrypted in the same way. Versions that don't know a file ignore it, so the
+`manifest.json` stays at version 1. `<name>` has only lowercase letters,
+digits and single hyphens in between, at most 64 characters.
+
+```json
+{
+  "format": "strawberrytag-sync-<content>",
+  "version": 1,
+  "min_reader_version": 1,
+  "device": "<device id>",
+  "app": "…",
+  "seq": 42,
+  …
+}
+```
+
+- `min_reader_version` counts for this file only. A reader that is too old
+  leaves out the file, reports it, and syncs everything else.
+- A reader refuses a file whose `device` isn't the name of its folder.
+- `seq` goes up by one with every change of the content. The device saves the
+  new value before it writes the file.
+- A file is only written when something other than `app` and `seq` changed.
+- When the file of the own device in the folder has other content and a `seq`
+  that isn't lower than the one to be written, the profile was copied to
+  another computer or restored from a backup. The device then writes nothing,
+  takes a new device id and syncs again. The old folder counts as another
+  device.
+- A file with a `min_reader_version` that is too high is not overwritten by
+  the own device either.
+- **Missing never means deleted**, neither a file nor an entry in it. Only an
+  explicit entry deletes something.
+
+### Song reference
+
+```json
+{"k": ["mb:…", "meta:current", "meta:earlier"], "f": ["album/01 song.mp3"],
+ "title": "Song", "artist": "Artist", "ms": 182000}
+```
+
+- `k`: the keys of the song as in `track` and `track_alt`, the current ones
+  first, then the earlier ones, at most 8. At least one is a `meta:` key, and
+  the newest `meta:` key is always there.
+- `f`: the last two parts of the path, each NFKC, lower case and with
+  collapsed white space, joined with `/`. The current one first, then the
+  earlier ones, at most 8. Only for telling songs apart, never for opening a
+  file.
+- `title`, `artist`: for showing a song that is missing on a device.
+- `ms`: the length in milliseconds, 0 when unknown.
+- A reference without a `meta:` key, or with a text longer than 4096
+  characters, is invalid.
+
+Every device remembers the keys and file names of its songs, so it also knows
+the earlier ones after tags or file names changed. It finds the song of a
+reference among its songs like this, with their earlier keys and file names:
+
+1. All songs with the same `mb:` or `mbr:` key.
+2. If there are none, all songs with the same `meta:` key without its last
+   part (the rounded length). When both lengths are known they may differ by
+   at most 3 seconds.
+3. The songs of **all** keys in `k` count, without precedence for the current
+   one: when the tags of two songs were swapped on one device, the current
+   key fits the wrong song on the others.
+4. One song is the match. With more than one, the match is the only one that
+   has an entry of `f` in common. The same is needed for a single song when a
+   length is unknown, or when the key has neither artist nor album.
+5. Otherwise the reference is ambiguous, and nothing is applied.
+
+### Ratings and play counts
+
+`titles-0` to `titles-f`, format `strawberrytag-sync-titles`. The first hex
+digit of the `id` of a record is the one of its file, so a played song only
+changes a small file.
+
+```json
+{"kind": "desktop", "records": [
+  {"id": "<32 hex digits>", "song": <song reference>,
+   "rating": {"v": 0.8, "t": "<clock>"},
+   "plays": {"epoch": "", "base": 12, "n": 5, "skip_base": 1, "skips": 0, "last": 1798812000}}
+]}
+```
+
+- `kind`: `desktop` or `phone`.
+- `id`: random, the same for a song as long as the device knows it. Different
+  on every device, songs are found with `song`.
+- A device only writes songs it has rated or counted itself. `rating` and
+  `plays` are each missing when there is nothing to say. What a device has
+  written stays in its files when it turns the content off.
+- `rating`: `v` is 0 to 1, or `null` when the rating was removed. The highest
+  `t` of all devices wins. Ratings from before the sync was turned on have the
+  time `0000000000001-0000-<device id>`. When only such ratings are there, the
+  highest `v` wins. No rating is no value and replaces nothing.
+- `plays`: only the devices with the highest `epoch` count, an empty one is the
+  lowest. **Plays = highest `base` + sum of all `n`**, skips in the same way
+  with `skip_base` and `skips`. `last` (seconds since the epoch, 0 for never)
+  is the highest one.
+- `n` and `skips` are what the device itself has counted since the sync was
+  turned on, they only go up. `base` is the number from before. A desktop that
+  joins subtracts the `n` of the other desktops that are in the folder already,
+  because they can be in its number too. A phone has no `base`.
+- Resetting the play count, or setting it, starts a new `epoch` (a clock value)
+  with a new `base` and `n` 0. A device that reads a higher `epoch` takes it
+  over with `base` and `n` 0.
+- A `t` or `epoch` more than 24 hours ahead is left out until its time has come.
+- Counts go up to 1 000 000 000. A damaged `rating` or `plays` is left out, the
+  rest of the record counts.
+
+Both apps check these rules with the same cases,
+`tests/data/sync/title-stats.json`.
+
+### Playlists
+
+`playlists-0` to `playlists-f`, format `strawberrytag-sync-playlists`.
+
+```json
+{"lists": [
+  {"id": "<uuid>", "name": "Road", "t": "<clock>"},
+  {"id": "<uuid>", "name": "Old", "deleted": true, "t": "<clock>"}],
+ "items": [
+  {"list": "<uuid>", "id": "<uuid>", "pos": "V4kQ9", "song": <song reference>, "t": "<clock>"},
+  {"list": "<uuid>", "id": "<uuid>", "deleted": true, "t": "<clock>"}]}
+```
+
+- Ids are UUIDs in lower case with hyphens and without braces. The first hex
+  digit of the id is the one of the file, for an item the one of its own `id`.
+- The head of a list and each item count on their own: the highest `t` of all
+  devices wins and replaces the whole entry. Changes of two devices at
+  different songs of a playlist are both kept.
+- A device only writes entries it has changed last, with its own device id in
+  `t`. When another device changes one later, it leaves the files of the first.
+  A reader leaves out entries with the device id of another device, and goes on
+  using the last entry it has read when one isn't in a file anymore.
+- A `t` more than 24 hours ahead is left out until its time has come. Damaged
+  entries are left out, the rest of the file counts.
+- **Order:** by `pos`, then by `id`. `pos` is a fraction with the digits
+  `0-9A-Za-z` in this order, compared as ASCII text, without zeros at the end,
+  at most 200 digits. There is always room between two different ones, so only
+  a moved item gets a new `pos`. New items at the end start at a random
+  distance, so songs that two devices add at the same time are not mixed.
+- **Deleted lists:** a list is there when its head isn't deleted, or when one
+  of its items (also a deleted one) was changed after that. Then it has all
+  items that were not deleted one by one.
+- `joined` in a head: made from a playlist that was there before the sync was
+  turned on. When another list has the same name and the same songs in the same
+  order, the one with `joined` goes, of two with `joined` the one with the
+  higher `id`. Its head is then deleted and has the id of the other in `into`.
+- **Favorites:** the list `favorites` has no head and can't be deleted. A song
+  that is in it more than once is shown once, and removed with all its items.
+- A song that is missing on a device stays in the list. Only what the user
+  removes gets `deleted`.
+- Songs that are not files, like radio stations, are not synced.
+- **Cleaning up:** a device removes its own deleted entries after 365 days, when
+  no other device has the entry in its files anymore. Entries that are not in
+  the file of their device anymore are forgotten after 365 days, deleted ones
+  after 395. A device that didn't sync for more than 365 days forgets them right
+  away, after it has read all files.
+- Lists deleted on all devices can be brought back for 30 days: a head with a
+  new `t` and without `deleted`.
+
+Both apps check these rules with the same cases,
+`tests/data/sync/playlists.json`.
+
+### Tag changes
+
+`tags` and `tags-ack`, described in `sync-tags-format-v1.md`.
 
 ## Clock
 
@@ -163,6 +333,9 @@ What the encryption does, and what not:
   can change the positions.
 - The names of the device folders, the number of devices, the file sizes and
   the times of the changes are visible.
+
+Both apps check the song references and the head of the device files with the
+same cases, `tests/data/sync/song-refs.json`.
 
 Checking the desktop implementation against an independent one: the test
 data `tests/data/sync/age-vectors.txt` was made with Python's

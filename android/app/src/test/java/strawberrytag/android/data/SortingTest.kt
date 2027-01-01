@@ -2,8 +2,11 @@ package strawberrytag.android.data
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import strawberrytag.android.sync.SongStats
 import strawberrytag.android.ui.GroupKind
 import strawberrytag.android.ui.groupSongs
+import strawberrytag.android.ui.halfStars
+import strawberrytag.android.ui.ratingAfterTap
 
 class SortingTest {
     private fun album(title: String, artist: String = "", year: Int = 0) = Album(title.hashCode().toLong(), title, artist, year, emptyList())
@@ -33,6 +36,20 @@ class SortingTest {
         mapOf("id" to fileName.hashCode().toLong(), "displayName" to fileName, "album" to album, "disc" to disc, "track" to track)
             .forEach { (name, value) -> Song::class.java.getDeclaredField(name).apply { isAccessible = true }.set(song, value) }
         return song
+    }
+
+    @Test fun ratingAndPlaysHighestFirst() {
+        val songs = listOf("a", "b", "c").map { song(it, 1, 1) }
+        val stats = mapOf(songs[1].id to SongStats(0.5, 1, 200), songs[2].id to SongStats(0.4, 7, 100))
+        fun order(sort: SongSort, played: Map<Long, Long> = emptyMap()) = sort.sort(songs, played, stats).joinToString("") { it.displayName }
+        assertEquals("bca", order(SongSort.Rating))
+        assertEquals("cba", order(SongSort.PlayCount))
+        assertEquals("abc", order(SongSort.Played, mapOf(songs[0].id to 300_000L)))
+    }
+
+    @Test fun stars() {
+        assertEquals(listOf(0, 7, 10), listOf(0.0, 0.7, 1.0).map(::halfStars))
+        assertEquals(listOf(0.8, 0.0, 0.8), listOf(0.7, 0.8, 1.0).map { ratingAfterTap(it, 4) })
     }
 
     private fun names(vararg songs: Song) = sortedInFolder(songs.toList()).joinToString(" ") { it.displayName }

@@ -226,6 +226,43 @@ Verlassen wieder ans Ende der Warteschlange.
   Für Android gibt es sie als eigene App, die sich mit der Quavel-App verbindet.
 - Grenzen: Karaoke-Text wird nicht angezeigt, unter Windows lassen sich MIDI-Dateien voraussichtlich nicht abspielen.
 
+### 3.15 Abgleich von Bewertungen und Zählern
+
+Auf Wunsch über den Sync-Ordner der Hörpositionen, Format und Regeln in `docs/sync-format-v1.md` („Ratings and play
+counts“). Desktop: `src/sync/titlestats.*` (Regeln) und `titlesyncmodule.*`, Android: `sync/TitleStats.kt`, `TitleStore.kt` und
+`TitleSyncModule.kt`; beide prüfen die Regeln mit `tests/data/sync/title-stats.json`.
+
+- Jedes Gerät schreibt nur, was es selbst bewertet und gezählt hat. Bewertung: die neueste gilt. Zähler: Summe aller Geräte
+  plus der höchste Stand von vor dem Einschalten; Zurücksetzen beginnt auf allen Geräten neu.
+- Gezählt wird das Ereignis, nicht der Unterschied in der Datenbank. Werte aus Dateien oder von einem zweiten
+  Programm mit derselben Bibliothek ersetzen abgeglichene Werte nicht.
+- Vor dem ersten Abgleich eine Vorschau mit Zahlen, vorher wird nichts geändert oder geschrieben.
+- Android speichert Bewertungen und Zähler in `quavel-sync.db`, auch ohne Abgleich, nicht in den Dateien.
+
+### 3.16 Abgleich von Playlists
+
+Über denselben Ordner, Format und Regeln in `docs/sync-format-v1.md` („Playlists“). Desktop: `src/sync/syncplaylists.*`
+(Regeln), `playlistsyncmodule.*` und `src/playlist/playlistsync.*` (Zugriff auf die Playlists), Android: `sync/SyncPlaylists.kt`
+und `PlaylistSyncModule.kt`; beide prüfen die Regeln mit `tests/data/sync/playlists.json`.
+
+- Desktop: Playlists mit Stern; Android: Favoriten und eigene Playlists. Jeder Eintrag zählt für sich, die neueste Änderung gilt.
+- Änderungen werden durch Vergleich mit dem zuletzt gezeigten Stand gefunden. Dieser Stand wird erst gespeichert, wenn die
+  Playlist selbst gespeichert ist, damit ein Absturz nicht wie Entfernen aussieht.
+- Fehlende Titel bleiben in der Liste: auf Android ausgegraut, am Desktop nur als Zahl.
+- Beim Löschen die Wahl „Nur hier“ (Vorgabe) oder „Auf allen Geräten“, beides lässt sich zurückholen.
+
+### 3.17 Abgleich von Tag-Änderungen
+
+Über denselben Ordner, in beide Richtungen, ab Werk aus. Format und Regeln: `docs/sync-tags-format-v1.md`. Desktop:
+`src/sync/tagchange*.*`, `tagsyncmodule.*`, `tagsyncdialog.*`, Android: `sync/TagChange*.kt`, `TagProposals.kt`, `TagApplier.kt`,
+`TagSyncModule.kt`, `ui/TagChangesScreen.kt`; beide prüfen die Regeln mit `tests/data/sync/tag-rules.json`.
+
+- Jedes Gerät führt eine Liste der geänderten Felder mit altem und neuem Wert. Musikdateien und Cover liegen nie im Ordner.
+- Je Feld sagt ein Stand, welche Änderungen welcher Geräte ein Wert enthält. Nur daran entscheidet sich, ob er auf den hiesigen folgt
+  oder ein Konflikt ist, nie an der Uhrzeit.
+- Änderungen werden vor dem Schreiben der Datei festgehalten, damit sie einen Absturz überstehen.
+- Geschrieben wird nur nach Entscheidung: am Desktop über die Tag-Tabelle, auf Android nach der Schreibfreigabe.
+
 ## 4. Querschnittsanforderungen
 
 ### 4.1 Datensicherheit und Datenschutz
@@ -289,8 +326,8 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 - Portable: eigene Bibliothek, keine Übernahme der installierten Bibliothek.
 - Ohne Schlüsselbund speichert der Dialog den Discogs-Token verschleiert (Base64) in der
   Einstellungsdatei, ohne vorher nachzufragen; er zeigt es nur an.
-- Der Abgleich zwischen Geräten (seit tag4.7.0) umfasst nur die Hörpositionen samt Geschwindigkeit, nicht
-  die Markierungen „Album behandeln als“ und die Ordner.
+- Der Abgleich zwischen Geräten umfasst die Hörpositionen samt Geschwindigkeit (seit tag4.7.0), Bewertungen und
+  Zähler, nicht die Markierungen „Album behandeln als“ und die Ordner.
 - Die Geschwindigkeit braucht das GStreamer-Element `scaletempo`; fehlt es, sind Knopf und Menü ausgegraut.
 - Cover-Formate AVIF und JPEG XL werden nur mitgebaut, wenn `libavif` bzw. `libjxl` beim
   Kompilieren gefunden werden: im Linux-AppImage enthalten, im Windows-Build ab tag4.1.1.
@@ -330,6 +367,7 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 
 ### Desktop
 
+- Intelligente Playlists abgleichen: Der Desktop könnte ihr Ergebnis als feste, auf dem Handy schreibgeschützte Liste weitergeben.
 - Richtige Sortierung auch bei anderen Schriften wie Kyrillisch (Russisch): Russische Lieder, Alben
   und Interpreten stehen heute am Ende der Liste und fangen dort ohne Hinweis noch einmal bei „А“ an.
   Sie sollen in eine gemeinsame Liste einsortiert werden, zum Beispiel nach Umschrift, also „Кино“ unter K.

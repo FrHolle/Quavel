@@ -1,0 +1,51 @@
+{
+ "songs": [
+  {"id": 1, "song": {"k": ["meta:band|album|0|1|one|182"], "f": ["album/01.mp3"], "title": "", "artist": "", "ms": 182000}},
+  {"id": 2, "song": {"k": ["meta:band|album|0|2|two|182"], "f": ["album/02.mp3"], "title": "", "artist": "", "ms": 182000}},
+  {"id": 3, "song": {"k": ["meta:band|album|0|1|twice|100"], "f": ["album/03.mp3"], "title": "", "artist": "", "ms": 100000}},
+  {"id": 4, "song": {"k": ["meta:band|album|0|1|twice|100"], "f": ["best of/07.mp3"], "title": "", "artist": "", "ms": 100000}},
+  {"id": 5, "song": {"k": ["meta:||0|1|track 1|60"], "f": ["rip/01.mp3"], "title": "", "artist": "", "ms": 60000}},
+  {"id": 6, "song": {"k": ["meta:band|album|0|1|new name|200", "meta:band|album|0|1|old name|200"], "f": ["album/new.mp3", "album/old.mp3"], "title": "", "artist": "", "ms": 200400}},
+  {"id": 7, "song": {"k": ["mb:1234", "meta:band|album|0|1|with id|90"], "f": ["album/09.mp3"], "title": "", "artist": "", "ms": 90000}},
+  {"id": 8, "song": {"k": ["meta:band|album|0|1|no length|0"], "f": ["album/10.mp3"], "title": "", "artist": "", "ms": 0}},
+  {"id": 9, "song": {"k": ["meta:band|album|0|1|a|b|50"], "f": ["album/11.mp3"], "title": "", "artist": "", "ms": 50000}}
+ ],
+ "finds": [
+  {"case": "other folder and name", "song": {"k": ["meta:band|album|0|1|one|182"], "f": ["x/y.mp3"], "title": "", "artist": "", "ms": 182000}, "result": "found", "id": 1, "candidates": [1]},
+  {"case": "length on the other side of the rounding", "song": {"k": ["meta:band|album|0|1|one|184"], "f": [], "title": "", "artist": "", "ms": 183001}, "result": "found", "id": 1, "candidates": [1]},
+  {"case": "length 3 seconds longer", "song": {"k": ["meta:band|album|0|1|one|184"], "f": [], "title": "", "artist": "", "ms": 185000}, "result": "found", "id": 1, "candidates": [1]},
+  {"case": "length more than 3 seconds longer", "song": {"k": ["meta:band|album|0|1|one|186"], "f": [], "title": "", "artist": "", "ms": 185001}, "result": "missing", "candidates": []},
+  {"case": "only the file name fits", "song": {"k": ["meta:band|album|0|1|other|182"], "f": ["album/01.mp3"], "title": "", "artist": "", "ms": 182000}, "result": "missing", "candidates": []},
+  {"case": "duplicate, told apart by the file", "song": {"k": ["meta:band|album|0|1|twice|100"], "f": ["best of/07.mp3"], "title": "", "artist": "", "ms": 100000}, "result": "found", "id": 4, "candidates": [3, 4]},
+  {"case": "duplicate, told apart by an earlier file", "song": {"k": ["meta:band|album|0|1|twice|100"], "f": ["x/y.mp3", "album/03.mp3"], "title": "", "artist": "", "ms": 100000}, "result": "found", "id": 3, "candidates": [3, 4]},
+  {"case": "duplicate", "song": {"k": ["meta:band|album|0|1|twice|100"], "f": ["x/07.mp3"], "title": "", "artist": "", "ms": 100000}, "result": "ambiguous", "candidates": [3, 4]},
+  {"case": "no artist and album, other file", "song": {"k": ["meta:||0|1|track 1|60"], "f": ["x/01.mp3"], "title": "", "artist": "", "ms": 60000}, "result": "ambiguous", "candidates": [5]},
+  {"case": "no artist and album, same file", "song": {"k": ["meta:||0|1|track 1|60"], "f": ["rip/01.mp3"], "title": "", "artist": "", "ms": 60000}, "result": "found", "id": 5, "candidates": [5]},
+  {"case": "other device still has the old tags", "song": {"k": ["meta:band|album|0|1|old name|200"], "f": ["album/old.mp3"], "title": "", "artist": "", "ms": 200000}, "result": "found", "id": 6, "candidates": [6]},
+  {"case": "changed on the other device", "song": {"k": ["meta:band|album|0|1|uno|182", "meta:band|album|0|1|one|182"], "f": ["album/uno.mp3", "album/01.mp3"], "title": "", "artist": "", "ms": 182000}, "result": "found", "id": 1, "candidates": [1]},
+  {"case": "swapped tags", "song": {"k": ["meta:band|album|0|2|two|182", "meta:band|album|0|1|one|182"], "f": ["album/01.mp3"], "title": "", "artist": "", "ms": 182000}, "result": "found", "id": 1, "candidates": [1, 2]},
+  {"case": "swapped tags and other files", "song": {"k": ["meta:band|album|0|2|two|182", "meta:band|album|0|1|one|182"], "f": ["x/y.mp3"], "title": "", "artist": "", "ms": 182000}, "result": "ambiguous", "candidates": [1, 2]},
+  {"case": "MusicBrainz ID, whatever the length is", "song": {"k": ["mb:1234", "meta:band|album|0|1|x|10"], "f": [], "title": "", "artist": "", "ms": 10000}, "result": "found", "id": 7, "candidates": [7]},
+  {"case": "unknown MusicBrainz ID", "song": {"k": ["mb:9", "meta:band|album|0|1|with id|90"], "f": [], "title": "", "artist": "", "ms": 90000}, "result": "found", "id": 7, "candidates": [7]},
+  {"case": "unknown length here", "song": {"k": ["meta:band|album|0|1|no length|70"], "f": [], "title": "", "artist": "", "ms": 70000}, "result": "ambiguous", "candidates": [8]},
+  {"case": "unknown length here, same file", "song": {"k": ["meta:band|album|0|1|no length|70"], "f": ["album/10.mp3"], "title": "", "artist": "", "ms": 70000}, "result": "found", "id": 8, "candidates": [8]},
+  {"case": "unknown length there", "song": {"k": ["meta:band|album|0|1|one|0"], "f": [], "title": "", "artist": "", "ms": 0}, "result": "ambiguous", "candidates": [1]},
+  {"case": "separator in the title", "song": {"k": ["meta:band|album|0|1|a|b|52"], "f": [], "title": "", "artist": "", "ms": 51500}, "result": "found", "id": 9, "candidates": [9]}
+ ],
+ "file_ends": [
+  ["/music/Gro\u00dfe  Alben/01 Lied.MP3", "gro\u00dfe alben/01 lied.mp3"],
+  ["/x.mp3", "x.mp3"],
+  ["Music/Band/u\u0308ber/\uff21.mp3", "\u00fcber/a.mp3"],
+  ["a//b/c.ogg", "b/c.ogg"],
+  ["", ""]
+ ],
+ "documents": [
+  {"case": "valid", "data": "{\"app\":\"x\",\"content\":[1,2],\"device\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"format\":\"strawberrytag-sync-test\",\"min_reader_version\":1,\"seq\":7,\"version\":1}", "result": "success", "seq": 7},
+  {"case": "newer, still readable", "data": "{\"device\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"format\":\"strawberrytag-sync-test\",\"min_reader_version\":1,\"seq\":0,\"version\":9}", "result": "success", "seq": 0},
+  {"case": "needs a newer version", "data": "{\"device\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"format\":\"strawberrytag-sync-test\",\"min_reader_version\":2,\"seq\":7,\"version\":2}", "result": "too_new"},
+  {"case": "another device", "data": "{\"device\":\"cccccccccccccccccccccccccccccccc\",\"format\":\"strawberrytag-sync-test\",\"seq\":7}", "result": "other_device"},
+  {"case": "another format", "data": "{\"device\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"format\":\"strawberrytag-sync-resume\",\"seq\":7}", "result": "damaged"},
+  {"case": "no seq", "data": "{\"device\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"format\":\"strawberrytag-sync-test\"}", "result": "damaged"},
+  {"case": "cut off", "data": "{\"device\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"format\":\"strawber", "result": "damaged"}
+ ]
+}

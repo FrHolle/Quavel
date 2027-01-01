@@ -24,10 +24,11 @@
 #include <QByteArray>
 #include <QDateTime>
 #include <QList>
+#include <QPair>
 #include <QString>
 
 #include "includes/shared_ptr.h"
-#include "resume/resumerecord.h"
+#include "includes/scoped_ptr.h"
 #include "syncfolder.h"
 #include "synchlc.h"
 
@@ -35,14 +36,26 @@ class QTimer;
 class QFileSystemWatcher;
 class ResumeStore;
 class CredentialsManager;
+class SyncJob;
+class SyncModule;
+class TitleSyncModule;
+class LocalPlaylists;
+class PlaylistSyncModule;
+class TagSyncModule;
+class TaggerClient;
+class SyncState;
+class SyncSongs;
+class SyncSongTracker;
+class CollectionBackend;
 
-// Syncs the resume positions through a sync folder (SyncFolder) that another program keeps the same on all devices.
+// Runs the sync through a sync folder (SyncFolder) that another program keeps the same on all devices: the folder, its key, the clock of this
+// device, and when to sync. What is synced is in the modules (SyncModule). The resume positions are the first one and always there.
 // Off until it's set up in the settings. Optionally end-to-end encrypted with a passphrase, the key is kept in the system keyring.
 class ResumeSync : public QObject {
   Q_OBJECT
 
  public:
-  explicit ResumeSync(const SharedPtr<ResumeStore> store, const SharedPtr<CredentialsManager> credentials_manager, QObject *parent = nullptr);
+  explicit ResumeSync(const SharedPtr<ResumeStore> store, const SharedPtr<CredentialsManager> credentials_manager, const SharedPtr<CollectionBackend> collection_backend, QObject *parent = nullptr);
   ~ResumeSync() override;
 
   static constexpr char kSettingsGroup[] = "ResumeSync";
@@ -58,8 +71,20 @@ class ResumeSync : public QObject {
     Error
   };
 
+  // Adds a content, before Init(). The module is deleted with this object.
+  void AddModule(SyncModule *module);
   // Call after the resume store is loaded and has its device id.
   void Init();
+
+  TitleSyncModule *titles() const { return titles_; }
+  // Syncs these playlists too, before Init(). They are deleted with this object.
+  PlaylistSyncModule *SetPlaylists(LocalPlaylists *playlists);
+  // nullptr without SetPlaylists().
+  PlaylistSyncModule *playlists() const { return playlists_; }
+  // Syncs the tag changes that are made with this tagger too, before Init().
+  TagSyncModule *SetTagger(const SharedPtr<TaggerClient> tagger_client);
+  // nullptr without SetTagger().
+  TagSyncModule *tags() const { return tags_; }
 
   State state() const { return state_; }
   QString folder() const { return folder_; }
@@ -92,15 +117,17 @@ class ResumeSync : public QObject {
   void SetupFinished(const bool success, const QString &error);
 
  private Q_SLOTS:
-  void ScheduleSync();
+  void ScheduleSync(const int delay_msec);
   void WriteOnQuit();
 
  private:
   struct Result {
     bool success = false;
     QString error;
-    QList<SyncFolder::DeviceRecords> devices;
   };
+
+  // The modules that are turned on, with their jobs for one run.
+  using Jobs = QList<QPair<SyncModule*, SharedPtr<SyncJob>>>;
 
   struct SetupResult {
     bool success = false;
@@ -109,9 +136,13 @@ class ResumeSync : public QObject {
     QByteArray identity;
   };
 
-  static Result RunSync(const QString &folder, const QString &device_id, const QList<ResumeRecord> &records, const QByteArray &identity, const QString &app);
+  Jobs CreateJobs() const;
+  // Opens the state and follows the collection while a module needs it.
+  void UpdateSongs();
+  static Result RunSync(const QString &folder, const QString &device_id, const QByteArray &identity, const QString &app, const Jobs &jobs);
   static SetupResult RunSetup(const QString &folder, const QString &passphrase);
-  void SyncFinished(const Result &result);
+  void SyncFinished(const Result &result, const Jobs &jobs);
+  void ChangeDeviceId();
   void ApplySetup(const QString &folder, const SetupResult &result);
   void LoadKey();
   void SaveKey();
@@ -122,6 +153,15 @@ class ResumeSync : public QObject {
  private:
   SharedPtr<ResumeStore> store_;
   SharedPtr<CredentialsManager> credentials_manager_;
+  ScopedPtr<SyncState> state_db_;
+  ScopedPtr<SyncSongs> songs_;
+  SyncSongTracker *song_tracker_;
+  QString songs_error_;
+  QList<SyncModule*> modules_;
+  TitleSyncModule *titles_;
+  SharedPtr<CollectionBackend> collection_backend_;
+  PlaylistSyncModule *playlists_;
+  TagSyncModule *tags_;
   SyncClock clock_;
   QTimer *sync_timer_;
   QTimer *periodic_timer_;

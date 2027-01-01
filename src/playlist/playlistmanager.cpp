@@ -110,6 +110,7 @@ void PlaylistManager::Init(PlaylistSequence *sequence, PlaylistContainer *playli
   QObject::connect(&*collection_backend_, &CollectionBackend::SongsChanged, this, &PlaylistManager::UpdateCollectionSongs);
   QObject::connect(&*collection_backend_, &CollectionBackend::SongsStatisticsChanged, this, &PlaylistManager::UpdateCollectionSongs);
   QObject::connect(&*collection_backend_, &CollectionBackend::SongsRatingChanged, this, &PlaylistManager::UpdateCollectionSongs);
+  QObject::connect(&*collection_backend_, &CollectionBackend::SongsSynced, this, &PlaylistManager::UpdateCollectionSongs);
   QObject::connect(&*collection_backend_, &CollectionBackend::SongsLyricsChanged, this, &PlaylistManager::UpdateCollectionSongs);
 
   QObject::connect(parser_, &PlaylistParser::Error, this, &PlaylistManager::Error);
@@ -443,6 +444,28 @@ void PlaylistManager::Rename(const int id, const QString &new_name) {
   playlists_[id].name = new_name;
 
   Q_EMIT PlaylistRenamed(id, new_name);
+
+}
+
+void PlaylistManager::RenameFavorite(const int id, const QString &new_name) {
+
+  playlist_backend_->RenamePlaylist(id, new_name);
+  if (playlists_.contains(id)) playlists_[id].name = new_name;
+
+  Q_EMIT PlaylistRenamed(id, new_name);
+
+}
+
+int PlaylistManager::CreateClosedFavorite(const QString &name) {
+
+  const int id = playlist_backend_->CreatePlaylist(name, QString());
+  if (id == -1) return -1;
+  playlist_backend_->FavoritePlaylist(id, true);
+  playlist_backend_->HidePlaylist(id);
+
+  Q_EMIT ClosedFavoriteCreated(id, name);
+
+  return id;
 
 }
 

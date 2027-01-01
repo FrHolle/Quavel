@@ -568,7 +568,7 @@ zwischendurch Musik hört, verliert die Stelle nicht.
   mit Strawberry teilt. Alles bleibt auf dem Rechner, nichts geht ins Netz.
 - **Einstellungen → Hörwerke:** Funktion und Rückfrage an- und abschalten,
   Fristen, Genres, Ordner und markierte Alben. Diese Einstellungen gelten nur
-  auf diesem Gerät, abgeglichen werden nur die Hörpositionen.
+  auf diesem Gerät, abgeglichen werden nur die Hörpositionen selbst.
 
 ### Hörpositionen zwischen Geräten abgleichen
 
@@ -593,12 +593,88 @@ Optional, standardmäßig aus: **Einstellungen → Synchronisation**.
   werden nur Dateien, die mit dem Schlüssel des Ordners geschrieben wurden.
   Dafür müssen alle Geräte mindestens Quavel 5.6.2 oder die Android-App 0.9.1
   haben; meldet Quavel einen fehlenden Nachweis, dieses Gerät aktualisieren.
-- Einstellungen, Bewertungen und Wiedergabelisten werden nicht abgeglichen:
-  dafür den Export der Einstellungen nutzen, Bewertungen in die Tags
-  schreiben lassen und Wiedergabelisten als M3U speichern.
+- Einstellungen werden nicht abgeglichen: dafür den Export der Einstellungen
+  nutzen.
 - Die Android-App kann denselben Ordner nutzen (Sync-Symbol oben in der
   Bibliothek), auch verschlüsselt.
 - Format für andere Programme: `docs/sync-format-v1.md`.
+
+### Bewertungen und Zähler abgleichen
+
+Optional, unter **Einstellungen → Synchronisation → Was abgeglichen wird**,
+auf jedem Gerät einzeln.
+
+- **Bewertungen:** Es gilt die neueste Bewertung aller Geräte. Bei Bewertungen
+  aus der Zeit vor dem Einschalten gilt die höhere.
+- **Zähler:** Gehörte und übersprungene Titel aller Geräte werden
+  zusammengezählt, dazu kommt der höchste Stand aus der Zeit vor dem
+  Einschalten. Zurücksetzen gilt für alle Geräte.
+- **Vorschau:** Nach dem Einschalten steht dort, wie viele Titel sich ändern.
+  Geändert und geschrieben wird erst nach **Abgleich starten**.
+- **Gleiche Titel** werden an Tags, Länge und Dateiname erkannt, auch nach
+  einer Umbenennung. Was nicht eindeutig passt, wird ausgelassen und gezählt.
+- **Bewertungen anderer Geräte auch in den Dateien speichern** ist ab Werk
+  aus. Nur auf einem Computer einschalten, sonst schreiben mehrere dieselben
+  Dateien. In den Einstellungen der Bibliothek muss dafür das Speichern der
+  Bewertungen eingeschaltet sein.
+- Abgeglichene Werte gehen vor: Andere Werte aus den Dateien ersetzen sie beim
+  Einlesen nicht.
+- Wird der Abgleich ausgeschaltet, bleibt das bisher Geschriebene für die
+  anderen Geräte erhalten.
+- Ohne Verschlüsselung stehen Titelnamen, Bewertungen und Zähler lesbar im
+  Ordner.
+
+### Playlists abgleichen
+
+Optional, am selben Ort wie Bewertungen und Zähler, mit derselben Vorschau.
+
+- Am Computer werden die **Playlists mit Stern** abgeglichen, in der
+  Android-App die Favoriten und alle eigenen Playlists. Neue Playlists anderer
+  Geräte erscheinen in der Seitenleiste unter **Wiedergabelisten**.
+- **Änderungen mehrerer Geräte** kommen zusammen: Hinzugefügte Titel bleiben
+  alle, beim Verschieben oder Entfernen desselben Titels gilt das Letzte.
+- Eine offene Playlist ändert sich ohne Unterbrechung, der laufende Titel
+  spielt weiter. Rückgängig geht danach nur noch für neue Änderungen.
+- **Fehlende Titel:** Was nur auf anderen Geräten liegt, steht am Computer
+  nicht in der Playlist, wird aber gezählt und behält seinen Platz. Kommt die
+  Datei dazu, erscheint der Titel an seiner Stelle.
+- **Löschen:** Beim Löschen oder Entfernen des Sterns fragt Quavel, ob die
+  Playlist **nur hier** oder **auf allen Geräten** verschwinden soll. Beides
+  lässt sich in den Einstellungen unter **Synchronisation** zurückholen, nach
+  dem Löschen auf allen Geräten 30 Tage lang.
+- Gleichnamige Playlists mit denselben Titeln werden beim Einschalten
+  zusammengelegt, andere bleiben beide.
+- Nicht abgeglichen werden intelligente und dynamische Playlists, Radiosender
+  und Titel von Streaming-Diensten. Solche Einträge bleiben auf dem Gerät.
+
+### Tag-Änderungen abgleichen
+
+Optional, am selben Ort wie Bewertungen und Zähler, auf jedem Gerät einzeln.
+Übertragen werden nur die geänderten Felder, keine Musikdateien. Die Musik muss
+also auf beiden Geräten liegen.
+
+- **Angeboten** werden Änderungen, die nach dem Einschalten in Quavel
+  gespeichert wurden, am Computer und am Handy. Änderungen aus anderen
+  Programmen gehören nicht dazu.
+- **Werkzeuge → Tag-Änderungen anderer Geräte** zeigt je Datei und Feld den
+  Wert hier, den bisherigen und den neuen. Ohne Entscheidung ändert sich nichts.
+- **Entscheidungen anwenden** legt die Werte am Computer in die Tag-Tabelle,
+  geschrieben wird erst mit **Speichern**. In der Android-App geht es auf der
+  Seite des Abgleichs, nach der Schreibfreigabe von Android.
+- **Vorausgewählt** ist ein Wert nur, wenn er sicher auf den hiesigen folgt.
+- **Konflikte** entstehen, wenn ein Feld auf mehreren Geräten oder mit einem
+  anderen Programm geändert wurde. Die Wahl gilt dann für alle Geräte und wird
+  ihnen wieder als Änderung angeboten.
+- **Nicht auf diesem Gerät** (am Computer: **Nicht auf diesem Computer**) lehnt
+  eine Änderung nur hier ab, **Später** lässt sie offen.
+- **Zurücknehmen:** Eine übernommene Änderung ist danach wieder offen.
+- **Dateinamen** werden mit abgeglichen, Ordner nicht.
+- **Cover** werden nicht übertragen. Quavel zeigt nur, dass ein Cover auf einem
+  anderen Gerät geändert wurde.
+- Passen mehrere Dateien zu einer Änderung, wird gefragt, welche gemeint ist.
+- Ohne Verschlüsselung stehen die geänderten Tags mit ihren alten Werten lesbar
+  im Ordner.
+- Format für andere Programme: `docs/sync-tags-format-v1.md`.
 
 ## Windows
 

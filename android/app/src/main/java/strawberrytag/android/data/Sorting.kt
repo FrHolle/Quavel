@@ -2,17 +2,21 @@ package strawberrytag.android.data
 
 import androidx.annotation.StringRes
 import strawberrytag.android.R
+import strawberrytag.android.sync.SongStats
 
 /** Reihenfolge der Titelliste. Die Bibliothek liefert nach Name, das bleibt bei gleichen Werten erhalten. */
 enum class SongSort(@get:StringRes val label: Int) {
-    Name(R.string.sort_name), Played(R.string.sort_played), Added(R.string.sort_added), Artist(R.string.sort_artist);
+    Name(R.string.sort_name), Played(R.string.sort_played), Added(R.string.sort_added), Artist(R.string.sort_artist),
+    Rating(R.string.sort_rating), PlayCount(R.string.sort_play_count);
 
-    /** [played]: wann ein Titel zuletzt lief, nach ID, siehe [PlayHistory]. */
-    fun sort(songs: List<Song>, played: Map<Long, Long> = emptyMap()): List<Song> = when (this) {
+    /** [played]: wann ein Titel auf diesem Gerät zuletzt lief, nach ID, siehe [PlayHistory]. [stats] auch von anderen Geräten. */
+    fun sort(songs: List<Song>, played: Map<Long, Long> = emptyMap(), stats: Map<Long, SongStats> = emptyMap()): List<Song> = when (this) {
         Name -> songs
-        Played -> songs.highestFirst { played[it.id] ?: 0 }
+        Played -> songs.highestFirst { maxOf(played[it.id] ?: 0, (stats[it.id]?.lastPlayed ?: 0) * 1000) }
         Added -> songs.highestFirst { it.dateAdded }
         Artist -> songs.byText { it.artist }
+        Rating -> songs.highestFirst { ((stats[it.id]?.rating ?: 0.0) * 1000).toLong() }
+        PlayCount -> songs.highestFirst { stats[it.id]?.plays ?: 0 }
     }
 }
 

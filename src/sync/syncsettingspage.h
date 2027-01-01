@@ -24,13 +24,14 @@
 #include "settings/settingspage.h"
 
 class QCheckBox;
+class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
 class SettingsDialog;
 class ResumeSync;
 
-// Settings > Sync: sets up the sync of the resume positions through a sync folder. The buttons act right away, there's nothing to save.
+// Settings > Sync: sets up the sync through a sync folder, and what is synced. Everything acts right away, there's nothing to save.
 class SyncSettingsPage : public SettingsPage {
   Q_OBJECT
 
@@ -49,6 +50,10 @@ class SyncSettingsPage : public SettingsPage {
   void SetupFinished(const bool success, const QString &error);
   void TurnOff();
   void UpdateState();
+  void ContentsChanged();
+  void StartContents();
+  void UpdateContents();
+  void RestorePlaylist();
 
  private:
   SharedPtr<ResumeSync> resume_sync_;
@@ -64,6 +69,16 @@ class SyncSettingsPage : public SettingsPage {
   QPushButton *setup_button_;
   QPushButton *sync_button_;
   QPushButton *off_button_;
+  QCheckBox *ratings_checkbox_;
+  QCheckBox *save_ratings_checkbox_;
+  QCheckBox *playcounts_checkbox_;
+  QCheckBox *playlists_checkbox_;
+  QCheckBox *tags_checkbox_;
+  QLabel *contents_label_;
+  QPushButton *contents_button_;
+  QLabel *removed_label_;
+  QComboBox *removed_combobox_;
+  QPushButton *restore_button_;
   bool folder_exists_;
   bool folder_encrypted_;
 };
