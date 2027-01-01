@@ -168,12 +168,28 @@ successor and doesn't drop another version in step 2.
 - A change made by another program is never offered. It's unknown whether it was
   intended or an older copy of the file.
 
+### Recording
+
+- What counts is what is in the file after writing, not what was entered. When
+  only the tags or only the name could be written, only that is offered.
+- A value that can't be written to the folder is not offered, and neither is the
+  one before it.
+- Files with one field for both kinds of lyrics: a text with times is
+  `synced_lyrics`, any other is `lyrics`. When one replaces the other, the other
+  one doesn't count as removed.
+- `performer` is offered for Vorbis comments only, in other formats the apps
+  use different fields.
+- A device with a new device ID offers only the changes that it never wrote to
+  the folder. The old folder still offers the others.
+- When not everything fits into a file, the oldest changes go first.
+
 ## Cleaning up
 
 - A version is removed from `tags` when all other devices that have a
   `tags-ack` file acknowledged it, or when it's no longer the own one.
 - When at least one device acknowledged it, it's removed after 90 days.
 - Without any acknowledgement it stays.
+- The hint about the cover has no acknowledgement, it's removed after 30 days.
 - After taking over a version, a device keeps a copy for 30 days, so undoing
   works after the version was removed from the folder.
 - An acknowledgement is removed when its record is gone from a file that could

@@ -45,6 +45,14 @@ object OpusTags {
         false
     }
 
+    /** Alle Werte je Feld; bei mehreren Namen zählt der erste vorhandene. */
+    fun values(file: File): Map<String, List<String>> {
+        val entries = file.inputStream().buffered().use { Header.read(it) }.comments.entries
+        return names.mapValues { (_, names) ->
+            names.firstNotNullOfOrNull { name -> entries.filter { it.name == name }.map { it.value }.filter { it.isNotBlank() }.ifEmpty { null } }.orEmpty()
+        }
+    }
+
     /** Das eingebettete Bild und sein Typ, bevorzugt die Vorderseite. */
     fun cover(file: File): Pair<ByteArray, String>? {
         val pictures = file.inputStream().buffered().use { Header.read(it) }.comments.entries.filter { it.name == PICTURE }.mapNotNull {
