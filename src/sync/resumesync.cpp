@@ -43,6 +43,7 @@
 #include "resumesyncmodule.h"
 #include "titlesyncmodule.h"
 #include "playlistsyncmodule.h"
+#include "tagsyncmodule.h"
 #include "resumesync.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -66,7 +67,9 @@ ResumeSync::ResumeSync(const SharedPtr<ResumeStore> store, const SharedPtr<Crede
       songs_(new SyncSongs(&*state_db_)),
       song_tracker_(new SyncSongTracker(&*songs_, &*state_db_, collection_backend, this)),
       titles_(new TitleSyncModule(collection_backend)),
+      collection_backend_(collection_backend),
       playlists_(nullptr),
+      tags_(nullptr),
       clock_(QString()),
       sync_timer_(new QTimer(this)),
       periodic_timer_(new QTimer(this)),
@@ -138,6 +141,14 @@ PlaylistSyncModule *ResumeSync::SetPlaylists(LocalPlaylists *playlists) {
   playlists_ = new PlaylistSyncModule(playlists);
   AddModule(playlists_);
   return playlists_;
+
+}
+
+TagSyncModule *ResumeSync::SetTagger(const SharedPtr<TaggerClient> tagger_client) {
+
+  tags_ = new TagSyncModule(collection_backend_, tagger_client);
+  AddModule(tags_);
+  return tags_;
 
 }
 

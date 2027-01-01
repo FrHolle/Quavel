@@ -41,6 +41,8 @@ class SyncModule;
 class TitleSyncModule;
 class LocalPlaylists;
 class PlaylistSyncModule;
+class TagSyncModule;
+class TaggerClient;
 class SyncState;
 class SyncSongs;
 class SyncSongTracker;
@@ -79,6 +81,10 @@ class ResumeSync : public QObject {
   PlaylistSyncModule *SetPlaylists(LocalPlaylists *playlists);
   // nullptr without SetPlaylists().
   PlaylistSyncModule *playlists() const { return playlists_; }
+  // Syncs the tag changes that are made with this tagger too, before Init().
+  TagSyncModule *SetTagger(const SharedPtr<TaggerClient> tagger_client);
+  // nullptr without SetTagger().
+  TagSyncModule *tags() const { return tags_; }
 
   State state() const { return state_; }
   QString folder() const { return folder_; }
@@ -153,7 +159,9 @@ class ResumeSync : public QObject {
   QString songs_error_;
   QList<SyncModule*> modules_;
   TitleSyncModule *titles_;
+  SharedPtr<CollectionBackend> collection_backend_;
   PlaylistSyncModule *playlists_;
+  TagSyncModule *tags_;
   SyncClock clock_;
   QTimer *sync_timer_;
   QTimer *periodic_timer_;

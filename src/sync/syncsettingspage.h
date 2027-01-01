@@ -73,6 +73,7 @@ class SyncSettingsPage : public SettingsPage {
   QCheckBox *save_ratings_checkbox_;
   QCheckBox *playcounts_checkbox_;
   QCheckBox *playlists_checkbox_;
+  QCheckBox *tags_checkbox_;
   QLabel *contents_label_;
   QPushButton *contents_button_;
   QLabel *removed_label_;

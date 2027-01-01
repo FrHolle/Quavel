@@ -5092,6 +5092,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Continues playing without repeating</source>
       <translation>Spielt ohne Wiederholung weiter</translation>
     </message>
+    <message>
+      <source>Tag changes of other devices...</source>
+      <translation>Tag-Änderungen anderer Geräte …</translation>
+    </message>
+    <message>
+      <source>Tag changes of other devices (%1)...</source>
+      <translation>Tag-Änderungen anderer Geräte (%1) …</translation>
+    </message>
 </context>
   <context>
     <name>MessageDialog</name>
@@ -6576,6 +6584,233 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>The position time reference selected in percent of the track length</source>
       <translation>Die Stelle im Titel in Prozent der Titellänge</translation>
+    </message>
+  </context>
+  <context>
+    <name>TagSyncDialog</name>
+    <message>
+      <source>Device %1</source>
+      <translation>Gerät %1</translation>
+    </message>
+    <message>
+      <source>(empty)</source>
+      <translation>(leer)</translation>
+    </message>
+    <message>
+      <source>Tag changes of other devices</source>
+      <translation>Tag-Änderungen anderer Geräte</translation>
+    </message>
+    <message>
+      <source>All</source>
+      <translation>Alle</translation>
+    </message>
+    <message>
+      <source>Can be taken over</source>
+      <translation>Übernehmbar</translation>
+    </message>
+    <message>
+      <source>Conflicts</source>
+      <translation>Konflikte</translation>
+    </message>
+    <message>
+      <source>No file found</source>
+      <translation>Nicht zugeordnet</translation>
+    </message>
+    <message>
+      <source>Show</source>
+      <translation>Anzeigen</translation>
+    </message>
+    <message>
+      <source>File</source>
+      <translation>Datei</translation>
+    </message>
+    <message>
+      <source>Here</source>
+      <translation>Hier</translation>
+    </message>
+    <message>
+      <source>Before</source>
+      <translation>Vorher</translation>
+    </message>
+    <message>
+      <source>Other device</source>
+      <translation>Anderes Gerät</translation>
+    </message>
+    <message>
+      <source>State</source>
+      <translation>Zustand</translation>
+    </message>
+    <message>
+      <source>Decision</source>
+      <translation>Entscheidung</translation>
+    </message>
+    <message>
+      <source>Apply decisions</source>
+      <translation>Entscheidungen anwenden</translation>
+    </message>
+    <message>
+      <source>&amp;Show:</source>
+      <translation>&amp;Anzeigen:</translation>
+    </message>
+    <message>
+      <source>Disc %1</source>
+      <translation>CD %1</translation>
+    </message>
+    <message>
+      <source>%1 (disc %2)</source>
+      <translation>%1 (CD %2)</translation>
+    </message>
+    <message>
+      <source>Track and disc</source>
+      <translation>Titel- und CD-Nummer</translation>
+    </message>
+    <message>
+      <source>Without album</source>
+      <translation>Ohne Album</translation>
+    </message>
+    <message>
+      <source>Several files fit</source>
+      <translation>Mehrere Dateien passen</translation>
+    </message>
+    <message>
+      <source>Not on this computer</source>
+      <translation>Nicht auf diesem Computer</translation>
+    </message>
+    <message>
+      <source>The file can&apos;t be changed</source>
+      <translation>Die Datei lässt sich nicht ändern</translation>
+    </message>
+    <message>
+      <source>Choose the file with the context menu</source>
+      <translation>Datei über das Kontextmenü wählen</translation>
+    </message>
+    <message>
+      <source>Here:</source>
+      <translation>Hier:</translation>
+    </message>
+    <message>
+      <source>The file format doesn&apos;t have this field</source>
+      <translation>Das Dateiformat kennt dieses Feld nicht</translation>
+    </message>
+    <message>
+      <source>New</source>
+      <translation>Neu</translation>
+    </message>
+    <message>
+      <source>Conflict: changed here by another program</source>
+      <translation>Konflikt: hier von einem anderen Programm geändert</translation>
+    </message>
+    <message>
+      <source>Conflict: there was another value before</source>
+      <translation>Konflikt: vorher stand dort ein anderer Wert</translation>
+    </message>
+    <message>
+      <source>Conflict: the list of the device is not plausible</source>
+      <translation>Konflikt: Die Liste des Geräts ist nicht schlüssig</translation>
+    </message>
+    <message>
+      <source>Conflict: changed on several devices</source>
+      <translation>Konflikt: auf mehreren Geräten geändert</translation>
+    </message>
+    <message>
+      <source>Later</source>
+      <translation>Später</translation>
+    </message>
+    <message>
+      <source>For all devices: %1</source>
+      <translation>Für alle Geräte: %1</translation>
+    </message>
+    <message>
+      <source>Take over</source>
+      <translation>Übernehmen</translation>
+    </message>
+    <message>
+      <source>For all devices: the value here</source>
+      <translation>Für alle Geräte: der Wert von hier</translation>
+    </message>
+    <message>
+      <source>Not supported by this version</source>
+      <translation>Diese Version kennt das Feld nicht</translation>
+    </message>
+    <message>
+      <source>Cover</source>
+      <translation>Cover</translation>
+    </message>
+    <message>
+      <source>Removed on the other device</source>
+      <translation>Auf dem anderen Gerät entfernt</translation>
+    </message>
+    <message>
+      <source>Changed on the other device</source>
+      <translation>Auf dem anderen Gerät geändert</translation>
+    </message>
+    <message>
+      <source>Covers are not in the sync folder. The cover can be searched with the context menu.</source>
+      <translation>Cover liegen nicht im Sync-Ordner. Über das Kontextmenü lässt sich das Cover suchen.</translation>
+    </message>
+    <message>
+      <source>Done</source>
+      <translation>Erledigt</translation>
+    </message>
+    <message>
+      <source>There are no open changes.</source>
+      <translation>Es gibt keine offenen Änderungen.</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n decision(s)</source>
+      <translation>
+        <numerusform>%n Entscheidung</numerusform>
+        <numerusform>%n Entscheidungen</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>for %n file(s).</source>
+      <translation>
+        <numerusform>für %n Datei.</numerusform>
+        <numerusform>für %n Dateien.</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>%n conflict(s) not decided.</source>
+      <translation>
+        <numerusform>%n Konflikt ist nicht entschieden.</numerusform>
+        <numerusform>%n Konflikte sind nicht entschieden.</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>At most %1 files are applied at once.</source>
+      <translation>Höchstens %1 Dateien werden auf einmal übernommen.</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n of the decisions are hidden by the filter and are not applied.</source>
+      <translation>
+        <numerusform>%n Entscheidung ist durch den Filter verborgen und wird nicht angewendet.</numerusform>
+        <numerusform>%n Entscheidungen sind durch den Filter verborgen und werden nicht angewendet.</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>Search for the cover...</source>
+      <translation>Cover suchen …</translation>
+    </message>
+    <message>
+      <source>Choose a file...</source>
+      <translation>Datei wählen …</translation>
+    </message>
+    <message>
+      <source>Everything from the other device</source>
+      <translation>Alles vom anderen Gerät</translation>
+    </message>
+    <message>
+      <source>Everything from here, for all devices</source>
+      <translation>Alles von hier, für alle Geräte</translation>
+    </message>
+    <message>
+      <source>Choose the file for &quot;%1&quot;</source>
+      <translation>Datei für „%1“ wählen</translation>
+    </message>
+    <message>
+      <source>This file is not in the collection.</source>
+      <translation>Diese Datei ist nicht in der Bibliothek.</translation>
     </message>
   </context>
   <context>
@@ -10931,6 +11166,10 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Could not take back the cover file %1: %2</source>
       <translation>Die Titelbild-Datei %1 ließ sich nicht zurücknehmen: %2</translation>
     </message>
+    <message>
+      <source>Tag changes of other devices</source>
+      <translation>Tag-Änderungen anderer Geräte</translation>
+    </message>
 </context>
   <context>
     <name>TagTableModel</name>
@@ -12501,8 +12740,8 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>Was abgeglichen wird</translation>
       </message>
       <message>
-        <source>The resume positions are always synced. Without encryption, everyone who can read the sync folder also sees the titles of the songs, the ratings, how often you played them and the playlists.</source>
-        <translation>Die Hörpositionen werden immer abgeglichen. Ohne Verschlüsselung sieht jeder, der den Sync-Ordner lesen kann, auch die Namen der Titel, die Bewertungen, wie oft du sie gehört hast, und die Wiedergabelisten.</translation>
+        <source>The resume positions are always synced. Without encryption, everyone who can read the sync folder also sees the titles of the songs, the ratings, how often you played them, the playlists and the changed tags with their old values.</source>
+        <translation>Die Hörpositionen werden immer abgeglichen. Ohne Verschlüsselung sieht jeder, der den Sync-Ordner lesen kann, auch die Namen der Titel, die Bewertungen, wie oft du sie gehört hast, die Wiedergabelisten und die geänderten Tags mit ihren alten Werten.</translation>
       </message>
       <message>
         <source>Only turn this on on one computer, otherwise several computers write the same files. Needs &quot;Save ratings to song tags when possible&quot; in the collection settings.</source>
@@ -12567,8 +12806,8 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>Synchronisation</translation>
       </message>
       <message>
-        <source>Syncs the resume positions of audiobooks, radio plays and podcasts, and if you want the ratings and play counts of your songs and your playlists, with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. The settings are not synced, use their export for that.</source>
-        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts und auf Wunsch die Bewertungen und Zähler deiner Titel und deine Wiedergabelisten mit deinen anderen Geräten ab, über einen Ordner, den ein Synchronisationsprogramm oder eine NAS-Freigabe überall gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Die Einstellungen werden nicht abgeglichen, dafür gibt es ihren Export.</translation>
+        <source>Syncs the resume positions of audiobooks, radio plays and podcasts, and if you want the ratings and play counts of your songs, your playlists and tag changes, with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. The settings are not synced, use their export for that.</source>
+        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts und auf Wunsch die Bewertungen und Zähler deiner Titel, deine Wiedergabelisten und Tag-Änderungen mit deinen anderen Geräten ab, über einen Ordner, den ein Synchronisationsprogramm oder eine NAS-Freigabe überall gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Die Einstellungen werden nicht abgeglichen, dafür gibt es ihren Export.</translation>
       </message>
       <message>
         <source>State</source>
@@ -12726,6 +12965,28 @@ Möchten Sie wirklich fortfahren?</translation>
         <source>%1 (removed only here)</source>
         <translation>%1 (nur hier entfernt)</translation>
       </message>
+    <message>
+      <source>Tag changes</source>
+      <translation>Tag-Änderungen</translation>
+    </message>
+    <message>
+      <source>Changes made from now on are offered to the other devices. Changes of other devices are only shown, in the menu Tools, and written to your files when you save them in the tag table. No music files and covers are synced.</source>
+      <translation>Ab jetzt gemachte Änderungen werden den anderen Geräten angeboten. Änderungen anderer Geräte werden nur angezeigt, im Menü Werkzeuge, und erst beim Speichern in der Tag-Tabelle in die Dateien geschrieben. Musikdateien und Cover werden nicht abgeglichen.</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n file(s) with tag changes of other devices to decide, see Tools - Tag changes of other devices.</source>
+      <translation>
+        <numerusform>%n Datei mit Tag-Änderungen anderer Geräte zu entscheiden, siehe Werkzeuge - Tag-Änderungen anderer Geräte.</numerusform>
+        <numerusform>%n Dateien mit Tag-Änderungen anderer Geräte zu entscheiden, siehe Werkzeuge - Tag-Änderungen anderer Geräte.</numerusform>
+      </translation>
+    </message>
+    <message numerus="yes">
+      <source>%n song(s) with changed tags are offered later, the file in the sync folder is full.</source>
+      <translation>
+        <numerusform>%n Titel mit geänderten Tags wird später angeboten, die Datei im Sync-Ordner ist voll.</numerusform>
+        <numerusform>%n Titel mit geänderten Tags werden später angeboten, die Datei im Sync-Ordner ist voll.</numerusform>
+      </translation>
+    </message>
   </context>
   <context>
       <name>ResumeSync</name>
@@ -12779,6 +13040,10 @@ Möchten Sie wirklich fortfahren?</translation>
     <message>
       <source>The sync folder was set up with encryption, but is now unencrypted. Nothing is synced, set up syncing again if this was intended.</source>
       <translation>Der Sync-Ordner wurde mit Verschlüsselung eingerichtet, ist jetzt aber unverschlüsselt. Es wird nichts abgeglichen. Richten Sie die Synchronisation neu ein, falls das beabsichtigt war.</translation>
+    </message>
+    <message>
+      <source>Could not read the tag changes of other devices: %1</source>
+      <translation>Die Tag-Änderungen anderer Geräte lassen sich nicht lesen: %1</translation>
     </message>
   </context>
   <context>
