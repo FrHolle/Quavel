@@ -272,6 +272,11 @@
     <string name="cover_colors_hint">The app takes on the color of the current cover.</string>
     <string name="settings_spinning">Round, spinning cover</string>
     <string name="settings_spinning_hint">Like a CD, in the full-screen player.</string>
+    <string name="cover_folder">Covers from the album folder</string>
+    <string name="cover_folder_off">Off. Tap and choose the music folder to also see GIF, WebP and animated covers</string>
+    <string name="cover_folder_on">On for the folder: %1$s</string>
+    <string name="cover_folder_hint">Some albums have their cover as a separate image file in the same folder as the music, such as cover.gif or front.webp. Once the music folder is chosen, Quavel shows these covers in all formats and plays animations. Without it, only JPEG and PNG appear, as still images.\n\nA cover stored in the music file itself takes precedence. Quavel only reads in the folder and changes nothing.</string>
+    <string name="cover_folder_failed">There is no music from the library in this folder. Choose the folder with your music.</string>
     <string name="settings_appearance">Appearance</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>

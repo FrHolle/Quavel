@@ -30,7 +30,7 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 Aus dem Desktop-Miniplayer: **rundes Cover, dreht sich wie eine CD**
 (eine Umdrehung in 6 Sekunden, Pause hält an), im Menü des Players.
 
-**Animierte Cover**, die in der Datei eingebettet sind, laufen im Vollbild-Player,
+**Animierte Cover**, eingebettet oder als Bilddatei im Albumordner, laufen im Vollbild-Player,
 solange der Titel spielt, und halten bei Pause an. Überall sonst, beim runden Cover
 und bei „Animationen entfernen“ in den Systemeinstellungen steht das Standbild.
 Es laufen dieselben Formate wie am Desktop:
@@ -47,6 +47,15 @@ auf Android 11). Sie enthalten nativen Code für alle vier Architekturen und
 vergrößern die APK um etwa 10 MB.
 Code: `data/AnimatedImage.kt` (Erkennung), `data/FrameSources.kt`,
 `data/CoverAnimation.kt`, `data/ExtraFormats.kt`, `ui/PlayerArtwork.kt`.
+
+**Bilddateien im Albumordner:** Ohne Weiteres zeigt die App dort nur JPEG und PNG als
+Standbild, so wie Android sie liefert. Unter „Darstellung“ lässt sich der Musikordner
+einmal freigeben, nur zum Lesen. Danach gelten die Regeln vom Desktop: JPEG, PNG, GIF,
+WebP, AVIF und JPEG XL, zuerst Namen mit „front“, dann mit „cover“, sonst das größte Bild.
+Ein eingebettetes Cover geht immer vor. Neue Bilder werden nach spätestens einer Minute
+gefunden, schon angezeigte Cover erst nach einem Neustart der App ersetzt. Es gibt einen
+freigegebenen Ordner, Musik auf einer zweiten Speicherkarte bleibt beim Bisherigen.
+Code: `data/AlbumFolder.kt`.
 
 **Analyzer im Cover:** Balken (Vorgabe) und die Arten vom Desktop am unteren Rand des Covers, aus dem
 laufenden Ton berechnet. Beschreibung: [docs/analyzer.md](docs/analyzer.md).

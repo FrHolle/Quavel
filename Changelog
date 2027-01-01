@@ -17,6 +17,10 @@ Quavel Android (unreleased):
     * There are three more widgets with an analyzer between the artist and the buttons: opaque, translucent and transparent. It pauses when the music stops or the screen is off
     * Three widgets show only the analyzer, in the style chosen in the settings
     * There is a widget for a whole home screen page with a large cover, title, analyzer and buttons
+    * Cover images in the album folder are shown in all formats (JPEG, PNG, GIF, WebP, AVIF and JPEG XL) and play when they are animated, once the music folder has been chosen in the settings. An embedded cover still comes first
+
+  Bugfixes:
+    * Animated AVIF covers keep playing instead of stopping after a while
 
 Quavel Android 1.0.0 (2026.12.31):
 

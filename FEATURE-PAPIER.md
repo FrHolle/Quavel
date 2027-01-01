@@ -462,6 +462,11 @@ Widgets nur mit Analyzer in drei Varianten (`res/layout/widget_analyzer_*.xml`) 
 Hinweis. Widget für einen ganzen Bildschirm (`res/layout/widget_full.xml`): Die gewünschte Zellenzahl liegt über dem Raster
 üblicher Launcher, sie begrenzen es auf eine Seite. Nur wenn es platziert ist, lädt der Dienst das Cover in 640 statt 192 Pixeln.
 
+Bilddateien im Albumordner (`android/…/data/AlbumFolder.kt`): Die Berechtigung für Musik umfasst keine Bilder, das System liefert
+nur ein Standbild aus JPEG oder PNG. Nach einmaliger Freigabe des Musikordners (Ordnerauswahl des Systems, nur lesend) gelten die
+Regeln der Bibliothek am Desktop: sieben Dateiendungen, „front“ vor „cover“ vor dem größten Bild, eingebettete Cover zuerst. Ob
+ein Cover eingebettet ist, wird nur geprüft, wenn das System ein anderes Bild aus dem Ordner zeigen könnte.
+
 ### Android 1.0.0 (31.12.2026)
 
 Einstellungen exportieren und importieren (`android/…/data/SettingsTransfer.kt`): JSON-Datei mit einer festen Liste erlaubter
