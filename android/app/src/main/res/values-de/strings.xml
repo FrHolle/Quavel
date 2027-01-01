@@ -644,6 +644,9 @@
     <string name="widget_opaque">Quavel (deckend)</string>
     <string name="widget_translucent">Quavel (halbtransparent)</string>
     <string name="widget_transparent">Quavel (transparent)</string>
+    <string name="widget_boom_opaque">Quavel mit Analyzer (deckend)</string>
+    <string name="widget_boom_translucent">Quavel mit Analyzer (halbtransparent)</string>
+    <string name="widget_boom_transparent">Quavel mit Analyzer (transparent)</string>
     <!-- Android Auto -->
     <string name="auto_permission">Öffne Quavel am Telefon und erlaube den Zugriff auf Musik, sobald du sicher stehst.</string>
     <string name="auto_loading">Musik wird eingelesen …</string>

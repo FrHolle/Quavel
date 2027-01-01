@@ -36,11 +36,25 @@ geglättet. Die Anzeige ist damit kein Messgerät.
   die anderen Arten etwas weiter oben.
 - Bei Pause klingt die Anzeige aus, bei „Animationen entfernen“ in den Systemeinstellungen gibt es keine.
 
+## Im Widget
+
+Die Widgets mit Analyzer zeigen immer Boom, mit demselben Zeichencode wie im Cover. Widgets haben keine eigene
+Zeichenfläche: Die App zeichnet etwa 15 Bilder in der Sekunde und schickt sie an den Launcher, mit höchstens zwei Pixeln je dp.
+Gerechnet wird nur, solange
+
+- ein solches Widget platziert ist,
+- Musik läuft (danach klingt die Anzeige aus),
+- der Bildschirm an und nicht gesperrt ist,
+- die App nicht selbst im Vordergrund steht und
+- „Animationen entfernen“ aus ist.
+
+Ob eine andere App oder eine andere Seite des Startbildschirms das Widget verdeckt, teilt Android nicht mit.
+
 ## Technik
 
 Die Töne kommen aus der eigenen Wiedergabe, ohne zusätzliche Berechtigung: `AnalyzerSink` liest an der
 Tonausgabe mit, die Anzeige nimmt davon die gerade hörbare Stelle, auch bei anderer Geschwindigkeit.
-Mitgelesen und gerechnet wird nur, solange das Cover zu sehen ist.
+Mitgelesen und gerechnet wird nur, solange das Cover oder ein Widget mit Analyzer zu sehen sein kann.
 
 Code unter `app/src/main/java/strawberrytag/android/`: `analyzer/`, `ui/AnalyzerOverlay.kt`,
-`ui/AnalyzerDrawing.kt`.
+`ui/AnalyzerDrawing.kt`, `widget/WidgetAnalyzer.kt`.

@@ -1,0 +1,12 @@
+<!-- Beispiel für den Analyzer in der Vorschau des Widgets. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="200dp" android:height="20dp" android:viewportWidth="199" android:viewportHeight="20">
+    <path android:pathData="M0,5.6h4V20h-4zM5,4.3h4V20h-4zM10,7.7h4V20h-4zM15,4.1h4V20h-4zM20,2.0h4V20h-4zM25,7.6h4V20h-4zM30,14.6h4V20h-4zM35,12.4h4V20h-4zM40,12.1h4V20h-4zM45,18.0h4V20h-4zM50,17.4h4V20h-4zM55,8.7h4V20h-4zM60,6.3h4V20h-4zM65,9.6h4V20h-4zM70,6.1h4V20h-4zM75,2.0h4V20h-4zM80,7.1h4V20h-4zM85,14.6h4V20h-4zM90,13.2h4V20h-4zM95,12.6h4V20h-4zM100,18.0h4V20h-4zM105,18.0h4V20h-4zM110,11.8h4V20h-4zM115,8.6h4V20h-4zM120,11.6h4V20h-4zM125,8.3h4V20h-4zM130,2.4h4V20h-4zM135,6.8h4V20h-4zM140,14.5h4V20h-4zM145,13.8h4V20h-4zM150,12.9h4V20h-4zM155,18.0h4V20h-4zM160,18.0h4V20h-4zM165,14.7h4V20h-4zM170,10.9h4V20h-4zM175,13.8h4V20h-4zM180,10.8h4V20h-4zM185,3.9h4V20h-4zM190,6.8h4V20h-4zM195,14.5h4V20h-4z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="20"
+                android:startColor="#DDFFFFFF" android:endColor="#DD5A3A58" />
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#DDFFFFFF" android:pathData="M0,4.0h4v0.7h-4zM5,2.7h4v0.7h-4zM10,6.1h4v0.7h-4zM15,2.5h4v0.7h-4zM20,0.4h4v0.7h-4zM25,6.0h4v0.7h-4zM30,13.0h4v0.7h-4zM35,10.8h4v0.7h-4zM40,10.5h4v0.7h-4zM45,16.4h4v0.7h-4zM50,15.8h4v0.7h-4zM55,7.1h4v0.7h-4zM60,4.7h4v0.7h-4zM65,8.0h4v0.7h-4zM70,4.5h4v0.7h-4zM75,0.4h4v0.7h-4zM80,5.5h4v0.7h-4zM85,13.0h4v0.7h-4zM90,11.6h4v0.7h-4zM95,11.0h4v0.7h-4zM100,16.4h4v0.7h-4zM105,16.4h4v0.7h-4zM110,10.2h4v0.7h-4zM115,7.0h4v0.7h-4zM120,10.0h4v0.7h-4zM125,6.7h4v0.7h-4zM130,0.8h4v0.7h-4zM135,5.2h4v0.7h-4zM140,12.9h4v0.7h-4zM145,12.2h4v0.7h-4zM150,11.3h4v0.7h-4zM155,16.4h4v0.7h-4zM160,16.4h4v0.7h-4zM165,13.1h4v0.7h-4zM170,9.3h4v0.7h-4zM175,12.2h4v0.7h-4zM180,9.2h4v0.7h-4zM185,2.3h4v0.7h-4zM190,5.2h4v0.7h-4zM195,12.9h4v0.7h-4z" />
+</vector>

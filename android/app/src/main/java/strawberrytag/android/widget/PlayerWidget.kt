@@ -30,26 +30,40 @@ data class WidgetState(
 )
 
 /**
- * Player-Widget für den Startbildschirm in drei Varianten, die sich nur im Hintergrund
- * unterscheiden: deckend, halbtransparent und transparent. Der Inhalt kommt aus dem
+ * Player-Widget für den Startbildschirm, mit und ohne Analyzer ([WidgetAnalyzer]), jeweils in drei Varianten, die sich nur
+ * im Hintergrund unterscheiden: deckend, halbtransparent und transparent. Der Inhalt kommt aus dem
  * PlaybackService; die Knöpfe gehen über [WidgetActionReceiver] an den laufenden Player.
  */
 abstract class PlayerWidget(private val layout: Int) : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { send(context, manager, it, layout, state) }
+        WidgetAnalyzer.widgetsChanged(context)
     }
 
+    override fun onDeleted(context: Context, ids: IntArray) = WidgetAnalyzer.widgetsChanged(context)
+
     /** Neue Größe: Der Titel kann jetzt hineinpassen oder nicht mehr. */
-    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
         send(context, manager, id, layout, state)
+        WidgetAnalyzer.widgetsChanged(context)
+    }
 
     companion object {
         /** Letzter Stand, damit neu hinzugefügte Widgets sofort das Richtige zeigen. */
         @Volatile
         private var state = WidgetState()
 
-        private val variants = listOf(
+        /** Cover des laufenden Titels, die Farbe des Analyzers kommt daraus. */
+        internal val cover: Bitmap? get() = state.cover
+
+        private val withAnalyzer = listOf(
+            OpaqueBoomWidget::class.java to R.layout.widget_boom_opaque,
+            TranslucentBoomWidget::class.java to R.layout.widget_boom_translucent,
+            TransparentBoomWidget::class.java to R.layout.widget_boom_transparent,
+        )
+
+        private val variants = withAnalyzer + listOf(
             OpaquePlayerWidget::class.java to R.layout.widget_player_opaque,
             TranslucentPlayerWidget::class.java to R.layout.widget_player_translucent,
             TransparentPlayerWidget::class.java to R.layout.widget_player_transparent,
@@ -63,9 +77,41 @@ abstract class PlayerWidget(private val layout: Int) : AppWidgetProvider() {
             }
         }
 
+        /** Die platzierten Widgets mit Analyzer. */
+        internal fun analyzers(context: Context): List<AnalyzerTarget> {
+            val manager = AppWidgetManager.getInstance(context)
+            return withAnalyzer.flatMap { (cls, layout) ->
+                manager.getAppWidgetIds(ComponentName(context, cls)).map { id ->
+                    // Hochkant gelten die kleinste Breite und die größte Höhe; quer streckt der Launcher das Bild.
+                    val options = manager.getAppWidgetOptions(id)
+                    val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+                    val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+                    val (w, h) = AnalyzerImage.size(Marquee.room(context, width), analyzerHeight(context, height))
+                    AnalyzerTarget(id, layout, w, h)
+                }
+            }
+        }
+
+        /** Was in einem Widget von [widgetHeight] dp neben Rand, Text und Knöpfen übrig bleibt. */
+        private fun analyzerHeight(context: Context, widgetHeight: Int): Float {
+            val res = context.resources
+            val lines = 1.2f * (res.getDimension(R.dimen.widget_title_size) + res.getDimension(R.dimen.widget_artist_size))
+            val others = 2 * res.getDimension(R.dimen.widget_boom_padding) + res.getDimension(R.dimen.widget_boom_button) + lines
+            return (if (widgetHeight > 0) widgetHeight else DEFAULT_HEIGHT) - others / res.displayMetrics.density
+        }
+
+        /** Höhe ohne Angabe des Launchers, wie minHeight in `res/xml/widget_boom_*.xml`. */
+        private const val DEFAULT_HEIGHT = 110
+
+        private fun hasAnalyzer(layout: Int) = withAnalyzer.any { it.second == layout }
+
         private fun send(context: Context, manager: AppWidgetManager, id: Int, layout: Int, s: WidgetState) {
             val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
-            manager.updateAppWidget(id, views(context, layout, s).apply { setTitle(context, s.title, width) })
+            manager.updateAppWidget(id, views(context, layout, s).apply {
+                // Auf Android 11 begänne das Band mit jedem Bild des Analyzers von vorn, dort steht der Titel.
+                val canScroll = animationsOn(context) && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || !hasAnalyzer(layout))
+                setTitle(context, s.title, width, canScroll)
+            })
         }
 
         /** Ohne Animationen („Animationen entfernen“ in den Systemeinstellungen) steht der Titel und wird am Ende gekürzt. */
@@ -73,8 +119,8 @@ abstract class PlayerWidget(private val layout: Int) : AppWidgetProvider() {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
 
         /** Der Titel, als Laufband, wenn er in ein Widget von [widgetWidth] dp Breite nicht hineinpasst. */
-        private fun RemoteViews.setTitle(context: Context, title: String, widgetWidth: Int) {
-            val marquee = if (animationsOn(context)) Marquee.of(context, title, widgetWidth) else null
+        private fun RemoteViews.setTitle(context: Context, title: String, widgetWidth: Int, canScroll: Boolean) {
+            val marquee = if (canScroll) Marquee.of(context, title, widgetWidth) else null
             setTextViewText(R.id.widget_title, title)
             setViewVisibility(R.id.widget_title, if (marquee == null) View.VISIBLE else View.GONE)
             setViewVisibility(R.id.widget_marquee_slot, if (marquee == null) View.GONE else View.VISIBLE)
@@ -94,6 +140,8 @@ abstract class PlayerWidget(private val layout: Int) : AppWidgetProvider() {
 
         /** Alles außer dem Titel, siehe [setTitle]. */
         private fun views(context: Context, layout: Int, s: WidgetState) = RemoteViews(context.packageName, layout).apply {
+            // Das Beispielbild gehört nur in die Vorschau.
+            if (hasAnalyzer(layout)) setViewVisibility(R.id.widget_analyzer_sample, View.GONE)
             setTextViewText(R.id.widget_artist, if (s.active) s.artist else context.getString(R.string.nothing_playing))
             setViewVisibility(R.id.widget_source, if (s.source.isNotEmpty()) View.VISIBLE else View.GONE)
             setContentDescription(R.id.widget_source, context.getString(R.string.from_server_name, s.source))
@@ -174,3 +222,7 @@ class WidgetActionReceiver : BroadcastReceiver() {
 class OpaquePlayerWidget : PlayerWidget(R.layout.widget_player_opaque)
 class TranslucentPlayerWidget : PlayerWidget(R.layout.widget_player_translucent)
 class TransparentPlayerWidget : PlayerWidget(R.layout.widget_player_transparent)
+
+class OpaqueBoomWidget : PlayerWidget(R.layout.widget_boom_opaque)
+class TranslucentBoomWidget : PlayerWidget(R.layout.widget_boom_translucent)
+class TransparentBoomWidget : PlayerWidget(R.layout.widget_boom_transparent)

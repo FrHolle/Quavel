@@ -111,6 +111,42 @@
         </receiver>
 
         <receiver
+            android:name=".widget.OpaqueBoomWidget"
+            android:exported="false"
+            android:label="@string/widget_boom_opaque">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_boom_opaque" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TranslucentBoomWidget"
+            android:exported="false"
+            android:label="@string/widget_boom_translucent">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_boom_translucent" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TransparentBoomWidget"
+            android:exported="false"
+            android:label="@string/widget_boom_transparent">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_boom_transparent" />
+        </receiver>
+
+        <receiver
             android:name=".widget.WidgetActionReceiver"
             android:exported="false">
             <!-- Kommt vom System: Das Widget soll nach einem Sprachwechsel nicht in der alten Sprache stehen bleiben. -->

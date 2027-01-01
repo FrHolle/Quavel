@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gemeinsamer Inhalt der drei Widget-Varianten mit Analyzer; nur der Hintergrund unterscheidet sich. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_content"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/widget_padding"
+    android:paddingVertical="@dimen/widget_boom_padding">
+
+    <ImageView
+        android:id="@+id/widget_cover"
+        android:layout_width="@dimen/widget_cover_size"
+        android:layout_height="@dimen/widget_cover_size"
+        android:background="@drawable/widget_cover_bg"
+        android:clipToOutline="true"
+        android:contentDescription="@string/cover"
+        android:padding="14dp"
+        android:scaleType="centerCrop"
+        android:src="@drawable/widget_note" />
+
+    <!-- Rechts vom Cover: Angaben zum Titel, Analyzer und Steuerknöpfe. Der Analyzer bekommt den Platz, der übrig bleibt. -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="@dimen/widget_cover_gap"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_title"
+            style="@style/WidgetTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Quavel" />
+
+        <!-- Nimmt statt widget_title das Laufband auf, wenn der Titel nicht hineinpasst. -->
+        <FrameLayout
+            android:id="@+id/widget_marquee_slot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
+        <!-- Interpret; davor ein kleines Wolken-Symbol, wenn der Titel vom eigenen Server kommt. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:id="@+id/widget_source"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_marginEnd="4dp"
+                android:alpha="0.7"
+                android:contentDescription="@string/from_server"
+                android:src="@drawable/widget_cloud"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/widget_artist"
+                style="@style/WidgetText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:alpha="0.85"
+                android:text="@string/nothing_playing"
+                android:textSize="@dimen/widget_artist_size" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/widget_analyzer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY" />
+
+            <!-- Nur in der Vorschau, PlayerWidget blendet es aus. -->
+            <ImageView
+                android:id="@+id/widget_analyzer_sample"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:importantForAccessibility="no"
+                android:scaleType="fitXY"
+                android:src="@drawable/widget_boom_sample" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="-10dp"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/widget_previous"
+                style="@style/WidgetBoomButton"
+                android:contentDescription="@string/previous"
+                android:src="@drawable/widget_previous" />
+
+            <ImageButton
+                android:id="@+id/widget_play"
+                style="@style/WidgetBoomButton"
+                android:layout_marginHorizontal="8dp"
+                android:contentDescription="@string/play"
+                android:src="@drawable/widget_play" />
+
+            <ImageButton
+                android:id="@+id/widget_next"
+                style="@style/WidgetBoomButton"
+                android:contentDescription="@string/next"
+                android:src="@drawable/widget_next" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

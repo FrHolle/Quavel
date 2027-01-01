@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -25,6 +26,10 @@ import kotlin.math.sqrt
 
 /** Höhe des Analyzers, gemessen am Cover. */
 private const val HEIGHT = 0.2f
+
+/** Abstand zu den Seiten und nach unten auf einem eckigen Cover. */
+private const val SIDE = 0.06f
+private val FOOT = 14.dp
 
 /** Dunkler Rand, damit helle Farben auch auf hellen Covern zu sehen sind. */
 private val SHADE = Color.Black.copy(alpha = 0.25f)
@@ -41,23 +46,32 @@ internal fun DrawScope.drawAnalyzer(frame: AnalyzerFrame, round: Boolean, accent
     }
 }
 
+/** Zeichnet wie [drawAnalyzer], nur füllt der Analyzer die ganze Fläche: Das gedachte Cover ragt ringsum darüber hinaus. */
+internal fun DrawScope.drawAnalyzerFilling(frame: AnalyzerFrame, accent: Color, sonogram: SonogramBitmap) {
+    // Oben Platz für die halbe Linie der Spitzen.
+    val coverHeight = (size.height - 1.dp.toPx()) / HEIGHT
+    val side = size.width / (1 - 2 * SIDE) * SIDE
+    val foot = FOOT.toPx()
+    inset(-side, size.height + foot - coverHeight, -side, -foot) { drawAnalyzer(frame, round = false, accent, sonogram) }
+}
+
 /** Fläche für Arten mit gerader Unterkante; beim runden Cover so weit oben, dass sie ganz in die Scheibe passt. */
 private fun DrawScope.area(round: Boolean): Rect {
-    val side = size.width * if (round) 0.15f else 0.06f
-    val bottom = if (round) size.height * 0.86f else size.height - 14.dp.toPx()
+    val side = size.width * if (round) 0.15f else SIDE
+    val bottom = if (round) size.height * 0.86f else size.height - FOOT.toPx()
     return Rect(side, bottom - size.height * HEIGHT, size.width - side, bottom)
 }
 
 /** Fuß eines Balkens in der Mitte [x]; beim runden Cover folgt er dem Rand der Scheibe. */
 private fun DrawScope.foot(x: Float, round: Boolean): Float {
-    if (!round) return size.height - 14.dp.toPx()
+    if (!round) return size.height - FOOT.toPx()
     val radius = size.width / 2
     val fromMiddle = x - radius
     return radius + sqrt(max(0f, radius * radius - fromMiddle * fromMiddle)) - 6.dp.toPx()
 }
 
 private fun DrawScope.drawBars(frame: AnalyzerFrame.Bars, round: Boolean) {
-    val side = size.width * if (round) 0.14f else 0.06f
+    val side = size.width * if (round) 0.14f else SIDE
     val slot = (size.width - 2 * side) / frame.levels.size
     val width = slot * 0.62f
     val edge = 1.dp.toPx()
@@ -105,7 +119,7 @@ private val BOOM_TOP = Color.White
 private val BOOM_BOTTOM = Color(0xFF1A1A40)
 
 private fun DrawScope.drawBoom(frame: AnalyzerFrame.Peaks, round: Boolean, accent: Color) {
-    val side = size.width * if (round) 0.14f else 0.06f
+    val side = size.width * if (round) 0.14f else SIDE
     val slot = (size.width - 2 * side) / frame.bars.size
     val highest = size.height * HEIGHT
     frame.bars.forEachIndexed { i, level ->

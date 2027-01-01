@@ -75,6 +75,11 @@ läuft allein im Launcher, ohne die App zu wecken. Auf Android 11 beginnt sie be
 Mit „Animationen entfernen“ in den Systemeinstellungen steht der Titel gekürzt; das gilt ab dem nächsten Titel oder
 Knopfdruck (`widget/PlayerWidget.kt`, `widget/Marquee.kt`).
 
+**Widget mit Analyzer:** dieselben drei Varianten, dazu der Analyzer Boom zwischen Interpret und Knöpfen, unabhängig von der
+Art im Cover. Er passt in 4×2 und wächst mit der Höhe des Widgets. Er läuft nur, solange Musik spielt, der Bildschirm an und
+nicht gesperrt ist und die App nicht im Vordergrund steht. Ob eine andere App das Widget verdeckt, teilt Android nicht mit,
+dann läuft er weiter. Auf Android 11 steht der Titel in diesen Widgets (`widget/WidgetAnalyzer.kt`).
+
 **A-B-Schleife** zum Üben: „A–B“ im Vollbild-Player setzt Anfang und Ende an der
 aktuellen Stelle, der Bereich ist auf der Fortschrittsleiste markiert und läuft auch
 bei ausgeschaltetem Bildschirm, bis die Schleife entfernt wird oder ein anderer Titel

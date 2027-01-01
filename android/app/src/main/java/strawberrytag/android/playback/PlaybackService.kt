@@ -45,6 +45,7 @@ import strawberrytag.android.resume.ResumeTracker
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.widget.PlayerWidget
+import strawberrytag.android.widget.WidgetAnalyzer
 import strawberrytag.android.widget.WidgetState
 
 /**
@@ -66,6 +67,7 @@ class PlaybackService : MediaLibraryService() {
     private var saveJob: Job? = null
     private var positionJob: Job? = null
     private var car: CarState? = null
+    private var widgetAnalyzer: WidgetAnalyzer? = null
 
     @OptIn(UnstableApi::class)
     override fun onCreate() {
@@ -148,6 +150,7 @@ class PlaybackService : MediaLibraryService() {
         scrobbler = ServerScrobbler(player, scope, loopJumping = { loop.isJumping }).also { it.attach() }
         // Zuletzt gehörte Musik für die Sortierung der Titelliste.
         playedTracker = PlayedTracker(player, scope, { PlayHistory.get(this).mark(it) }, loopJumping = { loop.isJumping }).also { it.attach() }
+        widgetAnalyzer = WidgetAnalyzer(this, player, scope).also { it.attach() }
         // Nach allen anderen, siehe AbLoopPlayer.isJumping.
         loop.attach()
         // Nach dem Tracker, damit er den wiederhergestellten Titel wie einen gewählten sieht und die Stelle nicht überschreibt.
@@ -293,6 +296,8 @@ class PlaybackService : MediaLibraryService() {
         scrobbler = null
         playedTracker?.detach()
         playedTracker = null
+        widgetAnalyzer?.detach()
+        widgetAnalyzer = null
         abLoop?.detach()
         abLoop = null
         sleepTimer?.stop()

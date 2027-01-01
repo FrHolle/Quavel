@@ -452,6 +452,12 @@ drei Kopien des Titels, `layoutAnimation` startet sie sofort. Verschiebt der Lau
 Auch Teil-Updates führt der Launcher vollständig aus. Damit das Band dabei weiterläuft, hat es ab Android 12 eine feste Kennung
 (`addStableView`).
 
+Widgets mit Analyzer Boom in drei Varianten (`android/…/widget/WidgetAnalyzer.kt`, `res/layout/widget_boom_*.xml`). Der Dienst
+zeichnet mit `drawAnalyzer` in ein Bitmap und schickt es als Teil-Update. Knöpfe und Ränder sind knapper als im Widget ohne
+Analyzer, damit er in 4×2 Platz hat. Bei Pause, ausgeschaltetem oder gesperrtem Bildschirm und sichtbarer App ruht er; verdeckte Widgets
+sind nicht erkennbar, auch der Launcher meldet sie der App nicht. Auf Android 11 steht der Titel dort, weil ohne
+`addStableView` jedes Bild das Laufband neu beginnen ließe.
+
 ### Android 1.0.0 (31.12.2026)
 
 Einstellungen exportieren und importieren (`android/…/data/SettingsTransfer.kt`): JSON-Datei mit einer festen Liste erlaubter

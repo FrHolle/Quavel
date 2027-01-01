@@ -46,6 +46,7 @@ import strawberrytag.android.ui.App
 import strawberrytag.android.ui.theme.StrawberryTheme
 import strawberrytag.android.ui.theme.isDark
 import strawberrytag.android.widget.PlayerWidget
+import strawberrytag.android.widget.WidgetAnalyzer
 
 class MainActivity : ComponentActivity() {
     private val app: AppModel by viewModels()
@@ -94,6 +95,7 @@ class MainActivity : ComponentActivity() {
     /** Beim Zurückkehren neu einlesen, z. B. nach neuen Downloads. */
     override fun onStart() {
         super.onStart()
+        WidgetAnalyzer.appVisible = true
         if (started && hasAudioPermission()) app.reload()
         started = true
     }
@@ -101,6 +103,7 @@ class MainActivity : ComponentActivity() {
     /** In den Hintergrund: Hörpositionen gleich abgleichen, falls eingerichtet. */
     override fun onStop() {
         super.onStop()
+        WidgetAnalyzer.appVisible = false
         AppSync.syncSoon()
     }
 

@@ -5,6 +5,11 @@
     <dimen name="widget_cover_size">56dp</dimen>
     <dimen name="widget_cover_gap">12dp</dimen>
     <dimen name="widget_title_size">15sp</dimen>
+    <dimen name="widget_artist_size">13sp</dimen>
+
+    <!-- Mit Analyzer: knapper, damit er auch in 4×2 Platz hat. -->
+    <dimen name="widget_boom_padding">8dp</dimen>
+    <dimen name="widget_boom_button">36dp</dimen>
 
     <!-- Weiße Schrift mit leichtem Schatten, damit sie auch auf transparentem Hintergrund lesbar bleibt. -->
     <style name="WidgetText">
@@ -35,5 +40,9 @@
         <item name="android:layout_height">44dp</item>
         <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
         <item name="android:scaleType">center</item>
+    </style>
+
+    <style name="WidgetBoomButton" parent="WidgetButton">
+        <item name="android:layout_height">@dimen/widget_boom_button</item>
     </style>
 </resources>

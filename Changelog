@@ -12,6 +12,7 @@ Quavel Android (unreleased):
 
   Enhancements:
     * Long titles scroll through in the widgets
+    * There are three more widgets with an analyzer between the artist and the buttons: opaque, translucent and transparent. It pauses when the music stops or the screen is off
 
 Quavel Android 1.0.0 (2026.12.31):
 
