@@ -30,6 +30,17 @@ class FlamesTest {
     }
 
     @Test
+    fun flamesFadeOutToTheSides() {
+        val flames = Flames()
+        repeat(60) {
+            val pixels = flames.next(FloatArray(24) { 1f }, 1 / 30f)
+            for (row in 0 until flames.rows) for (x in listOf(0, flames.columns - 1)) {
+                assertTrue("Zeile $row, Spalte $x", pixels[row * flames.columns + x] ushr 24 < 40)
+            }
+        }
+    }
+
+    @Test
     fun oddLevelsAndLongRunsAreHarmless() {
         val flames = Flames()
         flames.next(floatArrayOf(), 0.03f)

@@ -9,7 +9,7 @@ import kotlin.random.Random
  * Flammen als Analyzer: Über jedem Frequenzband schlagen sie so hoch, wie es laut ist, links die tiefen Töne. Gerechnet wird ein
  * kleines Bild, das beim Zeichnen weich vergrößert wird; die Bewegung kommt aus einem Rauschmuster, das nach oben zieht.
  */
-class Flames(val columns: Int = 144, val rows: Int = 80) {
+class Flames(val columns: Int = 208, val rows: Int = 88) {
     private val noise = Noise()
     private val heights = FloatArray(columns)
     private val buffers = Array(2) { IntArray(columns * rows) }
@@ -29,16 +29,26 @@ class Flames(val columns: Int = 144, val rows: Int = 80) {
         val out = buffers[current]
         for (row in 0 until rows) {
             val up = (rows - 1 - row).toFloat()
+            // Unten kommen die Flammen weich aus der Glut, statt auf einer Kante zu stehen.
+            val rise = ((up + 0.5f) / SOFT_ROWS).coerceAtMost(1f)
             for (x in 0 until columns) {
-                val sway = (noise.at(x * 0.05f, up * 0.06f - time * 5f) - 0.5f) * up * 0.22f
-                val height = heights[(x + sway).toInt().coerceIn(0, columns - 1)]
-                val rough = noise.at(x * 0.13f + 31f, up * 0.07f - time * 8f)
-                val fine = noise.at(x * 0.3f + 57f, up * 0.16f - time * 13f)
-                val part = up / (height * (0.55f + 0.6f * rough + 0.3f * fine))
-                out[row * columns + x] = color(1f - part - 0.35f * part * (1f - fine))
+                val sway = (noise.at(x * 0.035f, up * 0.035f - time * 3f) - 0.5f) * up * 0.4f + (noise.at(x * 0.11f + 9f, up * 0.09f - time * 6f) - 0.5f) * up * 0.1f
+                val height = heightAt(x + sway)
+                val tongue = noise.at((x + sway) * 0.12f + 31f, up * 0.03f - time * 4f)
+                val fine = noise.at((x + sway) * 0.28f + 57f, up * 0.075f - time * 9f)
+                val part = up / (height * (0.35f + 0.85f * tongue + 0.25f * fine))
+                // Auch zu den Seiten hin laufen sie aus.
+                val side = ((minOf(x, columns - 1 - x) + 0.5f) / SOFT_COLUMNS).coerceAtMost(1f)
+                out[row * columns + x] = color((1f - part - 0.3f * part * (1f - fine)) * rise * side)
             }
         }
         return out
+    }
+
+    private fun heightAt(x: Float): Float {
+        val at = x.coerceIn(0f, columns - 1.001f)
+        val left = at.toInt()
+        return heights[left] + (heights[left + 1] - heights[left]) * (at - left)
     }
 
     /** Anteil der Bildhöhe, zwischen den Bändern weich, zum Rand hin niedriger. */
@@ -50,17 +60,19 @@ class Flames(val columns: Int = 144, val rows: Int = 80) {
         val low = at.toInt()
         val mix = (at - low).let { it * it * (3 - 2 * it) }
         val level = levels[low] * (1 - mix) + levels[minOf(low + 1, levels.size - 1)] * mix
-        return (EMBERS + (1f - EMBERS) * level.coerceIn(0f, 1f)) * edge
+        return (EMBERS + (1f - EMBERS) * level.coerceIn(0f, 1f).pow(0.75f)) * edge
     }
 
     private companion object {
         const val EMBERS = 0.1f
+        const val SOFT_ROWS = 5f
+        const val SOFT_COLUMNS = 14f
 
         /** Danach beginnt die Zeit von vorn, damit die Genauigkeit über Stunden nicht nachlässt. Alle Geschwindigkeiten sind ganzzahlig. */
         const val LOOP_SECONDS = Noise.SIZE.toFloat()
 
-        private val STOPS = floatArrayOf(0f, 0.15f, 0.4f, 0.7f, 1f)
-        private val COLORS = intArrayOf(0x00780a00, 0x8caa1900.toInt(), 0xe6f05a05.toInt(), 0xffffaa1e.toInt(), 0xffffeb96.toInt())
+        private val STOPS = floatArrayOf(0f, 0.12f, 0.35f, 0.65f, 1f)
+        private val COLORS = intArrayOf(0x00801000, 0x50b42408, 0xb4f0600c.toInt(), 0xf0ffa42c.toInt(), 0xffffe2a0.toInt())
         private val PALETTE = IntArray(256) { i ->
             val heat = i / 255f
             val stop = (1 until STOPS.size).first { heat <= STOPS[it] }
@@ -77,7 +89,7 @@ class Flames(val columns: Int = 144, val rows: Int = 80) {
 }
 
 /** Weiches Zufallsmuster, das sich nach [SIZE] Schritten ohne Kante wiederholt. Werte von 0 bis 1. */
-private class Noise {
+internal class Noise {
     private val values = Random(1).let { random -> FloatArray(SIZE * SIZE) { random.nextFloat() } }
 
     fun at(x: Float, y: Float): Float {
