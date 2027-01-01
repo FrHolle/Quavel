@@ -954,6 +954,8 @@ set(SOURCES
   src/sync/syncdocument.cpp
   src/sync/songref.cpp
   src/sync/syncstate.cpp
+  src/sync/tagchangerules.cpp
+  src/sync/tagchangelist.cpp
   src/sync/syncsongs.cpp
   src/sync/syncsongtracker.cpp
   src/sync/resumesyncmodule.cpp
