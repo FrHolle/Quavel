@@ -17,6 +17,7 @@ import com.awxkee.jxlcoder.ScaleMode
 import org.aomedia.avif.android.AvifDecoder
 import java.io.ByteArrayOutputStream
 import java.io.Closeable
+import java.lang.ref.Reference
 import java.nio.ByteBuffer
 
 /** Liefert die Einzelbilder einer Animation nacheinander, nie von mehreren Threads zugleich. */
@@ -120,8 +121,8 @@ class ApngFrames(private val apng: Apng, width: Int, height: Int) : FrameSource 
 /** AVIF über libavif, auf allen Android-Versionen gleich. */
 class AvifFrames private constructor(
     private val decoder: AvifDecoder,
-    /** Der Decoder liest daraus, solange er offen ist. */
-    @Suppress("unused") private val data: ByteBuffer,
+    /** Der Decoder liest daraus, solange er offen ist, hält den Puffer aber nicht selbst fest. */
+    private val data: ByteBuffer,
     width: Int, height: Int,
 ) : FrameSource {
     // Negative Werte heißen endlos oder unbekannt.
@@ -141,7 +142,11 @@ class AvifFrames private constructor(
         return FrameSource.Frame(bitmap, clock.next(startedAt, FrameClock.limit((seconds * 1000).toLong())))
     }
 
-    override fun close() = decoder.release()
+    override fun close() {
+        decoder.release()
+        // Ohne diesen Zugriff entfernt R8 das Feld, und der Puffer wird mitten in der Wiedergabe freigegeben.
+        Reference.reachabilityFence(data)
+    }
 
     companion object {
         fun open(data: ByteArray, maxEdge: Int): AvifFrames? {
