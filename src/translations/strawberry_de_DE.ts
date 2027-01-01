@@ -12575,6 +12575,10 @@ Möchten Sie wirklich fortfahren?</translation>
   <context>
       <name>ResumeSync</name>
       <message>
+        <source>Could not open the data of the sync on this device: %1</source>
+        <translation>Die Sync-Daten auf diesem Gerät konnten nicht geöffnet werden: %1</translation>
+      </message>
+      <message>
         <source>Off</source>
         <translation>Aus</translation>
       </message>
@@ -12620,6 +12624,10 @@ Möchten Sie wirklich fortfahren?</translation>
   </context>
   <context>
       <name>SyncFolder</name>
+      <message>
+        <source>The file of the device was written by a newer version of Quavel. Update Quavel to sync with it.</source>
+        <translation>Die Datei des Geräts wurde von einer neueren Version von Quavel geschrieben. Zum Abgleichen muss Quavel aktualisiert werden.</translation>
+      </message>
       <message>
         <source>The key of this device doesn't belong to the sync folder. Enter the passphrase again.</source>
         <translation>Der Schlüssel dieses Geräts gehört nicht zum Sync-Ordner. Gib die Passphrase erneut ein.</translation>

@@ -2,7 +2,8 @@
 
 Syncs the resume positions of audiobooks, radio plays and podcasts
 (`src/resume/`, Android `strawberrytag.android.resume`) between devices.
-Nothing else is synced. Desktop and Android must follow this document
+Further contents have files of their own, see "Further device files".
+Desktop and Android must follow this document
 exactly. The desktop implementation is `src/sync/` with the tests
 `tests/src/sync_test.cpp`; the Android implementation is
 `android/app/src/main/java/strawberrytag/android/sync/` with the tests
@@ -22,6 +23,7 @@ Strawberrytag only reads and writes files in it and contacts no server.
   keys/group.key.age                       only when encrypted
   devices/<device id>/resume.json          not encrypted
   devices/<device id>/resume.json.age      encrypted
+  devices/<device id>/<name>.json[.age]    further device files
 ```
 
 - `<device id>`: 32 lowercase hex digits, random, made once per device and
@@ -82,6 +84,76 @@ Strawberrytag only reads and writes files in it and contacts no server.
   without these fields work as before.
 - A reader skips records whose `t` is invalid or from another device than
   `device`, and refuses a file whose `device` isn't the name of its folder.
+
+## Further device files
+
+Every other content has one or more files of its own next to `resume.json`,
+encrypted in the same way. Versions that don't know a file ignore it, so the
+`manifest.json` stays at version 1. `<name>` has only lowercase letters,
+digits and single hyphens in between, at most 64 characters.
+
+```json
+{
+  "format": "strawberrytag-sync-<content>",
+  "version": 1,
+  "min_reader_version": 1,
+  "device": "<device id>",
+  "app": "…",
+  "seq": 42,
+  …
+}
+```
+
+- `min_reader_version` counts for this file only. A reader that is too old
+  leaves out the file, reports it, and syncs everything else.
+- A reader refuses a file whose `device` isn't the name of its folder.
+- `seq` goes up by one with every change of the content. The device saves the
+  new value before it writes the file.
+- A file is only written when something other than `app` and `seq` changed.
+- When the file of the own device in the folder has other content and a `seq`
+  that isn't lower than the one to be written, the profile was copied to
+  another computer or restored from a backup. The device then writes nothing,
+  takes a new device id and syncs again. The old folder counts as another
+  device.
+- A file with a `min_reader_version` that is too high is not overwritten by
+  the own device either.
+- **Missing never means deleted**, neither a file nor an entry in it. Only an
+  explicit entry deletes something.
+
+### Song reference
+
+```json
+{"k": ["mb:…", "meta:current", "meta:earlier"], "f": ["album/01 song.mp3"],
+ "title": "Song", "artist": "Artist", "ms": 182000}
+```
+
+- `k`: the keys of the song as in `track` and `track_alt`, the current ones
+  first, then the earlier ones, at most 8. At least one is a `meta:` key, and
+  the newest `meta:` key is always there.
+- `f`: the last two parts of the path, each NFKC, lower case and with
+  collapsed white space, joined with `/`. The current one first, then the
+  earlier ones, at most 8. Only for telling songs apart, never for opening a
+  file.
+- `title`, `artist`: for showing a song that is missing on a device.
+- `ms`: the length in milliseconds, 0 when unknown.
+- A reference without a `meta:` key, or with a text longer than 4096
+  characters, is invalid.
+
+Every device remembers the keys and file names of its songs, so it also knows
+the earlier ones after tags or file names changed. It finds the song of a
+reference among its songs like this, with their earlier keys and file names:
+
+1. All songs with the same `mb:` or `mbr:` key.
+2. If there are none, all songs with the same `meta:` key without its last
+   part (the rounded length). When both lengths are known they may differ by
+   at most 3 seconds.
+3. The songs of **all** keys in `k` count, without precedence for the current
+   one: when the tags of two songs were swapped on one device, the current
+   key fits the wrong song on the others.
+4. One song is the match. With more than one, the match is the only one that
+   has an entry of `f` in common. The same is needed for a single song when a
+   length is unknown, or when the key has neither artist nor album.
+5. Otherwise the reference is ambiguous, and nothing is applied.
 
 ## Clock
 
@@ -163,6 +235,9 @@ What the encryption does, and what not:
   can change the positions.
 - The names of the device folders, the number of devices, the file sizes and
   the times of the changes are visible.
+
+Both apps check the song references and the head of the device files with the
+same cases, `tests/data/sync/song-refs.json`.
 
 Checking the desktop implementation against an independent one: the test
 data `tests/data/sync/age-vectors.txt` was made with Python's

@@ -27,12 +27,13 @@
 
 #include "resume/resumerecord.h"
 
-// The sync folder of the resume positions, docs/sync-format-v1.md: a folder that a sync program or a NAS share keeps
+// The sync folder, docs/sync-format-v1.md: a folder that a sync program or a NAS share keeps
 // the same on all devices. Every device writes only its own file, so the folder never has conflicting changes:
 //
 //   <folder>/Strawberrytag-Sync/manifest.json                     format version, encryption, public key
 //   <folder>/Strawberrytag-Sync/keys/group.key.age                the key of the folder, encrypted with the passphrase (only when encrypted)
 //   <folder>/Strawberrytag-Sync/devices/<device id>/resume.json   the resume positions this device changed last (resume.json.age when encrypted)
+//   <folder>/Strawberrytag-Sync/devices/<device id>/<name>.json   other contents of this device, see SyncDocument
 //
 // Not thread affine: the sync runs it in a worker thread, one call at a time.
 class SyncFolder {
@@ -76,8 +77,17 @@ class SyncFolder {
   // Writes the own file, unless it already has these records. records are the records whose clock is from this device.
   // changed is set to whether the file was written.
   bool WriteOwnDevice(const QString &own_device_id, const QList<ResumeRecord> &records, const QByteArray &identity, const QString &app, bool *changed, QString *error) const;
-  // Reads the file of one device, for tests and for comparing.
+  // Reads the resume positions of one device, for tests and for comparing.
   bool ReadDevice(const QString &device_id, const QByteArray &identity, QList<ResumeRecord> *records, QString *error) const;
+
+  // Files of any content, name is without ".json" and ".age", for example "playlists". They are decrypted and encrypted here.
+  static bool IsValidFileName(const QString &name);
+  QString DeviceFile(const QString &device_id, const QString &name) const;
+  bool HasDeviceFile(const QString &device_id, const QString &name) const;
+  // The ids of all devices with a folder, without the own one.
+  QStringList OtherDevices(const QString &own_device_id) const;
+  bool ReadDeviceFile(const QString &device_id, const QString &name, const QByteArray &identity, QByteArray *data, QString *error) const;
+  bool WriteOwnDeviceFile(const QString &own_device_id, const QString &name, const QByteArray &data, const QByteArray &identity, QString *error) const;
 
   static QByteArray EncodeRecords(const QString &device_id, const QList<ResumeRecord> &records, const QString &app);
   // Only valid records whose clock is from device_id are returned, the others are left out.
@@ -86,7 +96,6 @@ class SyncFolder {
  private:
   QString ManifestFile() const;
   QString KeyFile() const;
-  QString DeviceFile(const QString &device_id) const;
   static bool WriteFile(const QString &filename, const QByteArray &data, QString *error);
   static bool ReadFile(const QString &filename, QByteArray *data, QString *error);
 

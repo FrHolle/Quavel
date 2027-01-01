@@ -225,7 +225,7 @@ class ApplicationImpl {
         }),
         resume_store_([]() { return new ResumeStore(); }),
         resume_manager_([app]() { return new ResumeManager(app->player(), app->playlist_manager(), app->resume_store(), app->collection_backend()); }),
-        resume_sync_([app]() { return new ResumeSync(app->resume_store(), app->credentials_manager()); })
+        resume_sync_([app]() { return new ResumeSync(app->resume_store(), app->credentials_manager(), app->collection_backend()); })
   {}
 
   Lazy<TaggerClient> tagger_client_;

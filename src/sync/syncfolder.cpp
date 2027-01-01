@@ -27,6 +27,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSaveFile>
 
 #include "syncfolder.h"
@@ -42,6 +43,8 @@ constexpr char kResumeFormat[] = "strawberrytag-sync-resume";
 constexpr char kEncryptionNone[] = "none";
 constexpr char kEncryptionAge[] = "age";
 constexpr int kMaxWorkLength = 4096;
+
+const QString kResumeName = u"resume"_s;
 
 QString Tr(const char *text) {
   return QCoreApplication::translate("SyncFolder", text);
@@ -65,8 +68,17 @@ QString SyncFolder::KeyFile() const {
   return root_ + u"/keys/group.key.age"_s;
 }
 
-QString SyncFolder::DeviceFile(const QString &device_id) const {
-  return root_ + u"/devices/"_s + device_id + (encryption_ == Encryption::Age ? u"/resume.json.age"_s : u"/resume.json"_s);
+bool SyncFolder::IsValidFileName(const QString &name) {
+  static const QRegularExpression valid_name(QRegularExpression::anchoredPattern(u"[a-z0-9]+(-[a-z0-9]+)*"_s));
+  return name.length() <= 64 && valid_name.match(name).hasMatch();
+}
+
+QString SyncFolder::DeviceFile(const QString &device_id, const QString &name) const {
+  return root_ + u"/devices/"_s + device_id + u'/' + name + (encryption_ == Encryption::Age ? u".json.age"_s : u".json"_s);
+}
+
+bool SyncFolder::HasDeviceFile(const QString &device_id, const QString &name) const {
+  return QFileInfo::exists(DeviceFile(device_id, name));
 }
 
 bool SyncFolder::Exists() const {
@@ -256,41 +268,33 @@ bool SyncFolder::DecodeRecords(const QByteArray &data, const QString &device_id,
 
 }
 
-bool SyncFolder::ReadDevice(const QString &device_id, const QByteArray &identity, QList<ResumeRecord> *records, QString *error) const {
+QStringList SyncFolder::OtherDevices(const QString &own_device_id) const {
 
-  QByteArray data;
-  if (!ReadFile(DeviceFile(device_id), &data, error)) return false;
-  if (encryption_ == Encryption::Age) {
-    QByteArray plaintext;
-    if (!SyncAge::DecryptWithProof(data, identity, &plaintext, error)) return false;
-    data = plaintext;
-  }
-  return DecodeRecords(data, device_id, records, error);
-
-}
-
-QList<SyncFolder::DeviceRecords> SyncFolder::ReadOtherDevices(const QString &own_device_id, const QByteArray &identity) const {
-
-  QList<DeviceRecords> result;
-  const QDir devices(root_ + u"/devices"_s);
-  const QStringList names = devices.entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
+  QStringList device_ids;
+  const QStringList names = QDir(root_ + u"/devices"_s).entryList(QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name);
   for (const QString &name : names) {
     // Only folders named like a device id, not the copies a sync client makes of a conflict.
-    if (name == own_device_id || !SyncClock::IsValidDeviceId(name)) continue;
-    if (!QFileInfo::exists(DeviceFile(name))) continue;
-    DeviceRecords device;
-    device.device_id = name;
-    ReadDevice(name, identity, &device.records, &device.error);
-    result << device;
+    if (name != own_device_id && SyncClock::IsValidDeviceId(name)) device_ids << name;
   }
-  return result;
+  return device_ids;
 
 }
 
-bool SyncFolder::WriteOwnDevice(const QString &own_device_id, const QList<ResumeRecord> &records, const QByteArray &identity, const QString &app, bool *changed, QString *error) const {
+bool SyncFolder::ReadDeviceFile(const QString &device_id, const QString &name, const QByteArray &identity, QByteArray *data, QString *error) const {
 
-  if (changed) *changed = false;
-  if (!SyncClock::IsValidDeviceId(own_device_id)) {
+  if (!ReadFile(DeviceFile(device_id, name), data, error)) return false;
+  if (encryption_ == Encryption::Age) {
+    QByteArray plaintext;
+    if (!SyncAge::DecryptWithProof(*data, identity, &plaintext, error)) return false;
+    *data = plaintext;
+  }
+  return true;
+
+}
+
+bool SyncFolder::WriteOwnDeviceFile(const QString &own_device_id, const QString &name, const QByteArray &data, const QByteArray &identity, QString *error) const {
+
+  if (!SyncClock::IsValidDeviceId(own_device_id) || !IsValidFileName(name)) {
     if (error) *error = Tr("The device id is invalid.");
     return false;
   }
@@ -300,29 +304,66 @@ bool SyncFolder::WriteOwnDevice(const QString &own_device_id, const QList<Resume
     return false;
   }
 
+  QByteArray file_data = data;
+  if (encryption_ == Encryption::Age) {
+    // IsKeyOfFolder was checked above, so this is the public key of the folder.
+    file_data = SyncAge::EncryptWithProof(data, identity);
+    if (file_data.isEmpty()) {
+      if (error) *error = Tr("Could not encrypt the resume positions.");
+      return false;
+    }
+  }
+  // The other devices would refuse it.
+  if (file_data.size() > kMaxFileSize) {
+    if (error) *error = Tr("%1 is too large.").arg(DeviceFile(own_device_id, name));
+    return false;
+  }
+  return WriteFile(DeviceFile(own_device_id, name), file_data, error);
+
+}
+
+bool SyncFolder::ReadDevice(const QString &device_id, const QByteArray &identity, QList<ResumeRecord> *records, QString *error) const {
+
+  QByteArray data;
+  return ReadDeviceFile(device_id, kResumeName, identity, &data, error) && DecodeRecords(data, device_id, records, error);
+
+}
+
+QList<SyncFolder::DeviceRecords> SyncFolder::ReadOtherDevices(const QString &own_device_id, const QByteArray &identity) const {
+
+  QList<DeviceRecords> result;
+  const QStringList device_ids = OtherDevices(own_device_id);
+  for (const QString &device_id : device_ids) {
+    if (!HasDeviceFile(device_id, kResumeName)) continue;
+    DeviceRecords device;
+    device.device_id = device_id;
+    ReadDevice(device_id, identity, &device.records, &device.error);
+    result << device;
+  }
+  return result;
+
+}
+
+bool SyncFolder::WriteOwnDevice(const QString &own_device_id, const QList<ResumeRecord> &records, const QByteArray &identity, const QString &app, bool *changed, QString *error) const {
+
+  if (changed) *changed = false;
+
   QList<ResumeRecord> own;
   for (const ResumeRecord &record : records) {
     if (SyncTimestamp::FromString(record.t).device() == own_device_id) own << record;
   }
   std::sort(own.begin(), own.end(), ByWork);
 
-  // Unchanged: don't write, so the sync clients don't upload the file again.
-  QList<ResumeRecord> existing;
-  if (QFileInfo::exists(DeviceFile(own_device_id)) && ReadDevice(own_device_id, identity, &existing, nullptr)) {
-    std::sort(existing.begin(), existing.end(), ByWork);
-    if (existing == own) return true;
-  }
-
-  QByteArray data = EncodeRecords(own_device_id, own, app);
-  if (encryption_ == Encryption::Age) {
-    // IsKeyOfFolder was checked above, so this is the public key of the folder.
-    data = SyncAge::EncryptWithProof(data, identity);
-    if (data.isEmpty()) {
-      if (error) *error = Tr("Could not encrypt the resume positions.");
-      return false;
+  // Unchanged: don't write, so the sync clients don't upload the file again. With the wrong key, writing below fails with the reason.
+  if (SyncClock::IsValidDeviceId(own_device_id) && (encryption_ != Encryption::Age || IsKeyOfFolder(identity)) && HasDeviceFile(own_device_id, kResumeName)) {
+    QList<ResumeRecord> existing;
+    if (ReadDevice(own_device_id, identity, &existing, nullptr)) {
+      std::sort(existing.begin(), existing.end(), ByWork);
+      if (existing == own) return true;
     }
   }
-  if (!WriteFile(DeviceFile(own_device_id), data, error)) return false;
+
+  if (!WriteOwnDeviceFile(own_device_id, kResumeName, EncodeRecords(own_device_id, own, app), identity, error)) return false;
   if (changed) *changed = true;
   return true;
 

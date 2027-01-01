@@ -19,6 +19,8 @@
 
 #include "version.h"
 
+#include <algorithm>
+
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -28,18 +30,24 @@
 #include <QTimer>
 #include <QtConcurrentRun>
 
+#include "constants/spokenworkssettings.h"
 #include "core/logging.h"
 #include "core/settings.h"
 #include "credentialsmanager/credentialsmanager.h"
 #include "resume/resumestore.h"
 #include "syncage.h"
+#include "syncmodule.h"
+#include "syncsongs.h"
+#include "syncsongtracker.h"
+#include "syncstate.h"
+#include "resumesyncmodule.h"
 #include "resumesync.h"
 
 using namespace Qt::Literals::StringLiterals;
 
 namespace {
 
-// After a local commit (pause, stop, leaving a work), so pausing and continuing quickly writes the file once.
+// When something changed during a sync.
 constexpr int kSyncDelayMsec = 10000;
 // After the sync client changed the folder.
 constexpr int kFolderChangedDelayMsec = 3000;
@@ -48,10 +56,13 @@ constexpr int kPeriodicMsec = 5 * 60 * 1000;
 
 }  // namespace
 
-ResumeSync::ResumeSync(const SharedPtr<ResumeStore> store, const SharedPtr<CredentialsManager> credentials_manager, QObject *parent)
+ResumeSync::ResumeSync(const SharedPtr<ResumeStore> store, const SharedPtr<CredentialsManager> credentials_manager, const SharedPtr<CollectionBackend> collection_backend, QObject *parent)
     : QObject(parent),
       store_(store),
       credentials_manager_(credentials_manager),
+      state_db_(new SyncState()),
+      songs_(new SyncSongs(&*state_db_)),
+      song_tracker_(new SyncSongTracker(&*songs_, &*state_db_, collection_backend, this)),
       clock_(QString()),
       sync_timer_(new QTimer(this)),
       periodic_timer_(new QTimer(this)),
@@ -64,6 +75,9 @@ ResumeSync::ResumeSync(const SharedPtr<ResumeStore> store, const SharedPtr<Crede
       running_(false),
       pending_(false),
       key_not_saved_(false) {
+
+  AddModule(new ResumeSyncModule(store_));
+  QObject::connect(song_tracker_, &SyncSongTracker::Ready, this, &ResumeSync::SyncNow);
 
   sync_timer_->setSingleShot(true);
   QObject::connect(sync_timer_, &QTimer::timeout, this, &ResumeSync::SyncNow);
@@ -102,20 +116,63 @@ QString ResumeSync::StateText(const State state) {
 
 }
 
+void ResumeSync::AddModule(SyncModule *module) {
+
+  module->setParent(this);
+  modules_ << module;
+  QObject::connect(module, &SyncModule::Changed, this, &ResumeSync::ScheduleSync);
+  QObject::connect(module, &SyncModule::EnabledChanged, this, [this]() {
+    UpdateSongs();
+    ScheduleSync(kFolderChangedDelayMsec);
+  });
+
+}
+
+void ResumeSync::UpdateSongs() {
+
+  const bool needed = enabled_ && std::any_of(modules_.begin(), modules_.end(), [](SyncModule *module) { return module->enabled() && module->uses_songs(); });
+  songs_error_.clear();
+  if (!needed) {
+    song_tracker_->Stop();
+    return;
+  }
+
+  QString error;
+  bool success = true;
+  if (!state_db_->is_open()) success = state_db_->Open(&error) && songs_->Load(&error);
+  for (SyncModule *module : std::as_const(modules_)) {
+    if (success && module->enabled() && module->uses_songs()) success = module->StateOpened(&error);
+  }
+  if (!success) {
+    song_tracker_->Stop();
+    state_db_->Close();
+    songs_error_ = tr("Could not open the data of the sync on this device: %1").arg(error);
+    return;
+  }
+  song_tracker_->Start();
+
+}
+
 void ResumeSync::Init() {
 
   if (initialized_) return;
   initialized_ = true;
 
-  // The hybrid logical clock replaces the local clock of the store, it continues after the newest position the store has.
+  // The clock continues after the newest timestamp this device has.
   clock_ = SyncClock(store_->device_id());
-  for (const ResumeRecord &record : store_->Records()) {
-    const SyncTimestamp t = SyncTimestamp::FromString(record.t);
-    if (t.is_valid() && t.ms() <= clock_.WallMs() + SyncClock::kMaxDriftMs) clock_.Restore(SyncTimestamp(t.ms(), t.counter(), clock_.device_id()));
+  SyncServices services;
+  services.clock = &clock_;
+  services.state = &*state_db_;
+  services.songs = &*songs_;
+  services.song_tracker = song_tracker_;
+  SyncTimestamp latest;
+  for (SyncModule *module : std::as_const(modules_)) {
+    module->Init(services);
+    const SyncTimestamp t = module->LatestTimestamp();
+    if (t > latest) latest = t;
   }
-  store_->SetClock([this]() { return clock_.Now().ToString(); });
+  if (latest.is_valid()) clock_.Restore(SyncTimestamp(latest.ms(), latest.counter(), clock_.device_id()));
 
-  QObject::connect(&*store_, &ResumeStore::RecordCommitted, this, &ResumeSync::ScheduleSync);
   QObject::connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit, this, &ResumeSync::WriteOnQuit);
 
   Settings s;
@@ -136,6 +193,7 @@ void ResumeSync::Init() {
     return;
   }
   encrypted_ = folder.encryption() == SyncFolder::Encryption::Age;
+  UpdateSongs();
   periodic_timer_->start();
   UpdateWatcher();
   if (encrypted_) {
@@ -178,10 +236,10 @@ void ResumeSync::UpdateWatcher() {
 
 }
 
-void ResumeSync::ScheduleSync() {
+void ResumeSync::ScheduleSync(const int delay_msec) {
 
   if (!enabled_ || state_ == State::NeedsPassphrase) return;
-  if (!sync_timer_->isActive() || sync_timer_->remainingTime() > kSyncDelayMsec) sync_timer_->start(kSyncDelayMsec);
+  if (!sync_timer_->isActive() || sync_timer_->remainingTime() > delay_msec) sync_timer_->start(delay_msec);
 
 }
 
@@ -202,17 +260,17 @@ void ResumeSync::SyncNow() {
 
   const QString folder = folder_;
   const QString device_id = store_->device_id();
-  const QList<ResumeRecord> records = store_->Records();
   const QByteArray identity = identity_;
   const QString app = AppName();
+  const Jobs jobs = CreateJobs();
 
   QFutureWatcher<Result> *future_watcher = new QFutureWatcher<Result>(this);
-  QObject::connect(future_watcher, &QFutureWatcher<Result>::finished, this, [this, future_watcher]() {
+  QObject::connect(future_watcher, &QFutureWatcher<Result>::finished, this, [this, future_watcher, jobs]() {
     const Result result = future_watcher->result();
     future_watcher->deleteLater();
-    SyncFinished(result);
+    SyncFinished(result, jobs);
   });
-  future_watcher->setFuture(QtConcurrent::run(&ResumeSync::RunSync, folder, device_id, records, identity, app));
+  future_watcher->setFuture(QtConcurrent::run(&ResumeSync::RunSync, folder, device_id, identity, app, jobs));
 
 }
 
@@ -232,20 +290,37 @@ bool ResumeSync::CheckFolderKey(const SyncFolder &folder, const QByteArray &iden
 
 }
 
-ResumeSync::Result ResumeSync::RunSync(const QString &folder_path, const QString &device_id, const QList<ResumeRecord> &records, const QByteArray &identity, const QString &app) {
+ResumeSync::Jobs ResumeSync::CreateJobs() const {
+
+  Jobs jobs;
+  for (SyncModule *module : modules_) {
+    if (!module->enabled() || (module->uses_songs() && !song_tracker_->ready())) continue;
+    jobs << qMakePair(module, module->CreateJob());
+  }
+  return jobs;
+
+}
+
+ResumeSync::Result ResumeSync::RunSync(const QString &folder_path, const QString &device_id, const QByteArray &identity, const QString &app, const Jobs &jobs) {
 
   Result result;
   SyncFolder folder(folder_path);
   if (!folder.Open(&result.error) || !CheckFolderKey(folder, identity, &result.error)) return result;
-  result.devices = folder.ReadOtherDevices(device_id, identity);
-  bool changed = false;
-  if (!folder.WriteOwnDevice(device_id, records, identity, app, &changed, &result.error)) return result;
+  SyncJob::Context context;
+  context.device_id = device_id;
+  context.identity = identity;
+  context.app = app;
+  for (const auto &job : jobs) {
+    if (!job.second->Run(folder, context, &result.error)) return result;
+    // Nothing more may be written with this device id.
+    if (job.second->profile_copied) break;
+  }
   result.success = true;
   return result;
 
 }
 
-void ResumeSync::SyncFinished(const Result &result) {
+void ResumeSync::SyncFinished(const Result &result, const Jobs &jobs) {
 
   running_ = false;
 
@@ -258,42 +333,54 @@ void ResumeSync::SyncFinished(const Result &result) {
     SetState(State::Error, result.error);
   }
   else {
-    const qint64 now_ms = clock_.WallMs();
-    int applied = 0;
-    QStringList device_errors;
-    for (const SyncFolder::DeviceRecords &device : result.devices) {
-      if (!device.error.isEmpty()) {
-        device_errors << device.error;
-        continue;
+    QStringList errors;
+    if (!songs_error_.isEmpty()) errors << songs_error_;
+    int other_devices = 0;
+    bool profile_copied = false;
+    for (const auto &job : jobs) {
+      if (job.second->profile_copied) {
+        profile_copied = true;
+        break;
       }
-      for (const ResumeRecord &record : device.records) {
-        if (record.IsDroppable(now_ms, ResumeStore::kGraceDays)) continue;
-        if (!clock_.Observe(SyncTimestamp::FromString(record.t))) {
-          qLog(Warning) << "Resume sync: the clock of device" << device.device_id << "is more than a day ahead, a position was not taken over";
-          continue;
-        }
-        if (store_->ApplyRemote(record)) ++applied;
-      }
+      job.first->Finish(job.second, &other_devices, &errors);
     }
-    if (applied > 0) {
-      qLog(Debug) << "Resume sync: took over" << applied << "resume positions";
-      store_->Flush();
+    if (profile_copied) {
+      ChangeDeviceId();
+      SyncNow();
+      return;
     }
-    other_devices_ = static_cast<int>(result.devices.count());
+    other_devices_ = other_devices;
     last_sync_ = QDateTime::currentDateTime();
-    if (device_errors.isEmpty()) {
+    if (errors.isEmpty()) {
       SetState(State::Idle);
     }
     else {
-      SetState(State::Error, tr("Could not read the positions of %n device(s): %1", nullptr, static_cast<int>(device_errors.count())).arg(device_errors.first()));
+      SetState(State::Error, errors.first());
     }
     UpdateWatcher();
   }
 
   if (pending_) {
     pending_ = false;
-    ScheduleSync();
+    ScheduleSync(kSyncDelayMsec);
   }
+
+}
+
+void ResumeSync::ChangeDeviceId() {
+
+  const QString device_id = SyncClock::NewDeviceId();
+  qLog(Info) << "Resume sync: the sync folder has newer files of this device than the device itself, it gets a new device id";
+  Settings s;
+  s.beginGroup(SpokenWorksSettings::kSettingsGroup);
+  s.setValue(SpokenWorksSettings::kDeviceId, device_id);
+  s.endGroup();
+
+  const SyncTimestamp last = clock_.Last();
+  clock_ = SyncClock(device_id);
+  if (last.is_valid()) clock_.Restore(SyncTimestamp(last.ms(), last.counter(), device_id));
+  if (state_db_->is_open()) state_db_->ForgetSeqs();
+  for (SyncModule *module : std::as_const(modules_)) module->DeviceIdChanged(device_id);
 
 }
 
@@ -302,9 +389,17 @@ void ResumeSync::WriteOnQuit() {
   if (!enabled_ || folder_.isEmpty() || (encrypted_ && identity_.isEmpty())) return;
   SyncFolder folder(folder_);
   QString error;
-  bool changed = false;
-  if (!folder.Open(&error) || !CheckFolderKey(folder, identity_, &error) || !folder.WriteOwnDevice(store_->device_id(), store_->Records(), identity_, AppName(), &changed, &error)) {
+  if (!folder.Open(&error) || !CheckFolderKey(folder, identity_, &error)) {
     qLog(Error) << "Resume sync:" << error;
+    return;
+  }
+  SyncJob::Context context;
+  context.device_id = store_->device_id();
+  context.identity = identity_;
+  context.app = AppName();
+  const Jobs jobs = CreateJobs();
+  for (const auto &job : jobs) {
+    if (!job.second->RunOnQuit(folder, context, &error)) qLog(Error) << "Resume sync:" << error;
   }
 
 }
@@ -374,6 +469,7 @@ void ResumeSync::ApplySetup(const QString &folder_path, const SetupResult &resul
   s.endGroup();
 
   if (encrypted_) SaveKey();
+  UpdateSongs();
   periodic_timer_->start();
   UpdateWatcher();
   Q_EMIT SetupFinished(true, QString());
@@ -389,6 +485,7 @@ void ResumeSync::Disable() {
   key_not_saved_ = false;
   sync_timer_->stop();
   periodic_timer_->stop();
+  UpdateSongs();
   UpdateWatcher();
 
   Settings s;

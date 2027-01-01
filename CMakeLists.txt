@@ -951,6 +951,12 @@ set(SOURCES
   src/sync/synchlc.cpp
   src/sync/syncage.cpp
   src/sync/syncfolder.cpp
+  src/sync/syncdocument.cpp
+  src/sync/songref.cpp
+  src/sync/syncstate.cpp
+  src/sync/syncsongs.cpp
+  src/sync/syncsongtracker.cpp
+  src/sync/resumesyncmodule.cpp
   src/sync/resumesync.cpp
   src/sync/syncsettingspage.cpp
 
@@ -1302,6 +1308,9 @@ set(HEADERS
   src/resume/speedbutton.h
   src/resume/spokenworkssettingspage.h
 
+  src/sync/syncmodule.h
+  src/sync/syncsongtracker.h
+  src/sync/resumesyncmodule.h
   src/sync/resumesync.h
   src/sync/syncsettingspage.h
 
