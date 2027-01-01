@@ -10,6 +10,8 @@
     <device-transfer>
         <include domain="file" />
         <include domain="sharedpref" />
+        <!-- Was sich der Sync je Titel merkt; das neue Gerät zählt unter eigener Geräte-ID weiter. -->
+        <include domain="database" path="quavel-sync.db" />
         <!-- Die Geräte-ID der Hörpositionen nicht mitnehmen: Das neue Gerät braucht eine eigene. -->
         <exclude domain="sharedpref" path="hoerpositionen.xml" />
         <!-- Ordnerfreigabe und Keystore-Schlüssel des Sync gelten nur auf diesem Gerät. -->

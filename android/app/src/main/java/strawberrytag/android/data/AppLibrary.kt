@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import strawberrytag.android.resume.AppWorks
+import strawberrytag.android.sync.AppSync
 
 /** Die Bibliothek für Oberfläche und Wiedergabedienst; Android Auto startet den Dienst auch, ohne dass die App offen ist. */
 object AppLibrary {
@@ -63,6 +64,7 @@ object AppLibrary {
         // Vorab nur für die Anzeige: Die Schlüssel der Hörwerke brauchen die Tags aus den Dateien.
         val snap = source.load(changed) { preview -> if (!_snapshot.value.loaded) _snapshot.value = preview }
         AppWorks.setLibrary(app, snap.songs)
+        AppSync.libraryRead(snap.songs)
         PlaylistStore.get(app).refresh(snap.songs)
         _snapshot.value = snap
         complete = true

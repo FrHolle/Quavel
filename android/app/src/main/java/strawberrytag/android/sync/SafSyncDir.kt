@@ -16,11 +16,11 @@ import strawberrytag.android.TextIOException
 class SafSyncDir(private val resolver: ContentResolver, private val tree: Uri) : SyncDir {
     private val rootId = DocumentsContract.getTreeDocumentId(tree)
 
-    private class Child(val id: String, val name: String, val isDir: Boolean)
+    private class Child(val id: String, val name: String, val isDir: Boolean, val size: Long, val modifiedMs: Long)
 
     private fun children(parentId: String): List<Child> {
         val uri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
-        val projection = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE)
+        val projection = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED)
         val cursor = try {
             resolver.query(uri, projection, null, null, null)
         } catch (e: FileNotFoundException) {
@@ -28,7 +28,10 @@ class SafSyncDir(private val resolver: ContentResolver, private val tree: Uri) :
         } ?: return emptyList()
         return cursor.use {
             buildList {
-                while (it.moveToNext()) add(Child(it.getString(0), it.getString(1) ?: "", it.getString(2) == Document.MIME_TYPE_DIR))
+                while (it.moveToNext()) {
+                    val size = if (it.isNull(3)) -1 else it.getLong(3)
+                    add(Child(it.getString(0), it.getString(1) ?: "", it.getString(2) == Document.MIME_TYPE_DIR, size, if (it.isNull(4)) 0 else it.getLong(4)))
+                }
             }
         }
     }
@@ -100,6 +103,11 @@ class SafSyncDir(private val resolver: ContentResolver, private val tree: Uri) :
     override fun listDirs(path: String): List<String> {
         val id = resolve(split(path), create = false) ?: return emptyList()
         return children(id).filter { it.isDir }.map { it.name }.sorted()
+    }
+
+    override fun listFiles(path: String): List<SyncDir.Entry> {
+        val id = resolve(split(path), create = false) ?: return emptyList()
+        return children(id).filter { !it.isDir }.map { SyncDir.Entry(it.name, it.size, it.modifiedMs) }.sortedBy { it.name }
     }
 
     override fun exists(path: String) = find(path) != null

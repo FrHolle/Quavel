@@ -480,6 +480,7 @@
     <string name="sync_wrong_device_key">The key of this device doesn\'t belong to the sync folder. Please enter the passphrase again.</string>
     <string name="sync_device_file_damaged">The file of the device is damaged.</string>
     <string name="sync_device_file_foreign">The file of the device belongs to another device.</string>
+    <string name="sync_device_file_too_new">The file of the device was written by a newer version of Quavel. Please update Quavel.</string>
     <string name="age_bad_recipient">The public key of the sync folder is invalid.</string>
     <string name="age_bad_key">The key is invalid.</string>
     <string name="age_uses_passphrase">The file is encrypted with a passphrase.</string>

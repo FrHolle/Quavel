@@ -23,6 +23,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -32,12 +34,13 @@ import org.json.JSONObject
 import strawberrytag.android.BuildConfig
 import strawberrytag.android.R
 import strawberrytag.android.UiText
+import strawberrytag.android.data.Song
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.ResumeStore
 import strawberrytag.android.uiText
 
 /**
- * Abgleich der Hörpositionen über einen Sync-Ordner (docs/sync-format-v1.md), standardmäßig aus.
+ * Abgleich über einen Sync-Ordner (docs/sync-format-v1.md), standardmäßig aus. Was abgeglichen wird, steht in den Modulen ([SyncModule]).
  * Läuft beim Start, 10 Sekunden nach Pause oder Stopp, alle 5 Minuten, solange die App lebt, und wenn die App
  * in den Hintergrund geht. Der Schlüssel eines verschlüsselten Ordners liegt mit einem Schlüssel aus dem
  * Android Keystore verschlüsselt in den SharedPreferences `resume_sync`.
@@ -64,7 +67,6 @@ object AppSync {
     private const val KEY_IDENTITY = "identity"
     private const val KEY_IDENTITY_IV = "identity_iv"
     private const val KEYSTORE_ALIAS = "strawberrytag_resume_sync"
-    private const val COMMIT_DELAY_MS = 10_000L
     private const val PERIOD_MS = 5 * 60_000L
 
     private val _state = MutableStateFlow(State())
@@ -78,6 +80,12 @@ object AppSync {
     private lateinit var prefs: SharedPreferences
     private lateinit var store: ResumeStore
     private lateinit var clock: SyncClock
+    private lateinit var modules: List<SyncModule>
+    private val librarySongs = MutableStateFlow<List<Song>?>(null)
+    /** Erst angelegt, wenn ein eingeschaltetes Modul Titel braucht. */
+    private var library: SyncModule.Library? = null
+    /** Zuletzt in [library] übernommene Titel. */
+    private var knownSongs: List<Song>? = null
     @Volatile private var identity: ByteArray? = null
 
     private val appName get() = "strawberrytag-android/${BuildConfig.VERSION_NAME}"
@@ -90,8 +98,15 @@ object AppSync {
         prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         store = AppResume.store(app)
         clock = SyncClock(store.deviceId)
-        SyncRun.attachClock(store, clock)
-        scope.launch { store.committed.collect { if (enabled) schedule(COMMIT_DELAY_MS) } }
+        modules = listOf(ResumeSyncModule(store, ::toOrgJson))
+        modules.forEach { it.attach(clock) }
+        scope.launch { modules.map { it.changed }.merge().collect { if (enabled) schedule(it) } }
+        // Jede neu gelesene Bibliothek, damit auch Änderungen zwischen zwei Abgleichen ihre früheren Schlüssel behalten.
+        scope.launch {
+            librarySongs.filterNotNull().collect {
+                mutex.withLock { runCatching { updateLibrary() }.onFailure { e -> Log.w(TAG, "Sync-Daten nicht aktualisiert", e) } }
+            }
+        }
         scope.launch {
             while (true) {
                 delay(PERIOD_MS)
@@ -109,6 +124,33 @@ object AppSync {
     private val enabled get() = prefs.getBoolean(KEY_ENABLED, false) && prefs.getString(KEY_TREE, null) != null
 
     private val tree: Uri? get() = prefs.getString(KEY_TREE, null)?.let(Uri::parse)
+
+    /** Die Bibliothek wurde ganz eingelesen, mit den Tags aus den Dateien. */
+    fun libraryRead(songs: List<Song>) {
+        librarySongs.value = songs
+    }
+
+    /** Bringt [library] auf den Stand der Bibliothek; null, solange kein Modul sie braucht oder sie noch nicht eingelesen ist. */
+    private fun updateLibrary(): SyncModule.Library? {
+        if (!enabled || modules.none { it.enabled && it.usesSongs }) return null
+        val songs = librarySongs.value ?: return null
+        val current = library ?: SqliteSyncState(app).let { SyncModule.Library(it, SyncSongs(it)) }.also { library = it }
+        if (songs !== knownSongs) {
+            current.songs.update(songs.map { it.toLocalSong() })
+            knownSongs = songs
+        }
+        return current
+    }
+
+    /** Im Ordner liegen neuere Dateien dieses Geräts, als es selbst geschrieben hat: Die App-Daten wurden kopiert oder zurückgeholt. */
+    private fun changeDeviceId() {
+        val deviceId = ResumeStore.newDeviceId()
+        Log.i(TAG, "Neue Geräte-ID, die App-Daten wurden kopiert")
+        AppResume.setDeviceId(app, deviceId)
+        clock.changeDeviceId(deviceId)
+        library?.state?.forgetSeqs()
+        modules.forEach { it.deviceIdChanged(deviceId) }
+    }
 
     /** Bald abgleichen, etwa wenn die App in den Hintergrund geht. */
     fun syncSoon() {
@@ -139,8 +181,11 @@ object AppSync {
                 _state.value = base.copy(status = Status.NEEDS_PASSPHRASE, encrypted = true, message = UiText.Res(R.string.sync_enter_passphrase))
                 return
             }
-            val result = SyncRun.run(store, clock, folder, identity, appName, ::toOrgJson)
-            if (result.applied > 0) Log.i(TAG, "${result.applied} Hörpositionen übernommen")
+            val library = updateLibrary()
+            fun run() = SyncRun.runModules(modules, folder, SyncModule.Context(clock.deviceId, identity, appName), library)
+            val first = run()
+            val result = if (first.profileCopied) { changeDeviceId(); run() } else first
+            if (result.applied > 0) Log.i(TAG, "${result.applied} Einträge übernommen")
             val notes = buildList {
                 addAll(result.errors)
                 if (result.clockAhead) add(UiText.Res(R.string.sync_clock_ahead))

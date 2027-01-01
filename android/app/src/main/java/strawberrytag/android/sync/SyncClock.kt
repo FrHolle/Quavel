@@ -28,7 +28,9 @@ data class SyncTimestamp(val ms: Long, val counter: Long, val device: String) : 
  * Hybrid Logical Clock: läuft mit der Uhr des Geräts, aber nie rückwärts, und nach jedem gelesenen Zeitstempel weiter.
  * Gleiche Regeln wie `src/sync/synchlc.cpp`.
  */
-class SyncClock(val deviceId: String, private val wallClock: () -> Long = System::currentTimeMillis) {
+class SyncClock(deviceId: String, private val wallClock: () -> Long = System::currentTimeMillis) {
+    var deviceId = deviceId
+        private set
     private var lastMs = 0L
     private var lastCounter = 0L
 
@@ -46,6 +48,11 @@ class SyncClock(val deviceId: String, private val wallClock: () -> Long = System
             lastCounter = 0
         }
         return SyncTimestamp(lastMs, lastCounter, deviceId)
+    }
+
+    /** Neue Geräte-ID, wenn die App-Daten kopiert wurden; die Zeit läuft weiter. */
+    @Synchronized fun changeDeviceId(deviceId: String) {
+        this.deviceId = deviceId
     }
 
     /** Zeitstempel eines anderen Geräts gesehen; false, wenn er mehr als 24 Stunden vorgeht (dann bleibt die Uhr). */

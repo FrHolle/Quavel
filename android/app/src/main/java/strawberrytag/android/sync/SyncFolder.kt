@@ -22,7 +22,9 @@ class SyncFolder(private val dir: SyncDir) {
 
     class DeviceRecords(val deviceId: String, val records: List<ResumeRecord>, val error: UiText?)
 
-    private fun deviceFile(id: String) = "$ROOT/devices/$id/" + if (encrypted) "resume.json.age" else "resume.json"
+    private val extension get() = if (encrypted) ".json.age" else ".json"
+
+    private fun deviceFile(id: String, name: String) = "$ROOT/devices/$id/$name$extension"
 
     fun exists(): Boolean = dir.exists(MANIFEST)
 
@@ -116,40 +118,61 @@ class SyncFolder(private val dir: SyncDir) {
         }
     }
 
-    fun readDevice(deviceId: String, identity: ByteArray?): List<ResumeRecord> {
-        var data = read(deviceFile(deviceId)) ?: return emptyList()
-        if (encrypted) data = Age.decryptWithProof(data, identity ?: throw SyncException(R.string.sync_locked))
-        return decodeRecords(data, deviceId)
+    /** Alle Geräte mit einem Ordner, ohne das eigene; Ordner mit anderen Namen (etwa Konfliktkopien) werden übergangen. */
+    fun otherDevices(ownDeviceId: String): List<String> =
+        dir.listDirs("$ROOT/devices").filter { it != ownDeviceId && SyncClock.isValidDeviceId(it) }
+
+    /** Die Dateien eines Geräts, Namen ohne „.json“ und „.age“. */
+    fun deviceFiles(deviceId: String): Map<String, SyncDir.Entry> =
+        dir.listFiles("$ROOT/devices/$deviceId").filter { it.name.endsWith(extension) }.associateBy { it.name.removeSuffix(extension) }
+
+    /** Entschlüsselter Inhalt oder null, wenn es die Datei nicht gibt. */
+    fun readDeviceFile(deviceId: String, name: String, identity: ByteArray?): ByteArray? {
+        val data = read(deviceFile(deviceId, name)) ?: return null
+        return if (encrypted) Age.decryptWithProof(data, identity ?: throw SyncException(R.string.sync_locked)) else data
     }
 
-    /** Die Einträge aller anderen Geräte; Ordner mit anderen Namen (etwa Konfliktkopien) werden übergangen. */
-    fun readOtherDevices(ownDeviceId: String, identity: ByteArray?): List<DeviceRecords> =
-        dir.listDirs("$ROOT/devices")
-            .filter { it != ownDeviceId && SyncClock.isValidDeviceId(it) && dir.exists(deviceFile(it)) }
-            .map { id ->
-                try {
-                    DeviceRecords(id, readDevice(id, identity), null)
-                } catch (e: SyncException) {
-                    DeviceRecords(id, emptyList(), e.text)
-                }
-            }
+    fun writeOwnDeviceFile(ownDeviceId: String, name: String, plaintext: ByteArray, identity: ByteArray?) {
+        checkOwnDevice(ownDeviceId, identity)
+        require(isValidFileName(name)) { name }
+        val data = if (encrypted) Age.encryptWithProof(plaintext, identity!!) else plaintext
+        // Die anderen Geräte würden sie ablehnen.
+        if (data.size > MAX_FILE_SIZE) throw SyncException(R.string.sync_too_large, name)
+        write(deviceFile(ownDeviceId, name), data)
+    }
 
-    /** Schreibt die eigenen Einträge (Zeitstempel mit eigener Geräte-ID), nur wenn sie sich geändert haben; true, wenn geschrieben. */
-    fun writeOwnDevice(ownDeviceId: String, records: List<ResumeRecord>, identity: ByteArray?, app: String): Boolean {
+    private fun checkOwnDevice(ownDeviceId: String, identity: ByteArray?) {
         if (!SyncClock.isValidDeviceId(ownDeviceId)) throw SyncException(R.string.sync_bad_device_id)
         // Nur für den öffentlichen Schlüssel des eigenen Schlüssels verschlüsseln, auch wenn im Manifest ein anderer steht.
         if (encrypted && !isKeyOfFolder(identity)) throw SyncException(R.string.sync_wrong_device_key)
+    }
+
+    fun readDevice(deviceId: String, identity: ByteArray?): List<ResumeRecord> =
+        readDeviceFile(deviceId, RESUME, identity)?.let { decodeRecords(it, deviceId) }.orEmpty()
+
+    /** Die Hörpositionen aller anderen Geräte. */
+    fun readOtherDevices(ownDeviceId: String, identity: ByteArray?): List<DeviceRecords> =
+        otherDevices(ownDeviceId).filter { dir.exists(deviceFile(it, RESUME)) }.map { id ->
+            try {
+                DeviceRecords(id, readDevice(id, identity), null)
+            } catch (e: SyncException) {
+                DeviceRecords(id, emptyList(), e.text)
+            }
+        }
+
+    /** Schreibt die eigenen Einträge (Zeitstempel mit eigener Geräte-ID), nur wenn sie sich geändert haben; true, wenn geschrieben. */
+    fun writeOwnDevice(ownDeviceId: String, records: List<ResumeRecord>, identity: ByteArray?, app: String): Boolean {
+        checkOwnDevice(ownDeviceId, identity)
         val own = records.filter { SyncTimestamp.parse(it.t)?.device == ownDeviceId }
         val plaintext = encodeRecords(ownDeviceId, own, app)
         // Unverändert: nicht schreiben, damit die Sync-Programme die Datei nicht erneut übertragen.
         val existing = try {
-            read(deviceFile(ownDeviceId))?.let { if (encrypted) Age.decryptWithProof(it, identity ?: return@let null) else it }
+            readDeviceFile(ownDeviceId, RESUME, identity)
         } catch (e: SyncException) {
             null
         }
         if (existing != null && existing.contentEquals(plaintext)) return false
-        val data = if (encrypted) Age.encryptWithProof(plaintext, identity!!) else plaintext
-        write(deviceFile(ownDeviceId), data)
+        writeOwnDeviceFile(ownDeviceId, RESUME, plaintext, identity)
         return true
     }
 
@@ -159,11 +182,15 @@ class SyncFolder(private val dir: SyncDir) {
         const val KEY_FILE = "$ROOT/keys/group.key.age"
         const val FORMAT_VERSION = 1L
         const val MAX_FILE_SIZE = 8 * 1024 * 1024
+        private const val RESUME = "resume"
+        private val fileName = Regex("[a-z0-9]+(-[a-z0-9]+)*")
         private const val MANIFEST_FORMAT = "strawberrytag-sync"
         private const val RESUME_FORMAT = "strawberrytag-sync-resume"
         private const val ENCRYPTION_NONE = "none"
         private const val ENCRYPTION_AGE = "age"
         private const val MAX_WORK_LENGTH = 4096
+
+        fun isValidFileName(name: String) = name.length <= 64 && fileName.matches(name)
 
         fun encodeRecords(deviceId: String, records: List<ResumeRecord>, app: String): ByteArray {
             val obj = linkedMapOf<String, Any?>(

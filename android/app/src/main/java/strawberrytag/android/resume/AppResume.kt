@@ -26,6 +26,10 @@ object AppResume {
         return ResumeStore.newDeviceId().also { prefs.edit().putString(KEY_DEVICE_ID, it).apply() }
     }
 
+    /** Der Sync vergibt eine neue, wenn die App-Daten kopiert wurden. */
+    fun setDeviceId(context: Context, deviceId: String) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY_DEVICE_ID, deviceId).apply()
+
     /** Rückfrage „Weiter bei …?“, die gerade offen ist; der Tracker im Dienst setzt sie, die Oberfläche antwortet. */
     val prompt = MutableStateFlow<ResumePrompt?>(null)
 

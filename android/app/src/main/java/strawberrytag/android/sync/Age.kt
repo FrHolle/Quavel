@@ -12,7 +12,7 @@ import strawberrytag.android.R
 import strawberrytag.android.TextException
 
 /** Fehler des Sync mit einer Meldung für die Oberfläche. */
-class SyncException(@StringRes id: Int, vararg args: Any) : TextException(id, *args)
+open class SyncException(@StringRes id: Int, vararg args: Any) : TextException(id, *args)
 
 /**
  * Das age-Format, Version 1 (https://c2sp.org/age), mit X25519- und scrypt-Empfängern.

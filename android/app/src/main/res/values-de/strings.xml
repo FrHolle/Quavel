@@ -480,6 +480,7 @@
     <string name="sync_wrong_device_key">Der Schlüssel dieses Geräts gehört nicht zum Sync-Ordner. Bitte die Passphrase erneut eingeben.</string>
     <string name="sync_device_file_damaged">Die Datei des Geräts ist beschädigt.</string>
     <string name="sync_device_file_foreign">Die Datei des Geräts gehört zu einem anderen Gerät.</string>
+    <string name="sync_device_file_too_new">Die Datei des Geräts wurde von einer neueren Version von Quavel geschrieben. Zum Abgleichen muss Quavel aktualisiert werden.</string>
     <string name="age_bad_recipient">Der öffentliche Schlüssel des Sync-Ordners ist ungültig.</string>
     <string name="age_bad_key">Der Schlüssel ist ungültig.</string>
     <string name="age_uses_passphrase">Die Datei ist mit einer Passphrase verschlüsselt.</string>
