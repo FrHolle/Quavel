@@ -1472,7 +1472,7 @@ void QobuzRequest::AlbumCoverReceived(QNetworkReply *reply, const QUrl &cover_ur
 
   QImage image;
   if (image.loadFromData(data, format)) {
-    if (image.save(filename, format)) {
+    if (ImageUtils::SaveDownloadedCover(data, image, filename, format)) {
       while (album_covers_requests_sent_.contains(cover_url)) {
         const QString song_id = album_covers_requests_sent_.take(cover_url);
         if (songs_.contains(song_id)) {

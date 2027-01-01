@@ -1321,7 +1321,7 @@ void TidalRequest::AlbumCoverReceived(QNetworkReply *reply, const QString &album
 
   QImage image;
   if (image.loadFromData(data, format)) {
-    if (image.save(filename, format)) {
+    if (ImageUtils::SaveDownloadedCover(data, image, filename, format)) {
       while (album_covers_requests_sent_.contains(album_id)) {
         const QString song_id = album_covers_requests_sent_.take(album_id);
         if (songs_.contains(song_id)) {

@@ -35,8 +35,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QSaveFile>
-#include <QIODevice>
 #include <QCryptographicHash>
 #include <QImage>
 #include <QImageReader>
@@ -607,10 +605,9 @@ void PlexRequest::AlbumCoverReceived(QNetworkReply *reply, const AlbumCoverReque
     return;
   }
 
-  // The cache filename is always .jpg, and the file is saved atomically, so a failed save doesn't leave a partial file, which would be used as the cover.
-  QSaveFile file(request.filename);
-  if (!file.open(QIODevice::WriteOnly) || !image.save(&file, "JPG") || !file.commit()) {
-    qLog(Warning) << "Plex: Error saving image data to" << request.filename << file.errorString();
+  // The cache filename is always .jpg, still images are saved as JPEG, and the file is saved atomically, so a failed save doesn't leave a partial file, which would be used as the cover.
+  if (!ImageUtils::SaveDownloadedCover(data, image, request.filename, "JPG")) {
+    qLog(Warning) << "Plex: Error saving image data to" << request.filename;
     album_covers_requests_sent_.remove(request.image_id);
     return;
   }

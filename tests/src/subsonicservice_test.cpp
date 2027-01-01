@@ -28,8 +28,13 @@
 #include <QUrl>
 #include <QSignalSpy>
 #include <QHostAddress>
+#include <QBuffer>
 #include <QByteArray>
+#include <QColor>
+#include <QFile>
 #include <QHash>
+#include <QImage>
+#include <QIODevice>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -408,6 +413,8 @@ class FakeSubsonicServer : public QTcpServer {
   void set_omitted_album_fields(const QStringList &fields) { omitted_album_fields_ = fields; }
   void set_omitted_song_fields(const QStringList &fields) { omitted_song_fields_ = fields; }
   void set_album_without_songs(const QString &album_id) { album_without_songs_ = album_id; }
+  // The songs have a cover, which is sent for getCoverArt.
+  void set_cover(const QByteArray &data, const QByteArray &mimetype) { cover_data_ = data; cover_mimetype_ = mimetype; }
   void set_album_with_empty_song_array(const QString &album_id) { album_with_empty_song_array_ = album_id; }
 
  private:
@@ -420,8 +427,9 @@ class FakeSubsonicServer : public QTcpServer {
       const QByteArray request_line = buffer.left(buffer.indexOf("\r\n"));
       buffer.remove(0, end + 4);
       const QUrl url(QString::fromLatin1(request_line.split(' ').value(1)));
-      const QByteArray data = QJsonDocument(QJsonObject{{u"subsonic-response"_s, OmitFields(Reply(url))}}).toJson(QJsonDocument::Compact);
-      socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: " + QByteArray::number(data.size()) + "\r\n\r\n" + data);
+      const bool cover = url.path().endsWith("/getCoverArt.view"_L1);
+      const QByteArray data = cover ? cover_data_ : QJsonDocument(QJsonObject{{u"subsonic-response"_s, OmitFields(Reply(url))}}).toJson(QJsonDocument::Compact);
+      socket->write("HTTP/1.1 200 OK\r\nContent-Type: " + (cover ? cover_mimetype_ : QByteArray("application/json")) + "\r\nContent-Length: " + QByteArray::number(data.size()) + "\r\n\r\n" + data);
     }
 
   }
@@ -482,7 +490,8 @@ class FakeSubsonicServer : public QTcpServer {
     else if (url.path().endsWith("/getAlbum.view"_L1)) {
       album_requests_ << query.queryItemValue(u"id"_s);
       const QString album_id = query.queryItemValue(u"id"_s);
-      const QJsonObject song{{u"id"_s, QString(u"song-"_s + album_id)}, {u"title"_s, u"Song"_s}, {u"album"_s, album_id}, {u"artist"_s, u"Artist"_s}, {u"size"_s, 1000}, {u"suffix"_s, u"flac"_s}, {u"duration"_s, song_duration_}, {u"type"_s, u"music"_s}};
+      QJsonObject song{{u"id"_s, QString(u"song-"_s + album_id)}, {u"title"_s, u"Song"_s}, {u"album"_s, album_id}, {u"artist"_s, u"Artist"_s}, {u"size"_s, 1000}, {u"suffix"_s, u"flac"_s}, {u"duration"_s, song_duration_}, {u"type"_s, u"music"_s}};
+      if (!cover_data_.isEmpty()) song.insert(u"coverArt"_s, QString(u"cover-"_s + album_id));
       response.insert(u"album"_s, QJsonObject{{u"id"_s, album_id}, {u"song"_s, QJsonArray{song}}});
     }
 
@@ -499,17 +508,19 @@ class FakeSubsonicServer : public QTcpServer {
   QStringList omitted_song_fields_;
   QString album_without_songs_;
   QString album_with_empty_song_array_;
+  QByteArray cover_data_;
+  QByteArray cover_mimetype_;
   QHash<QTcpSocket*, QByteArray> buffers_;
 };
 
 // Refreshes the collection from the server, returns the number of songs, or -1 when the refresh failed or timed out.
-int RefreshFromServer(SubsonicService *service, const SharedPtr<CredentialsManager> &credentials_manager, const FakeSubsonicServer &server, SongMap *songs = nullptr) {
+int RefreshFromServer(SubsonicService *service, const SharedPtr<CredentialsManager> &credentials_manager, const FakeSubsonicServer &server, SongMap *songs = nullptr, const bool download_album_covers = false) {
 
   {
     Settings s;
     s.beginGroup(SubsonicSettings::kSettingsGroup);
     s.setValue(SubsonicSettings::kUrl, QUrl(QStringLiteral("http://127.0.0.1:%1").arg(server.serverPort())));
-    s.setValue(SubsonicSettings::kDownloadAlbumCovers, false);
+    s.setValue(SubsonicSettings::kDownloadAlbumCovers, download_album_covers);
     s.endGroup();
   }
 
@@ -538,6 +549,47 @@ TEST_F(SubsonicServiceTest, AlbumListPagingStopsWhenServerIgnoresOffset) {
   EXPECT_EQ(500, RefreshFromServer(&*service_, credentials_manager_, server));
   EXPECT_EQ(2, server.album_list_requests());
   EXPECT_EQ(500, server.album_requests().count());
+
+}
+
+// Animated covers are downloaded unchanged, still covers are saved as an image of the same format.
+TEST_F(SubsonicServiceTest, AnimatedCoverIsDownloadedUnchanged) {
+
+  QFile file(u":/covers/animated.gif"_s);
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  const QByteArray animated_data = file.readAll();
+
+  QByteArray still_data;
+  QBuffer buffer(&still_data);
+  ASSERT_TRUE(buffer.open(QIODevice::WriteOnly));
+  QImage still_image(32, 32, QImage::Format_RGB32);
+  still_image.fill(QColor(200, 30, 40));
+  ASSERT_TRUE(still_image.save(&buffer, "PNG"));
+  buffer.close();
+
+  const QList<QPair<QByteArray, QByteArray>> covers = { { still_data, "image/png" }, { animated_data, "image/gif" } };
+  for (const QPair<QByteArray, QByteArray> &cover : covers) {
+    FakeSubsonicServer server(1, false);
+    server.set_cover(cover.first, cover.second);
+    ASSERT_TRUE(server.listen(QHostAddress::LocalHost));
+
+    // The cover of the previous refresh is replaced.
+    SongMap songs;
+    ASSERT_EQ(1, RefreshFromServer(&*service_, credentials_manager_, server, &songs, true));
+    const QUrl cover_url = songs.first().art_automatic();
+    ASSERT_TRUE(cover_url.isLocalFile());
+    QFile cover_file(cover_url.toLocalFile());
+    ASSERT_TRUE(cover_file.open(QIODevice::ReadOnly));
+    const QByteArray saved_data = cover_file.readAll();
+    if (cover.second == "image/gif") {
+      EXPECT_EQ(animated_data, saved_data);
+    }
+    else {
+      QImage saved_image;
+      ASSERT_TRUE(saved_image.loadFromData(saved_data, "PNG"));
+      EXPECT_EQ(still_image, saved_image.convertToFormat(QImage::Format_RGB32));
+    }
+  }
 
 }
 

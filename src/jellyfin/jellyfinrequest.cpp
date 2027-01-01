@@ -803,7 +803,7 @@ void JellyfinRequest::AlbumCoverReceived(QNetworkReply *reply, const AlbumCoverR
 
   QImage image;
   if (image.loadFromData(data, format)) {
-    if (image.save(request.filename, format)) {
+    if (ImageUtils::SaveDownloadedCover(data, image, request.filename, format)) {
       const QStringList song_ids = album_covers_requests_sent_.take(request.image_id);
       for (const QString &song_id : song_ids) {
         if (songs_.contains(song_id)) {

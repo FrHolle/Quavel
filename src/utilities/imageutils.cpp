@@ -27,11 +27,13 @@
 #include <QImageReader>
 #include <QImageWriter>
 #include <QPainter>
+#include <QSaveFile>
 #include <QSize>
 
 #include "imageutils.h"
 #include "fileutils.h"
 #include "mimeutils.h"
+#include "urlpolicy.h"
 #include "core/logging.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -261,6 +263,34 @@ QString ImageUtils::AnimatedCoverImageFormat(const QByteArray &data) {
   if (!format || !CoverImageFormatSupported(QLatin1String(format->extension))) return QString();
 
   return QLatin1String(format->extension);
+
+}
+
+bool ImageUtils::SaveDownloadedCover(const QByteArray &data, const QImage &image, const QString &filename, const char *format) {
+
+  // An animated cover which is too large to be loaded from the file is saved as a still image.
+  const bool animated = data.size() <= UrlPolicy::kMaxCoverFileSize && !AnimatedCoverImageFormat(data).isEmpty();
+
+  // QImage can only guess the format from the filename when it opens the file itself.
+  if (!animated && !format) return image.save(filename);
+
+  QSaveFile file(filename);
+  if (!file.open(QIODevice::WriteOnly)) {
+    qLog(Error) << "Failed to open cover file" << filename << "for writing:" << file.errorString();
+    return false;
+  }
+
+  if (animated ? file.write(data) != data.size() : !image.save(&file, format)) {
+    qLog(Error) << "Failed writing cover to file" << filename << file.errorString();
+    return false;
+  }
+
+  if (!file.commit()) {
+    qLog(Error) << "Failed writing cover to file" << filename << file.errorString();
+    return false;
+  }
+
+  return true;
 
 }
 

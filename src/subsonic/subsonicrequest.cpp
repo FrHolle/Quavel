@@ -800,7 +800,7 @@ void SubsonicRequest::AlbumCoverReceived(QNetworkReply *reply, const AlbumCoverR
 
   QImage image;
   if (image.loadFromData(data, format)) {
-    if (image.save(request.filename, format)) {
+    if (ImageUtils::SaveDownloadedCover(data, image, request.filename, format)) {
       while (album_covers_requests_sent_.contains(request.cover_id)) {
         const QString song_id = album_covers_requests_sent_.take(request.cover_id);
         if (songs_.contains(song_id)) {

@@ -30,6 +30,7 @@
 #include <QBuffer>
 #include <QFile>
 #include <QRandomGenerator>
+#include <QTemporaryDir>
 
 #include "utilities/imageutils.h"
 #include "utilities/mimeutils.h"
@@ -208,6 +209,57 @@ TEST(CoverImageFormatsTest, UnsupportedFormatIsNotWritten) {
 
 }
 
+QByteArray ReadFile(const QString &filename) {
+
+  QFile file(filename);
+  return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+
+}
+
+// Still images are saved like QImage saves them in the format.
+TEST(CoverImageFormatsTest, DownloadedStillCoverIsSavedInFormat) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+
+  const QByteArray data = ImageUtils::SaveImageToData(MakeImage(false), u"png"_s);
+  QImage image;
+  ASSERT_TRUE(image.loadFromData(data));
+
+  for (const char *format : { "png", "jpeg" }) {
+    const QString expected_filename = temp_dir.filePath(u"expected.jpg"_s);
+    const QString filename = temp_dir.filePath(u"cover.jpg"_s);
+    ASSERT_TRUE(image.save(expected_filename, format));
+    ASSERT_TRUE(ImageUtils::SaveDownloadedCover(data, image, filename, format));
+    EXPECT_FALSE(ReadFile(filename).isEmpty());
+    EXPECT_EQ(ReadFile(expected_filename), ReadFile(filename));
+    EXPECT_EQ(QStringLiteral("image/%1").arg(QLatin1String(format)), Utilities::MimeTypeFromData(ReadFile(filename)));
+  }
+
+  // Without a format, it's chosen by the file extension.
+  const QString filename = temp_dir.filePath(u"without_format.jpg"_s);
+  ASSERT_TRUE(ImageUtils::SaveDownloadedCover(data, image, filename, nullptr));
+  EXPECT_EQ(u"image/jpeg"_s, Utilities::MimeTypeFromData(ReadFile(filename)));
+
+}
+
+TEST(CoverImageFormatsTest, ExistingCoverIsKeptWhenDownloadedCoverIsNotSaved) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+
+  const QByteArray data = ImageUtils::SaveImageToData(MakeImage(false), u"png"_s);
+  const QString filename = temp_dir.filePath(u"cover.jpg"_s);
+  ASSERT_TRUE(ImageUtils::SaveDownloadedCover(data, MakeImage(false), filename, "png"));
+  const QByteArray saved_data = ReadFile(filename);
+
+  // Qt can't write GIF.
+  EXPECT_FALSE(ImageUtils::SaveDownloadedCover(data, MakeImage(false), filename, "gif"));
+  EXPECT_EQ(saved_data, ReadFile(filename));
+  EXPECT_FALSE(ImageUtils::SaveDownloadedCover(data, MakeImage(false), temp_dir.filePath(u"missing/cover.jpg"_s), "png"));
+
+}
+
 TEST(CoverImageFormatsTest, JpegWithoutTransparencyIsNotBlack) {
 
   const QByteArray data = ImageUtils::SaveImageToData(MakeImage(true), u"jpg"_s, 90);
@@ -369,6 +421,30 @@ TEST_P(AnimatedCoverFormatsTest, EmbeddedAnimatedCoverIsKeptUnchanged) {
   ASSERT_TRUE(CoverTagReader::LoadAlbumCoverTagData(u"test.flac"_s, save_tag_cover_data, cover).success());
   EXPECT_EQ(data_, cover.data);
   EXPECT_EQ(ImageUtils::CoverImageFormatMimeType(GetParam()), cover.mimetype);
+
+}
+
+// The filename of a downloaded cover is chosen before the format is known, so the extension can be the one of another format.
+TEST_P(AnimatedCoverFormatsTest, DownloadedAnimatedCoverIsSavedUnchanged) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+
+  QImage image;
+  ASSERT_TRUE(image.loadFromData(data_));
+
+  for (const QString &name : { u"cover.jpg"_s, u"cover"_s }) {
+    const QString filename = temp_dir.filePath(name);
+    // The second time, the existing file is replaced.
+    for (int i = 0; i < 2; ++i) {
+      ASSERT_TRUE(ImageUtils::SaveDownloadedCover(data_, image, filename, "jpeg"));
+      QFile file(filename);
+      ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+      const QByteArray saved_data = file.readAll();
+      EXPECT_EQ(data_, saved_data);
+      EXPECT_TRUE(AnimatedCover::IsAnimated(saved_data));
+    }
+  }
 
 }
 
