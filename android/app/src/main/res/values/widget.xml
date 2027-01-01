@@ -11,6 +11,12 @@
     <dimen name="widget_boom_padding">8dp</dimen>
     <dimen name="widget_boom_button">36dp</dimen>
 
+    <!-- Für einen ganzen Bildschirm. -->
+    <dimen name="widget_full_padding">16dp</dimen>
+    <dimen name="widget_full_title_size">22sp</dimen>
+    <dimen name="widget_full_artist_size">16sp</dimen>
+    <dimen name="widget_full_button">56dp</dimen>
+
     <!-- Weiße Schrift mit leichtem Schatten, damit sie auch auf transparentem Hintergrund lesbar bleibt. -->
     <style name="WidgetText">
         <item name="android:textColor">#FFFFFFFF</item>
@@ -44,5 +50,12 @@
 
     <style name="WidgetBoomButton" parent="WidgetButton">
         <item name="android:layout_height">@dimen/widget_boom_button</item>
+    </style>
+
+    <style name="WidgetFullButton" parent="WidgetButton">
+        <item name="android:layout_width">@dimen/widget_full_button</item>
+        <item name="android:layout_height">@dimen/widget_full_button</item>
+        <item name="android:scaleType">fitCenter</item>
+        <item name="android:padding">10dp</item>
     </style>
 </resources>

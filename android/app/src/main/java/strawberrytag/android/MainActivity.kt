@@ -103,6 +103,8 @@ class MainActivity : ComponentActivity() {
     /** In den Hintergrund: Hörpositionen gleich abgleichen, falls eingerichtet. */
     override fun onStop() {
         super.onStop()
+        // Die Art des Analyzers kann sich in den Einstellungen geändert haben.
+        PlayerWidget.refresh(this)
         WidgetAnalyzer.appVisible = false
         AppSync.syncSoon()
     }

@@ -147,6 +147,54 @@
         </receiver>
 
         <receiver
+            android:name=".widget.FullScreenWidget"
+            android:exported="false"
+            android:label="@string/widget_full">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_full" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.OpaqueAnalyzerWidget"
+            android:exported="false"
+            android:label="@string/widget_analyzer_opaque">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_analyzer_opaque" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TranslucentAnalyzerWidget"
+            android:exported="false"
+            android:label="@string/widget_analyzer_translucent">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_analyzer_translucent" />
+        </receiver>
+
+        <receiver
+            android:name=".widget.TransparentAnalyzerWidget"
+            android:exported="false"
+            android:label="@string/widget_analyzer_transparent">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_analyzer_transparent" />
+        </receiver>
+
+        <receiver
             android:name=".widget.WidgetActionReceiver"
             android:exported="false">
             <!-- Kommt vom System: Das Widget soll nach einem Sprachwechsel nicht in der alten Sprache stehen bleiben. -->

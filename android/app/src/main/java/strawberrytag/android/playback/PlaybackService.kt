@@ -58,6 +58,7 @@ class PlaybackService : MediaLibraryService() {
     private var coverJob: Job? = null
     private var coverUri: Uri? = null
     private var cover: Bitmap? = null
+    private var coverSize = 0
     private var resumeTracker: ResumeTracker? = null
     private var scrobbler: ServerScrobbler? = null
     private var playedTracker: PlayedTracker? = null
@@ -243,12 +244,14 @@ class PlaybackService : MediaLibraryService() {
             ),
         )
         val uri = item.localConfiguration?.uri
-        if (uri != coverUri) {
+        val size = PlayerWidget.coverSize(this)
+        if (uri != coverUri || size > coverSize) {
+            if (uri != coverUri) cover = null
             coverUri = uri
-            cover = null
+            coverSize = size
             coverJob?.cancel()
             coverJob = scope.launch {
-                cover = uri?.let { Artwork.load(this@PlaybackService, it, 192) }
+                cover = uri?.let { Artwork.load(this@PlaybackService, it, size) }
                 push()
             }
         }
@@ -371,6 +374,11 @@ class PlaybackService : MediaLibraryService() {
             if (sleepAtEndFlow.value == on) return
             sleepAtEndFlow.value = on && service != null
             service?.abLoop?.refresh()
+        }
+
+        /** Nach dem Platzieren eines Widgets, das ein größeres Cover zeigt. */
+        fun refreshWidget() {
+            service?.let { it.updateWidget(player ?: return) }
         }
 
         /** Die Oberfläche wurde geschlossen, auf dem Hauptthread aufrufen. */

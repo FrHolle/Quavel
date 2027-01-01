@@ -38,7 +38,8 @@ geglättet. Die Anzeige ist damit kein Messgerät.
 
 ## Im Widget
 
-Die Widgets mit Analyzer zeigen immer Boom, mit demselben Zeichencode wie im Cover. Widgets haben keine eigene
+Die Widgets mit Titel und Knöpfen zeigen immer Boom, das Widget nur mit Analyzer die Art aus den Einstellungen; eine andere
+Auswahl gilt dort nach dem Verlassen der App. Gezeichnet wird mit demselben Code wie im Cover. Widgets haben keine eigene
 Zeichenfläche: Die App zeichnet etwa 15 Bilder in der Sekunde und schickt sie an den Launcher, mit höchstens zwei Pixeln je dp.
 Gerechnet wird nur, solange
 

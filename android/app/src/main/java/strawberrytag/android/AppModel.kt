@@ -68,8 +68,7 @@ class Prefs(private val context: Context) {
 
     /** Analyzer unten im Cover des großen Players. */
     var coverAnalyzer: AnalyzerStyle
-        // `cover_analyzer` war früher nur ein Schalter.
-        get() = AnalyzerStyle.stored(sp.getString("cover_analyzer_style", null), enabled = sp.getBoolean("cover_analyzer", true))
+        get() = AnalyzerStyle.chosen(sp)
         set(v) = sp.edit { putString("cover_analyzer_style", v.key); remove("cover_analyzer") }
 
     var themeMode: ThemeMode

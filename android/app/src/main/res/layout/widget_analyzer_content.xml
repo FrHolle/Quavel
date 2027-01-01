@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gemeinsamer Inhalt der drei Widget-Varianten nur mit Analyzer; nur der Hintergrund unterscheidet sich. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:contentDescription="@string/widget_analyzer_open"
+    android:padding="@dimen/widget_padding">
+
+    <ImageView
+        android:id="@+id/widget_analyzer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY" />
+
+    <!-- Nur in der Vorschau, PlayerWidget blendet es aus. -->
+    <ImageView
+        android:id="@+id/widget_analyzer_sample"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="no"
+        android:scaleType="fitXY"
+        android:src="@drawable/widget_boom_sample" />
+
+    <!-- Steht hier, wenn der Analyzer aus ist oder nichts läuft. -->
+    <TextView
+        android:id="@+id/widget_hint"
+        style="@style/WidgetText"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:maxLines="3"
+        android:textSize="@dimen/widget_artist_size"
+        android:visibility="gone" />
+</FrameLayout>

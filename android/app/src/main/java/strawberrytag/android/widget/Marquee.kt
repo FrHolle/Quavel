@@ -39,27 +39,18 @@ class Marquee private constructor(val layout: Int, /** Breite einer Kopie samt A
         private const val TOLERANCE = 4
 
         /** Breite ohne Angabe des Launchers, wie minWidth in `res/xml/widget_*.xml`. */
-        private const val DEFAULT_WIDTH = 250
+        internal const val DEFAULT_WIDTH = 250
 
-        /** Laufband für [title] in einem Widget von [widgetWidth] dp, `null`, wenn der Titel hineinpasst. */
-        fun of(context: Context, title: String, widgetWidth: Int): Marquee? {
-            val res = context.resources
-            val density = res.displayMetrics.density
+        /** Laufband für [title] in [room] dp Breite und [textSize] Pixeln, `null`, wenn der Titel hineinpasst. */
+        fun of(context: Context, title: String, room: Float, textSize: Float): Marquee? {
+            val density = context.resources.displayMetrics.density
             val paint = TextPaint().apply {
                 typeface = Typeface.DEFAULT_BOLD
-                textSize = res.getDimension(R.dimen.widget_title_size)
+                this.textSize = textSize
             }
             val text = paint.measureText(title) / density
-            val length = lengthFor(text, room(context, widgetWidth)) ?: return null
+            val length = lengthFor(text, room) ?: return null
             return Marquee(length.layout, ceil(copyWidth(text) * density).toInt())
-        }
-
-        /** Platz neben dem Cover in einem Widget von [widgetWidth] dp, auch in dp. */
-        internal fun room(context: Context, widgetWidth: Int): Float {
-            val res = context.resources
-            val beside = 2 * res.getDimension(R.dimen.widget_padding) + res.getDimension(R.dimen.widget_cover_size) +
-                res.getDimension(R.dimen.widget_cover_gap)
-            return (if (widgetWidth > 0) widgetWidth else DEFAULT_WIDTH) - beside / res.displayMetrics.density
         }
 
         /** Passende Länge für einen Titel von [text] dp Breite, `null`, wenn er in [room] dp hineinpasst. */

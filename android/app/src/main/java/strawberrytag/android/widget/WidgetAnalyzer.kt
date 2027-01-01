@@ -38,7 +38,7 @@ import strawberrytag.android.ui.theme.schemeFrom
 import strawberrytag.android.ui.theme.seedFromCover
 
 /** Ein Widget mit Analyzer auf dem Startbildschirm; [width] und [height] des Bildes in Pixeln. */
-internal data class AnalyzerTarget(val id: Int, val layout: Int, val width: Int, val height: Int)
+internal data class AnalyzerTarget(val id: Int, val layout: Int, val style: AnalyzerStyle, val width: Int, val height: Int)
 
 /**
  * Analyzer in den Widgets. Widgets haben keine eigene Zeichenfläche, deshalb geht jedes Bild fertig gezeichnet an den
@@ -103,13 +103,13 @@ class WidgetAnalyzer(private val context: Context, private val player: Player, p
 
     /** Schickt Bilder, bis die Musik anhält und die Anzeige ausgeklungen ist. */
     private suspend fun run() {
-        val motion = AnalyzerMotion.create(AnalyzerStyle.Boom) ?: return
+        val motions = HashMap<AnalyzerStyle, AnalyzerMotion?>()
         val samples = FloatArray(AnalyzerMotion.SAMPLES)
         val painter = Painter()
         var last = System.nanoTime()
         var frames = 0
-        // Vom letzten Mal kann noch ein Bild stehen, deshalb geht auch ein leeres erstes hinaus.
-        var empty = false
+        // Vom letzten Mal kann noch ein Bild stehen, deshalb geht auch ein leeres erstes hinaus, danach keines mehr.
+        val cleared = HashSet<Int>()
         while (true) {
             // Gesperrt werden kann auch, ohne dass der Bildschirm ausgeht.
             if (++frames % FRAMES_PER_SECOND == 0 && !canBeSeen()) return stop()
@@ -119,21 +119,22 @@ class WidgetAnalyzer(private val context: Context, private val player: Player, p
             val isPlaying = player.isPlaying
             val current = targets
             val cover = PlayerWidget.cover
-            val frame = withContext(Dispatchers.Default) {
+            val quiet = withContext(Dispatchers.Default) {
                 val rate = if (isPlaying) AnalyzerTap.audible(samples) else 0
-                val frame = motion.next(samples.takeIf { rate > 0 }, rate, seconds)
-                if (frame != null || !empty) {
-                    for (target in current) {
-                        ensureActive()
-                        val image = painter.paint(target, frame, cover)
-                        val views = RemoteViews(context.packageName, target.layout).apply { setImageViewBitmap(R.id.widget_analyzer, image) }
-                        manager.partiallyUpdateAppWidget(target.id, views)
-                    }
+                val frames = current.map { it.style }.distinct().associateWith { style ->
+                    motions.getOrPut(style) { AnalyzerMotion.create(style) }?.next(samples.takeIf { rate > 0 }, rate, seconds)
                 }
-                frame
+                for (target in current) {
+                    ensureActive()
+                    val frame = frames[target.style]
+                    if (frame != null) cleared.remove(target.id) else if (!cleared.add(target.id)) continue
+                    val image = painter.paint(target, frame, cover)
+                    val views = RemoteViews(context.packageName, target.layout).apply { setImageViewBitmap(R.id.widget_analyzer, image) }
+                    manager.partiallyUpdateAppWidget(target.id, views)
+                }
+                frames.values.all { it == null }
             }
-            empty = frame == null
-            if (empty && !isPlaying) return
+            if (quiet && !isPlaying) return
             delay(FRAME_MS - (System.nanoTime() - now) / 1_000_000)
         }
     }
@@ -176,7 +177,11 @@ class WidgetAnalyzer(private val context: Context, private val player: Player, p
         var appVisible = false
             set(value) {
                 field = value
-                instance?.check()
+                // Beim Verlassen der App kann eine andere Art gewählt sein.
+                instance?.run {
+                    if (!value) targets = PlayerWidget.analyzers(context)
+                    check()
+                }
             }
 
         /** Nach jeder Änderung an den platzierten Widgets. */

@@ -80,6 +80,12 @@ Art im Cover. Er passt in 4×2 und wächst mit der Höhe des Widgets. Er läuft 
 nicht gesperrt ist und die App nicht im Vordergrund steht. Ob eine andere App das Widget verdeckt, teilt Android nicht mit,
 dann läuft er weiter. Auf Android 11 steht der Titel in diesen Widgets (`widget/WidgetAnalyzer.kt`).
 
+**Widget nur mit Analyzer:** ebenfalls in drei Varianten, zeigt die in den Einstellungen für das Cover gewählte Art. Steht sie
+auf „Aus“, erklärt ein kurzer Hinweis das. Ein Tipp öffnet die App.
+
+**Widget für einen ganzen Bildschirm:** großes Cover, Titel, Interpret, Analyzer Boom und große Knöpfe, deckend. Es füllt eine
+leere Seite des Startbildschirms und lässt sich verkleinern.
+
 **A-B-Schleife** zum Üben: „A–B“ im Vollbild-Player setzt Anfang und Ende an der
 aktuellen Stelle, der Bereich ist auf der Fortschrittsleiste markiert und läuft auch
 bei ausgeschaltetem Bildschirm, bis die Schleife entfernt wird oder ein anderer Titel

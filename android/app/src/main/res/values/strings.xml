@@ -647,6 +647,13 @@
     <string name="widget_boom_opaque">Quavel with analyzer (opaque)</string>
     <string name="widget_boom_translucent">Quavel with analyzer (translucent)</string>
     <string name="widget_boom_transparent">Quavel with analyzer (transparent)</string>
+    <string name="widget_full">Quavel (full screen)</string>
+    <string name="widget_analyzer_opaque">Analyzer only (opaque)</string>
+    <string name="widget_analyzer_translucent">Analyzer only (translucent)</string>
+    <string name="widget_analyzer_transparent">Analyzer only (transparent)</string>
+    <string name="widget_analyzer_open">Analyzer, opens Quavel</string>
+    <string name="widget_analyzer_off">The analyzer is off. Choose one in the settings under “Appearance”.</string>
+    <string name="widget_analyzer_no_animations">No analyzer because “Remove animations” is set in the system settings.</string>
     <!-- Android Auto -->
     <string name="auto_permission">When it is safe, open Quavel on your phone and allow access to music.</string>
     <string name="auto_loading">Reading your music…</string>
