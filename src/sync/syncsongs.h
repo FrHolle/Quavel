@@ -25,6 +25,7 @@
 #include <QList>
 #include <QSet>
 #include <QString>
+#include <QUrl>
 
 #include "core/song.h"
 #include "songref.h"
@@ -64,6 +65,9 @@ class SyncSongs {
   bool HasCollectionId(const int collection_id) const { return by_collection_id_.contains(collection_id); }
   // The id for a song of the collection, -1 when it's unknown.
   qint64 IdOf(const Song &song) const;
+  // The same by only one of both, for a file that was renamed a moment ago.
+  qint64 IdOfCollectionId(const int collection_id) const { return collection_id == -1 ? -1 : by_collection_id_.value(collection_id, -1); }
+  qint64 IdOfFile(const QUrl &url) const;
   QList<qint64> ids() const { return entries_.keys(); }
 
   // Searches only songs that are in the collection now.

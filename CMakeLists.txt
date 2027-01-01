@@ -956,6 +956,11 @@ set(SOURCES
   src/sync/syncstate.cpp
   src/sync/tagchangerules.cpp
   src/sync/tagchangelist.cpp
+  src/sync/tagchangevalues.cpp
+  src/sync/tagchangejournal.cpp
+  src/sync/tagchangestore.cpp
+  src/sync/tagsyncmodule.cpp
+  src/sync/tagsyncdialog.cpp
   src/sync/syncsongs.cpp
   src/sync/syncsongtracker.cpp
   src/sync/resumesyncmodule.cpp
@@ -1316,6 +1321,9 @@ set(HEADERS
   src/sync/syncsongtracker.h
   src/sync/resumesyncmodule.h
   src/sync/titlesyncmodule.h
+  src/sync/tagchangejournal.h
+  src/sync/tagsyncmodule.h
+  src/sync/tagsyncdialog.h
   src/sync/resumesync.h
   src/sync/syncsettingspage.h
 

@@ -179,6 +179,9 @@ successor and doesn't drop another version in step 2.
   one doesn't count as removed.
 - `performer` is offered for Vorbis comments only, in other formats the apps
   use different fields.
+- The desktop offers a new file name only when the tag table renamed the file,
+  not when files were organized by a pattern. Lyrics that are stored in the
+  database or in a file of their own are not offered.
 - A device with a new device ID offers only the changes that it never wrote to
   the folder. The old folder still offers the others.
 - When not everything fits into a file, the oldest changes go first.
@@ -190,7 +193,7 @@ successor and doesn't drop another version in step 2.
 - When at least one device acknowledged it, it's removed after 90 days.
 - Without any acknowledgement it stays.
 - The hint about the cover has no acknowledgement, it's removed after 30 days.
-- After taking over a version, a device keeps a copy for 30 days, so undoing
-  works after the version was removed from the folder.
+- When saving a version of another device is undone, this device keeps the
+  version until it's decided, also after it was removed from the folder.
 - An acknowledgement is removed when its record is gone from a file that could
   be read.

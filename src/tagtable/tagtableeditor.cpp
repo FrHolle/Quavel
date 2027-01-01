@@ -19,6 +19,7 @@
 
 #include "config.h"
 
+#include "sync/tagchangevalues.h"
 #include "tagtableeditor.h"
 
 #include <memory>
@@ -883,6 +884,7 @@ void TagTableEditor::ShowSongs(const SongList &table_songs, const QList<QMap<QSt
   // The checks were selected for the previous files.
   ShowAllFiles();
   model_->SetSongs(table_songs, properties);
+  Q_EMIT EditsDiscarded();
   table_->resizeColumnsToContents();
   for (int column = 0; column < TagTableModel::ColumnCount; ++column) {
     if (table_->columnWidth(column) > 320) table_->setColumnWidth(column, 320);
@@ -1113,6 +1115,10 @@ bool TagTableEditor::ShowFiles(const QStringList &filenames, const QString &dire
 }
 
 Song TagTableEditor::ReloadSong(const Song &table_song, QMap<QString, QStringList> *properties) const {
+  return ReadSong(tagger_client_, table_song, properties);
+}
+
+Song TagTableEditor::ReadSong(const SharedPtr<TaggerClient> tagger_client, const Song &table_song, QMap<QString, QStringList> *properties, bool *success) {
 
   // The song can be from the tag table, with the values of a field joined with the separator.
   Song song(table_song);
@@ -1120,7 +1126,8 @@ Song TagTableEditor::ReloadSong(const Song &table_song, QMap<QString, QStringLis
   Song copy(song);
   // The tagger only sets the embedded cover when the file has one, so a removed embedded cover would still be shown.
   copy.set_art_embedded(false);
-  const TaggerResult result = tagger_client_->ReadFileBlocking(copy.url().toLocalFile(), copy, properties);
+  const TaggerResult result = tagger_client->ReadFileBlocking(copy.url().toLocalFile(), copy, properties);
+  if (success) *success = result.success() && copy.is_valid();
   if (!result.success() || !copy.is_valid()) {
     if (properties) properties->clear();
     qLog(Warning) << "Could not reload" << song.url().toLocalFile() << result.error_string();
@@ -1999,6 +2006,37 @@ void TagTableEditor::ApplyIdentifiedSongs(const QList<std::pair<Song, Song>> &id
   model_->ApplyChanges(changes, tr("Identify songs"));
   SelectionChanged();
   label_status_->setText(tr("The tags were applied to the tag table, press Save to write them to the files."));
+
+}
+
+int TagTableEditor::ApplyTagChanges(const QList<TagChangeEdit> &edits) {
+
+  QHash<QUrl, int> rows;
+  for (int row = 0; row < model_->rowCount(); ++row) rows.insert(model_->entry(row).original.url(), row);
+
+  int left_out = 0;
+  QList<TagTableModel::Change> changes;
+  for (const TagChangeEdit &edit : edits) {
+    const int row = rows.value(edit.url, -1);
+    if (row == -1 || TagChangeValues::FromTableSong(model_->entry(row).original).value(edit.field) != edit.here) {
+      ++left_out;
+      continue;
+    }
+    const QMap<QString, QString> fields = TagChangeValues::ToTableFields(edit.field, edit.value);
+    for (auto it = fields.constBegin(); it != fields.constEnd(); ++it) {
+      if (it.value() == model_->Value(row, it.key())) continue;
+      changes << TagTableModel::Change{row, it.key(), it.value()};
+      if (it.value().isEmpty() || (edit.field != "lyrics"_L1 && edit.field != "synced_lyrics"_L1)) continue;
+      const bool synced = edit.field == "synced_lyrics"_L1;
+      changes << TagTableModel::Change{row, synced ? u"synced_lyrics_storage"_s : u"lyrics_storage"_s, QString::number(static_cast<int>(TagLyricsPanel::StorageOrDefault(model_->entry(row).current, synced)))};
+    }
+  }
+  if (!changes.isEmpty()) {
+    model_->ApplyChanges(changes, tr("Tag changes of other devices"));
+    SelectionChanged();
+    label_status_->setText(tr("The tags were applied to the tag table, press Save to write them to the files."));
+  }
+  return left_out;
 
 }
 
@@ -3075,6 +3113,7 @@ void TagTableEditor::SaveFinished() {
   }
   if (!saved_songs_.isEmpty()) {
     Q_EMIT SongsSaved(saved_old_urls_, saved_songs_, saved_rated_files_, saved_cover_files_, saved_statistics_files_);
+    Q_EMIT TagsSaved(saved_old_urls_, saved_songs_, false);
   }
 
   // Everything was saved, these are only shown.
@@ -3290,7 +3329,10 @@ void TagTableEditor::UndoLastSaveFinished() {
   }
   undone_cover_files_.clear();
   if (!saved_collection_songs_.isEmpty() && collection_backend_) collection_backend_->AddOrUpdateSongsAsync(saved_collection_songs_);
-  if (!songs.isEmpty()) Q_EMIT SongsSaved(saved_old_urls_, songs, saved_rated_files_, saved_cover_files_, saved_statistics_files_);
+  if (!songs.isEmpty()) {
+    Q_EMIT SongsSaved(saved_old_urls_, songs, saved_rated_files_, saved_cover_files_, saved_statistics_files_);
+    Q_EMIT TagsSaved(saved_old_urls_, songs, true);
+  }
   saved_old_urls_.clear();
   saved_rated_files_.clear();
   saved_cover_files_.clear();
@@ -3315,6 +3357,7 @@ void TagTableEditor::CloseWindow() {
 
   left_out_ = 0;
   model_->SetSongs(SongList());
+  Q_EMIT EditsDiscarded();
   // Also clears values which were typed in the field panel and discarded.
   SelectionChanged();
   SaveSettings();

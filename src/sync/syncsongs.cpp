@@ -166,6 +166,13 @@ qint64 SyncSongs::FindEntry(const Song &song, const SongRef &ref) const {
 
 }
 
+qint64 SyncSongs::IdOfFile(const QUrl &url) const {
+
+  const qint64 id = by_location_.value(QString::fromUtf8(url.toEncoded()), -1);
+  return id != -1 && entries_.value(id).is_present() ? id : -1;
+
+}
+
 qint64 SyncSongs::IdOf(const Song &song) const {
 
   const qint64 id = by_collection_id_.value(song.id(), -1);

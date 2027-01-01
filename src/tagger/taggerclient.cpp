@@ -277,7 +277,8 @@ void TaggerClient::ProcessRequest(TaggerRequestPtr request) {
             const TaggerResult raw_result = tagger_.ReadRawTags(write_file_request->filename, &properties_before);
             if (!raw_result.success()) qLog(Error) << "Could not read the tags of" << write_file_request->filename << raw_result.error_string();
           }
-          result = tagger_.WriteFile(write_file_request->filename, song, write_file_request->save_tags_options, write_file_request->save_tag_cover_data, write_file_request->tag_id3v2_version, update);
+          WriteRecorder recorder(this, write_file_request->filename, CoverWrite(write_file_request->save_tags_options, write_file_request->save_tag_cover_data));
+          result = recorder.Written(tagger_.WriteFile(write_file_request->filename, song, write_file_request->save_tags_options, write_file_request->save_tag_cover_data, write_file_request->tag_id3v2_version, update));
           if (result.success() && properties_saved) {
             ReportSavedProperties(write_file_request->filename, properties_before, properties_saved);
           }
@@ -297,7 +298,8 @@ void TaggerClient::ProcessRequest(TaggerRequestPtr request) {
       if (result.success()) {
         QMap<QString, QStringList> properties = properties_before;
         if (write_file_request->update_properties(properties_before, &properties)) {
-          result = tagger_.WriteProperties(write_file_request->filename, properties, nullptr);
+          WriteRecorder recorder(this, write_file_request->filename);
+          result = recorder.Written(tagger_.WriteProperties(write_file_request->filename, properties, nullptr));
           if (result.success() && write_file_request->properties_saved) {
             ReportSavedProperties(write_file_request->filename, properties_before, write_file_request->properties_saved);
           }
@@ -366,6 +368,47 @@ void TaggerClient::ReportSavedProperties(const QString &filename, const QMap<QSt
   if (result.success()) {
     properties_saved(properties_before, properties_after);
   }
+
+}
+
+void TaggerClient::SetWriteObserver(const SharedPtr<TagWriteObserver> observer) {
+  const QMutexLocker l(&mutex_observer_);
+  observer_ = observer;
+}
+
+TagWriteObserver::Cover TaggerClient::CoverWrite(const SaveTagsOptions save_tags_options, const SaveTagCoverData &save_tag_cover_data) {
+  if (!save_tags_options.testFlag(SaveTagsOption::Cover)) return TagWriteObserver::Cover::Unchanged;
+  return save_tag_cover_data.cover_data.isEmpty() && save_tag_cover_data.cover_filename.isEmpty() ? TagWriteObserver::Cover::Removed : TagWriteObserver::Cover::Set;
+}
+
+TaggerClient::WriteRecorder::WriteRecorder(const TaggerClient *client, const QString &filename, const TagWriteObserver::Cover cover) : client_(client), filename_(filename), cover_(cover), written_(false) {
+
+  {
+    const QMutexLocker l(&client_->mutex_observer_);
+    observer_ = client_->observer_;
+  }
+  if (!observer_ || !observer_->active()) {
+    observer_.reset();
+    return;
+  }
+  Song song;
+  QMap<QString, QStringList> properties;
+  if (client_->tagger_.ReadFile(filename_, song, &properties).success() && song.is_valid()) name_ = observer_->Started(filename_, song, properties);
+
+}
+
+TaggerResult TaggerClient::WriteRecorder::Written(const TaggerResult &result) {
+  written_ = result.success();
+  return result;
+}
+
+TaggerClient::WriteRecorder::~WriteRecorder() {
+
+  if (!observer_ || name_.isEmpty()) return;
+  Song song;
+  QMap<QString, QStringList> properties;
+  if (!client_->tagger_.ReadFile(filename_, song, &properties).success()) song = Song();
+  observer_->Finished(name_, filename_, song, properties, written_ ? cover_ : TagWriteObserver::Cover::Unchanged);
 
 }
 
@@ -466,7 +509,8 @@ TaggerReadStreamReplyPtr TaggerClient::ReadStreamAsync(const QUrl &url, const QS
 TaggerResult TaggerClient::WriteFileBlocking(const QString &filename, const Song &song, const SaveTagsOptions save_tags_options, const SaveTagCoverData &save_tag_cover_data, const TagID3v2Version tag_id3v2_version) {
 
   const TaggerFileLocks::Locker l(&file_locks_, filename, TaggerFileLocks::Mode::Write);
-  return tagger_.WriteFile(filename, song, save_tags_options, save_tag_cover_data, tag_id3v2_version);
+  WriteRecorder recorder(this, filename, CoverWrite(save_tags_options, save_tag_cover_data));
+  return recorder.Written(tagger_.WriteFile(filename, song, save_tags_options, save_tag_cover_data, tag_id3v2_version));
 
 }
 
@@ -478,7 +522,8 @@ TaggerResult TaggerClient::WriteFileBlocking(const QString &filename, const std:
     return TaggerResult::ErrorCode::Success;
   }
 
-  return tagger_.WriteFile(filename, song, save_tags_options, SaveTagCoverData(), TagID3v2Version::Default);
+  WriteRecorder recorder(this, filename);
+  return recorder.Written(tagger_.WriteFile(filename, song, save_tags_options, SaveTagCoverData(), TagID3v2Version::Default));
 
 }
 
@@ -601,7 +646,8 @@ TaggerLoadCoverImageReplyPtr TaggerClient::LoadCoverImageAsync(const QString &fi
 TaggerResult TaggerClient::SaveCoverBlocking(const QString &filename, const SaveTagCoverData &save_tag_cover_data) {
 
   const TaggerFileLocks::Locker l(&file_locks_, filename, TaggerFileLocks::Mode::Write);
-  return tagger_.SaveEmbeddedCover(filename, save_tag_cover_data);
+  WriteRecorder recorder(this, filename, CoverWrite(SaveTagsOption::Cover, save_tag_cover_data));
+  return recorder.Written(tagger_.SaveEmbeddedCover(filename, save_tag_cover_data));
 
 }
 
@@ -693,7 +739,8 @@ void TaggerClient::SaveSongsRatingAsync(const SongList &songs) {
 TaggerResult TaggerClient::SaveSongLyricsBlocking(const QString &filename, const QString &lyrics) {
 
   const TaggerFileLocks::Locker l(&file_locks_, filename, TaggerFileLocks::Mode::Write);
-  return tagger_.SaveSongLyrics(filename, lyrics);
+  WriteRecorder recorder(this, filename);
+  return recorder.Written(tagger_.SaveSongLyrics(filename, lyrics));
 
 }
 
@@ -725,14 +772,16 @@ TaggerResult TaggerClient::ReadPropertiesBlocking(const QString &filename, QMap<
 TaggerResult TaggerClient::WritePropertiesBlocking(const QString &filename, const QMap<QString, QStringList> &properties, QStringList *unsupported_keys) {
 
   const TaggerFileLocks::Locker l(&file_locks_, filename, TaggerFileLocks::Mode::Write);
-  return tagger_.WriteProperties(filename, properties, unsupported_keys);
+  WriteRecorder recorder(this, filename);
+  return recorder.Written(tagger_.WriteProperties(filename, properties, unsupported_keys));
 
 }
 
 TaggerResult TaggerClient::SaveSongSyncedLyricsBlocking(const QString &filename, const QString &synced_lyrics) {
 
   const TaggerFileLocks::Locker l(&file_locks_, filename, TaggerFileLocks::Mode::Write);
-  return tagger_.SaveSongSyncedLyrics(filename, synced_lyrics);
+  WriteRecorder recorder(this, filename);
+  return recorder.Written(tagger_.SaveSongSyncedLyrics(filename, synced_lyrics));
 
 }
 

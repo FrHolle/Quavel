@@ -77,6 +77,7 @@ class TagMoreTab;
 class TagSaveJob;
 class TagUndoJob;
 class TagTableFilterModel;
+struct TagChangeEdit;
 
 // A Mp3tag-like editor: the songs are shown in a table with one row per file, the tags can be edited in the cells,
 // or for all selected files at once in the field panel, where different values are shown as <keep>.
@@ -103,10 +104,19 @@ class TagTableEditor : public QDialog {
   // Returns whether a song can be edited in the tag table: a local file which is not part of a cue sheet.
   static bool IsSupported(const Song &song);
 
+  // Reads the tags of a song again from its file, keeping the collection data like the ID and the play count, see ReloadSong(). Can be used in any thread.
+  static Song ReadSong(const SharedPtr<TaggerClient> tagger_client, const Song &table_song, QMap<QString, QStringList> *properties, bool *success = nullptr);
+  // The song for the tag table, with the values of the fields with several values joined with the separator, properties are the text tags of the file.
+  static Song TableSong(const Song &song, const QMap<QString, QStringList> &properties);
+
   // Sets the songs to edit, returns false when the current songs have unsaved changes and the user cancelled, or chose to save them.
   // When they are saved, the songs are set after saving without errors. opened is called when the songs are set, also when it's later.
   // Songs which are not supported are left out, the status shows how many.
   bool SetSongs(const SongList &songs, const std::function<void()> &opened = std::function<void()>());
+
+  // Adds the values of other devices to the changes, as one step. A value is left out when the file is not open or has another value than the one
+  // the user decided it for, returns how many.
+  int ApplyTagChanges(const QList<TagChangeEdit> &edits);
 
   // Asks for a folder and opens its audio files, without adding them to the collection.
   void OpenFolder();
@@ -156,6 +166,10 @@ class TagTableEditor : public QDialog {
   // Emitted after saving, with the URLs the songs had before saving and the saved songs, which can have a new URL when the file was renamed.
   // rated_files are the URLs before saving of the files with a changed rating, cover_files of the ones whose cover in the collection was changed, and statistics_files of the ones with other play statistics.
   void SongsSaved(const QList<QUrl> &old_urls, const SongList &songs, const QSet<QUrl> &rated_files, const QSet<QUrl> &cover_files, const QSet<QUrl> &statistics_files);
+  // Emitted after saving, and with undone after the last saving was taken back, with the URLs from before and the songs as they are now.
+  void TagsSaved(const QList<QUrl> &old_urls, const SongList &songs, const bool undone);
+  // The window was closed, or has other files now.
+  void EditsDiscarded();
   // Adds the files to a new playlist of Strawberry, the receiver deletes the mime data.
   void AddToPlaylist(QMimeData *mimedata);
   // Emitted when the files of a folder were opened, they are not from a playlist.
@@ -242,8 +256,6 @@ class TagTableEditor : public QDialog {
   // The result has the text of the fields as the tagger reads it, also for a song of the tag table with the values joined with the separator.
   // When properties is set, it gets the text tags of the file from the same reading, for TableSong().
   Song ReloadSong(const Song &table_song, QMap<QString, QStringList> *properties = nullptr) const;
-  // The song for the tag table, with the values of the fields with several values joined with the separator, properties are the text tags of the file.
-  static Song TableSong(const Song &song, const QMap<QString, QStringList> &properties);
   // Reads the song again from its file for the tag table, the file is read once.
   Song ReloadTableSong(const Song &table_song, Song *song = nullptr, QMap<QString, QStringList> *song_properties = nullptr) const;
   // Reads the files again and discards the changes of the rows.
