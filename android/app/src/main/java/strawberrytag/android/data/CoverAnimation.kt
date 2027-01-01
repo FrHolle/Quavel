@@ -65,12 +65,13 @@ class CoverAnimation private constructor(private val source: FrameSource) {
         private class NotPlayable : RuntimeException()
 
         /**
-         * Lädt die Animation aus [data] oder, wenn der Player keine Bilddaten liefert, aus der lokalen Datei [uri].
+         * Lädt die Animation aus [data] oder, wenn der Player keine Bilddaten liefert, aus der lokalen Datei [uri]
+         * oder der Bilddatei in ihrem Ordner.
          * Null bei Standbildern und bei zu großen oder kaputten Bildern.
          */
         suspend fun load(context: Context, uri: Uri?, data: ByteArray?, maxEdge: Int): CoverAnimation? = withContext(Dispatchers.IO) {
             try {
-                (data ?: uri?.let { Artwork.embeddedPicture(context, it) })?.let { open(it, maxEdge) }?.let(::CoverAnimation)
+                (data ?: uri?.let { Artwork.original(context, it) })?.let { open(it, maxEdge) }?.let(::CoverAnimation)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Throwable) {

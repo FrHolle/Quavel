@@ -1,5 +1,6 @@
 package strawberrytag.android.ui
 
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -63,7 +64,9 @@ import strawberrytag.android.BuildConfig
 import strawberrytag.android.R
 import strawberrytag.android.UiText
 import strawberrytag.android.analyzer.AnalyzerStyle
+import strawberrytag.android.data.AlbumFolder
 import strawberrytag.android.data.AppChangelog
+import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.data.SettingsTransfer
 import strawberrytag.android.playback.ReplayGainMode
 import strawberrytag.android.playback.ReplayGainSettings
@@ -115,9 +118,10 @@ fun SettingsScreen(
                 Section(stringResource(R.string.settings_theme))
                 ThemeRow(theme, onThemeChange)
                 Section(stringResource(R.string.settings_cover))
-                SwitchRow(stringResource(R.string.cover_colors), stringResource(R.string.cover_colors_hint), coverColors, 0, 3, onCoverColorsChange)
-                SwitchRow(stringResource(R.string.settings_spinning), stringResource(R.string.settings_spinning_hint), spinningDisc, 1, 3, onSpinningDiscChange)
-                AnalyzerRow(coverAnalyzer, onCoverAnalyzerChange, 2, 3)
+                SwitchRow(stringResource(R.string.cover_colors), stringResource(R.string.cover_colors_hint), coverColors, 0, 4, onCoverColorsChange)
+                SwitchRow(stringResource(R.string.settings_spinning), stringResource(R.string.settings_spinning_hint), spinningDisc, 1, 4, onSpinningDiscChange)
+                AnalyzerRow(coverAnalyzer, onCoverAnalyzerChange, 2, 4)
+                CoverFolderRow(3, 4)
             }
             SettingsPage.Playback -> ReplayGainRows()
             SettingsPage.Server -> ServerPage(serverEnabled, onOpenServer)
@@ -381,6 +385,50 @@ private fun AnalyzerRow(style: AnalyzerStyle, onChange: (AnalyzerStyle) -> Unit,
         confirmButton = { TextButton(onClick = { choosing = false }) { Text(stringResource(R.string.cancel)) } },
     )
 }
+
+/** Freigabe des Musikordners für die Bilddateien neben der Musik. */
+@Composable
+private fun CoverFolderRow(index: Int, count: Int) {
+    val context = LocalContext.current
+    var tree by remember { mutableStateOf(AlbumFolder.tree(context)) }
+    var asking by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val songs = AppLibrary.snapshot.value.songs
+        failed = !AlbumFolder.holdsMusic(uri, songs.mapTo(HashSet()) { it.relativePath }) || runCatching { AlbumFolder.set(context, uri) }.isFailure
+        tree = AlbumFolder.tree(context)
+    }
+    val current = tree
+    GroupedRow(
+        stringResource(R.string.cover_folder),
+        if (current == null) stringResource(R.string.cover_folder_off) else stringResource(R.string.cover_folder_on, AlbumFolder.name(current)),
+        index, count, onClick = { asking = true },
+    )
+    if (failed) Text(
+        stringResource(R.string.cover_folder_failed), Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error,
+    )
+    if (asking) AlertDialog(
+        onDismissRequest = { asking = false },
+        title = { Text(stringResource(R.string.cover_folder)) },
+        text = { Text(stringResource(R.string.cover_folder_hint), Modifier.verticalScroll(rememberScrollState())) },
+        confirmButton = {
+            TextButton(onClick = {
+                asking = false
+                failed = false
+                picker.launch(current ?: MUSIC_FOLDER)
+            }) { Text(stringResource(if (current == null) R.string.sync_choose_folder else R.string.sync_choose_other_folder)) }
+        },
+        dismissButton = {
+            if (current == null) TextButton(onClick = { asking = false }) { Text(stringResource(R.string.cancel)) }
+            else TextButton(onClick = { asking = false; AlbumFolder.clear(context); tree = null }) { Text(stringResource(R.string.turn_off)) }
+        },
+    )
+}
+
+/** Vorschlag in der Ordnerauswahl. */
+private val MUSIC_FOLDER = DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Music")
 
 /** Schalter mit Text als Zeile. */
 @Composable

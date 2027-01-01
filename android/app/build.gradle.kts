@@ -52,6 +52,9 @@ android {
         jniLibs.useLegacyPackaging = true
     }
 
+    // Die Schlüsselableitung für den Sync-Ordner braucht 256 MB frei am Stück, mit der Vorgabe von 512 MB reicht das nicht immer.
+    testOptions.unitTests.all { it.maxHeapSize = "1g" }
+
     // Keine Angaben zu den Abhängigkeiten in das Paket schreiben.
     dependenciesInfo {
         includeInApk = false

@@ -443,6 +443,13 @@ Deadlock beim Aufbau des nächsten Titels in `playbin3` behoben (`gstenginepipel
 Zustandssperre des neuen `parsebin` schon beim Hinzufügen, bevor ein Zustandswechsel auf einem anderen Thread es starten kann.
 Test: `GstEnginePipelineTest.SourceParsebinIsOnlyStartedByStreamingThread`.
 
+### Android (unveröffentlicht)
+
+Bilddateien im Albumordner (`android/…/data/AlbumFolder.kt`): Die Berechtigung für Musik umfasst keine Bilder, das System liefert
+nur ein Standbild aus JPEG oder PNG. Nach einmaliger Freigabe des Musikordners (Ordnerauswahl des Systems, nur lesend) gelten die
+Regeln der Bibliothek am Desktop: sieben Dateiendungen, „front“ vor „cover“ vor dem größten Bild, eingebettete Cover zuerst. Ob
+ein Cover eingebettet ist, wird nur geprüft, wenn das System ein anderes Bild aus dem Ordner zeigen könnte.
+
 ### Android 1.0.0 (31.12.2026)
 
 Einstellungen exportieren und importieren (`android/…/data/SettingsTransfer.kt`): JSON-Datei mit einer festen Liste erlaubter

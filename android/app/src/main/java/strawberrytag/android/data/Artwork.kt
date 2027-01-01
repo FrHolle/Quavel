@@ -13,7 +13,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import strawberrytag.android.server.ServerAccess
 
-/** Lädt Cover über die Vorschaubilder des Systems (eingebettet oder cover.jpg), mit kleinem Speicher-Cache. */
+/**
+ * Lädt Cover als Standbild, mit kleinem Speicher-Cache: über die Vorschaubilder des Systems (eingebettet oder ein JPEG oder PNG
+ * im Ordner) und, wenn der Musikordner freigegeben ist, aus den Bilddateien daneben, siehe [AlbumFolder].
+ */
 object Artwork {
     private val cache = object : LruCache<String, Bitmap>(48 * 1024 * 1024) {
         override fun sizeOf(key: String, value: Bitmap) = value.allocationByteCount
@@ -28,14 +31,28 @@ object Artwork {
         val key = "$uri@$sizePx"
         cache.get(key)?.let { return it }
         return withContext(Dispatchers.IO) {
-            runCatching { context.contentResolver.loadThumbnail(uri, Size(sizePx, sizePx), null) }
-                .getOrNull()
-                .let { it ?: extraFormat(context, uri, sizePx) }
-                ?.also { cache.put(key, it) }
+            val file = AlbumFolder.find(context, uri)
+            // Wie am Desktop gilt das eingebettete Cover zuerst. Gefragt wird nur, wenn das System ein anderes Bild nehmen könnte.
+            val fromFile = file != null && file.systemMayDiffer && !hasEmbedded(context, uri)
+            val bitmap = (if (fromFile) folderImage(context, file, sizePx) else null)
+                ?: runCatching { context.contentResolver.loadThumbnail(uri, Size(sizePx, sizePx), null) }.getOrNull()
+                ?: extraFormat(context, uri, sizePx)
+                ?: if (fromFile) null else folderImage(context, file, sizePx)
+            bitmap?.also { cache.put(key, it) }
         }
     }
 
-    /** Dateien ohne Cover, damit sie beim Blättern nicht immer wieder gelesen werden. */
+    private fun folderImage(context: Context, file: AlbumFolder.Cover?, sizePx: Int): Bitmap? =
+        file?.let { AlbumFolder.read(context, it.image) }?.let { ImageData.decode(it, sizePx) }
+
+    private fun hasEmbedded(context: Context, uri: Uri): Boolean =
+        without.get(uri) == null && runCatching { embeddedPicture(context, uri) != null }.getOrDefault(true)
+
+    /** Unveränderte Bilddaten des Covers einer lokalen Datei: eingebettet, sonst aus dem Ordner. */
+    fun original(context: Context, uri: Uri): ByteArray? =
+        embeddedPicture(context, uri) ?: AlbumFolder.find(context, uri)?.let { AlbumFolder.read(context, it.image) }
+
+    /** Dateien ohne lesbares eingebettetes Cover, damit sie beim Blättern nicht immer wieder gelesen werden. */
     private val without = LruCache<Uri, Boolean>(2000)
 
     /** Eingebettete Cover, die das System nicht lesen kann (JPEG XL, AVIF vor Android 12). */
@@ -64,6 +81,13 @@ object Artwork {
     fun invalidate(uri: Uri) {
         without.remove(uri)
         cache.snapshot().keys.filter { it.startsWith("$uri@") }.forEach { cache.remove(it) }
+    }
+
+    /** Alle Cover neu laden, etwa nach der Freigabe des Musikordners. */
+    fun reloadAll() {
+        without.evictAll()
+        cache.evictAll()
+        generation++
     }
 
     /** Sichtbare Cover neu laden, sobald der MediaStore die geänderten Dateien kennt. */
