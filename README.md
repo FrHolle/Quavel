@@ -84,7 +84,7 @@ The [Android app](android/) (Android 11 or newer) is a player for the music on t
 
 Releases: <https://github.com/FrHolle/Quavel/releases>
 
-- **Linux:** AppImage for x86_64. GStreamer plugins come from the system, for MIDI files a sound font too.
+- **Linux:** AppImage for x86_64. GStreamer plugins come from the system, for MIDI files a sound font too. For emojis in color, a color emoji font like Noto Color Emoji has to be installed.
 - **Windows:** installer (German/English, its own install folder, an installed Strawberry stays untouched)
   or portable ZIP. Not signed, so SmartScreen warns on first start.
   Not every Linux release is also built for Windows; the releases page shows what is available.
@@ -215,7 +215,7 @@ Die APK gibt es [zum Herunterladen](https://github.com/FrHolle/Quavel/releases/t
 
 Releases: <https://github.com/FrHolle/Quavel/releases>
 
-- **Linux:** AppImage für x86_64. Die GStreamer-Plugins kommen vom System, für MIDI-Dateien auch eine SoundFont.
+- **Linux:** AppImage für x86_64. Die GStreamer-Plugins kommen vom System, für MIDI-Dateien auch eine SoundFont. Für farbige Emojis muss eine Farbemoji-Schrift wie Noto Color Emoji installiert sein.
 - **Windows:** Installer (Deutsch/Englisch, eigener Installationsordner, ein installiertes Strawberry bleibt unberührt)
   oder portables ZIP. Nicht signiert, daher warnt SmartScreen beim ersten Start.
   Nicht jedes Linux-Release erscheint auch für Windows, die Releases-Seite zeigt, was jeweils verfügbar ist.

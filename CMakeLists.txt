@@ -595,6 +595,7 @@ set(SOURCES
   src/utilities/screenutils.cpp
   src/utilities/textencodingutils.cpp
   src/utilities/styleutils.cpp
+  src/utilities/fontutils.cpp
   src/utilities/coveroptions.cpp
   src/utilities/useragent.cpp
 

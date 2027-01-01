@@ -78,6 +78,7 @@
 #include "core/settingsmigration.h"
 
 #include "utilities/envutils.h"
+#include "utilities/fontutils.h"
 #include "utilities/styleutils.h"
 
 #include <kdsingleapplication.h>
@@ -457,6 +458,8 @@ int main(int argc, char *argv[]) {
 #if defined(HAVE_TRANSLATIONS) && !defined(INSTALL_TRANSLATIONS)
   Q_INIT_RESOURCE(translations);
 #endif
+
+  Utilities::EnableColorEmoji();
 
   IconLoader::Init();
 
