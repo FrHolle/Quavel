@@ -44,12 +44,14 @@ import strawberrytag.android.text
 
 private const val MIN_PASSPHRASE = 10
 
-/** Hörpositionen zwischen Geräten abgleichen: Ordner wählen, einrichten oder beitreten, Status. */
+/** Hörpositionen, Bewertungen und Zähler zwischen Geräten abgleichen: Ordner wählen, einrichten oder beitreten, Status. */
 @Composable
 fun SyncScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by AppSync.state.collectAsState()
+    val options by AppSync.options.collectAsState()
+    val preview by AppSync.preview.collectAsState()
     var picked by remember { mutableStateOf<Uri?>(null) }
     var inspection by remember { mutableStateOf<AppSync.Inspection?>(null) }
     var encrypt by remember { mutableStateOf(false) }
@@ -117,6 +119,25 @@ fun SyncScreen(onClose: () -> Unit) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Button(onClick = { run { AppSync.syncNow(); null } }, enabled = !busy && state.status != AppSync.Status.SYNCING) { Text(stringResource(R.string.sync_now)) }
                             OutlinedButton(onClick = { run { AppSync.disable(); null } }, enabled = !busy) { Text(stringResource(R.string.turn_off)) }
+                        }
+                    }
+                }
+            }
+
+            if (state.status != AppSync.Status.OFF) {
+                Text(stringResource(R.string.sync_contents), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(if (state.encrypted) R.string.sync_contents_hint else R.string.sync_contents_hint_plain), style = MaterialTheme.typography.bodyMedium)
+                Column {
+                    SwitchRow(stringResource(R.string.sync_ratings), stringResource(R.string.sync_ratings_hint), options.ratings, 0, 2) { AppSync.setOptions(AppSync.options.value.copy(ratings = it)) }
+                    SwitchRow(stringResource(R.string.sync_plays), stringResource(R.string.sync_plays_hint), options.plays, 1, 2) { AppSync.setOptions(AppSync.options.value.copy(plays = it)) }
+                }
+                preview?.let { p ->
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (p.ratings) Text(stringResource(R.string.sync_preview_ratings, p.ratingsOut, p.ratingsIn), style = MaterialTheme.typography.bodyMedium)
+                            if (p.plays) Text(stringResource(R.string.sync_preview_plays, p.playsOut, p.playsIn), style = MaterialTheme.typography.bodyMedium)
+                            Text(stringResource(R.string.sync_preview_hint), style = MaterialTheme.typography.bodySmall)
+                            Button(onClick = { run { AppSync.confirmTitles(); null } }, enabled = !busy) { Text(stringResource(R.string.sync_preview_start)) }
                         }
                     }
                 }

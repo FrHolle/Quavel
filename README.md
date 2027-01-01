@@ -25,7 +25,7 @@ Also handy: when you convert music to another format, the embedded lyrics come a
 It can also run portably and take over your settings and library from Strawberry or Clementine.
 
 Music and audiobooks, radio plays and podcasts live in one library. An [Android app](android/) brings the converters
-(without functions like `$if`) and actions to the phone, and listening positions can be synced between desktop and phone
+(without functions like `$if`) and actions to the phone, and listening positions, ratings and play counts can be synced between desktop and phone
 through a folder of your own (kept in sync by a program of your choice, or on a NAS), optionally end-to-end encrypted, without an account.
 
 Changes are shown before saving and can be undone until you save.
@@ -37,6 +37,7 @@ Changes are shown before saving and can be undone until you save.
 - **Analyzer in moodbar colors (desktop):** all analyzers, the spectrogram included, can take their colors from the moodbar of the playing song at the current position.
 - **Tag tools on desktop and phone:** converters with preview and action groups, on the desktop and in the Android app.
 - **Audiobooks across devices:** position and speed for each audiobook, radio play and podcast episode, synced through a folder of your own, optionally end-to-end encrypted, without an account.
+- **Ratings and play counts across devices:** the newest rating counts, plays of all devices are added up. Optional, through the same folder.
 - **Listening and practising in one program:** A-B loop, speed without changing the pitch, tempo estimate and sheet music for the current track.
 
 ### Features
@@ -73,6 +74,7 @@ The [Android app](android/) (Android 11 or newer) is a player for the music on t
 
 - **Tags:** field panel, converters with preview, action groups, MusicBrainz, identification by fingerprint, finding incomplete tags
 - **Audiobooks and podcasts:** continue listening, speed per work, position sync with the desktop
+- **Ratings and play counts:** stars in the player and for several songs at once, sorting by rating and plays, optional sync with the desktop
 - **Player:** analyzer in the cover, lyrics, A-B loop, speed, ReplayGain, sleep timer, home screen widget, Android Auto with search and voice commands
 - **Optional:** your own server with a Subsonic interface
 - **Playlists:** favorites and playlists on the device, import and export as M3U
@@ -100,7 +102,7 @@ The Discogs token stays in the system keyring. Don't share the `portable` folder
 
 - No telemetry, no usage statistics, no crash reports.
 - MusicBrainz and Discogs are only queried when you search.
-- No account needed. Position sync is off by default and only writes to the folder you choose.
+- No account needed. Sync is off by default and only writes to the folder you choose.
 - No API keys compiled in, so Last.fm, ListenBrainz, Tidal, Spotify and Genius don't work in the release.
 - Completing tags by fingerprint needs your own free AcoustID key (<https://acoustid.org> → Register your application), entered in the settings under AcoustID.
 - Everyone enters their own Discogs token (<https://www.discogs.com> → Settings → Developers).
@@ -156,7 +158,7 @@ Praktisch auch: Wandelt man Musik in ein anderes Format um, kommen die eingebett
 Außerdem läuft es auf Wunsch portabel und übernimmt Einstellungen und Bibliothek aus Strawberry oder Clementine.
 
 Musik und Hörbücher, Hörspiele und Podcasts liegen in einer Bibliothek. Eine [Android-App](android/) bringt die Konverter
-(ohne Funktionen wie `$if`) und Aktionen aufs Handy, und Hörpositionen lassen sich zwischen Rechner und Handy über einen
+(ohne Funktionen wie `$if`) und Aktionen aufs Handy, und Hörpositionen, Bewertungen und Abspielzähler lassen sich zwischen Rechner und Handy über einen
 eigenen Ordner abgleichen (mit einem Abgleichprogramm nach Wahl oder auf einem NAS), auf Wunsch Ende-zu-Ende verschlüsselt, ohne Konto.
 
 Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern rückgängig zu machen.
@@ -168,6 +170,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 - **Analyzer in den Farben der Moodbar (Desktop):** Alle Analyzer, auch das Spektrogramm, können ihre Farben aus der Moodbar des laufenden Titels an der Abspielposition nehmen.
 - **Tag-Werkzeuge auf Rechner und Handy:** Konverter mit Vorschau und Aktionsgruppen, am Desktop und in der Android-App.
 - **Hörbücher über Geräte hinweg:** Stelle und Geschwindigkeit je Hörbuch, Hörspiel und Podcast-Folge, abgeglichen über einen eigenen Ordner, auf Wunsch Ende-zu-Ende verschlüsselt, ohne Konto.
+- **Bewertungen und Zähler über Geräte hinweg:** Es gilt die neueste Bewertung, gehörte Titel aller Geräte werden zusammengezählt. Auf Wunsch, über denselben Ordner.
 - **Hören und Üben in einem Programm:** A-B-Schleife, Geschwindigkeit bei gleicher Tonhöhe, Tempo-Schätzung und Noten zum laufenden Titel.
 
 ### Funktionen
@@ -204,6 +207,7 @@ Die [Android-App](android/) (ab Android 11) ist ein Player für die Musik auf de
 
 - **Tags:** Feld-Panel, Konverter mit Vorschau, Aktionsgruppen, MusicBrainz, Erkennung per Fingerabdruck, Suche nach unvollständigen Tags
 - **Hörbücher und Podcasts:** Weiterhören, Geschwindigkeit je Werk, Abgleich der Positionen mit dem Desktop
+- **Bewertungen und Zähler:** Sterne im Player und für mehrere Titel auf einmal, Sortierung nach Bewertung und Häufigkeit, auf Wunsch Abgleich mit dem Desktop
 - **Player:** Analyzer im Cover, Songtexte, A-B-Schleife, Geschwindigkeit, ReplayGain, Sleep-Timer, Widget für den Startbildschirm, Android Auto mit Suche und Sprachbefehlen
 - **Optional:** eigener Server mit Subsonic-Schnittstelle
 - **Playlists:** Favoriten und Playlists auf dem Gerät, Import und Export als M3U
@@ -231,7 +235,7 @@ Der Discogs-Token liegt weiterhin im Schlüsselbund des Systems. Den Ordner `por
 
 - Keine Telemetrie, keine Nutzungsstatistik, keine Absturzberichte.
 - MusicBrainz und Discogs werden nur auf ausdrückliche Suche abgefragt.
-- Kein Konto nötig. Der Abgleich der Hörpositionen ist standardmäßig aus und schreibt nur in den gewählten Ordner.
+- Kein Konto nötig. Der Abgleich ist standardmäßig aus und schreibt nur in den gewählten Ordner.
 - Keine API-Schlüssel einkompiliert. Last.fm, ListenBrainz, Tidal, Spotify und Genius sind im Release daher nicht nutzbar.
 - Das Vervollständigen per Fingerabdruck braucht einen eigenen, kostenlosen AcoustID-Schlüssel (<https://acoustid.org> → Register your application), einzutragen in den Einstellungen unter AcoustID.
 - Den Discogs-Token trägt jeder selbst ein (<https://www.discogs.com> → Settings → Developers).

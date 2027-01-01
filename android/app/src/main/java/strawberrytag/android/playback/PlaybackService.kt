@@ -150,7 +150,9 @@ class PlaybackService : MediaLibraryService() {
         // Gehörte Titel vom eigenen Server melden, falls eingeschaltet.
         scrobbler = ServerScrobbler(player, scope, loopJumping = { loop.isJumping }).also { it.attach() }
         // Zuletzt gehörte Musik für die Sortierung der Titelliste.
-        playedTracker = PlayedTracker(player, scope, { PlayHistory.get(this).mark(it) }, loopJumping = { loop.isJumping }).also { it.attach() }
+        playedTracker = PlayedTracker(player, scope, { PlayHistory.get(this).mark(it); AppSync.listened(it) }, loopJumping = { loop.isJumping }).also { it.attach() }
+        // Abspielzähler, nur wenn ein Titel bis zum Ende lief.
+        PlayCounter(player, AppSync::played, loopActive = { loop.isActive }).attach()
         widgetAnalyzer = WidgetAnalyzer(this, player, scope).also { it.attach() }
         // Nach allen anderen, siehe AbLoopPlayer.isJumping.
         loop.attach()

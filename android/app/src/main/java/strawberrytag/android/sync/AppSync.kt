@@ -20,11 +20,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -67,6 +72,8 @@ object AppSync {
     private const val KEY_IDENTITY = "identity"
     private const val KEY_IDENTITY_IV = "identity_iv"
     private const val KEYSTORE_ALIAS = "strawberrytag_resume_sync"
+    private const val KEY_RATINGS = "ratings"
+    private const val KEY_PLAYS = "playcounts"
     private const val PERIOD_MS = 5 * 60_000L
 
     private val _state = MutableStateFlow(State())
@@ -75,18 +82,38 @@ object AppSync {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
     private var started = false
-    private var scheduled: Job? = null
+    /** Je Modul ein geplanter Lauf, null für alle: Ein gehörter Titel soll eine frische Hörposition nicht aufhalten. */
+    private val scheduled = HashMap<SyncModule?, Job>()
     private lateinit var app: Context
     private lateinit var prefs: SharedPreferences
     private lateinit var store: ResumeStore
     private lateinit var clock: SyncClock
     private lateinit var modules: List<SyncModule>
     private val librarySongs = MutableStateFlow<List<Song>?>(null)
-    /** Erst angelegt, wenn ein eingeschaltetes Modul Titel braucht. */
+    /** Erst angelegt, wenn die Bibliothek eingelesen ist. */
     private var library: SyncModule.Library? = null
     /** Zuletzt in [library] übernommene Titel. */
     private var knownSongs: List<Song>? = null
     @Volatile private var identity: ByteArray? = null
+
+    /** Bewertungen und Zähler gibt es auch ohne Sync. */
+    private val titles = MutableStateFlow<TitleStore?>(null)
+    /** Der Reihe nach, damit von zwei Bewertungen die letzte gilt. */
+    private val edits = Dispatchers.IO.limitedParallelism(1)
+    private val titleModule = TitleSyncModule(titles, { options.value.ratings }, { options.value.plays })
+
+    /** Was außer den Hörpositionen abgeglichen wird. */
+    data class Options(val ratings: Boolean = false, val plays: Boolean = false)
+
+    private val _options = MutableStateFlow(Options())
+    val options: StateFlow<Options> = _options.asStateFlow()
+    /** Was sich beim Start des Abgleichs ändern würde, solange er nicht bestätigt ist. */
+    val preview: StateFlow<TitleStore.Preview?> = titleModule.preview
+
+    /** Bewertung und Zähler nach ID im MediaStore. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val stats: StateFlow<Map<Long, SongStats>> =
+        titles.flatMapLatest { it?.stats ?: flowOf(emptyMap()) }.stateIn(scope, SharingStarted.Eagerly, emptyMap())
 
     private val appName get() = "strawberrytag-android/${BuildConfig.VERSION_NAME}"
 
@@ -98,9 +125,10 @@ object AppSync {
         prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         store = AppResume.store(app)
         clock = SyncClock(store.deviceId)
-        modules = listOf(ResumeSyncModule(store, ::toOrgJson))
+        _options.value = Options(prefs.getBoolean(KEY_RATINGS, false), prefs.getBoolean(KEY_PLAYS, false))
+        modules = listOf(ResumeSyncModule(store, ::toOrgJson), titleModule)
         modules.forEach { it.attach(clock) }
-        scope.launch { modules.map { it.changed }.merge().collect { if (enabled) schedule(it) } }
+        for (module in modules) scope.launch { module.changed.collect { if (enabled && module.enabled) schedule(it, module) } }
         // Jede neu gelesene Bibliothek, damit auch Änderungen zwischen zwei Abgleichen ihre früheren Schlüssel behalten.
         scope.launch {
             librarySongs.filterNotNull().collect {
@@ -130,14 +158,20 @@ object AppSync {
         librarySongs.value = songs
     }
 
-    /** Bringt [library] auf den Stand der Bibliothek; null, solange kein Modul sie braucht oder sie noch nicht eingelesen ist. */
+    /** Bringt [library] auf den Stand der Bibliothek; null, solange sie noch nicht eingelesen ist. */
     private fun updateLibrary(): SyncModule.Library? {
-        if (!enabled || modules.none { it.enabled && it.usesSongs }) return null
         val songs = librarySongs.value ?: return null
         val current = library ?: SqliteSyncState(app).let { SyncModule.Library(it, SyncSongs(it)) }.also { library = it }
         if (songs !== knownSongs) {
             current.songs.update(songs.map { it.toLocalSong() })
             knownSongs = songs
+            val known = titles.value
+            if (known != null) known.songsChanged()
+            else {
+                titles.value = TitleStore(current.state, SqliteTitleStorage(current.state as SqliteSyncState), current.songs, clock)
+                // Der erste Lauf war vielleicht schon, da fehlte die Bibliothek noch.
+                if (enabled && modules.any { it.enabled && it.usesSongs }) schedule(1_000)
+            }
         }
         return current
     }
@@ -152,14 +186,52 @@ object AppSync {
         modules.forEach { it.deviceIdChanged(deviceId) }
     }
 
+    private fun edit(block: (TitleStore) -> Unit) {
+        scope.launch(edits) {
+            // Gleich nach dem Start läuft vielleicht schon ein Titel, bevor die Bibliothek eingelesen ist.
+            val store = titles.filterNotNull().first()
+            runCatching { block(store) }.onFailure { Log.w(TAG, "Bewertung oder Zähler nicht gespeichert", it) }
+        }
+    }
+
+    /** [rating] 0 bis 1, 0 entfernt die Bewertung. */
+    fun rate(songIds: Collection<Long>, rating: Double) = edit { it.rate(songIds, rating) }
+
+    /** Der Titel lief bis zum Ende. */
+    fun played(songId: Long) {
+        val now = System.currentTimeMillis() / 1000
+        edit { it.played(songId, now) }
+    }
+
+    /** Der Titel lief lange genug für „Zuletzt gehört“. */
+    fun listened(songId: Long) {
+        val now = System.currentTimeMillis() / 1000
+        edit { it.listened(songId, now) }
+    }
+
+    fun setOptions(options: Options) {
+        prefs.edit { putBoolean(KEY_RATINGS, options.ratings); putBoolean(KEY_PLAYS, options.plays) }
+        _options.value = options
+        titleModule.optionsChanged()
+        syncSoon()
+    }
+
+    /** Die Vorschau ist bestätigt: Ab jetzt werden Bewertungen und Zähler übernommen und geschrieben. */
+    suspend fun confirmTitles() = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            titleModule.confirm()
+            runSync()
+        }
+    }
+
     /** Bald abgleichen, etwa wenn die App in den Hintergrund geht. */
     fun syncSoon() {
         if (started && enabled) schedule(0)
     }
 
-    private fun schedule(delayMs: Long) {
-        scheduled?.cancel()
-        scheduled = scope.launch {
+    @Synchronized private fun schedule(delayMs: Long, module: SyncModule? = null) {
+        scheduled[module]?.cancel()
+        scheduled[module] = scope.launch {
             delay(delayMs)
             runLocked()
         }
@@ -278,7 +350,7 @@ object AppSync {
     /** Auf diesem Gerät ausschalten; der Ordner und die Dateien der anderen Geräte bleiben. */
     suspend fun disable() = withContext(Dispatchers.IO) {
         mutex.withLock {
-            scheduled?.cancel()
+            synchronized(this@AppSync) { scheduled.values.forEach { it.cancel() } }
             tree?.let(::releasePermission)
             prefs.edit { putBoolean(KEY_ENABLED, false); remove(KEY_TREE) }
             deleteKey()

@@ -90,6 +90,7 @@ import strawberrytag.android.data.Song
 import strawberrytag.android.data.PlayHistory
 import strawberrytag.android.data.SongSort
 import strawberrytag.android.data.formatDuration
+import strawberrytag.android.sync.AppSync
 
 /** Aktionen, die die Bibliothek auslösen kann. */
 interface LibraryActions {
@@ -141,7 +142,9 @@ fun LibraryScreen(
     val history by remember { PlayHistory.get(context) }.played.collectAsState()
     // Nur bei dieser Sortierung ändert ein gehörter Titel die Liste.
     val played = if (songSort == SongSort.Played) history else emptyMap()
-    val sortedSongs = remember(snapshot, songSort, played) { songSort.sort(snapshot.songs, played) }
+    val stats by AppSync.stats.collectAsState()
+    val sortStats = if (songSort in listOf(SongSort.Played, SongSort.Rating, SongSort.PlayCount)) stats else emptyMap()
+    val sortedSongs = remember(snapshot, songSort, played, sortStats) { songSort.sort(snapshot.songs, played, sortStats) }
     val sortedAlbums = remember(snapshot, albumSort) { albumSort.sort(snapshot.albums) }
     val songs = remember(sortedSongs, q) {
         if (q.isEmpty()) sortedSongs else sortedSongs.filter {
@@ -167,6 +170,11 @@ fun LibraryScreen(
 
     Column(Modifier.fillMaxSize()) {
         val selected = remember(sortedSongs, selection) { if (selection.isEmpty()) emptyList() else sortedSongs.filter { it.id in selection } }
+        var rating by remember { mutableStateOf(emptyList<Song>()) }
+        if (rating.isNotEmpty()) {
+            val common = rating.map { stats[it.id]?.rating ?: 0.0 }.distinct().singleOrNull() ?: 0.0
+            RatingDialog(rating.size, common, onRate = { AppSync.rate(rating.map { s -> s.id }, it); selection = emptySet() }, onDismiss = { rating = emptyList() })
+        }
         if (selected.isNotEmpty()) {
             SelectionBar(
                 count = selected.size,
@@ -176,6 +184,7 @@ fun LibraryScreen(
                 onEnqueue = { actions.enqueue(selected); selection = emptySet() },
                 onPlaylist = { actions.addToPlaylist(selected); selection = emptySet() },
                 onTags = { actions.editTags(selected); selection = emptySet() },
+                onRate = { rating = selected },
             )
         } else {
             // Bei wenig Höhe stehen die Reiter statt der Überschrift neben den Knöpfen.
@@ -227,6 +236,7 @@ fun LibraryScreen(
                         s,
                         playing = s.id.toString() == currentMediaId,
                         selected = s.id in selection,
+                        rating = stats[s.id]?.rating ?: 0.0,
                         onClick = {
                             if (selection.isNotEmpty()) selection = selection.toggle(s.id)
                             else actions.play(songs, songs.indexOf(s))
@@ -254,7 +264,7 @@ private fun Set<Long>.toggle(id: Long) = if (id in this) this - id else this + i
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SelectionBar(count: Int, onClear: () -> Unit, onPlay: () -> Unit, onPlayNext: () -> Unit, onEnqueue: () -> Unit, onPlaylist: () -> Unit, onTags: () -> Unit) {
+private fun SelectionBar(count: Int, onClear: () -> Unit, onPlay: () -> Unit, onPlayNext: () -> Unit, onEnqueue: () -> Unit, onPlaylist: () -> Unit, onTags: () -> Unit, onRate: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     TopAppBar(
         title = { Text("$count", maxLines = 1) },
@@ -270,6 +280,7 @@ private fun SelectionBar(count: Int, onClear: () -> Unit, onPlay: () -> Unit, on
                 DropdownMenu(menu, { menu = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.play_next)) }, onClick = { menu = false; onPlayNext() })
                     DropdownMenuItem(text = { Text(stringResource(R.string.enqueue)) }, onClick = { menu = false; onEnqueue() })
+                    DropdownMenuItem(text = { Text(stringResource(R.string.rate)) }, onClick = { menu = false; onRate() })
                 }
             }
         },
@@ -408,6 +419,7 @@ fun SongListScreen(
     folder: String? = null,
     canTreatAs: Boolean = false,
 ) {
+    val stats by AppSync.stats.collectAsState()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomPadding + 16.dp)) {
         item {
             val details = @Composable {
@@ -447,7 +459,7 @@ fun SongListScreen(
         items(songs, key = { it.id }) { s ->
             SongRow(
                 s, Modifier.padding(horizontal = 8.dp),
-                playing = s.id.toString() == currentMediaId, showArt = !numbered,
+                playing = s.id.toString() == currentMediaId, showArt = !numbered, rating = stats[s.id]?.rating ?: 0.0,
                 onClick = { actions.play(songs, songs.indexOf(s)) },
                 onLongClick = { if (canEditTags) actions.editTags(listOf(s)) },
             )

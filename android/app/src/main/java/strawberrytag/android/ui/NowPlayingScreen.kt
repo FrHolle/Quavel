@@ -123,6 +123,7 @@ import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.playback.PlayerState
 import strawberrytag.android.playback.sleepLeft
 import strawberrytag.android.resume.AppResume
+import strawberrytag.android.sync.AppSync
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -176,6 +177,11 @@ fun NowPlayingScreen(
     val colors = MaterialTheme.colorScheme
     // Im Querformat bliebe über der Bedienung kein Platz für das Cover.
     val beside = rememberCompactHeight() && rememberWideWindow()
+    val stats by AppSync.stats.collectAsState()
+    // Nicht bei Titeln vom Server und nicht bei Hörwerken.
+    val stars: (@Composable () -> Unit)? = currentSong?.takeIf { spokenWork == null }?.let { song ->
+        { RatingStars(stats[song.id]?.rating ?: 0.0, { AppSync.rate(listOf(song.id), it) }) }
+    }
 
     Box(
         Modifier
@@ -205,6 +211,8 @@ fun NowPlayingScreen(
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
                     DropdownMenu(menu, { menu = false }) {
+                        // Bei wenig Höhe ist unter dem Titel kein Platz dafür.
+                        if (beside) stars?.invoke()
                         DropdownMenuItem(
                             text = { Text(if (spinningDisc) stringResource(R.string.square_cover) else stringResource(R.string.spinning_cover)) },
                             onClick = { onSpinningDiscChange(!spinningDisc); menu = false },
@@ -261,7 +269,9 @@ fun NowPlayingScreen(
                 }
             }
 
-            Spacer(Modifier.height(if (beside) 4.dp else 12.dp))
+            // Die Sterne haben rundherum schon Platz zum Antippen.
+            if (!beside && stars != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { stars() }
+            else Spacer(Modifier.height(if (beside) 4.dp else 12.dp))
             WavySeekBar(
                 state.progress, state.isPlaying, onSeek = { player.seekTo((it * state.durationMs).toLong()) },
                 loopStart = loop.startMs?.let { fractionOf(it, state.durationMs) }, loopEnd = loop.endMs?.let { fractionOf(it, state.durationMs) },

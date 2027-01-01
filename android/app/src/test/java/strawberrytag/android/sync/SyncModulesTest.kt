@@ -25,7 +25,7 @@ class SyncModulesTest {
     private val format = "strawberrytag-sync-test"
     private val name = "test-0"
 
-    private class MemoryState : SyncState {
+    internal class MemoryState : SyncState {
         val values = HashMap<String, String>()
         val files = HashMap<String, Pair<Long, String>>()
         val songs = LinkedHashMap<Long, SyncSongs.Entry>()
