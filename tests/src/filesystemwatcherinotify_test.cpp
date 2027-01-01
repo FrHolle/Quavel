@@ -19,7 +19,15 @@
 
 #include "gtest_include.h"
 
+#include <unistd.h>
+#include <sys/inotify.h>
+
+#include <cerrno>
+#include <cstring>
+#include <string>
+
 #include <QString>
+#include <QStringList>
 #include <QFile>
 #include <QDir>
 #include <QTemporaryDir>
@@ -42,10 +50,38 @@ int MaxQueuedEvents() {
 
 }
 
+// The inotify instances and watches are limited per user, and shared with all other programs of the user.
+// Returns an error when the limit doesn't leave enough for watching the paths, then no changes can be reported.
+// This uses inotify directly, so errors in the watcher itself are not hidden.
+std::string InotifyLimitError(const QStringList &paths) {
+
+  const int fd = ::inotify_init1(IN_CLOEXEC);
+  if (fd == -1) {
+    return errno == EMFILE || errno == ENFILE ? std::string("No inotify instance available: ") + strerror(errno) : std::string();
+  }
+
+  std::string error;
+  for (const QString &path : paths) {
+    if (::inotify_add_watch(fd, QFile::encodeName(path).constData(), IN_CREATE) == -1 && errno == ENOSPC) {
+      error = std::string("Not enough inotify watches available: ") + strerror(errno);
+      break;
+    }
+  }
+  ::close(fd);
+
+  return error;
+
+}
+
 TEST(FileSystemWatcherInotifyTest, PathChanged) {
 
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
+
+  const std::string limit_error = InotifyLimitError(QStringList() << temp_dir.path());
+  if (!limit_error.empty()) {
+    GTEST_SKIP() << limit_error;
+  }
 
   FileSystemWatcherInotify watcher;
   QSignalSpy spy_path_changed(&watcher, &FileSystemWatcherInterface::PathChanged);
@@ -70,6 +106,11 @@ TEST(FileSystemWatcherInotifyTest, Overflow) {
   QTemporaryDir temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
 
+  const std::string limit_error = InotifyLimitError(QStringList() << temp_dir.path());
+  if (!limit_error.empty()) {
+    GTEST_SKIP() << limit_error;
+  }
+
   FileSystemWatcherInotify watcher;
   QSignalSpy spy_overflow(&watcher, &FileSystemWatcherInterface::Overflow);
   watcher.AddPath(temp_dir.path());
@@ -92,6 +133,11 @@ TEST(FileSystemWatcherInotifyTest, AddPathAgainWatchesRecreatedDirectory) {
   ASSERT_TRUE(temp_dir.isValid());
   const QString path = QDir(temp_dir.path()).filePath(u"Album"_s);
   ASSERT_TRUE(QDir(temp_dir.path()).mkdir(u"Album"_s));
+
+  const std::string limit_error = InotifyLimitError(QStringList() << path);
+  if (!limit_error.empty()) {
+    GTEST_SKIP() << limit_error;
+  }
 
   FileSystemWatcherInotify watcher;
   watcher.AddPath(path);
@@ -130,6 +176,11 @@ TEST(FileSystemWatcherInotifyTest, AddPathsAgainWithMorePathsThanQueuedEvents) {
     paths << QDir(temp_dir.path()).filePath(name);
   }
 
+  const std::string limit_error = InotifyLimitError(paths);
+  if (!limit_error.empty()) {
+    GTEST_SKIP() << limit_error;
+  }
+
   FileSystemWatcherInotify watcher;
   QSignalSpy spy_overflow(&watcher, &FileSystemWatcherInterface::Overflow);
   watcher.AddPaths(paths);
@@ -163,6 +214,11 @@ TEST(FileSystemWatcherInotifyTest, AddPathsAgainWatchesSwappedDirectories) {
   for (const QString &filename : filenames_to_change) {
     QFile file(filename);
     ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+  }
+
+  const std::string limit_error = InotifyLimitError(QStringList() << path_a << path_b);
+  if (!limit_error.empty()) {
+    GTEST_SKIP() << limit_error;
   }
 
   FileSystemWatcherInotify watcher;
