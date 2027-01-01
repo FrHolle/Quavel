@@ -44,6 +44,7 @@
 #include <QString>
 #include <QStringList>
 #include <QUrl>
+#include <QDir>
 #include <QFileInfo>
 #include <QTimeLine>
 #include <QEasingCurve>
@@ -838,10 +839,21 @@ void GstEngine::HandlePipelineError(const int pipeline_id, const int domain, con
 
   qLog(Error) << "GStreamer error:" << domain << error_code << message;
 
-  Q_EMIT Error(message);
+  // The GStreamer texts for a missing local file don't tell the user what's wrong, and a missing folder is usually a drive which is not mounted.
+  const bool file_not_found = current_pipeline_ && current_pipeline_->id() == pipeline_id && domain == static_cast<int>(GST_RESOURCE_ERROR) && error_code == static_cast<int>(GST_RESOURCE_ERROR_NOT_FOUND) && stream_url_.isLocalFile() && !QFileInfo::exists(stream_url_.toLocalFile());
+  const bool folder_not_found = file_not_found && !QFileInfo::exists(QFileInfo(stream_url_.toLocalFile()).path());
 
-  if (!debugstr.isEmpty()) {
-    Q_EMIT Error(debugstr);
+  if (folder_not_found) {
+    Q_EMIT Error(tr("The folder \"%1\" was not found. Check that the drive is connected and mounted. Playback was stopped.").arg(QDir::toNativeSeparators(QFileInfo(stream_url_.toLocalFile()).path())));
+  }
+  else if (file_not_found) {
+    Q_EMIT Error(tr("The file \"%1\" was not found.").arg(QDir::toNativeSeparators(stream_url_.toLocalFile())));
+  }
+  else {
+    Q_EMIT Error(message);
+    if (!debugstr.isEmpty()) {
+      Q_EMIT Error(debugstr);
+    }
   }
 
   if (fadeout_pause_pipeline_ && pipeline_id == fadeout_pause_pipeline_->id()) {
@@ -857,7 +869,11 @@ void GstEngine::HandlePipelineError(const int pipeline_id, const int domain, con
     BufferingFinished();
     Q_EMIT StateChanged(State::Error);
 
-    if (
+    // Every following track in a missing folder would fail too, so don't skip through them.
+    if (folder_not_found) {
+      Q_EMIT FatalError();
+    }
+    else if (
         (domain == static_cast<int>(GST_RESOURCE_ERROR) && (
           error_code == static_cast<int>(GST_RESOURCE_ERROR_NOT_FOUND) ||
           error_code == static_cast<int>(GST_RESOURCE_ERROR_OPEN_READ) ||

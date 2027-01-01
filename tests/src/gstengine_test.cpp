@@ -31,6 +31,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QElapsedTimer>
+#include <QTemporaryDir>
 #include <QEvent>
 #include <QEventLoop>
 #include <QFuture>
@@ -686,6 +687,54 @@ TEST_F(GstEngineFadingTest, AboutToFinishOfReplacedPipelineIsIgnored) {
   GstEngineTest::EmitAboutToFinishFromStreamingThread(pipeline);
   EXPECT_TRUE(WaitFor([&track_about_to_end]() { return track_about_to_end > 0; }));
   EXPECT_EQ(1, track_about_to_end);
+
+}
+
+// A missing folder is usually a drive which is not mounted, playback stops then instead of skipping through all its tracks, and the message names the folder.
+TEST_F(GstEngineFadingTest, MissingFolderStopsPlayback) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  QStringList errors;
+  int fatal_errors = 0;
+  int invalid_songs = 0;
+  QObject::connect(&*engine_, &EngineBase::Error, &*engine_, [&errors](const QString &error) { errors << error; });
+  QObject::connect(&*engine_, &EngineBase::FatalError, &*engine_, [&fatal_errors]() { ++fatal_errors; });
+  QObject::connect(&*engine_, &EngineBase::InvalidSongRequested, &*engine_, [&invalid_songs]() { ++invalid_songs; });
+
+  const QUrl url = QUrl::fromLocalFile(temp_dir.filePath(u"missing/track.wav"_s));
+  ASSERT_TRUE(engine_->Load(url, url, EngineBase::TrackChangeType::Manual, false, 0, 0, std::nullopt));
+  engine_->Play(false, 0);
+
+  ASSERT_TRUE(WaitFor([&fatal_errors, &invalid_songs]() { return fatal_errors + invalid_songs > 0; }));
+  EXPECT_EQ(1, fatal_errors);
+  EXPECT_EQ(0, invalid_songs);
+  ASSERT_EQ(1, errors.size());
+  EXPECT_TRUE(errors.first().contains(u"missing"_s));
+
+}
+
+// A single missing file is reported with its name, and the next track can be played.
+TEST_F(GstEngineFadingTest, MissingFileIsSkipped) {
+
+  QTemporaryDir temp_dir;
+  ASSERT_TRUE(temp_dir.isValid());
+  QStringList errors;
+  int fatal_errors = 0;
+  int invalid_songs = 0;
+  QObject::connect(&*engine_, &EngineBase::Error, &*engine_, [&errors](const QString &error) { errors << error; });
+  QObject::connect(&*engine_, &EngineBase::FatalError, &*engine_, [&fatal_errors]() { ++fatal_errors; });
+  QObject::connect(&*engine_, &EngineBase::InvalidSongRequested, &*engine_, [&invalid_songs]() { ++invalid_songs; });
+
+  const QUrl url = QUrl::fromLocalFile(temp_dir.filePath(u"track.wav"_s));
+  ASSERT_TRUE(engine_->Load(url, url, EngineBase::TrackChangeType::Manual, false, 0, 0, std::nullopt));
+  engine_->Play(false, 0);
+
+  ASSERT_TRUE(WaitFor([&fatal_errors, &invalid_songs]() { return fatal_errors + invalid_songs > 0; }));
+  EXPECT_EQ(0, fatal_errors);
+  EXPECT_EQ(1, invalid_songs);
+  ASSERT_EQ(1, errors.size());
+  EXPECT_TRUE(errors.first().contains(u"track.wav"_s));
 
 }
 

@@ -4200,6 +4200,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Buffering</source>
       <translation>Puffern</translation>
     </message>
+    <message>
+      <source>The folder &quot;%1&quot; was not found. Check that the drive is connected and mounted. Playback was stopped.</source>
+      <translation>Der Ordner „%1“ wurde nicht gefunden. Bitte prüfen, ob das Laufwerk angeschlossen und eingehängt ist. Die Wiedergabe wurde gestoppt.</translation>
+    </message>
+    <message>
+      <source>The file &quot;%1&quot; was not found.</source>
+      <translation>Die Datei „%1“ wurde nicht gefunden.</translation>
+    </message>
   </context>
   <context>
     <name>LastFMScrobbler</name>
