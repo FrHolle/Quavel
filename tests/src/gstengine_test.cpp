@@ -502,6 +502,8 @@ class GstEngineTest {
   }
   static void SetDeviceWarmupElapsedWhileBuffering(GstEngine &engine) { engine.current_pipeline_->device_warmup_elapsed_while_buffering_ = true; }
   static bool Buffering(const GstEngine &engine) { return engine.current_pipeline_->buffering_.load(); }
+  // Buffering started and finished, when the pipeline just prerolled, the first buffering message can still be received later, so not buffering alone is not enough.
+  static bool BufferingCompleted(const GstEngine &engine) { return engine.current_pipeline_->buffering_generation_.load() > 0 && !Buffering(engine); }
   // Handles a message of the buffering queue with the percentage.
   static void BufferingMessage(GstEngine &engine, const int percent) {
     GstEnginePipelinePtr pipeline = engine.current_pipeline_;
@@ -1259,7 +1261,7 @@ TEST_F(GstEngineSeekTest, DeviceWarmupElapsedWhileBufferingWaitsForBuffering) {
 
   // The pipeline prerolls, and the warm-up starts.
   // The buffering of the preroll finished, otherwise its message ends the buffering below, and the warm-up starts playback.
-  ASSERT_TRUE(WaitForPipeline([this]() { return GstEngineTest::DeviceWarmupWaiting(*engine_) && !GstEngineTest::Buffering(*engine_); }));
+  ASSERT_TRUE(WaitForPipeline([this]() { return GstEngineTest::DeviceWarmupWaiting(*engine_) && GstEngineTest::BufferingCompleted(*engine_); }));
   ASSERT_EQ(GST_STATE_PAUSED, GstEngineTest::TargetState(*engine_));
 
   // Buffering started, and lasts longer than the warm-up.
@@ -1283,7 +1285,7 @@ TEST_F(GstEngineSeekTest, NewerStateReplacesPlaybackAfterBuffering) {
   GstEngineTest::SetDeviceWarmup(*engine_, 500);
   GstEngineTest::Play(*engine_);
   // The buffering of the preroll finished, otherwise its message ends the buffering below, and the warm-up starts playback.
-  ASSERT_TRUE(WaitForPipeline([this]() { return GstEngineTest::DeviceWarmupWaiting(*engine_) && !GstEngineTest::Buffering(*engine_); }));
+  ASSERT_TRUE(WaitForPipeline([this]() { return GstEngineTest::DeviceWarmupWaiting(*engine_) && GstEngineTest::BufferingCompleted(*engine_); }));
   GstEngineTest::SetBuffering(*engine_, true);
   ASSERT_TRUE(WaitForPipeline([this]() { return !GstEngineTest::DeviceWarmupWaiting(*engine_); }));
   ASSERT_TRUE(GstEngineTest::PlayPending(*engine_));
