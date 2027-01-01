@@ -55,8 +55,8 @@ class SyncState {
   // The seq for writing this content to the file name of the own device: a new one when the content changed, otherwise the last one. It's saved
   // before the file is written, so after a crash in between the folder never has a higher one than this device knows. -1 on error.
   qint64 ReserveSeq(const QString &name, const QByteArray &content_hash);
-  // For a new device id, which starts with no files.
-  bool ForgetSeqs();
+  // For a new device id, which starts with no files. Only the files that start with prefix, for a content that was turned off back then.
+  bool ForgetSeqs(const QString &prefix = QString());
 
   // Undoes everything since the constructor, unless it's committed.
   class Transaction {

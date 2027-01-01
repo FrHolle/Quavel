@@ -24,6 +24,8 @@
 
 #include "config.h"
 
+#include <functional>
+
 #include <QtGlobal>
 #include <QObject>
 #include <QItemSelectionModel>
@@ -86,8 +88,23 @@ class PlaylistManager : public PlaylistManagerInterface {
 
   QString GetPlaylistName(const int index) const override { return playlists_[index].name; }
   bool IsPlaylistFavorite(const int index) const { return playlists_[index].p->is_favorite(); }
+  // A closed playlist is still used until its changes are saved, the database doesn't have them yet.
+  bool IsClosedPlaylistPending(const int id) const { return closed_playlists_.contains(id); }
 
   void Init(PlaylistSequence *sequence, PlaylistContainer *playlist_container);
+
+  // Asks the user before the stars of these playlists are taken away, when there's something to ask.
+  enum class Answer { NotAsked, Remove, Cancel };
+  using RemoveFavoritesQuestion = std::function<Answer(const QList<int> &ids)>;
+  void set_remove_favorites_question(const RemoveFavoritesQuestion &question) { remove_favorites_question_ = question; }
+  Answer AskRemoveFavorites(const QList<int> &ids) const { return remove_favorites_question_ ? remove_favorites_question_(ids) : Answer::NotAsked; }
+
+  // Makes a playlist with a star that isn't opened. Returns -1 on error.
+  int CreateClosedFavorite(const QString &name);
+  // Also for a closed playlist.
+  void RenameFavorite(const int id, const QString &new_name);
+  // For showing how many of its songs are missing here.
+  void SetMissingSongs(const int id, const int count) { Q_EMIT MissingSongsChanged(id, count); }
 
   SharedPtr<CollectionBackend> collection_backend() const override { return collection_backend_; }
   SharedPtr<PlaylistBackend> playlist_backend() const override { return playlist_backend_; }
@@ -151,6 +168,8 @@ class PlaylistManager : public PlaylistManagerInterface {
 
  Q_SIGNALS:
   void PendingPlaylistsSaved();
+  void ClosedFavoriteCreated(const int id, const QString &name);
+  void MissingSongsChanged(const int id, const int count);
 
  private Q_SLOTS:
   void OneOfPlaylistsChanged();
@@ -221,6 +240,7 @@ class PlaylistManager : public PlaylistManagerInterface {
   };
   QMap<int, ClosedPlaylist> closed_playlists_;
   quint64 save_sequence_;
+  RemoveFavoritesQuestion remove_favorites_question_;
 };
 
 #endif  // PLAYLISTMANAGER_H

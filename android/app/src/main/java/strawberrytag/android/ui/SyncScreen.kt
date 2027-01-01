@@ -32,9 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import strawberrytag.android.R
@@ -44,7 +46,7 @@ import strawberrytag.android.text
 
 private const val MIN_PASSPHRASE = 10
 
-/** Hörpositionen, Bewertungen und Zähler zwischen Geräten abgleichen: Ordner wählen, einrichten oder beitreten, Status. */
+/** Hörpositionen, Bewertungen, Zähler und Playlists zwischen Geräten abgleichen: Ordner wählen, einrichten oder beitreten, Status. */
 @Composable
 fun SyncScreen(onClose: () -> Unit) {
     val context = LocalContext.current
@@ -52,6 +54,7 @@ fun SyncScreen(onClose: () -> Unit) {
     val state by AppSync.state.collectAsState()
     val options by AppSync.options.collectAsState()
     val preview by AppSync.preview.collectAsState()
+    val playlists by AppSync.playlistSync.collectAsState()
     var picked by remember { mutableStateOf<Uri?>(null) }
     var inspection by remember { mutableStateOf<AppSync.Inspection?>(null) }
     var encrypt by remember { mutableStateOf(false) }
@@ -128,18 +131,42 @@ fun SyncScreen(onClose: () -> Unit) {
                 Text(stringResource(R.string.sync_contents), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(if (state.encrypted) R.string.sync_contents_hint else R.string.sync_contents_hint_plain), style = MaterialTheme.typography.bodyMedium)
                 Column {
-                    SwitchRow(stringResource(R.string.sync_ratings), stringResource(R.string.sync_ratings_hint), options.ratings, 0, 2) { AppSync.setOptions(AppSync.options.value.copy(ratings = it)) }
-                    SwitchRow(stringResource(R.string.sync_plays), stringResource(R.string.sync_plays_hint), options.plays, 1, 2) { AppSync.setOptions(AppSync.options.value.copy(plays = it)) }
+                    SwitchRow(stringResource(R.string.sync_ratings), stringResource(R.string.sync_ratings_hint), options.ratings, 0, 3) { AppSync.setOptions(AppSync.options.value.copy(ratings = it)) }
+                    SwitchRow(stringResource(R.string.sync_plays), stringResource(R.string.sync_plays_hint), options.plays, 1, 3) { AppSync.setOptions(AppSync.options.value.copy(plays = it)) }
+                    SwitchRow(stringResource(R.string.sync_playlists), stringResource(R.string.sync_playlists_hint), options.playlists, 2, 3) { AppSync.setOptions(AppSync.options.value.copy(playlists = it)) }
                 }
-                preview?.let { p ->
+                val titles = preview
+                val lists = playlists.preview
+                if (titles != null || lists != null) {
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            if (p.ratings) Text(stringResource(R.string.sync_preview_ratings, p.ratingsOut, p.ratingsIn), style = MaterialTheme.typography.bodyMedium)
-                            if (p.plays) Text(stringResource(R.string.sync_preview_plays, p.playsOut, p.playsIn), style = MaterialTheme.typography.bodyMedium)
+                            if (titles?.ratings == true) Text(stringResource(R.string.sync_preview_ratings, titles.ratingsOut, titles.ratingsIn), style = MaterialTheme.typography.bodyMedium)
+                            if (titles?.plays == true) Text(stringResource(R.string.sync_preview_plays, titles.playsOut, titles.playsIn), style = MaterialTheme.typography.bodyMedium)
+                            if (lists != null) {
+                                Text(stringResource(R.string.sync_preview_playlists, lists.listsOut, lists.listsIn), style = MaterialTheme.typography.bodyMedium)
+                                if (lists.missing > 0) Text(pluralStringResource(R.plurals.sync_preview_missing, lists.missing, lists.missing), style = MaterialTheme.typography.bodyMedium)
+                            }
                             Text(stringResource(R.string.sync_preview_hint), style = MaterialTheme.typography.bodySmall)
-                            Button(onClick = { run { AppSync.confirmTitles(); null } }, enabled = !busy) { Text(stringResource(R.string.sync_preview_start)) }
+                            Button(onClick = { run { AppSync.confirmContents(); null } }, enabled = !busy) { Text(stringResource(R.string.sync_preview_start)) }
                         }
                     }
+                }
+            }
+
+            if (state.status != AppSync.Status.OFF && playlists.removed.isNotEmpty()) {
+                Text(stringResource(R.string.sync_removed_playlists), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.sync_removed_hint), style = MaterialTheme.typography.bodyMedium)
+                for (list in playlists.removed) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(list.name.ifBlank { stringResource(R.string.unnamed) }, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(
+                            pluralStringResource(R.plurals.songs_count, list.count, list.count) + " · " +
+                                if (list.deleted) stringResource(R.string.sync_removed_everywhere, DateUtils.formatDateTime(context, list.timeMs, DateUtils.FORMAT_SHOW_DATE))
+                                else stringResource(R.string.sync_removed_here),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = { run { AppSync.restorePlaylist(list.list); null } }, enabled = !busy) { Text(stringResource(R.string.sync_restore)) }
                 }
             }
 

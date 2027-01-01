@@ -239,6 +239,18 @@ counts“). Desktop: `src/sync/titlestats.*` (Regeln) und `titlesyncmodule.*`, A
 - Vor dem ersten Abgleich eine Vorschau mit Zahlen, vorher wird nichts geändert oder geschrieben.
 - Android speichert Bewertungen und Zähler in `quavel-sync.db`, auch ohne Abgleich, nicht in den Dateien.
 
+### 3.16 Abgleich von Playlists
+
+Über denselben Ordner, Format und Regeln in `docs/sync-format-v1.md` („Playlists“). Desktop: `src/sync/syncplaylists.*`
+(Regeln), `playlistsyncmodule.*` und `src/playlist/playlistsync.*` (Zugriff auf die Playlists), Android: `sync/SyncPlaylists.kt`
+und `PlaylistSyncModule.kt`; beide prüfen die Regeln mit `tests/data/sync/playlists.json`.
+
+- Desktop: Playlists mit Stern; Android: Favoriten und eigene Playlists. Jeder Eintrag zählt für sich, die neueste Änderung gilt.
+- Änderungen werden durch Vergleich mit dem zuletzt gezeigten Stand gefunden. Dieser Stand wird erst gespeichert, wenn die
+  Playlist selbst gespeichert ist, damit ein Absturz nicht wie Entfernen aussieht.
+- Fehlende Titel bleiben in der Liste: auf Android ausgegraut, am Desktop nur als Zahl.
+- Beim Löschen die Wahl „Nur hier“ (Vorgabe) oder „Auf allen Geräten“, beides lässt sich zurückholen.
+
 ## 4. Querschnittsanforderungen
 
 ### 4.1 Datensicherheit und Datenschutz
@@ -343,6 +355,7 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
 
 ### Desktop
 
+- Intelligente Playlists abgleichen: Der Desktop könnte ihr Ergebnis als feste, auf dem Handy schreibgeschützte Liste weitergeben.
 - Richtige Sortierung auch bei anderen Schriften wie Kyrillisch (Russisch): Russische Lieder, Alben
   und Interpreten stehen heute am Ende der Liste und fangen dort ohne Hinweis noch einmal bei „А“ an.
   Sie sollen in eine gemeinsame Liste einsortiert werden, zum Beispiel nach Umschrift, also „Кино“ unter K.

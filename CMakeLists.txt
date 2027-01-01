@@ -737,6 +737,7 @@ set(SOURCES
   src/playlist/playlistlistview.cpp
   src/playlist/playlistmanagerinterface.cpp
   src/playlist/playlistmanager.cpp
+  src/playlist/playlistsync.cpp
   src/playlist/playlistsaveoptionsdialog.cpp
   src/playlist/playlistsequence.cpp
   src/playlist/playlisttabbar.cpp
@@ -966,6 +967,8 @@ set(SOURCES
   src/sync/resumesyncmodule.cpp
   src/sync/titlestats.cpp
   src/sync/titlesyncmodule.cpp
+  src/sync/syncplaylists.cpp
+  src/sync/playlistsyncmodule.cpp
   src/sync/resumesync.cpp
   src/sync/syncsettingspage.cpp
 
@@ -1138,6 +1141,7 @@ set(HEADERS
   src/playlist/playlistlistsortfiltermodel.h
   src/playlist/playlistmanagerinterface.h
   src/playlist/playlistmanager.h
+  src/playlist/playlistsync.h
   src/playlist/playlistsaveoptionsdialog.h
   src/playlist/playlistsequence.h
   src/playlist/playlisttabbar.h
@@ -1324,6 +1328,8 @@ set(HEADERS
   src/sync/tagchangejournal.h
   src/sync/tagsyncmodule.h
   src/sync/tagsyncdialog.h
+  src/sync/localplaylists.h
+  src/sync/playlistsyncmodule.h
   src/sync/resumesync.h
   src/sync/syncsettingspage.h
 

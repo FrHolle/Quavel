@@ -35,6 +35,7 @@
 #include <QFuture>
 #include <QList>
 #include <QMap>
+#include <QHash>
 #include <QSet>
 #include <QMultiMap>
 #include <QMultiHash>
@@ -338,6 +339,12 @@ class Playlist : public QAbstractListModel {
   // The other tags are read from the file when writing, so tags changed in the file since the song was added to the playlist are not overwritten.
   // Returns false when the song is not a local file, or the value can't be set for the column.
   bool SaveColumnValue(const QModelIndex &idx, const Column column, const QVariant &value);
+
+  // Brings the playlist to these items in this order, for changes from another device. Items that are in it already are kept, so the current
+  // track goes on, others are new. This is not undoable.
+  void SetItemsWithoutUndo(const PlaylistItemPtrList &new_items);
+  // Gives items other ids. By the current id.
+  void SetItemUuids(const QHash<QUuid, QUuid> &uuids);
 
   // Saves the changes waiting for the save timer now, used when exiting, since the timer would fire after the playlist backend exited.
   // Changes made while restoring are saved when the playlist is restored, wait for RestoreDone() when is_restoring() is true.

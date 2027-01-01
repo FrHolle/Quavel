@@ -2374,6 +2374,43 @@ void Playlist::RemoveItemsWithoutUndo(const QList<int> &indicesIn) {
 
 }
 
+void Playlist::SetItemsWithoutUndo(const PlaylistItemPtrList &new_items) {
+
+  QSet<const PlaylistItem*> kept;
+  for (const PlaylistItemPtr &item : new_items) kept.insert(&*item);
+  QList<int> removed_rows;
+  QSet<const PlaylistItem*> existing;
+  for (int row = 0; row < items_.count(); ++row) {
+    const PlaylistItem *item = &*items_.at(row);
+    if (kept.contains(item)) existing.insert(item);
+    else removed_rows << row;
+  }
+  // Also clears the undo stack, its commands have the old rows.
+  RemoveItemsWithoutUndo(removed_rows);
+
+  PlaylistItemPtrList added;
+  for (const PlaylistItemPtr &item : new_items) {
+    if (!existing.contains(&*item)) added << item;
+  }
+  InsertItemsWithoutUndo(added, -1);
+  if (items_ != new_items) ReOrderWithoutUndo(new_items);
+
+}
+
+void Playlist::SetItemUuids(const QHash<QUuid, QUuid> &uuids) {
+
+  PlaylistItemPtrList items;
+  for (auto it = uuids.constBegin(); it != uuids.constEnd(); ++it) {
+    const PlaylistItemPtr item = items_by_uuid_.take(it.key());
+    if (!item) continue;
+    item->set_uuid(it.value());
+    items << item;
+  }
+  for (const PlaylistItemPtr &item : std::as_const(items)) items_by_uuid_.insert(item->uuid(), item);
+  if (!items.isEmpty()) ScheduleSave();
+
+}
+
 bool Playlist::removeRows(const int row, const int count, const QModelIndex &parent) {
 
   Q_UNUSED(parent);

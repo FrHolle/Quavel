@@ -197,6 +197,58 @@ changes a small file.
 Both apps check these rules with the same cases,
 `tests/data/sync/title-stats.json`.
 
+### Playlists
+
+`playlists-0` to `playlists-f`, format `strawberrytag-sync-playlists`.
+
+```json
+{"lists": [
+  {"id": "<uuid>", "name": "Road", "t": "<clock>"},
+  {"id": "<uuid>", "name": "Old", "deleted": true, "t": "<clock>"}],
+ "items": [
+  {"list": "<uuid>", "id": "<uuid>", "pos": "V4kQ9", "song": <song reference>, "t": "<clock>"},
+  {"list": "<uuid>", "id": "<uuid>", "deleted": true, "t": "<clock>"}]}
+```
+
+- Ids are UUIDs in lower case with hyphens and without braces. The first hex
+  digit of the id is the one of the file, for an item the one of its own `id`.
+- The head of a list and each item count on their own: the highest `t` of all
+  devices wins and replaces the whole entry. Changes of two devices at
+  different songs of a playlist are both kept.
+- A device only writes entries it has changed last, with its own device id in
+  `t`. When another device changes one later, it leaves the files of the first.
+  A reader leaves out entries with the device id of another device, and goes on
+  using the last entry it has read when one isn't in a file anymore.
+- A `t` more than 24 hours ahead is left out until its time has come. Damaged
+  entries are left out, the rest of the file counts.
+- **Order:** by `pos`, then by `id`. `pos` is a fraction with the digits
+  `0-9A-Za-z` in this order, compared as ASCII text, without zeros at the end,
+  at most 200 digits. There is always room between two different ones, so only
+  a moved item gets a new `pos`. New items at the end start at a random
+  distance, so songs that two devices add at the same time are not mixed.
+- **Deleted lists:** a list is there when its head isn't deleted, or when one
+  of its items (also a deleted one) was changed after that. Then it has all
+  items that were not deleted one by one.
+- `joined` in a head: made from a playlist that was there before the sync was
+  turned on. When another list has the same name and the same songs in the same
+  order, the one with `joined` goes, of two with `joined` the one with the
+  higher `id`. Its head is then deleted and has the id of the other in `into`.
+- **Favorites:** the list `favorites` has no head and can't be deleted. A song
+  that is in it more than once is shown once, and removed with all its items.
+- A song that is missing on a device stays in the list. Only what the user
+  removes gets `deleted`.
+- Songs that are not files, like radio stations, are not synced.
+- **Cleaning up:** a device removes its own deleted entries after 365 days, when
+  no other device has the entry in its files anymore. Entries that are not in
+  the file of their device anymore are forgotten after 365 days, deleted ones
+  after 395. A device that didn't sync for more than 365 days forgets them right
+  away, after it has read all files.
+- Lists deleted on all devices can be brought back for 30 days: a head with a
+  new `t` and without `deleted`.
+
+Both apps check these rules with the same cases,
+`tests/data/sync/playlists.json`.
+
 ## Clock
 
 `t` = `<milliseconds since the epoch, 13 digits>-<counter, at least 4

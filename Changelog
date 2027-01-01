@@ -6,6 +6,7 @@ Quavel 5.6.5 (unreleased):
 
   Enhancements:
     * Ratings and play counts can be synced with other devices through the sync folder. The newest rating counts, the plays of all devices are added up. Off by default, and a preview shows what would change before anything is synced
+    * Playlists with a star can be synced too. Changes of several devices are put together, and when one is deleted it is asked whether only here or on all devices. Removed playlists can be brought back in the settings
 
   Bugfixes:
     * The next track always starts after seeking close to the end of a track, in rare cases playback stopped at the end of the track, and the program could hang
@@ -25,6 +26,7 @@ Quavel Android (unreleased):
     * Songs can be rated with stars, in the player and for several songs at once in the library
     * Plays are counted when a song played to the end. The songs can be sorted by rating and by how often they were played
     * Ratings and play counts can be synced with the desktop and other phones through the sync folder. Off by default, a preview shows what would change
+    * The favorites and playlists can be synced too. Songs that are missing on the device stay in their place, and deleted playlists can be brought back
 
   Bugfixes:
     * Animated AVIF covers keep playing instead of stopping after a while

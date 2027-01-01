@@ -190,6 +190,12 @@ zum Ende lief, nicht eine A-B-Schleife, Hörwerke oder Titel vom Server
 (`sync/TitleStore.kt`). Auf der Seite des Abgleichs lässt sich beides mit
 anderen Geräten abgleichen; vor dem ersten Mal zeigt eine Vorschau, was sich ändert.
 
+**Playlists abgleichen:** Auf derselben Seite, mit derselben Vorschau: die Favoriten und
+alle eigenen Playlists, am Desktop die mit Stern. Titel, die auf dem Gerät fehlen,
+bleiben ausgegraut an ihrer Stelle. Beim Löschen einer abgeglichenen Playlist gibt es
+die Wahl „Nur hier“ oder „Auf allen Geräten“; entfernte Playlists lassen sich auf der
+Seite des Abgleichs zurückholen (`sync/PlaylistSyncModule.kt`, `sync/SyncPlaylists.kt`).
+
 **Eigener Server (optional, aus):** In den Einstellungen (Zahnrad) unter „Eigener Server“
 einen Server mit Subsonic-Schnittstelle einrichten.
 Hat der Server ein eigenes „Subsonic API password“, dieses aus den Einstellungen nehmen,

@@ -55,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -86,6 +87,7 @@ import strawberrytag.android.data.PlaylistMatcher
 import strawberrytag.android.data.PlaylistStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.data.formatDuration
+import strawberrytag.android.sync.AppSync
 import strawberrytag.android.uiText
 
 @Composable
@@ -185,7 +187,21 @@ private fun PlaylistMenu(list: LocalPlaylist, matcher: PlaylistMatcher, expanded
         }
     }
     if (renaming) NameDialog(stringResource(R.string.playlist_rename_title), list.name, stringResource(R.string.playlist_rename), { renaming = false; store.rename(list.id, it) }) { renaming = false }
-    if (deleting) AlertDialog(
+    val synced by AppSync.playlistSync.collectAsState()
+    if (deleting && list.id in synced.synced) AlertDialog(
+        onDismissRequest = { deleting = false },
+        title = { Text(stringResource(R.string.playlist_delete_title, title)) },
+        text = { Text(stringResource(R.string.playlist_delete_synced_text)) },
+        // Untereinander, sonst brechen die Beschriftungen auf schmalen Anzeigen um.
+        confirmButton = {
+            Column(horizontalAlignment = Alignment.End) {
+                TextButton(onClick = { deleting = false; AppSync.deletePlaylist(list.id, everywhere = false) }) { Text(stringResource(R.string.playlist_delete_here)) }
+                TextButton(onClick = { deleting = false; AppSync.deletePlaylist(list.id, everywhere = true) }) { Text(stringResource(R.string.playlist_delete_everywhere)) }
+                TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.cancel)) }
+            }
+        },
+    )
+    else if (deleting) AlertDialog(
         onDismissRequest = { deleting = false },
         title = { Text(stringResource(R.string.playlist_delete_title, title)) },
         text = { Text(stringResource(R.string.playlist_delete_text)) },

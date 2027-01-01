@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -23,15 +24,21 @@ import strawberrytag.android.TextException
 import strawberrytag.android.data.PlaylistEdits.edit
 import strawberrytag.android.data.PlaylistEdits.refreshed
 import strawberrytag.android.data.PlaylistEdits.withFavorites
+import strawberrytag.android.data.PlaylistEdits.withIds
+import strawberrytag.android.sync.PlaylistAccess
 
 /** Playlists auf dem Gerät und die Favoriten, in `playlists.json` im App-Speicher. Jede Änderung wird sofort geschrieben. */
-class PlaylistStore private constructor(private val context: Context) {
+class PlaylistStore private constructor(private val context: Context) : PlaylistAccess {
     private val file = AtomicFile(File(context.filesDir, FILE_NAME))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writing = Mutex()
     private var read = false
     private val _lists = MutableStateFlow(emptyList<LocalPlaylist>().withFavorites())
-    val lists: StateFlow<List<LocalPlaylist>> = _lists.asStateFlow()
+    override val lists: StateFlow<List<LocalPlaylist>> = _lists.asStateFlow()
+    /** So steht es in der Datei. */
+    private var written: List<LocalPlaylist>? = null
+    @Volatile override var lost = false
+        private set
 
     init {
         scope.launch { change { it } }
@@ -97,30 +104,59 @@ class PlaylistStore private constructor(private val context: Context) {
     private fun change(edit: (List<LocalPlaylist>) -> List<LocalPlaylist>) {
         synchronized(this) {
             readOnce()
-            val new = edit(_lists.value)
+            val new = edit(_lists.value).withIds()
             if (new == _lists.value) return
             _lists.value = new
         }
         scope.launch { writing.withLock { write(_lists.value) } }
     }
 
+    override fun snapshot(): List<LocalPlaylist> = synchronized(this) {
+        change { it }
+        _lists.value
+    }
+
+    override fun replace(old: List<LocalPlaylist>, new: List<LocalPlaylist>): Boolean = synchronized(this) {
+        if (_lists.value !== old) return false
+        if (new !== old) {
+            _lists.value = new
+            scope.launch { writing.withLock { write(_lists.value) } }
+        }
+        true
+    }
+
+    override fun flush(): Boolean = runBlocking {
+        writing.withLock {
+            val lists = _lists.value
+            write(lists)
+            written === lists
+        }
+    }
+
     private fun readOnce() {
         if (read) return
         read = true
         try {
-            if (file.baseFile.exists()) _lists.value = PlaylistFile.fromJson(String(file.readFully(), Charsets.UTF_8)).withFavorites()
+            if (file.baseFile.exists()) {
+                _lists.value = PlaylistFile.fromJson(String(file.readFully(), Charsets.UTF_8)).withFavorites()
+                written = _lists.value
+            } else lost = true
         } catch (e: Exception) {
             Log.w(TAG, "Playlists nicht lesbar", e)
+            lost = true
             // Zur Seite legen statt überschreiben.
             runCatching { file.baseFile.copyTo(File(context.filesDir, "$FILE_NAME.defekt"), overwrite = true) }
         }
     }
 
+    /** Nur mit [writing]. */
     private fun write(lists: List<LocalPlaylist>) {
+        if (written === lists) return
         val out = try { file.startWrite() } catch (e: Exception) { Log.w(TAG, "Playlists nicht schreibbar", e); return }
         try {
             out.write(PlaylistFile.toJson(lists).toByteArray(Charsets.UTF_8))
             file.finishWrite(out)
+            written = lists
         } catch (e: Exception) {
             file.failWrite(out)
             Log.w(TAG, "Playlists nicht schreibbar", e)
