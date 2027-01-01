@@ -291,6 +291,12 @@ keinem der Trennzeichen; Excel und LibreOffice übernehmen ihn unverändert.
   `-DENABLE_AVIF=ON/OFF` und `-DENABLE_JXL=ON/OFF` lassen sie sich ein- oder
   ausschalten. Im Linux-AppImage und ab 1.2.31-tag4.1.1 auch im
   Windows-Installer und im portablen ZIP sind beide enthalten.
+  Ab Werk werden Cover als JPEG gespeichert, das jeder Player anzeigt. Player
+  ohne Unterstützung für AVIF oder JPEG XL zeigen Cover in diesen Formaten
+  nicht an, die Musik ist davon nicht betroffen. In MP4-Dateien werden sie
+  immer als JPEG eingebettet. JPEG-Cover werden beim Speichern als JPEG XL neu
+  komprimiert. Das verlustfreie Umpacken, das JPEG XL dafür bietet, ist
+  zurückgestellt, bis das Format weiter verbreitet ist.
 - **Animierte Cover:** Fertig animierte GIF-, PNG- (APNG), WebP-, AVIF- und
   JPEG-XL-Dateien laufen in der Wiedergabe-Anzeige, in der Kontextansicht und
   im eckigen Cover des Miniplayers, solange der Titel spielt. Das runde Cover
