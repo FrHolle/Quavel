@@ -27,6 +27,7 @@
 #include <QtGlobal>
 #include <QIODevice>
 #include <QByteArray>
+#include <QColorSpace>
 #include <QImage>
 #include <QThread>
 #include <QVariant>
@@ -34,8 +35,10 @@
 #include <jxl/decode.h>
 #include <jxl/encode.h>
 #include <jxl/thread_parallel_runner.h>
+#include <jxl/version.h>
 
 #include "core/logging.h"
+#include "imagecolorspace.h"
 #include "imagelimits.h"
 #include "jxlimagehandler.h"
 
@@ -45,6 +48,8 @@ constexpr int kDefaultQuality = 90;
 // The signature of a bare codestream is 2 bytes, the one of a container 12 bytes.
 constexpr qint64 kPeekSize = 12;
 constexpr size_t kOutputChunkSize = 64 * 1024;
+// Profiles of RGB images are a few kilobytes large, larger ones are ignored.
+constexpr size_t kMaxIccProfileSize = 4 * 1024 * 1024;
 
 struct DecoderDeleter {
   void operator()(JxlDecoder *decoder) const { JxlDecoderDestroy(decoder); }
@@ -170,6 +175,86 @@ void BlendFrame(QImage *canvas, const QImage &frame, const JxlLayerInfo &layer_i
 
 }
 
+// Whether the color space of the image is described without an ICC profile.
+bool HasEncodedProfile(const JxlDecoder *decoder) {
+
+#if JPEGXL_NUMERIC_VERSION >= JPEGXL_COMPUTE_NUMERIC_VERSION(0, 9, 0)
+  return JxlDecoderGetColorAsEncodedProfile(decoder, JXL_COLOR_PROFILE_TARGET_ORIGINAL, nullptr) == JXL_DEC_SUCCESS;
+#else
+  return JxlDecoderGetColorAsEncodedProfile(decoder, nullptr, JXL_COLOR_PROFILE_TARGET_ORIGINAL, nullptr) == JXL_DEC_SUCCESS;
+#endif
+
+}
+
+// The color space of the decoded pixels, invalid for sRGB and for color spaces which are not supported.
+QColorSpace ReadColorSpace(const JxlDecoder *decoder, const JxlBasicInfo &info) {
+
+  // The pixels of grayscale images are decoded as RGB, their profile doesn't fit.
+  if (info.num_color_channels != 3) return QColorSpace();
+
+  size_t icc_size = 0;
+#if JPEGXL_NUMERIC_VERSION >= JPEGXL_COMPUTE_NUMERIC_VERSION(0, 9, 0)
+  if (JxlDecoderGetICCProfileSize(decoder, JXL_COLOR_PROFILE_TARGET_DATA, &icc_size) != JXL_DEC_SUCCESS) return QColorSpace();
+#else
+  if (JxlDecoderGetICCProfileSize(decoder, nullptr, JXL_COLOR_PROFILE_TARGET_DATA, &icc_size) != JXL_DEC_SUCCESS) return QColorSpace();
+#endif
+  if (icc_size == 0 || icc_size > kMaxIccProfileSize) return QColorSpace();
+
+  QByteArray icc_profile(static_cast<qsizetype>(icc_size), Qt::Uninitialized);
+  uint8_t *icc_data = reinterpret_cast<uint8_t*>(icc_profile.data());
+#if JPEGXL_NUMERIC_VERSION >= JPEGXL_COMPUTE_NUMERIC_VERSION(0, 9, 0)
+  if (JxlDecoderGetColorAsICCProfile(decoder, JXL_COLOR_PROFILE_TARGET_DATA, icc_data, icc_size) != JXL_DEC_SUCCESS) return QColorSpace();
+#else
+  if (JxlDecoderGetColorAsICCProfile(decoder, nullptr, JXL_COLOR_PROFILE_TARGET_DATA, icc_data, icc_size) != JXL_DEC_SUCCESS) return QColorSpace();
+#endif
+
+  const QColorSpace color_space = QColorSpace::fromIccProfile(icc_profile);
+
+  return ImageColorSpace::NeedsProfile(color_space) ? color_space : QColorSpace();
+
+}
+
+// Describes the color space for the encoder, returns false when only an ICC profile can describe it.
+bool ColorEncodingFromColorSpace(const QColorSpace &color_space, JxlColorEncoding *color_encoding) {
+
+  JxlColorEncodingSetToSRGB(color_encoding, JXL_FALSE);
+
+  switch (color_space.primaries()) {
+    case QColorSpace::Primaries::SRgb:
+      break;
+    case QColorSpace::Primaries::DciP3D65:
+      color_encoding->primaries = JXL_PRIMARIES_P3;
+      break;
+    case QColorSpace::Primaries::AdobeRgb:
+      color_encoding->primaries = JXL_PRIMARIES_CUSTOM;
+      color_encoding->primaries_red_xy[0] = 0.64;
+      color_encoding->primaries_red_xy[1] = 0.33;
+      color_encoding->primaries_green_xy[0] = 0.21;
+      color_encoding->primaries_green_xy[1] = 0.71;
+      color_encoding->primaries_blue_xy[0] = 0.15;
+      color_encoding->primaries_blue_xy[1] = 0.06;
+      break;
+    default:
+      return false;
+  }
+
+  switch (color_space.transferFunction()) {
+    case QColorSpace::TransferFunction::SRgb:
+      return true;
+    case QColorSpace::TransferFunction::Linear:
+      color_encoding->transfer_function = JXL_TRANSFER_FUNCTION_LINEAR;
+      return true;
+    case QColorSpace::TransferFunction::Gamma:
+      if (color_space.gamma() < 1.0F) return false;
+      color_encoding->transfer_function = JXL_TRANSFER_FUNCTION_GAMMA;
+      color_encoding->gamma = 1.0 / static_cast<double>(color_space.gamma());
+      return true;
+    default:
+      return false;
+  }
+
+}
+
 }  // namespace
 
 struct JxlImageHandler::ReadState {
@@ -289,7 +374,7 @@ bool JxlImageHandler::StartDecoder() const {
     return false;
   }
 
-  if (JxlDecoderSubscribeEvents(state.decoder.get(), JXL_DEC_BASIC_INFO | JXL_DEC_FRAME | JXL_DEC_FULL_IMAGE) != JXL_DEC_SUCCESS) {
+  if (JxlDecoderSubscribeEvents(state.decoder.get(), JXL_DEC_BASIC_INFO | JXL_DEC_COLOR_ENCODING | JXL_DEC_FRAME | JXL_DEC_FULL_IMAGE) != JXL_DEC_SUCCESS) {
     return false;
   }
 
@@ -328,6 +413,16 @@ bool JxlImageHandler::read(QImage *image) {
   for (;;) {
     const JxlDecoderStatus status = JxlDecoderProcessInput(decoder);
     switch (status) {
+      case JXL_DEC_COLOR_ENCODING:
+        // A lossy image with an ICC profile the decoder can't describe would be decoded as linear RGB, which is too dark and has too few steps with 8 bit.
+        if (!info.uses_original_profile && !HasEncodedProfile(decoder)) {
+          JxlColorEncoding color_encoding;
+          JxlColorEncodingSetToSRGB(&color_encoding, info.num_color_channels == 1 ? JXL_TRUE : JXL_FALSE);
+          if (JxlDecoderSetPreferredColorProfile(decoder, &color_encoding) != JXL_DEC_SUCCESS) {
+            qLog(Warning) << "Could not set the color profile for decoding JPEG XL image";
+          }
+        }
+        break;
       case JXL_DEC_FRAME:{
         JxlFrameHeader frame_header{};
         if (JxlDecoderGetFrameHeader(decoder, &frame_header) != JXL_DEC_SUCCESS) {
@@ -404,6 +499,10 @@ bool JxlImageHandler::read(QImage *image) {
         state.next_delay = qMax(kMinFrameDelayMs, state.frame_delay);
         if (!info.have_animation || state.last_frame) state.finished = true;
         *image = info.alpha_bits > 0 ? rgba_image : rgba_image.convertToFormat(QImage::Format_RGB32);
+        {
+          const QColorSpace color_space = ReadColorSpace(decoder, info);
+          if (color_space.isValid()) image->setColorSpace(color_space);
+        }
         return true;
       case JXL_DEC_SUCCESS:
         state.finished = true;
@@ -471,8 +570,30 @@ bool JxlImageHandler::write(const QImage &image) {
   if (image.isNull() || !device()) return false;
   if (!ImageLimits::SizeAllowed(static_cast<quint64>(image.width()), static_cast<quint64>(image.height()))) return false;
 
-  const bool has_alpha = image.hasAlphaChannel();
-  const QImage rgb_image = image.convertToFormat(has_alpha ? QImage::Format_RGBA8888 : QImage::Format_RGB888);
+  const bool lossless = quality_ >= 100;
+
+  QImage source_image = image;
+  JxlColorEncoding color_encoding;
+  JxlColorEncodingSetToSRGB(&color_encoding, JXL_FALSE);
+  QByteArray icc_profile;
+  if (ImageColorSpace::NeedsProfile(image.colorSpace()) && !ColorEncodingFromColorSpace(image.colorSpace(), &color_encoding)) {
+    JxlColorEncodingSetToSRGB(&color_encoding, JXL_FALSE);
+    if (lossless) {
+      icc_profile = image.colorSpace().iccProfile();
+    }
+    else {
+      // Decoders can't give back the colors of a lossy image in any ICC profile, Display P3 keeps more colors than sRGB.
+      const QColorSpace display_p3(QColorSpace::DisplayP3);
+      const QImage converted_image = image.convertedToColorSpace(display_p3);
+      if (!converted_image.isNull()) {
+        source_image = converted_image;
+        ColorEncodingFromColorSpace(display_p3, &color_encoding);
+      }
+    }
+  }
+
+  const bool has_alpha = source_image.hasAlphaChannel();
+  const QImage rgb_image = source_image.convertToFormat(has_alpha ? QImage::Format_RGBA8888 : QImage::Format_RGB888);
   if (rgb_image.isNull()) return false;
 
   std::unique_ptr<JxlEncoder, EncoderDeleter> encoder(JxlEncoderCreate(nullptr));
@@ -482,8 +603,6 @@ bool JxlImageHandler::write(const QImage &image) {
   if (runner && JxlEncoderSetParallelRunner(encoder.get(), JxlThreadParallelRunner, runner.get()) != JXL_ENC_SUCCESS) {
     return false;
   }
-
-  const bool lossless = quality_ >= 100;
 
   JxlBasicInfo info;
   JxlEncoderInitBasicInfo(&info);
@@ -496,9 +615,13 @@ bool JxlImageHandler::write(const QImage &image) {
   info.uses_original_profile = lossless ? JXL_TRUE : JXL_FALSE;
   if (JxlEncoderSetBasicInfo(encoder.get(), &info) != JXL_ENC_SUCCESS) return false;
 
-  JxlColorEncoding color_encoding;
-  JxlColorEncodingSetToSRGB(&color_encoding, JXL_FALSE);
-  if (JxlEncoderSetColorEncoding(encoder.get(), &color_encoding) != JXL_ENC_SUCCESS) return false;
+  if (icc_profile.isEmpty()) {
+    if (JxlEncoderSetColorEncoding(encoder.get(), &color_encoding) != JXL_ENC_SUCCESS) return false;
+  }
+  else if (JxlEncoderSetICCProfile(encoder.get(), reinterpret_cast<const uint8_t*>(icc_profile.constData()), static_cast<size_t>(icc_profile.size())) != JXL_ENC_SUCCESS) {
+    qLog(Error) << "Could not set the color profile for JPEG XL";
+    return false;
+  }
 
   JxlEncoderFrameSettings *frame_settings = JxlEncoderFrameSettingsCreate(encoder.get(), nullptr);
   if (!frame_settings) return false;

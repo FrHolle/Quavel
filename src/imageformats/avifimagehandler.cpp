@@ -22,6 +22,7 @@
 #include <QtGlobal>
 #include <QIODevice>
 #include <QByteArray>
+#include <QColorSpace>
 #include <QImage>
 #include <QSize>
 #include <QThread>
@@ -30,6 +31,7 @@
 #include <avif/avif.h>
 
 #include "core/logging.h"
+#include "imagecolorspace.h"
 #include "imagelimits.h"
 #include "avifimagehandler.h"
 
@@ -57,6 +59,22 @@ int ThreadCount() {
 
 // Images shown shorter than this are shown this long, like browsers do, so a broken sequence can't keep the processor busy.
 constexpr int kMinFrameDelayMs = 20;
+
+// The color space of a decoded image, invalid for sRGB and for color spaces which are not supported.
+QColorSpace ReadColorSpace(const avifImage *image) {
+
+  QColorSpace color_space;
+  // An ICC profile comes before the color description.
+  if (image->icc.size > 0) {
+    color_space = QColorSpace::fromIccProfile(QByteArray(reinterpret_cast<const char*>(image->icc.data), static_cast<qsizetype>(image->icc.size)));
+  }
+  else if (image->colorPrimaries == AVIF_COLOR_PRIMARIES_SMPTE432 && image->transferCharacteristics == AVIF_TRANSFER_CHARACTERISTICS_SRGB) {
+    color_space = QColorSpace(QColorSpace::DisplayP3);
+  }
+
+  return ImageColorSpace::NeedsProfile(color_space) ? color_space : QColorSpace();
+
+}
 
 }  // namespace
 
@@ -197,6 +215,8 @@ bool AvifImageHandler::read(QImage *image) {
   state.next_delay = static_cast<int>(qBound(static_cast<double>(kMinFrameDelayMs), duration_ms + 0.5, 60000.0));
 
   *image = avif_image->alphaPlane ? rgba_image : rgba_image.convertToFormat(QImage::Format_RGB32);
+  const QColorSpace color_space = ReadColorSpace(avif_image);
+  if (color_space.isValid()) image->setColorSpace(color_space);
 
   return true;
 
@@ -260,6 +280,25 @@ bool AvifImageHandler::write(const QImage &image) {
   avif_image->transferCharacteristics = AVIF_TRANSFER_CHARACTERISTICS_SRGB;
   avif_image->matrixCoefficients = AVIF_MATRIX_COEFFICIENTS_BT601;
   avif_image->yuvRange = AVIF_RANGE_FULL;
+
+  const QColorSpace color_space = image.colorSpace();
+  if (ImageColorSpace::NeedsProfile(color_space)) {
+    if (color_space == QColorSpace(QColorSpace::DisplayP3)) {
+      avif_image->colorPrimaries = AVIF_COLOR_PRIMARIES_SMPTE432;
+    }
+    else {
+      const QByteArray icc_profile = color_space.iccProfile();
+      if (!icc_profile.isEmpty()) {
+        const avifResult icc_result = avifImageSetProfileICC(avif_image.get(), reinterpret_cast<const uint8_t*>(icc_profile.constData()), static_cast<size_t>(icc_profile.size()));
+        if (icc_result != AVIF_RESULT_OK) {
+          qLog(Error) << "Could not set the color profile for AVIF:" << avifResultToString(icc_result);
+          return false;
+        }
+        avif_image->colorPrimaries = AVIF_COLOR_PRIMARIES_UNSPECIFIED;
+        avif_image->transferCharacteristics = AVIF_TRANSFER_CHARACTERISTICS_UNSPECIFIED;
+      }
+    }
+  }
 
   avifRGBImage rgb;
   avifRGBImageSetDefaults(&rgb, avif_image.get());

@@ -25,6 +25,7 @@
 #include <QByteArray>
 #include <QString>
 #include <QColor>
+#include <QColorSpace>
 #include <QImage>
 #include <QImageReader>
 #include <QBuffer>
@@ -183,6 +184,57 @@ TEST_P(CoverImageFormatsTest, EmbeddedCoverWithoutFormatIsConvertedToJpeg) {
   AlbumCoverTagData cover;
   ASSERT_TRUE(CoverTagReader::LoadAlbumCoverTagData(u"test.flac"_s, SaveTagCoverData(data), cover).success());
   EXPECT_EQ(u"image/jpeg"_s, cover.mimetype);
+
+}
+
+// Covers with more colors than sRGB keep their colors, also when the image is saved in another format later.
+TEST_P(CoverImageFormatsTest, WideColorsAreKept) {
+
+  const QColorSpace srgb(QColorSpace::SRgb);
+  const QColorSpace pro_photo(QColorSpace::ProPhotoRgb);
+
+  for (const QColorSpace::NamedColorSpace named_color_space : { QColorSpace::DisplayP3, QColorSpace::AdobeRgb, QColorSpace::ProPhotoRgb }) {
+    for (const int quality : { 90, 100 }) {
+      SCOPED_TRACE(QStringLiteral("color space %1 quality %2").arg(static_cast<int>(named_color_space)).arg(quality).toStdString());
+
+      // The colors in ProPhoto RGB are also in the other color spaces.
+      QImage image(64, 48, QImage::Format_RGB32);
+      image.fill(named_color_space == QColorSpace::ProPhotoRgb ? QColor(170, 70, 50) : QColor(230, 40, 40));
+      image.setColorSpace(QColorSpace(named_color_space));
+
+      const QByteArray data = ImageUtils::SaveImageToData(image, GetParam(), quality);
+      ASSERT_FALSE(data.isEmpty());
+      QImage decoded_image;
+      ASSERT_TRUE(decoded_image.loadFromData(data));
+      EXPECT_TRUE(decoded_image.colorSpace().isValid());
+      EXPECT_NE(srgb, decoded_image.colorSpace());
+
+      // Compared in a color space that has all the colors.
+      const QColor expected_color = image.convertedToColorSpace(pro_photo).pixelColor(32, 24);
+      const QColor color = decoded_image.convertedToColorSpace(pro_photo).pixelColor(32, 24);
+      EXPECT_NEAR(expected_color.red(), color.red(), 4);
+      EXPECT_NEAR(expected_color.green(), color.green(), 4);
+      EXPECT_NEAR(expected_color.blue(), color.blue(), 4);
+    }
+  }
+
+}
+
+// Usual covers are written the same with and without the sRGB profile.
+TEST_P(CoverImageFormatsTest, SrgbCoversHaveNoProfile) {
+
+  // The WebP plugin of Qt writes every profile.
+  if (GetParam() == u"webp"_s) GTEST_SKIP();
+
+  QImage image = MakeImage(false);
+  const QByteArray data = ImageUtils::SaveImageToData(image, GetParam(), 90);
+  ASSERT_FALSE(data.isEmpty());
+  image.setColorSpace(QColorSpace(QColorSpace::SRgb));
+  EXPECT_EQ(data, ImageUtils::SaveImageToData(image, GetParam(), 90));
+
+  QImage decoded_image;
+  ASSERT_TRUE(decoded_image.loadFromData(data));
+  EXPECT_FALSE(decoded_image.colorSpace().isValid());
 
 }
 
