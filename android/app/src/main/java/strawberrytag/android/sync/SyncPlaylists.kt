@@ -236,6 +236,8 @@ class SyncPlaylists(
             val key = key(register)
             seen += key
             val old = known[key]
+            // Eine Datei könnte immer wieder neue Einträge bringen, die alten bleiben eine Weile.
+            if (old == null && known.size >= MAX_DEVICE_ROWS) continue
             if (old != null && old.goneMs == 0L && register.time <= old.register.time) continue
             val row = PlaylistStorage.Row(device, if (old == null || register.time > old.register.time) register else old.register)
             known[key] = row
@@ -537,6 +539,7 @@ class SyncPlaylists(
         const val KEEP_DELETIONS_MS = 365 * DAY_MS
         private const val MAX_LISTS = 1000
         private const val MAX_ITEMS = 20_000
+        private const val MAX_DEVICE_ROWS = 500_000
         private const val MAX_OWN_POSITION_LENGTH = 64
 
         /** `playlists-0` bis `playlists-f`. */

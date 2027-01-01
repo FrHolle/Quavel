@@ -138,6 +138,7 @@ class AvifFrames private constructor(
         val bitmap = buffers.next()
         val result = if (index == 0) decoder.nthFrame(0, bitmap) else decoder.nextFrame(bitmap)
         check(result == 0) { "AVIF: $result" }
+        check(SystemClock.uptimeMillis() - startedAt < MAX_FRAME_MS)
         val seconds = decoder.frameDurations.getOrElse(index) { 0.0 }
         return FrameSource.Frame(bitmap, clock.next(startedAt, FrameClock.limit((seconds * 1000).toLong())))
     }
@@ -149,12 +150,15 @@ class AvifFrames private constructor(
     }
 
     companion object {
+        private const val MAX_FRAMES = 10_000
+        private const val MAX_FRAME_MS = 5000L
+
         fun open(data: ByteArray, maxEdge: Int): AvifFrames? {
             val buffer = ByteBuffer.allocateDirect(data.size).put(data).apply { rewind() }
             val decoder = AvifDecoder.create(buffer, 2) ?: return null
             var source: AvifFrames? = null
             try {
-                if (decoder.frameCount > 1 && AnimatedImage.playable(decoder.width, decoder.height, data.size)) {
+                if (decoder.frameCount in 2..MAX_FRAMES && AnimatedImage.playable(decoder.width, decoder.height, data.size)) {
                     val (w, h) = AnimatedImage.targetSize(decoder.width, decoder.height, maxEdge)
                     source = AvifFrames(decoder, buffer, w, h)
                 }

@@ -33,6 +33,7 @@ Quavel Android (unreleased):
 
   Bugfixes:
     * Animated AVIF covers keep playing instead of stopping after a while
+    * Damaged or very large files in the sync folder and covers are handled more robustly
 
 Quavel Android 1.0.0 (2026.12.31):
 

@@ -17,13 +17,18 @@ object OwnStation {
         return station(name.ifBlank { entry.name }, entry.address, entry.address.isHls)
     }
 
+    /** Jeder Abruf kann bis zum Abbruch dauern, mehr Senderdateien auf einmal wären ein Dauerlauf. */
+    internal const val MAX_IMPORT_FETCHES = 100
+
     /** [failed]: Einträge, deren Senderdatei sich nicht lesen ließ. */
     data class Imported(val stations: List<RadioStation>, val failed: Int)
 
     /** Ausgewählte Einträge einer Datei. Nur wer selbst auf eine Senderdatei zeigt, braucht einen Abruf. */
     suspend fun import(entries: List<StationFile.Entry>, fetch: suspend (String) -> ByteArray? = RadioHttp::stationFile): Imported {
+        var fetches = 0
         val stations = entries.mapNotNull { entry ->
             if (!entry.address.isStationFile) return@mapNotNull station(entry.name, entry.address, entry.hls).copy(image = entry.image)
+            if (++fetches > MAX_IMPORT_FETCHES) return@mapNotNull null
             try {
                 create(entry.name, entry.address.url, fetch).let { it.copy(image = entry.image, upgraded = it.upgraded || entry.address.upgraded) }
             } catch (_: RadioException) {

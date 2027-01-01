@@ -79,4 +79,16 @@ class OwnStationTest {
         for (type in listOf("audio/mpeg", "audio/aacp; charset=x", "application/ogg")) assertTrue(type, RadioHttp.isAudio(type))
         for (type in listOf(null, "", "audio/x-mpegurl", "audio/x-scpls", "application/pls+xml", "text/html")) assertFalse(type, RadioHttp.isAudio(type))
     }
+
+    @Test
+    fun importLimitsTheRequests() {
+        val lines = (1..150).joinToString("\n") { "https://r$it.example/a.pls" }
+        var fetches = 0
+        val result = runBlocking {
+            OwnStation.import(StationFile.read(lines.toByteArray())) { fetches++; "[playlist]\nFile1=https://ton$fetches.example/\n".toByteArray() }
+        }
+        assertEquals(OwnStation.MAX_IMPORT_FETCHES, fetches)
+        assertEquals(OwnStation.MAX_IMPORT_FETCHES, result.stations.size)
+        assertEquals(50, result.failed)
+    }
 }

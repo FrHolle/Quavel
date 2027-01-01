@@ -46,9 +46,12 @@ class RadioException(val reason: Reason) : java.io.IOException(reason.name) {
     enum class Reason { BAD_ADDRESS, NO_HTTPS, NOT_FOUND, TOO_LARGE, UNREACHABLE, BAD_RESPONSE, NOT_WRITABLE }
 }
 
+/** Unsichtbar oder ändert die Richtung der Schrift, ein Name sähe damit anders aus, als er ist. Die Verbinder in Emojis und Schriften bleiben. */
+private fun isHidden(c: Char) = c.category == CharCategory.FORMAT && c != '\u200C' && c != '\u200D' && !c.isSurrogate()
+
 /** Eine Zeile ohne Steuerzeichen, höchstens [max] Zeichen, ohne ein Emoji in der Mitte zu teilen. */
 internal fun oneLine(text: String, max: Int): String {
-    val clean = text.map { if (it.isISOControl() || it.isWhitespace()) ' ' else it }.joinToString("").trim().replace(Regex(" {2,}"), " ")
+    val clean = text.filterNot(::isHidden).map { if (it.isISOControl() || it.isWhitespace()) ' ' else it }.joinToString("").trim().replace(Regex(" {2,}"), " ")
     if (clean.length <= max) return clean
     val end = if (clean[max - 1].isHighSurrogate()) max - 1 else max
     return clean.substring(0, end).trimEnd()

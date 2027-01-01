@@ -83,4 +83,11 @@ class RadioListTest {
         assertEquals("a", RadioStation.idOf("radio:a"))
         for (id in listOf("", "radio:", "42", "-7", "Radio:a")) assertEquals(id, null, RadioStation.idOf(id))
     }
+
+    @Test
+    fun storedHomepageMustBeAWebAddress() {
+        fun homepage(text: String) = stationFromJson(own.copy(homepage = text).toJson())!!.homepage
+        assertEquals("https://radio.example/", homepage("http://radio.example/"))
+        for (bad in listOf("javascript:alert(1)", "intent://x#Intent;end", "file:///sdcard/a", "")) assertEquals("", homepage(bad))
+    }
 }

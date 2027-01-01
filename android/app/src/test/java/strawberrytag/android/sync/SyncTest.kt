@@ -377,4 +377,10 @@ class SyncTest {
         // Ohne zweiten Schlüssel sieht der Eintrag aus wie bisher.
         assertFalse(SyncFolder.recordToMap(r.copy(workAlt = "", trackAlt = "")).containsKey("work_alt"))
     }
+
+    @Test fun jsonWithTooManyValuesIsRefused() {
+        assertNotNull(SyncJson.parseObject("{\"a\":[" + "1,".repeat(1000) + "1]}"))
+        assertNull(SyncJson.parseObject("{\"a\":[" + "1,".repeat(SyncJson.MAX_VALUES) + "1]}"))
+        assertNull(SyncJson.parseObject("{\"a\":" + "[".repeat(100_000)))
+    }
 }

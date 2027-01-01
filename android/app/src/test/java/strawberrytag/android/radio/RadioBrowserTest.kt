@@ -150,4 +150,42 @@ class RadioBrowserTest {
         assertTrue(cancelled)
         assertFalse(fake.asked.any { "//b1." in it })
     }
+
+    @Test
+    fun entriesDoNotLeadIntoTheOwnNetwork() {
+        assertTrue(parse(entry(1) { put("url_resolved", "http://192.168.0.1/live") }, entry(2) { put("url_resolved", "https://localhost/") }).isEmpty())
+        assertEquals("", parse(entry(3) { put("favicon", "http://10.0.0.1/reboot") }).single().image)
+    }
+
+    @Test
+    fun deeplyNestedAnswerIsABadResponse() {
+        val fake = Fake(serverList) { "[".repeat(1_000_000) }
+        try {
+            runBlocking { fake.browser.search("x") }
+            fail("Fehler erwartet")
+        } catch (e: RadioException) {
+            assertEquals(Reason.BAD_RESPONSE, e.reason)
+        }
+    }
+
+    @Test
+    fun hiddenCharactersAreRemovedFromNames() {
+        assertEquals("Radio Eins", parse(entry(1) { put("name", "Ra\u202Edio\u200B \u2066Eins\uFEFF") }).single().name)
+        assertEquals("\uD83D\uDC69\u200D\uD83C\uDFA4", RadioStation.cleanName("\uD83D\uDC69\u200D\uD83C\uDFA4"))
+    }
+
+    @Test
+    fun slowAnswerIsAborted() {
+        var ms = 0L
+        val slow = object : java.io.InputStream() {
+            override fun read(): Int { ms += 1000; return 'x'.code }
+            override fun read(b: ByteArray, off: Int, len: Int): Int { b[off] = read().toByte(); return 1 }
+        }
+        try {
+            RadioHttp.TimeLimited(slow, 5000) { ms }.readBytes()
+            fail("Fehler erwartet")
+        } catch (_: java.net.SocketTimeoutException) {
+        }
+        assertEquals(6000, ms)
+    }
 }

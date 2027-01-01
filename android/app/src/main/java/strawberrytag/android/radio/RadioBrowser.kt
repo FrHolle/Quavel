@@ -63,6 +63,9 @@ class RadioBrowser(
                 last = e
             } catch (_: org.json.JSONException) {
                 last = RadioException(RadioException.Reason.BAD_RESPONSE)
+            } catch (_: StackOverflowError) {
+                // org.json liest verschachtelte Werte ohne Grenze für die Tiefe.
+                last = RadioException(RadioException.Reason.BAD_RESPONSE)
             }
         }
         // Beim nächsten Mal die Liste neu holen.
@@ -72,7 +75,7 @@ class RadioBrowser(
 
     private suspend fun servers(): List<String> = lock.withLock {
         if (servers.isEmpty()) {
-            val names = try { parseServers(fetch("https://$ALL_SERVERS/json/servers")) } catch (_: org.json.JSONException) { emptyList() }
+            val names = try { parseServers(fetch("https://$ALL_SERVERS/json/servers")) } catch (_: org.json.JSONException) { emptyList() } catch (_: StackOverflowError) { emptyList() }
             if (names.isEmpty()) throw RadioException(RadioException.Reason.BAD_RESPONSE)
             servers = shuffle(names)
         }
@@ -112,7 +115,8 @@ class RadioBrowser(
             if (EXCLUDED_NAME.containsMatchIn(name) || listOf("url", "url_resolved", "homepage").any { excluded(o.text(it)) }) return null
             // url_resolved ist die Adresse hinter Weiterleitungen und Senderdateien.
             val address = StreamAddress.parse(o.text("url_resolved")) ?: StreamAddress.parse(o.text("url")) ?: return null
-            if (address.isStationFile) return null
+            // Fremde Einträge führen nicht ins eigene Netz; eigene Sender dürfen das.
+            if (address.isStationFile || address.isLocal) return null
             return RadioStation(
                 id = ID_PREFIX + uuid.lowercase(),
                 name = name,
@@ -120,8 +124,8 @@ class RadioBrowser(
                 source = RadioStation.Source.BROWSER,
                 upgraded = address.upgraded,
                 hls = o.optInt("hls") == 1 || address.isHls,
-                homepage = web(o.text("homepage")),
-                image = web(o.text("favicon")),
+                homepage = webAddress(o.text("homepage")),
+                image = webAddress(o.text("favicon"), allowLocal = false),
                 // „UNKNOWN“ heißt, dass die Prüfung nichts erkannt hat.
                 codec = oneLine(o.text("codec"), 20).takeIf { !it.equals("UNKNOWN", ignoreCase = true) }.orEmpty(),
                 bitrate = o.optInt("bitrate").coerceIn(0, 10_000),
@@ -130,12 +134,14 @@ class RadioBrowser(
             )
         }
 
-        private fun web(text: String): String = text.takeIf { it.startsWith("http", ignoreCase = true) }?.let(StreamAddress::parse)?.url.orEmpty()
-
         private fun excluded(url: String): Boolean =
             StreamAddress.parse(url)?.host.orEmpty().let { it == EXCLUDED_HOST || it.endsWith(".$EXCLUDED_HOST") }
     }
 }
+
+/** Eine https-Adresse oder leer. */
+internal fun webAddress(text: String, allowLocal: Boolean = true): String =
+    text.takeIf { it.startsWith("http", ignoreCase = true) }?.let(StreamAddress::parse)?.takeIf { allowLocal || !it.isLocal }?.url.orEmpty()
 
 /** Wie optString, aber leer statt „null“ bei einem JSON-null. */
 internal fun JSONObject.text(name: String): String = if (isNull(name)) "" else optString(name).trim()

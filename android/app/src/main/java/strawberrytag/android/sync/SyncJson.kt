@@ -80,8 +80,12 @@ object SyncJson {
         out.append('"')
     }
 
+    /** Mehr Werte stehen in keiner Sync-Datei. Winzige Werte bräuchten sonst ein Vielfaches der Dateigröße an Speicher. */
+    internal const val MAX_VALUES = 2_000_000
+
     private class Parser(val text: String) {
         var position = 0
+        private var values = 0
 
         fun error(what: String): Nothing = throw IllegalArgumentException("JSON: $what bei Zeichen $position")
 
@@ -91,6 +95,7 @@ object SyncJson {
 
         fun readValue(depth: Int): Any? {
             if (depth > 64) error("zu tief verschachtelt")
+            if (++values > MAX_VALUES) error("zu viele Werte")
             if (position >= text.length) error("unerwartetes Ende")
             return when (val c = text[position]) {
                 '{' -> readObject(depth)

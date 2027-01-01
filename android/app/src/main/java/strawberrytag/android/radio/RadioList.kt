@@ -75,6 +75,7 @@ internal fun RadioStation.toJson(): JSONObject = JSONObject()
 internal fun stationFromJson(o: JSONObject): RadioStation? {
     val id = o.text("id").ifEmpty { return null }
     val address = StreamAddress.parse(o.text("url")) ?: return null
+    if (o.text("source") == RadioStation.Source.BROWSER.key && address.isLocal) return null
     val source = RadioStation.Source.entries.firstOrNull { it.key == o.text("source") } ?: return null
     val tags = o.optJSONArray("tags")
     return RadioStation(
@@ -84,7 +85,7 @@ internal fun stationFromJson(o: JSONObject): RadioStation? {
         source = source,
         upgraded = o.optBoolean("upgraded"),
         hls = o.optBoolean("hls"),
-        homepage = o.text("homepage"),
+        homepage = webAddress(o.text("homepage")),
         image = o.text("image").takeIf { it.startsWith("https://") }.orEmpty(),
         codec = o.text("codec"),
         bitrate = o.optInt("bitrate"),

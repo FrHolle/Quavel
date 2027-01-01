@@ -18,6 +18,9 @@ class StreamAddress private constructor(
 
     val host: String get() = hostOf(url)
 
+    /** Zeigt ohne Namensauflösung erkennbar auf dieses Gerät oder ins eigene Netz. */
+    val isLocal: Boolean get() = isLocalHost(host)
+
     override fun toString() = "StreamAddress"
 
     companion object {
@@ -46,6 +49,26 @@ class StreamAddress private constructor(
         }
 
         fun hostOf(url: String): String = runCatching { URL(url).host }.getOrNull().orEmpty().lowercase().trimEnd('.')
+
+        private val NUMBER = Regex("0x[0-9a-f]*|[0-9]+")
+
+        internal fun isLocalHost(host: String): Boolean {
+            if (host.startsWith('[')) {
+                val address = host.removeSurrounding("[", "]")
+                // Öffentliche IPv6-Adressen beginnen mit 2 oder 3.
+                return !(address.substringBefore(':').length == 4 && address[0] in '2'..'3')
+            }
+            if ('.' !in host || LOCAL_ENDINGS.any { host.endsWith(it) }) return true
+            val parts = host.split('.')
+            if (!parts.all(NUMBER::matches)) return false
+            // Verkürzte, oktale und hexadezimale Schreibweisen nennt kein öffentlicher Sender.
+            val bytes = parts.map { part -> part.toIntOrNull()?.takeIf { it <= 255 && it.toString() == part } ?: return true }
+            if (bytes.size != 4) return true
+            val (a, b) = bytes
+            return a == 0 || a == 10 || a == 127 || a >= 224 || (a == 100 && b in 64..127) || (a == 169 && b == 254) || (a == 172 && b in 16..31) || (a == 192 && b == 168)
+        }
+
+        private val LOCAL_ENDINGS = listOf(".local", ".localhost", ".lan", ".home", ".internal", ".home.arpa", ".fritz.box")
 
         private fun host(raw: String): String? {
             val lower = raw.lowercase()

@@ -54,4 +54,15 @@ class StreamAddressTest {
         // Ein Rechnername ist kein Pfad.
         assertFalse(StreamAddress.parse("https://radio.pls")!!.isStationFile)
     }
+
+    @Test
+    fun knowsAddressesOfTheOwnNetwork() {
+        for (local in listOf(
+            "localhost", "nas", "nas.local", "router.fritz.box", "127.0.0.1", "10.1.2.3", "192.168.1.5:8000", "172.16.0.1", "172.31.9.9", "169.254.1.1",
+            "100.64.0.1", "0.0.0.0", "224.0.0.1", "2130706433", "127.1", "0177.0.0.1", "0x7f.0.0.1", "127.0.0.1.", "[::1]", "[fe80::1]", "[fd00::1]", "[::ffff:127.0.0.1]",
+        )) assertTrue(local, StreamAddress.parse("http://$local/live")!!.isLocal)
+        for (public in listOf("radio.example", "8.8.8.8", "172.32.0.1", "192.169.1.1", "100.128.0.1", "10.radio.example", "[2001:db8::1]")) {
+            assertFalse(public, StreamAddress.parse("http://$public/live")!!.isLocal)
+        }
+    }
 }

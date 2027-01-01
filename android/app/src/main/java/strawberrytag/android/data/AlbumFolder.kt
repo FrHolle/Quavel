@@ -42,6 +42,8 @@ object AlbumFolder {
     /** Mehr Bilder werden für den Größenvergleich nicht gelesen, etwa in einem Ordner mit eingescannten Heften. */
     private const val MAX_COMPARED = 12
 
+    private const val MAX_LISTED = 2000
+
     private val listings = LruCache<String, Listing>(200)
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -127,7 +129,7 @@ object AlbumFolder {
         val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME, Document.COLUMN_SIZE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_MIME_TYPE)
         return context.contentResolver.query(DocumentsContract.buildChildDocumentsUriUsingTree(tree, folder), columns, null, null, null)?.use {
             buildList {
-                while (it.moveToNext()) {
+                while (size < MAX_LISTED && it.moveToNext()) {
                     val name = it.getString(1).orEmpty()
                     if (isImage(name) && it.getString(4) != Document.MIME_TYPE_DIR) add(Image(it.getString(0), name, it.getLong(2), it.getLong(3)))
                 }

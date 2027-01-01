@@ -6,11 +6,15 @@ import com.awxkee.jxlcoder.PreferredColorConfig
 import com.awxkee.jxlcoder.ScaleMode
 import org.aomedia.avif.android.AvifDecoder
 import java.nio.ByteBuffer
+import java.util.concurrent.Semaphore
 
 /** Standbilder in Formaten, die Android nicht liest: JPEG XL, und AVIF vor Android 12. */
 object ExtraFormats {
     /** Vor dem Verkleinern wird das ganze Bild dekodiert. */
     private const val MAX_PIXELS = 4096L * 4096L
+
+    /** Beim Blättern werden viele Cover zugleich geladen, große bräuchten zusammen zu viel Speicher. */
+    private val atOnce = Semaphore(2)
 
     /** Pixelmaße, oder null, wenn es kein lesbares Bild dieser Formate ist. */
     fun size(data: ByteArray): Pair<Int, Int>? = guarded {
@@ -29,13 +33,19 @@ object ExtraFormats {
         val (width, height) = size(data) ?: return null
         val (w, h) = AnimatedImage.targetSize(width, height, maxPx)
         return guarded {
-            if (AnimatedImage.isJxl(data)) {
-                JxlCoder.decodeSampled(data, w, h, PreferredColorConfig.RGBA_8888, ScaleMode.RESIZE)
-            } else {
-                val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                bitmap.takeIf { AvifDecoder.decode(direct(data), data.size, it) }
+            atOnce.acquire()
+            try {
+                decodeFull(data, w, h)
+            } finally {
+                atOnce.release()
             }
         }
+    }
+
+    private fun decodeFull(data: ByteArray, w: Int, h: Int): Bitmap? {
+        if (AnimatedImage.isJxl(data)) return JxlCoder.decodeSampled(data, w, h, PreferredColorConfig.RGBA_8888, ScaleMode.RESIZE)
+        val bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        return bitmap.takeIf { AvifDecoder.decode(direct(data), data.size, it) }
     }
 
     private fun direct(data: ByteArray): ByteBuffer = ByteBuffer.allocateDirect(data.size).put(data).apply { rewind() }

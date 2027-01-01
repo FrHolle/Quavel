@@ -1,7 +1,10 @@
 package strawberrytag.android.radio
 
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
 import java.net.HttpURLConnection
+import java.net.SocketTimeoutException
 import java.net.URL
 import javax.net.ssl.SSLException
 import kotlinx.coroutines.Dispatchers
@@ -15,6 +18,8 @@ object RadioHttp {
     val USER_AGENT = "Quavel-Android/${BuildConfig.VERSION_NAME}"
     private const val MAX_STATION_FILE = 256 * 1024
     private const val MAX_JSON = 8 * 1024 * 1024
+    /** Für den ganzen Abruf. Die Wartezeit der Verbindung gilt nur je Lesevorgang. */
+    private const val MAX_READ_MS = 30_000L
 
     suspend fun json(url: String): String = withContext(Dispatchers.IO) {
         connect(url) { conn -> read(conn, MAX_JSON).toString(Charsets.UTF_8) }
@@ -32,7 +37,19 @@ object RadioHttp {
     }
 
     private fun read(conn: HttpURLConnection, max: Int): ByteArray =
-        conn.inputStream.use { ImageData.readLimited(it, max) } ?: throw RadioException(RadioException.Reason.TOO_LARGE)
+        conn.inputStream.use { ImageData.readLimited(TimeLimited(it, MAX_READ_MS), max) } ?: throw RadioException(RadioException.Reason.TOO_LARGE)
+
+    /** Bricht ab, wenn die Daten zu lange tröpfeln. */
+    internal class TimeLimited(input: InputStream, private val maxMs: Long, private val now: () -> Long = { System.nanoTime() / 1_000_000 }) : FilterInputStream(input) {
+        private val startedAt = now()
+
+        private fun check() {
+            if (now() - startedAt > maxMs) throw SocketTimeoutException()
+        }
+
+        override fun read(): Int = super.read().also { check() }
+        override fun read(b: ByteArray, off: Int, len: Int): Int = super.read(b, off, len).also { check() }
+    }
 
     private fun <T> connect(url: String, use: (HttpURLConnection) -> T): T {
         val address = URL(url)
