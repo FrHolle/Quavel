@@ -46,15 +46,16 @@ import strawberrytag.android.text
 
 private const val MIN_PASSPHRASE = 10
 
-/** Hörpositionen, Bewertungen, Zähler und Playlists zwischen Geräten abgleichen: Ordner wählen, einrichten oder beitreten, Status. */
+/** Hörpositionen, Bewertungen, Zähler, Playlists und Tag-Änderungen zwischen Geräten abgleichen: Ordner wählen, einrichten oder beitreten, Status. */
 @Composable
-fun SyncScreen(onClose: () -> Unit) {
+fun SyncScreen(onClose: () -> Unit, onOpenTags: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val state by AppSync.state.collectAsState()
     val options by AppSync.options.collectAsState()
     val preview by AppSync.preview.collectAsState()
     val playlists by AppSync.playlistSync.collectAsState()
+    val tags by AppSync.tagSync.collectAsState()
     var picked by remember { mutableStateOf<Uri?>(null) }
     var inspection by remember { mutableStateOf<AppSync.Inspection?>(null) }
     var encrypt by remember { mutableStateOf(false) }
@@ -131,9 +132,15 @@ fun SyncScreen(onClose: () -> Unit) {
                 Text(stringResource(R.string.sync_contents), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(if (state.encrypted) R.string.sync_contents_hint else R.string.sync_contents_hint_plain), style = MaterialTheme.typography.bodyMedium)
                 Column {
-                    SwitchRow(stringResource(R.string.sync_ratings), stringResource(R.string.sync_ratings_hint), options.ratings, 0, 3) { AppSync.setOptions(AppSync.options.value.copy(ratings = it)) }
-                    SwitchRow(stringResource(R.string.sync_plays), stringResource(R.string.sync_plays_hint), options.plays, 1, 3) { AppSync.setOptions(AppSync.options.value.copy(plays = it)) }
-                    SwitchRow(stringResource(R.string.sync_playlists), stringResource(R.string.sync_playlists_hint), options.playlists, 2, 3) { AppSync.setOptions(AppSync.options.value.copy(playlists = it)) }
+                    SwitchRow(stringResource(R.string.sync_ratings), stringResource(R.string.sync_ratings_hint), options.ratings, 0, 4) { AppSync.setOptions(AppSync.options.value.copy(ratings = it)) }
+                    SwitchRow(stringResource(R.string.sync_plays), stringResource(R.string.sync_plays_hint), options.plays, 1, 4) { AppSync.setOptions(AppSync.options.value.copy(plays = it)) }
+                    SwitchRow(stringResource(R.string.sync_playlists), stringResource(R.string.sync_playlists_hint), options.playlists, 2, 4) { AppSync.setOptions(AppSync.options.value.copy(playlists = it)) }
+                    SwitchRow(stringResource(R.string.sync_tags), stringResource(R.string.sync_tags_hint), options.tags, 3, 4) { AppSync.setOptions(AppSync.options.value.copy(tags = it)) }
+                }
+                if (options.tags) {
+                    val open = tags.open
+                    OutlinedButton(onClick = onOpenTags) { Text(if (open > 0) pluralStringResource(R.plurals.sync_tags_open, open, open) else stringResource(R.string.tag_changes_title)) }
+                    if (tags.waiting > 0) Text(pluralStringResource(R.plurals.sync_tags_waiting, tags.waiting, tags.waiting), style = MaterialTheme.typography.bodySmall)
                 }
                 val titles = preview
                 val lists = playlists.preview

@@ -10,6 +10,7 @@ import android.security.keystore.KeyProperties
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.edit
+import java.io.File
 import java.security.KeyStore
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -19,17 +20,20 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -39,11 +43,13 @@ import org.json.JSONArray
 import org.json.JSONObject
 import strawberrytag.android.BuildConfig
 import strawberrytag.android.R
+import strawberrytag.android.TextException
 import strawberrytag.android.UiText
 import strawberrytag.android.data.PlaylistStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.ResumeStore
+import strawberrytag.android.tagging.TagIO
 import strawberrytag.android.uiText
 
 /**
@@ -77,6 +83,8 @@ object AppSync {
     private const val KEY_RATINGS = "ratings"
     private const val KEY_PLAYS = "playcounts"
     private const val KEY_PLAYLISTS = "playlists"
+    private const val KEY_TAGS = "tags"
+    private const val TAGS_DELAY_MS = 10_000L
     private const val PERIOD_MS = 5 * 60_000L
 
     private val _state = MutableStateFlow(State())
@@ -106,7 +114,7 @@ object AppSync {
     private val titleModule = TitleSyncModule(titles, { options.value.ratings }, { options.value.plays })
 
     /** Was außer den Hörpositionen abgeglichen wird. */
-    data class Options(val ratings: Boolean = false, val plays: Boolean = false, val playlists: Boolean = false)
+    data class Options(val ratings: Boolean = false, val plays: Boolean = false, val playlists: Boolean = false, val tags: Boolean = false)
 
     private val _options = MutableStateFlow(Options())
     val options: StateFlow<Options> = _options.asStateFlow()
@@ -126,6 +134,28 @@ object AppSync {
     )
     val playlistSync: StateFlow<PlaylistSync> = _playlistSync.asStateFlow()
 
+    /** Tag-Änderungen anderer Geräte, über die der Nutzer entscheidet. */
+    data class TagSync(
+        val proposals: List<TagProposal> = emptyList(),
+        /** Eigene Änderungen, für die in der Datei gerade kein Platz ist. */
+        val waiting: Int = 0,
+    ) {
+        val open get() = proposals.count { it.isOpen }
+    }
+
+    private class TagParts(val store: TagChangeStore, val songs: SyncSongs, val proposer: TagProposer, val applier: TagApplier)
+
+    private val tagStore = MutableStateFlow<TagChangeStore?>(null)
+    private val tagModule = TagSyncModule(tagStore, { options.value.tags }, ::absorbTags)
+    private lateinit var tagJournal: TagJournal
+    @Volatile private var tagParts: TagParts? = null
+    @Volatile private var songsById: Map<Long, Song> = emptyMap()
+    /** Die Vorschau liest Musikdateien, die gerade nicht geschrieben werden dürfen. */
+    private val tagMutex = Mutex()
+    private val tagsDirty = Channel<Unit>(Channel.CONFLATED)
+    private val _tagSync = MutableStateFlow(TagSync())
+    val tagSync: StateFlow<TagSync> = _tagSync.asStateFlow()
+
     /** Bewertung und Zähler nach ID im MediaStore. */
     @OptIn(ExperimentalCoroutinesApi::class)
     val stats: StateFlow<Map<Long, SongStats>> =
@@ -141,12 +171,24 @@ object AppSync {
         prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         store = AppResume.store(app)
         clock = SyncClock(store.deviceId)
-        _options.value = Options(prefs.getBoolean(KEY_RATINGS, false), prefs.getBoolean(KEY_PLAYS, false), prefs.getBoolean(KEY_PLAYLISTS, false))
+        _options.value = Options(prefs.getBoolean(KEY_RATINGS, false), prefs.getBoolean(KEY_PLAYS, false), prefs.getBoolean(KEY_PLAYLISTS, false), prefs.getBoolean(KEY_TAGS, false))
         playlistModule = PlaylistSyncModule(PlaylistStore.get(app), { knownSongs.orEmpty() }, { SqlitePlaylistStorage(it as SqliteSyncState) }, { options.value.playlists })
         scope.launch {
             combine(playlistModule.preview, playlistModule.synced, playlistModule.removed, ::PlaylistSync).collect { _playlistSync.value = it }
         }
-        modules = listOf(ResumeSyncModule(store, ::toOrgJson), titleModule, playlistModule)
+        tagJournal = TagJournal(File(app.filesDir, "tag-journal"))
+        updateTagRecording()
+        scope.launch { tagJournal.added.collect { if (enabled && tagModule.enabled) schedule(TAGS_DELAY_MS, tagModule) } }
+        scope.launch { tagModule.remote.collect { tagsDirty.trySend(Unit) } }
+        scope.launch { tagStore.filterNotNull().collectLatest { merge(it.edited, it.waiting).collect { tagsDirty.trySend(Unit) } } }
+        scope.launch {
+            for (dirty in tagsDirty) {
+                // Mehrere Änderungen auf einmal, etwa beim Übernehmen.
+                delay(300)
+                runCatching { buildTagProposals() }.onFailure { Log.w(TAG, "Tag-Änderungen nicht geprüft", it) }
+            }
+        }
+        modules = listOf(ResumeSyncModule(store, ::toOrgJson), titleModule, playlistModule, tagModule)
         modules.forEach { it.attach(clock) }
         for (module in modules) scope.launch { module.changed.collect { if (enabled && module.enabled) schedule(it, module) } }
         // Jede neu gelesene Bibliothek, damit auch Änderungen zwischen zwei Abgleichen ihre früheren Schlüssel behalten.
@@ -185,10 +227,17 @@ object AppSync {
         if (songs !== knownSongs) {
             current.songs.update(songs.map { it.toLocalSong() })
             knownSongs = songs
+            songsById = songs.associateBy { it.id }
+            tagsDirty.trySend(Unit)
             val known = titles.value
             if (known != null) known.songsChanged()
             else {
                 titles.value = TitleStore(current.state, SqliteTitleStorage(current.state as SqliteSyncState), current.songs, clock)
+                val tags = TagChangeStore(current.state, SqliteTagChangeStorage(current.state as SqliteSyncState), current.songs, clock)
+                tagParts = TagParts(tags, current.songs, TagProposer(tags, current.songs, ::tagsOf), TagApplier(tags, ::tagsOf) { id, fields, check ->
+                    TagIO.writeChecked(app, songsById[id] ?: throw TextException(R.string.tag_changes_outdated), fields, check)
+                })
+                tagStore.value = tags
                 // Der erste Lauf war vielleicht schon, da fehlte die Bibliothek noch.
                 if (enabled && modules.any { it.enabled && it.usesSongs }) schedule(1_000)
             }
@@ -230,11 +279,67 @@ object AppSync {
     }
 
     fun setOptions(options: Options) {
-        prefs.edit { putBoolean(KEY_RATINGS, options.ratings); putBoolean(KEY_PLAYS, options.plays); putBoolean(KEY_PLAYLISTS, options.playlists) }
+        prefs.edit { putBoolean(KEY_RATINGS, options.ratings); putBoolean(KEY_PLAYS, options.plays); putBoolean(KEY_PLAYLISTS, options.playlists); putBoolean(KEY_TAGS, options.tags) }
         _options.value = options
         titleModule.optionsChanged()
         playlistModule.optionsChanged()
+        updateTagRecording()
         syncSoon()
+    }
+
+    /** Aufgezeichnet wird nur, was auch abgeglichen werden soll. */
+    private fun updateTagRecording() {
+        TagIO.journal = tagJournal.takeIf { enabled && options.value.tags }
+        tagsDirty.trySend(Unit)
+    }
+
+    private fun tagsOf(collectionId: Long): Map<String, List<String>>? = songsById[collectionId]?.let { TagIO.syncValues(app, it) }
+
+    private fun absorbTags(store: TagChangeStore) = store.absorb(tagJournal, ::tagsOf)
+
+    private suspend fun buildTagProposals() {
+        val parts = tagParts
+        if (!enabled || !options.value.tags || parts == null) {
+            _tagSync.value = TagSync()
+            return
+        }
+        tagMutex.withLock {
+            // Erst die eigenen Änderungen, sonst sähen sie aus wie von einem anderen Programm.
+            absorbTags(parts.store)
+            _tagSync.value = TagSync(parts.proposer.build(tagModule.remote.value), parts.store.waiting.value)
+        }
+    }
+
+    /** Der Titel zu einer Kennung aus [TagProposal]. */
+    fun tagSong(id: Long): Song? = tagParts?.songs?.entry(id)?.let { songsById[it.collectionId] }
+
+    /** [id] im MediaStore. */
+    fun songByCollectionId(id: Long): Song? = songsById[id]
+
+    /** Der Nutzer hat bei mehreren passenden Titeln einen gewählt. */
+    suspend fun chooseTagSong(change: TagChange, id: Long) = withContext(Dispatchers.IO) {
+        tagParts?.proposer?.choose(change, id)
+        tagsDirty.trySend(Unit)
+    }
+
+    suspend fun tagCoverSeen(proposal: TagProposal) = withContext(Dispatchers.IO) {
+        val id = proposal.id ?: return@withContext
+        tagParts?.store?.coverSeen(id, proposal.changes)
+    }
+
+    /** Braucht die Schreibfreigabe für die Dateien. */
+    suspend fun applyTags(choices: List<TagChoice>): TagApplier.Result? = changeTags { it.apply(choices) }
+
+    suspend fun undoTags(taken: List<TagApplier.Taken>): TagApplier.Result? = changeTags { it.undo(taken) }
+
+    private suspend fun changeTags(block: suspend (TagApplier) -> TagApplier.Result): TagApplier.Result? = withContext(Dispatchers.IO) {
+        val parts = tagParts ?: return@withContext null
+        val result = tagMutex.withLock {
+            absorbTags(parts.store)
+            block(parts.applier)
+        }
+        buildTagProposals()
+        result
     }
 
     /** Löscht eine Playlist; [everywhere] zählt nur, wenn sie abgeglichen wird. */
@@ -344,6 +449,8 @@ object AppSync {
                 }
                 val old = tree
                 prefs.edit { putBoolean(KEY_ENABLED, true); putString(KEY_TREE, uri.toString()) }
+                if (old != uri) tagModule.folderChanged()
+                updateTagRecording()
                 if (old != null && old != uri) releasePermission(old)
                 identity = newIdentity
                 val inMemory = if (newIdentity != null) !saveKey(newIdentity) else { deleteKey(); false }
@@ -392,6 +499,8 @@ object AppSync {
             deleteKey()
             identity = null
             playlistModule.turnedOff()
+            tagModule.folderChanged()
+            updateTagRecording()
             _state.value = State()
         }
     }

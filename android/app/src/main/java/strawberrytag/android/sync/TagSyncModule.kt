@@ -48,6 +48,14 @@ class TagSyncModule(
         store.value?.deviceIdChanged(deviceId)
     }
 
+    /** Ein anderer Ordner oder keiner mehr: Was bisher gelesen wurde, gilt dort nicht. Nie während [run]. */
+    fun folderChanged() {
+        changeStamps.clear()
+        ackStamps.clear()
+        acks.clear()
+        _remote.value = emptyMap()
+    }
+
     override fun run(folder: SyncFolder, context: SyncModule.Context, library: SyncModule.Library?): SyncModule.Result {
         val store = store.value ?: return SyncModule.Result()
         val state = library?.state ?: return SyncModule.Result()

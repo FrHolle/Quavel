@@ -86,7 +86,7 @@ import strawberrytag.android.ui.theme.StrawberryTheme
 import strawberrytag.android.ui.theme.seedFromCover
 
 @Composable
-fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
+fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel(), tagChangesModel: TagChangesModel = viewModel()) {
     val snapshot by app.snapshot.collectAsState()
     val playerState by app.player.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -94,6 +94,7 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
     var nowPlaying by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf(false) }
     var syncSettings by rememberSaveable { mutableStateOf(false) }
+    var tagChanges by rememberSaveable { mutableStateOf(false) }
     var serverSettings by rememberSaveable { mutableStateOf(false) }
     var spokenSettings by rememberSaveable { mutableStateOf(false) }
     val prompt by AppResume.prompt.collectAsState()
@@ -127,6 +128,7 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
 
     LaunchedEffect(Unit) {
         tagModel.onSaved = { saved -> app.reload(saved) }
+        tagChangesModel.onSaved = { saved -> app.reload(saved) }
     }
 
     // Farben aus dem Cover des laufenden Titels.
@@ -204,7 +206,7 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
     }
 
     // Etwas liegt über der Bibliothek und ihren Seiten; „Zurück“ gilt dann dafür.
-    val covered = editing || serverSettings || spokenSettings || syncSettings || settings || nowPlaying
+    val covered = editing || serverSettings || spokenSettings || syncSettings || tagChanges || settings || nowPlaying
 
     // Die Suche behielte sonst unter dem Tag-Editor oder einer Seite den Fokus und die Tastatur bliebe offen.
     val focusManager = LocalFocusManager.current
@@ -376,7 +378,13 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
 
                 AnimatedVisibility(syncSettings, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
-                        SyncScreen(onClose = { syncSettings = false })
+                        SyncScreen(onClose = { syncSettings = false }, onOpenTags = { tagChanges = true })
+                    }
+                }
+
+                AnimatedVisibility(tagChanges, enter = slideInVertically { it } + fadeIn(), exit = slideOutVertically { it } + fadeOut()) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
+                        TagChangesScreen(tagChangesModel, onClose = { tagChanges = false })
                     }
                 }
 
@@ -418,7 +426,7 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel()) {
         }
 
         BackHandler(enabled = !editing && (covered || stack.isNotEmpty())) {
-            if (serverSettings) serverSettings = false else if (spokenSettings) spokenSettings = false else if (syncSettings) syncSettings = false else if (settings && settingsPage != SettingsPage.Overview) settingsPage = SettingsPage.Overview else if (settings) settings = false else if (nowPlaying) nowPlaying = false else stack.removeLastOrNull()
+            if (serverSettings) serverSettings = false else if (spokenSettings) spokenSettings = false else if (tagChanges) tagChanges = false else if (syncSettings) syncSettings = false else if (settings && settingsPage != SettingsPage.Overview) settingsPage = SettingsPage.Overview else if (settings) settings = false else if (nowPlaying) nowPlaying = false else stack.removeLastOrNull()
         }
     }
 }

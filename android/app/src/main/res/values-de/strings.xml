@@ -441,11 +441,11 @@
 
     <!-- Abgleich der Hörpositionen -->
     <string name="sync_title">Mit anderen Geräten abgleichen</string>
-    <string name="sync_intro">Gleicht die Stellen in Hörbüchern, Hörspielen und Podcasts und auf Wunsch die Bewertungen und Zähler der Musik sowie die Playlists mit anderen Geräten ab, über einen Ordner, den eine Cloud- oder Abgleich-App oder eine NAS-Freigabe auf allen Geräten gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und spricht mit keinem Server.</string>
+    <string name="sync_intro">Gleicht die Stellen in Hörbüchern, Hörspielen und Podcasts und auf Wunsch die Bewertungen und Zähler der Musik, die Playlists und Tag-Änderungen mit anderen Geräten ab, über einen Ordner, den eine Cloud- oder Abgleich-App oder eine NAS-Freigabe auf allen Geräten gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und spricht mit keinem Server.</string>
     <string name="sync_clouds">Welche Dienste gehen?\n\n• Nextcloud, ownCloud, OpenCloud: die App des Dienstes installieren und hier deren Ordner wählen.\n• Syncthing: den geteilten Ordner auf dem Gerät wählen.\n• Google Drive, OneDrive, Dropbox und andere: Erscheint der Dienst nicht in der Ordnerauswahl, bietet seine App anderen Apps keine Ordner an. Dann hilft eine zusätzliche Abgleich-App, die einen Ordner auf dem Gerät mit der Cloud gleich hält; hier diesen Ordner wählen.\n• iCloud: Für Android gibt es keine iCloud-App, zusammen mit Apple-Geräten bitte einen anderen Dienst nehmen.\n\nBeim Einrichten lassen sich die Dateien mit einer Passphrase verschlüsseln, dann kann der Dienst sie nicht lesen.</string>
     <string name="sync_contents">Was abgeglichen wird</string>
     <string name="sync_contents_hint">Die Hörpositionen werden immer abgeglichen.</string>
-    <string name="sync_contents_hint_plain">Die Hörpositionen werden immer abgeglichen. Ohne Verschlüsselung sieht jeder, der den Ordner lesen kann, auch die Namen der Titel, die Bewertungen, wie oft sie gehört wurden, und die Playlists.</string>
+    <string name="sync_contents_hint_plain">Die Hörpositionen werden immer abgeglichen. Ohne Verschlüsselung sieht jeder, der den Ordner lesen kann, auch die Namen der Titel, die Bewertungen, wie oft sie gehört wurden, die Playlists und die geänderten Tags mit ihren alten Werten.</string>
     <string name="sync_ratings">Bewertungen</string>
     <string name="sync_ratings_hint">Es gilt die neueste Bewertung aller Geräte.</string>
     <string name="sync_plays">Abspielzähler</string>
@@ -464,6 +464,46 @@
     <string name="sync_removed_here">nur hier gelöscht</string>
     <string name="sync_removed_everywhere">auf allen Geräten gelöscht am %1$s</string>
     <string name="sync_restore">Zurückholen</string>
+    <string name="sync_tags">Tag-Änderungen</string>
+    <string name="sync_tags_hint">Bietet ab jetzt geänderte Tags den anderen Geräten an. Änderungen anderer Geräte werden erst nach einer Entscheidung hier in die Dateien geschrieben. Musikdateien und Cover werden nicht abgeglichen.</string>
+    <plurals name="sync_tags_open">
+        <item quantity="one">%1$d Titel mit Tag-Änderungen zu entscheiden</item>
+        <item quantity="other">%1$d Titel mit Tag-Änderungen zu entscheiden</item>
+    </plurals>
+    <plurals name="sync_tags_waiting">
+        <item quantity="one">%1$d Titel mit geänderten Tags wird später angeboten, die Datei im Sync-Ordner ist voll.</item>
+        <item quantity="other">%1$d Titel mit geänderten Tags werden später angeboten, die Datei im Sync-Ordner ist voll.</item>
+    </plurals>
+    <string name="tag_changes_title">Tag-Änderungen anderer Geräte</string>
+    <string name="tag_changes_hint">Nur was hier gewählt ist, wird in die Dateien geschrieben. Konflikte sind nie vorausgewählt.</string>
+    <string name="tag_changes_none">Es gibt keine offenen Änderungen.</string>
+    <string name="tag_changes_uncertain">Mehrere Dateien passen. Welche ist es?</string>
+    <plurals name="tag_changes_missing">
+        <item quantity="one">%1$d geänderter Titel ist nicht auf diesem Gerät.</item>
+        <item quantity="other">%1$d geänderte Titel sind nicht auf diesem Gerät.</item>
+    </plurals>
+    <string name="tag_changes_apply">Entscheidungen anwenden (%1$d)</string>
+    <string name="tag_changes_unsupported">%1$s: Diese Version kennt das Feld nicht</string>
+    <string name="tag_changes_cover_removed">Das Cover wurde auf einem anderen Gerät entfernt. Cover werden nicht abgeglichen.</string>
+    <string name="tag_changes_cover_set">Das Cover wurde auf einem anderen Gerät geändert. Cover werden nicht abgeglichen.</string>
+    <string name="tag_changes_cover_done">Erledigt</string>
+    <string name="tag_changes_here">Hier: %1$s</string>
+    <string name="tag_changes_version">%1$s (Gerät %2$s)</string>
+    <string name="tag_changes_everywhere">Für alle Geräte: %1$s</string>
+    <string name="tag_changes_keep">Für alle Geräte: der Wert von hier</string>
+    <string name="tag_changes_decline">Nicht auf diesem Gerät</string>
+    <string name="tag_changes_later">Später</string>
+    <string name="tag_changes_position">Titel- und CD-Nummer</string>
+    <string name="tag_changes_synced_lyrics">Songtext mit Zeiten</string>
+    <string name="tag_changes_empty">(leer)</string>
+    <string name="tag_changes_conflict_outside">Konflikt: hier von einer anderen App geändert</string>
+    <string name="tag_changes_conflict_start">Konflikt: vorher stand dort ein anderer Wert</string>
+    <string name="tag_changes_conflict_untrusted">Konflikt: Die Liste des Geräts ist nicht schlüssig</string>
+    <string name="tag_changes_conflict_devices">Konflikt: auf mehreren Geräten geändert</string>
+    <string name="tag_changes_outdated">Die Datei hat sich inzwischen geändert.</string>
+    <string name="tag_changes_not_storable">Dieser Wert lässt sich in dieser Datei nicht speichern.</string>
+    <string name="tag_changes_failed">Die Entscheidungen ließen sich nicht anwenden.</string>
+    <string name="multiple_values_hint">Hier hat die Datei mehrere Werte. Eine Änderung ersetzt alle.</string>
     <string name="sync_preview_hint">Bis zum Start wird nichts geändert oder geschrieben.</string>
     <string name="sync_preview_start">Abgleich starten</string>
     <string name="sync_folder">Ordner: %1$s</string>

@@ -36,6 +36,18 @@ object TagSyncFields {
         }
     }
 
+    /** Die Felder des Editors, die [value] statt [here] in die Datei schreiben; mehrere Werte je Feld getrennt. */
+    fun toEditor(field: String, here: List<String>, value: List<String>): Map<String, List<String>> = when (field) {
+        "position" -> buildMap {
+            for ((i, name) in listOf("track", "disc").withIndex()) {
+                val new = value.getOrNull(i).orEmpty()
+                if (new != here.getOrNull(i).orEmpty()) put(name, listOf(new).filter { it.isNotEmpty() })
+            }
+        }
+        "synced_lyrics" -> mapOf("lyrics" to value)
+        else -> mapOf(field to value)
+    }
+
     private fun syncFields(field: String) = when (field) {
         "track", "disc" -> listOf("position")
         "lyrics" -> listOf("lyrics", "synced_lyrics")

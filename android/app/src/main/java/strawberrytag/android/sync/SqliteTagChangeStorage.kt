@@ -49,12 +49,17 @@ object TagChangeJson {
     fun toText(info: TagChangeStorage.SongInfo): String = SyncJson.write(
         linkedMapOf(
             "ids" to info.ids, "k" to info.keys, "f" to info.files, "cover" to info.cover?.time?.toString().orEmpty(), "cover_removed" to (info.cover?.removed == true),
+            "cover_seen" to info.coverSeen.toMap(),
+            "reopened" to info.reopened.mapValues { (_, versions) -> versions.map { linkedMapOf("device" to it.deviceId, "new" to it.value, "old" to it.old, "v" to it.stamp.toMap()) } },
         ),
     )
 
     fun infoFromText(text: String): TagChangeStorage.SongInfo? = SyncJson.parseObject(text)?.let { map ->
         val cover = (map["cover"] as? String)?.let(SyncTimestamp::parse)?.let { TagChange.Cover(map["cover_removed"] == true, it) }
-        TagChangeStorage.SongInfo(strings(map["ids"]), strings(map["k"]), strings(map["f"]), cover)
+        val reopened = (map["reopened"] as? Map<*, *>).orEmpty().entries.associate { (field, versions) ->
+            field.toString() to list(versions).filterIsInstance<Map<*, *>>().map { TagVersion(it["device"] as? String ?: "", strings(it["new"]), list(it["old"]).map(::strings), TagStamp.fromMap(it["v"])) }.filterNot { it.stamp.isEmpty }
+        }.filterValues { it.isNotEmpty() }
+        TagChangeStorage.SongInfo(strings(map["ids"]), strings(map["k"]), strings(map["f"]), cover, TagStamp.fromMap(map["cover_seen"]), reopened)
     }
 
     private fun list(value: Any?) = value as? List<*> ?: emptyList<Any?>()

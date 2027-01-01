@@ -2,7 +2,9 @@ package strawberrytag.android.sync
 
 import java.io.File
 import java.nio.file.Files
+import java.io.IOException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -49,6 +51,10 @@ class TagSyncTest {
         var file = "01"
         lateinit var store: TagChangeStore
         lateinit var module: TagSyncModule
+        lateinit var proposer: TagProposer
+        lateinit var applier: TagApplier
+        /** Die Datei lässt sich nicht schreiben. */
+        var readOnly = false
 
         init {
             scan()
@@ -61,6 +67,24 @@ class TagSyncTest {
             store = TagChangeStore(state, storage, songs, clock)
             module = TagSyncModule(MutableStateFlow(store), { true }, { it.absorb(journal) { TagSyncFields.of(tags, file) } })
             module.attach(clock)
+            proposer = TagProposer(store, songs) { TagSyncFields.of(tags, file) }
+            applier = TagApplier(store, { TagSyncFields.of(tags, file) }) { _, fields, check ->
+                if (readOnly) throw IOException("test")
+                check.before(TagSyncFields.of(tags, null))
+                val after = tags + fields.filterKeys { it != "filename" }
+                check.after(TagSyncFields.of(after, null))
+                tags = after
+                fields["filename"]?.let { file = it.single() }
+            }
+        }
+
+        fun proposals(): List<TagProposal> { absorb(); return proposer.build(module.remote.value) }
+        fun field(name: String) = proposals().single().let { proposal -> proposal to proposal.fields.single { it.name == name } }
+        /** Entscheidet für ein Feld; null für „hier nicht“. */
+        fun choose(name: String, value: List<String>?): TagApplier.Result {
+            now += 1000
+            val (proposal, field) = this@Phone.field(name)
+            return runBlocking { applier.apply(listOf(TagChoice(proposal, field, value))) }
         }
 
         private fun current() = input(tags.getValue("title").firstOrNull().orEmpty(), "$file.mp3")
@@ -330,6 +354,161 @@ class TagSyncTest {
         assertEquals(TagAckResult.APPLIED, a.acks(devC)!!.single().fields.getValue("title").result)
     }
 
+    private fun offer(phone: Phone, seq: Long, vararg fields: Pair<String, TagVersion>, song: SongRef = SongRef.of(input("One")), cover: TagChange.Cover? = null) {
+        val change = TagChange(listOf("1".repeat(32)), song, mapOf(*fields), cover = cover)
+        SyncDocument("tags", TagChangeList.CHANGES_FORMAT, seq, TagChangeList.changesToMap(listOf(change))).writeOwn(phone.folder, devB, null, "test")
+    }
+
+    private fun version(value: List<String>, old: List<String>, ms: Long) = TagVersion(devB, value, listOf(old), TagStamp(SyncTimestamp(ms, 0, devB)))
+
+    @Test fun takesOverAndUndoes() {
+        val a = Phone(devA)
+        val b = Phone(devB)
+        a.write(mapOf("title" to "Two"), name = "02")
+        a.sync()
+        b.sync()
+        val proposal = b.proposals().single()
+        assertEquals(TagProposal.Match.CERTAIN, proposal.match)
+        assertEquals(listOf("filename", "title"), proposal.fields.map { it.name })
+        assertTrue(proposal.fields.all { it.preselected && it.decision.result == TagDecision.Result.SUCCESSOR })
+        // Bis zur Entscheidung bleibt die Datei, wie sie ist.
+        assertEquals(values("One"), b.tags["title"])
+
+        val result = runBlocking { b.applier.apply(proposal.fields.map { TagChoice(proposal, it, it.decision.value) }) }
+        assertEquals(emptyMap<Long, Any>(), result.errors)
+        assertEquals(setOf(7L), result.written)
+        assertEquals(values("Two"), b.tags["title"])
+        assertEquals("02", b.file)
+        b.scan()
+        assertEquals(emptyList<TagProposal>(), b.proposals())
+        // Es ist keine Änderung dieses Geräts.
+        assertEquals(emptyList<TagChange>(), b.own())
+        b.sync()
+        assertEquals(setOf(TagAckResult.APPLIED), b.acks()!!.single().fields.values.map { it.result }.toSet())
+
+        b.now += 1000
+        assertEquals(emptyMap<Long, Any>(), runBlocking { b.applier.undo(result.undo) }.errors)
+        assertEquals(values("One"), b.tags["title"])
+        assertEquals("01", b.file)
+        b.scan()
+        // Wieder offen, auch wenn das andere Gerät es nicht mehr anbietet und nach einem Neustart.
+        b.start()
+        assertEquals(listOf("filename", "title"), b.proposals().single().fields.map { it.name })
+        assertEquals(emptyList<TagChange>(), b.own())
+    }
+
+    @Test fun conflictIsDecidedForAllDevices() {
+        val a = Phone(devA)
+        val b = Phone(devB)
+        a.write(mapOf("title" to "Two"))
+        b.write(mapOf("title" to "Three"))
+        a.sync()
+        b.sync()
+        val field = b.field("title").second
+        assertEquals(TagDecision.Result.CONFLICT, field.decision.result)
+        assertEquals(TagDecision.Reason.INDEPENDENT, field.decision.reason)
+        assertFalse(field.preselected)
+        // Der Wert von hier: Die Datei bleibt, die anderen Geräte erfahren die Entscheidung.
+        val result = b.choose("title", values("Three"))
+        assertEquals(emptySet<Long>(), result.written)
+        assertEquals(emptyList<TagProposal>(), b.proposals())
+        b.sync()
+        a.sync()
+        val there = a.field("title").second
+        assertEquals(TagDecision.Result.SUCCESSOR, there.decision.result)
+        assertEquals(setOf(7L), a.choose("title", there.decision.value).written)
+        assertEquals(values("Three"), a.tags["title"])
+        a.sync()
+        b.sync()
+        assertEquals(emptyList<TagProposal>(), a.proposals() + b.proposals())
+    }
+
+    @Test fun declinedOnlyHere() {
+        val a = Phone(devA)
+        val b = Phone(devB)
+        a.write(mapOf("genre" to "Pop"))
+        a.sync()
+        b.sync()
+        b.choose("genre", null)
+        assertEquals(values("Rock", "Pop"), b.tags["genre"])
+        assertEquals(emptyList<TagProposal>(), b.proposals())
+        b.sync()
+        assertEquals(TagAckResult.DECLINED, b.acks()!!.single().fields.getValue("genre").result)
+        // Eine spätere Änderung wird wieder angeboten.
+        a.write(mapOf("genre" to "Jazz"))
+        a.sync()
+        b.sync()
+        assertEquals(values("Jazz"), b.field("genre").second.decision.value)
+    }
+
+    @Test fun neverOverwritesWhatWasNotShown() {
+        val a = Phone(devA)
+        offer(a, 1, "title" to version(values("Two"), values("One"), a.now))
+        a.sync()
+        val (proposal, field) = a.field("title")
+        a.tags += "title" to values("Other")
+        val choice = listOf(TagChoice(proposal, field, field.decision.value))
+        assertEquals(setOf(7L), runBlocking { a.applier.apply(choice) }.errors.keys)
+        assertEquals(values("Other"), a.tags["title"])
+        a.tags += "title" to values("One")
+        a.readOnly = true
+        val failed = runBlocking { a.applier.apply(choice) }
+        assertEquals(setOf(7L), failed.errors.keys)
+        assertEquals(emptyList<Any>(), failed.undo)
+        // Nicht geschrieben heißt weiter offen.
+        assertEquals("title", a.field("title").second.name)
+    }
+
+    @Test fun whatCannotBeWritten() {
+        val a = Phone(devA)
+        val synced = "[00:01.00]Line"
+        a.tags += "lyrics" to values("Text")
+        offer(
+            a, 1, "filename" to version(values("a:b"), values("01"), a.now), "composer" to version(values("Bach"), values(), a.now),
+            "synced_lyrics" to version(values(synced), values(), a.now),
+            cover = TagChange.Cover(false, SyncTimestamp(a.now, 0, devB)),
+        )
+        a.sync()
+        val proposal = a.proposals().single()
+        val fields = proposal.fields.associateBy { it.name }
+        assertFalse(fields.getValue("filename").writable)
+        // Diese Datei kennt das Feld nicht.
+        assertFalse(fields.getValue("composer").writable)
+        assertTrue(fields.getValue("synced_lyrics").writable)
+        assertFalse(fields.getValue("synced_lyrics").preselected)
+        assertEquals(setOf(7L), a.choose("synced_lyrics", values(synced)).written)
+        assertEquals(values(synced), a.tags["lyrics"])
+
+        assertTrue(a.proposals().single().cover != null)
+        a.store.coverSeen(proposal.id!!, proposal.changes)
+        assertNull(a.proposals().single().cover)
+    }
+
+    @Test fun uncertainSongs() {
+        val a = Phone(devA)
+        a.songs.update(listOf(8L, 9L).map { SyncSongs.LocalSong(it, "Other/$it.mp3", SongRef.of(input("One", "$it.mp3"))) })
+        offer(a, 1, "title" to version(values("Two"), values("One"), a.now), song = SongRef.of(input("One", "99.mp3")))
+        a.sync()
+        val proposal = a.proposals().single()
+        assertEquals(TagProposal.Match.UNCERTAIN, proposal.match)
+        assertEquals(2, proposal.candidates.size)
+        a.proposer.choose(proposal.changes.single(), proposal.candidates.last())
+        assertEquals(proposal.candidates.last(), a.proposals().single().id)
+
+        offer(a, 2, "title" to version(values("Two"), values("Else"), a.now), song = SongRef.of(input("Else")))
+        a.start()
+        a.sync()
+        assertEquals(TagProposal.Match.MISSING, a.proposals().single().match)
+        assertFalse(a.proposals().single().isOpen)
+    }
+
+    @Test fun shownValues() {
+        assertEquals("a; b c", TagValueText.of("artist", values("a", "b\nc")))
+        assertEquals("x<U+202E>y", TagValueText.of("title", values("x\u202Ey")))
+        assertEquals("3 (CD 2)", TagValueText.of("position", values("3", "2")))
+        assertEquals("", TagValueText.of("title", values()))
+    }
+
     @Test fun clockOfAnotherDevice() {
         val a = Phone(devA)
         val version = TagVersion(devB, values("Two"), listOf(values("One")), TagStamp(SyncTimestamp(a.now + 3 * day, 0, devB)))
@@ -360,7 +539,8 @@ class TagSyncTest {
     @Test fun storedForm() {
         val state = TagFieldState(values("a\nb", "\""), listOf(values(), values("x")), TagStamp(SyncTimestamp(5, 1, devA)), listOf(TagStamp(SyncTimestamp(6, 0, devB))), true)
         assertEquals(state, TagChangeJson.stateFromText(TagChangeJson.toText(state)))
-        val info = TagChangeStorage.SongInfo(values(devA), values("meta:a"), values("a/b"), TagChange.Cover(true, SyncTimestamp(7, 0, devA)))
+        val info = TagChangeStorage.SongInfo(values(devA), values("meta:a"), values("a/b"), TagChange.Cover(true, SyncTimestamp(7, 0, devA)),
+            TagStamp(SyncTimestamp(8, 0, devB)), mapOf("title" to listOf(TagVersion(devB, values("x"), listOf(values("y"), values()), TagStamp(SyncTimestamp(9, 0, devB))))))
         assertEquals(info, TagChangeJson.infoFromText(TagChangeJson.toText(info)))
         assertFalse(TagChangeJson.toText(info.copy(cover = null)).contains("null"))
     }

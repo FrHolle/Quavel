@@ -63,16 +63,17 @@ object OpusTags {
     }
 
     /** Ändert die Datei. Bei einem Fehler bleibt sie, wie sie war. */
-    fun write(file: File, changes: Map<String, String>, cover: CoverChange) {
+    fun write(file: File, changes: Map<String, String>, cover: CoverChange, lists: Map<String, List<String>> = emptyMap()) {
         val temp = File(file.path + ".new")
         try {
             BufferedInputStream(file.inputStream(), BUFFER).use { input ->
                 val header = Header.read(input)
-                for ((field, value) in changes) header.comments.set(names.getValue(field), value.trim())
+                for ((field, value) in changes) header.comments.set(names.getValue(field), listOf(value.trim()))
+                for ((field, values) in lists) header.comments.set(names.getValue(field), values)
                 when (cover) {
                     CoverChange.Keep -> Unit
-                    CoverChange.Remove -> header.comments.set(coverNames, "")
-                    is CoverChange.Set -> header.comments.set(coverNames, encode(cover))
+                    CoverChange.Remove -> header.comments.set(coverNames, emptyList())
+                    is CoverChange.Set -> header.comments.set(coverNames, listOf(encode(cover)))
                 }
                 BufferedOutputStream(temp.outputStream(), BUFFER).use { out ->
                     header.first.write(out)
@@ -134,11 +135,11 @@ object OpusTags {
     }
 
     private class Comments(val vendor: ByteArray, val entries: MutableList<Entry>, val rest: ByteArray) {
-        /** Ersetzt alle Einträge mit diesen Namen an der Stelle des ersten; ein leerer Wert entfernt sie. */
-        fun set(names: List<String>, value: String) {
+        /** Ersetzt alle Einträge mit diesen Namen an der Stelle des ersten; ohne Werte verschwinden sie. */
+        fun set(names: List<String>, values: List<String>) {
             val at = entries.indexOfFirst { it.name in names }.takeIf { it >= 0 } ?: entries.size
             entries.removeAll { it.name in names }
-            if (value.isNotEmpty()) entries.add(at, Entry("${names.first()}=$value".toByteArray()))
+            entries.addAll(at, values.filter { it.isNotEmpty() }.map { Entry("${names.first()}=$it".toByteArray()) })
         }
 
         fun toPacket(): ByteArray = ByteArrayOutputStream().apply {

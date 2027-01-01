@@ -31,6 +31,7 @@ import strawberrytag.android.lyrics.Lrc
 import strawberrytag.android.lyrics.SyncedFrame
 import strawberrytag.android.resume.toWorkInput
 import strawberrytag.android.sync.TagJournal
+import strawberrytag.android.sync.TagSyncFields
 import java.io.File
 import java.io.OutputStream
 import java.util.Base64
@@ -44,7 +45,25 @@ data class FileTags(
     val coverMime: String?,
     /** Synchronisierter Songtext als LRC, wenn er in einem eigenen Feld steht. */
     val syncedLyrics: String = "",
+    /** Felder mit mehreren Werten; [values] enthält nur den ersten. */
+    val multiple: Set<String> = emptySet(),
 )
+
+/** Beim Übernehmen vom Sync: was jetzt in der Datei stehen muss und was danach. Sonst wird sie nicht angefasst. */
+class TagCheck(private val here: Map<String, List<String>>, private val value: Map<String, List<String>>) {
+    fun before(values: Map<String, List<String>>) {
+        if (here.any { (field, expected) -> field != TagFields.FILENAME && values[field] != expected }) throw TextException(R.string.tag_changes_outdated)
+    }
+
+    /** Nicht jedes Format kann jeden Wert aufnehmen. */
+    fun after(values: Map<String, List<String>>) {
+        if (value.any { (field, expected) -> field != TagFields.FILENAME && values[field] != expected }) throw TextException(R.string.tag_changes_not_storable)
+    }
+
+    fun name(name: String) {
+        if (value[TagFields.FILENAME]?.let { it != listOf(name) } == true) throw TextException(R.string.tag_changes_not_storable)
+    }
+}
 
 /**
  * Lesen und Schreiben von Tags über jaudiotagger, bei Opus über [OpusTags].
@@ -84,15 +103,15 @@ object TagIO {
         Logger.getLogger("org.jaudiotagger").level = Level.WARNING
     }
 
-    private fun workFile(context: Context, song: Song): File {
+    private fun workFile(context: Context, song: Song, prefix: String = ""): File {
         val dir = File(context.cacheDir, "tagwork").apply { mkdirs() }
         // Nur Buchstaben und Ziffern: Der Name kommt aus dem MediaStore und landet in einem Pfad.
         val ext = song.fileExtension.filter { it.isLetterOrDigit() }.take(8).ifBlank { "mp3" }
-        return File(dir, "${song.id}.$ext")
+        return File(dir, "$prefix${song.id}.$ext")
     }
 
-    private fun copyToCache(context: Context, song: Song): File {
-        val file = workFile(context, song)
+    private fun copyToCache(context: Context, song: Song, prefix: String = ""): File {
+        val file = workFile(context, song, prefix)
         context.contentResolver.openInputStream(song.uri).use { input ->
             if (input == null) throw TextException(R.string.file_unreadable, song.displayName)
             file.outputStream().use { input.copyTo(it) }
@@ -104,7 +123,8 @@ object TagIO {
         val file = copyToCache(context, song)
         try {
             val tags = readFile(file)
-            tags.copy(values = tags.values + (TagFields.FILENAME to song.fileBaseName))
+            val multiple = runCatching { readValues(file) }.getOrNull().orEmpty().filterValues { it.size > 1 }.keys
+            tags.copy(values = tags.values + (TagFields.FILENAME to song.fileBaseName), multiple = multiple)
         } finally {
             file.delete()
         }
@@ -143,6 +163,27 @@ object TagIO {
         }
     }
 
+    /** Die Datei über ihren Pfad; der MediaStore gibt Apps mit Zugriff auf die Musik auch diesen Weg zum Lesen frei. */
+    fun path(song: Song) = File(Environment.getExternalStorageDirectory(), song.relativePath + song.displayName)
+
+    /** Die Werte für den Abgleich, mit Dateinamen; null, wenn die Datei nicht lesbar ist oder keine Tags haben kann. */
+    fun syncValues(context: Context, song: Song): Map<String, List<String>>? {
+        // Ohne Kopie, denn für die Vorschau werden viele Dateien gelesen. Auf Speicherkarten geht das nicht immer.
+        val current = song.copy(displayName = currentName(context, song) ?: return null)
+        val values = path(current).takeIf { it.canRead() }?.let { runCatching { readValues(it) }.getOrNull() } ?: runCatching {
+            val file = copyToCache(context, song, "sync-${System.nanoTime()}-")
+            try { readValues(file) } finally { file.delete() }
+        }.getOrNull()
+        return values?.takeIf { it.isNotEmpty() }?.let { TagSyncFields.of(it, current.fileBaseName) }
+    }
+
+    /** Übernimmt Werte eines anderen Geräts; die Bibliothek kennt den Namen der Datei nach dem letzten Umbenennen vielleicht noch nicht. */
+    suspend fun writeChecked(context: Context, song: Song, fields: Map<String, List<String>>, check: TagCheck) {
+        val current = song.copy(displayName = withContext(Dispatchers.IO) { currentName(context, song) } ?: song.displayName)
+        val name = fields[TagFields.FILENAME]?.singleOrNull()
+        write(context, current, if (name == null) emptyMap() else mapOf(TagFields.FILENAME to name), lists = fields - TagFields.FILENAME, check = check)
+    }
+
     /** Angaben einer WAV-Datei, die noch kein ID3-Tag hat. */
     private fun readInfo(file: File) = file.inputStream().use { TagReader.read(it.channel, mp3 = false) }.orEmpty()
 
@@ -156,9 +197,9 @@ object TagIO {
     }
 
     /** Ändert die Tags der Arbeitskopie. Bilddaten werden nie neu kodiert, weder vorhandene noch neue. */
-    internal fun writeFile(file: File, tagChanges: Map<String, String>, cover: CoverChange) {
+    internal fun writeFile(file: File, tagChanges: Map<String, String>, cover: CoverChange, lists: Map<String, List<String>> = emptyMap()) {
         if (MidiFile.isMidi(file)) throw TextException(R.string.midi_no_tags)
-        if (OpusTags.isOpus(file)) return OpusTags.write(file, tagChanges, cover)
+        if (OpusTags.isOpus(file)) return OpusTags.write(file, tagChanges, cover, lists)
         val audio = AudioFileIO.read(file)
         val tag = audio.tagOrCreateAndSetDefault
         if (tag is WavTag && !tag.isExistingId3Tag) {
@@ -167,6 +208,11 @@ object TagIO {
         for ((field, value) in tagChanges) {
             val key = keys.getValue(field)
             if (value.isBlank()) tag.deleteField(key) else tag.setField(key, value)
+        }
+        for ((field, values) in lists) {
+            val key = keys.getValue(field)
+            tag.deleteField(key)
+            values.forEachIndexed { i, value -> if (i == 0) tag.setField(key, value) else tag.addField(key, value) }
         }
         when (cover) {
             CoverChange.Keep -> Unit
@@ -213,6 +259,7 @@ object TagIO {
     /**
      * Schreibt Änderungen in eine Datei. [changes] enthält nur geänderte Felder; leere Werte löschen das Feld.
      * Ein geänderter Dateiname wird über den MediaStore umbenannt (die Datei bleibt im Ordner).
+     * [lists] sind Felder mit mehreren Werten. Mit [check] kommen die Werte von einem anderen Gerät: Dann ist es keine Änderung dieses Geräts.
      * Braucht die Schreibfreigabe des Nutzers (siehe [MediaStore.createWriteRequest]).
      */
     suspend fun write(
@@ -221,23 +268,27 @@ object TagIO {
         changes: Map<String, String>,
         cover: CoverChange = CoverChange.Keep,
         characters: TagFormat.FilenameCharacters = TagFormat.FilenameCharacters.Similar,
+        lists: Map<String, List<String>> = emptyMap(),
+        check: TagCheck? = null,
     ) = withContext(Dispatchers.IO) {
         val tagChanges = changes.filterKeys { it in keys }
         val newBase = changes[TagFields.FILENAME]?.let { TagFormat.sanitizeFilename(it, characters) }
         var displayName = song.displayName
-        val recording = journal?.begin(song.id, song.toWorkInput(), changes, when (cover) {
+        val recording = journal.takeIf { check == null }?.begin(song.id, song.toWorkInput(), changes, when (cover) {
             CoverChange.Keep -> null
             CoverChange.Remove -> "removed"
             is CoverChange.Set -> "set"
         })
         try {
-            if (tagChanges.isNotEmpty() || cover != CoverChange.Keep) {
+            if (tagChanges.isNotEmpty() || lists.isNotEmpty() || cover != CoverChange.Keep) {
                 val file = copyToCache(context, song)
                 val original = File(file.path + ".orig")
                 try {
                     file.copyTo(original, overwrite = true)
                     val before = recording?.let { runCatching { readValues(file) }.getOrNull() }
-                    writeFile(file, tagChanges, cover)
+                    check?.before(TagSyncFields.of(readValues(file), null))
+                    writeFile(file, tagChanges, cover, lists)
+                    check?.after(TagSyncFields.of(readValues(file), null))
                     recording?.planTags(before, runCatching { readValues(file) }.getOrNull())
                     replaceContent(file, original) {
                         // "wt": Datei kürzen und vollständig ersetzen.
@@ -256,7 +307,9 @@ object TagIO {
                 val values = ContentValues().apply { put(MediaStore.Audio.Media.DISPLAY_NAME, displayName) }
                 context.contentResolver.update(song.uri, values, null, null)
                 // Der MediaStore kann den Namen ändern, etwa wenn es ihn schon gibt.
-                recording?.renamed((currentName(context, song) ?: song.displayName).substringBeforeLast('.'))
+                val name = (currentName(context, song) ?: song.displayName).substringBeforeLast('.')
+                recording?.renamed(name)
+                check?.name(name)
             }
         } finally {
             recording?.finish()

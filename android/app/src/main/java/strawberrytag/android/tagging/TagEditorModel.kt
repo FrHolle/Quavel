@@ -25,6 +25,8 @@ data class EditEntry(
     val edited: Map<String, String>,
     val cover: ByteArray?,
     val coverChange: CoverChange = CoverChange.Keep,
+    /** Felder, die in der Datei mehrere Werte haben; gezeigt wird der erste. */
+    val multiple: Set<String> = emptySet(),
 ) {
     fun value(field: String) = edited[field] ?: original[field].orEmpty()
     val changes: Map<String, String> get() = edited.filter { (k, v) -> original[k].orEmpty() != v }
@@ -36,6 +38,7 @@ data class EditEntry(
         original = saved.values,
         edited = edited.filter { (field, value) -> value != saved.value(field) },
         coverChange = if (coverChange == saved.coverChange) CoverChange.Keep else coverChange,
+        multiple = multiple - saved.changes.keys,
     )
 }
 
@@ -70,6 +73,9 @@ data class TagEditorState(
         }
     }
 
+    /** Ob beim Ändern weitere Werte verloren gehen. */
+    fun hasMultiple(field: String) = entries.any { field in it.multiple }
+
     fun isFieldModified(field: String) = entries.any { it.changes.containsKey(field) }
 }
 
@@ -96,7 +102,7 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val entries = songs.map { song ->
                 runCatching { TagIO.read(getApplication(), song) }
-                    .map { EditEntry(song, it.values, emptyMap(), it.cover) }
+                    .map { EditEntry(song, it.values, emptyMap(), it.cover, multiple = it.multiple) }
                     .getOrElse { EditEntry(song, fallbackValues(song), emptyMap(), null) }
             }
             _state.value = TagEditorState(entries = entries)

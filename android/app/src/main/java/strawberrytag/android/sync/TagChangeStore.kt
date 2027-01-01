@@ -18,6 +18,10 @@ interface TagChangeStorage {
         val keys: List<String> = emptyList(),
         val files: List<String> = emptyList(),
         val cover: TagChange.Cover? = null,
+        /** Geänderte Cover anderer Geräte, auf die nicht mehr hingewiesen wird. */
+        val coverSeen: TagStamp = TagStamp(),
+        /** Nach dem Zurücknehmen wieder offene Fassungen je Feld; ihr Gerät bietet sie vielleicht nicht mehr an. */
+        val reopened: Map<String, List<TagVersion>> = emptyMap(),
     )
 
     /** Nach [SyncSongs.Entry.id], dann nach Feld. */
@@ -60,6 +64,11 @@ class TagChangeStore(private val state: SyncState, private val storage: TagChang
     private fun save(id: Long, field: String, value: TagFieldState) {
         fields.getOrPut(id) { HashMap() }[field] = value
         storage.saveField(id, field, value)
+        // Was jetzt entschieden ist, braucht nicht mehr aufgehoben zu werden.
+        val info = infos[id] ?: return
+        val versions = info.reopened[field] ?: return
+        val open = versions.filter { rules.ack(value, it) == null }
+        if (open.size != versions.size) save(id, info.copy(reopened = if (open.isEmpty()) info.reopened - field else info.reopened + (field to open)))
     }
 
     private fun save(id: Long, info: TagChangeStorage.SongInfo) {
@@ -121,6 +130,86 @@ class TagChangeStore(private val state: SyncState, private val storage: TagChang
                 cover = if (cover != null) TagChange.Cover(cover == "removed", now()) else info.cover,
             ),
         )
+    }
+
+    /** Der Titel, der unter einer der Kennungen bekannt ist. */
+    @Synchronized fun idFor(change: TagChange): Long? = change.ids.firstNotNullOfOrNull(byId::get)
+
+    /** Ob zu der Änderung noch etwas zu entscheiden ist. */
+    @Synchronized fun isOpen(change: TagChange): Boolean {
+        val id = idFor(change) ?: return true
+        if (change.cover != null && !isCoverSeen(id, change.cover)) return true
+        val rules = rules
+        return change.fields.any { (field, version) -> rules.ack(fieldState(id, field), version) == null }
+    }
+
+    @Synchronized fun isCoverSeen(id: Long, cover: TagChange.Cover) = infos[id]?.coverSeen?.contains(TagStamp(cover.time)) == true
+
+    /** Nach dem Zurücknehmen wieder offene Fassungen, nach Titel und Feld. */
+    @Synchronized fun reopened(): Map<Long, Map<String, List<TagVersion>>> = infos.filterValues { it.reopened.isNotEmpty() }.mapValues { it.value.reopened }
+
+    @Synchronized fun decide(id: Long, field: String, here: List<String>, versions: List<TagVersion>) = rules.decide(fieldState(id, field), here, versions)
+
+    /** Der Titel heißt ab jetzt auch so. Erst aufrufen, wenn für ihn etwas entschieden ist. */
+    private fun addNames(id: Long, changes: List<TagChange>) {
+        val info = infos[id] ?: TagChangeStorage.SongInfo()
+        // Eine Kennung gehört nur zu einem Titel.
+        val ids = (info.ids + changes.flatMap { it.ids }.filter { it !in byId }).distinct().take(TagChange.MAX_IDS)
+        if (ids != info.ids) save(id, info.copy(ids = ids))
+    }
+
+    private fun decided(id: Long, changes: List<TagChange>, block: () -> Unit) {
+        state.transaction {
+            addNames(id, changes)
+            block()
+        }
+        _edited.tryEmit(Unit)
+    }
+
+    /** Die Datei hat den Wert schon. */
+    @Synchronized fun merged(id: Long, changes: List<TagChange>, field: String, here: List<String>, decision: TagDecision) =
+        decided(id, changes) { save(id, field, rules.applied(fieldState(id, field), here, decision)) }
+
+    /** Zum Zurücknehmen einer Übernahme. */
+    data class Undo(val before: TagFieldState, val after: TagFieldState, val versions: List<TagVersion>)
+
+    /**
+     * [value] steht jetzt in der Datei, vorher stand dort [here]. Ein Konflikt oder ein anderer Wert als der vorgeschlagene ist eine
+     * Entscheidung für alle Geräte.
+     */
+    @Synchronized fun taken(id: Long, changes: List<TagChange>, field: String, here: List<String>, value: List<String>, decision: TagDecision): Undo {
+        val before = fieldState(id, field)
+        decided(id, changes) {
+            val everywhere = decision.result != TagDecision.Result.SUCCESSOR || value != decision.value
+            save(id, field, if (everywhere) rules.edited(before, here, value, now(), decision.versions) else rules.applied(before, here, decision))
+        }
+        return Undo(before, fieldState(id, field), decision.versions)
+    }
+
+    /** Diese Fassungen sind auf diesem Gerät nicht gewünscht; die anderen erfahren den Wert von hier nicht. */
+    @Synchronized fun declined(id: Long, changes: List<TagChange>, field: String, versions: List<TagVersion>) =
+        decided(id, changes) { save(id, field, rules.declined(fieldState(id, field), versions)) }
+
+    /** [value] steht nach dem Zurücknehmen wieder in der Datei. */
+    @Synchronized fun undone(id: Long, field: String, value: List<String>, undo: Undo) {
+        // Inzwischen ist mit dem Feld etwas anderes passiert.
+        if (fieldState(id, field).stamp != undo.after.stamp) return
+        decided(id, emptyList()) {
+            val ownChange = undo.before.stamp.time(clock.deviceId) != undo.after.stamp.time(clock.deviceId)
+            if (ownChange) {
+                save(id, field, rules.edited(undo.after, undo.after.known, value, now()))
+            } else {
+                save(id, field, undo.before)
+                val info = infos[id] ?: TagChangeStorage.SongInfo()
+                save(id, info.copy(reopened = info.reopened + (field to (info.reopened[field].orEmpty() + undo.versions).distinct())))
+            }
+        }
+    }
+
+    /** Der Nutzer hat gesehen, dass das Cover geändert wurde. */
+    @Synchronized fun coverSeen(id: Long, changes: List<TagChange>) = decided(id, changes) {
+        val info = infos[id] ?: TagChangeStorage.SongInfo()
+        save(id, info.copy(coverSeen = changes.mapNotNull { it.cover }.fold(info.coverSeen) { stamp, cover -> stamp + cover.time }))
     }
 
     /** Was dieses Gerät anbietet, höchstens so viel, wie in eine Datei passt. Die ältesten Änderungen gehen vor. */

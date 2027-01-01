@@ -342,6 +342,7 @@ private fun FieldEditor(field: String, state: TagEditorState, model: TagEditorMo
             .fillMaxWidth()
             .padding(vertical = 3.dp)
             .let { if (lines > 1) it.heightIn(min = 140.dp) else it },
+        supportingText = if (state.hasMultiple(field)) ({ Text(stringResource(R.string.multiple_values_hint)) }) else null,
         singleLine = lines == 1,
         minLines = lines,
         keyboardOptions = KeyboardOptions(

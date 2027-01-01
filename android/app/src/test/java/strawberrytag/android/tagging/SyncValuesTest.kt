@@ -4,9 +4,11 @@ import java.io.File
 import org.jaudiotagger.audio.AudioFileIO
 import org.jaudiotagger.tag.FieldKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import strawberrytag.android.TextException
 import strawberrytag.android.sync.TagSyncFields
 
 /** Was der Abgleich der Tags in echten Dateien sieht. */
@@ -54,6 +56,33 @@ class SyncValuesTest {
             if (read(file)["composer"] != emptyList<String>()) errors += "$ext gelöscht: ${read(file)["composer"]}"
         }.onFailure { errors += "$ext: $it" }
         assertEquals("", errors.joinToString("\n"))
+    }
+
+    @Test fun writesAllValues() {
+        val errors = ArrayList<String>()
+        for (ext in listOf("mp3", "flac", "ogg", "opus", "m4a")) runCatching {
+            val file = audio(ext)
+            TagIO.writeFile(file, values, CoverChange.Keep)
+            val before = read(file)
+            val artists = listOf("Erste", "Zweite", "Dritte")
+            TagIO.writeFile(file, emptyMap(), CoverChange.Keep, mapOf("artist" to artists))
+            if (read(file) != before + ("artist" to artists)) errors += "$ext: ${read(file)}"
+            TagCheck(before, mapOf("artist" to artists)).after(read(file))
+            // Wieder einer, und ein Feld ohne Wert.
+            TagIO.writeFile(file, emptyMap(), CoverChange.Keep, mapOf("artist" to listOf("Jemand"), "comment" to emptyList<String>()))
+            if (read(file) != before + ("comment" to emptyList<String>())) errors += "$ext zurück: ${read(file)}"
+        }.onFailure { errors += "$ext: $it" }
+        assertEquals("", errors.joinToString("\n"))
+    }
+
+    @Test fun checksBeforeAndAfter() {
+        val check = TagCheck(mapOf("title" to listOf("a"), "filename" to listOf("x")), mapOf("title" to listOf("b"), "filename" to listOf("y")))
+        check.before(mapOf("title" to listOf("a")))
+        check.after(mapOf("title" to listOf("b")))
+        check.name("y")
+        assertThrows(TextException::class.java) { check.before(mapOf("title" to listOf("b"))) }
+        assertThrows(TextException::class.java) { check.after(mapOf("title" to emptyList<String>())) }
+        assertThrows(TextException::class.java) { check.name("y (1)") }
     }
 
     @Test fun allValues() {

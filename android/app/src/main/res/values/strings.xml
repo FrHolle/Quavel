@@ -441,11 +441,11 @@
 
     <!-- Abgleich der Hörpositionen -->
     <string name="sync_title">Sync with other devices</string>
-    <string name="sync_intro">Syncs the positions in audiobooks, radio plays and podcasts, and if wanted the ratings and play counts of the music and the playlists, with other devices, through a folder that a cloud or sync app or a NAS share keeps the same on all devices. Quavel only reads and writes files in this folder and does not talk to any server.</string>
+    <string name="sync_intro">Syncs the positions in audiobooks, radio plays and podcasts, and if wanted the ratings and play counts of the music, the playlists and tag changes, with other devices, through a folder that a cloud or sync app or a NAS share keeps the same on all devices. Quavel only reads and writes files in this folder and does not talk to any server.</string>
     <string name="sync_clouds">Which services work?\n\n• Nextcloud, ownCloud, OpenCloud: install the app of the service, then choose its folder here.\n• Syncthing: choose the shared folder on the device.\n• Google Drive, OneDrive, Dropbox and others: if the service does not appear in the folder selection, its app does not offer folders to other apps. An additional sync app that keeps a folder on the device the same as the cloud helps; choose that folder here.\n• iCloud: there is no iCloud app for Android, so please use another service together with Apple devices.\n\nThe files can be encrypted with a passphrase during setup, so the service cannot read them.</string>
     <string name="sync_contents">What is synced</string>
     <string name="sync_contents_hint">The positions are always synced.</string>
-    <string name="sync_contents_hint_plain">The positions are always synced. Without encryption, everyone who can read the folder also sees the titles of the songs, the ratings, how often they were played and the playlists.</string>
+    <string name="sync_contents_hint_plain">The positions are always synced. Without encryption, everyone who can read the folder also sees the titles of the songs, the ratings, how often they were played, the playlists and the changed tags with their old values.</string>
     <string name="sync_ratings">Ratings</string>
     <string name="sync_ratings_hint">The newest rating of all devices counts.</string>
     <string name="sync_plays">Play counts</string>
@@ -464,6 +464,46 @@
     <string name="sync_removed_here">deleted only here</string>
     <string name="sync_removed_everywhere">deleted on all devices on %1$s</string>
     <string name="sync_restore">Bring back</string>
+    <string name="sync_tags">Tag changes</string>
+    <string name="sync_tags_hint">Offers tags changed from now on to the other devices. Changes of other devices are only written to files after a decision here. Music files and covers are not synced.</string>
+    <plurals name="sync_tags_open">
+        <item quantity="one">%1$d song with tag changes to decide</item>
+        <item quantity="other">%1$d songs with tag changes to decide</item>
+    </plurals>
+    <plurals name="sync_tags_waiting">
+        <item quantity="one">%1$d song with changed tags is offered later, the file in the sync folder is full.</item>
+        <item quantity="other">%1$d songs with changed tags are offered later, the file in the sync folder is full.</item>
+    </plurals>
+    <string name="tag_changes_title">Tag changes of other devices</string>
+    <string name="tag_changes_hint">Only what is selected here is written to the files. Conflicts are never preselected.</string>
+    <string name="tag_changes_none">There are no open changes.</string>
+    <string name="tag_changes_uncertain">Several files fit. Which one is it?</string>
+    <plurals name="tag_changes_missing">
+        <item quantity="one">%1$d changed song is not on this device.</item>
+        <item quantity="other">%1$d changed songs are not on this device.</item>
+    </plurals>
+    <string name="tag_changes_apply">Apply decisions (%1$d)</string>
+    <string name="tag_changes_unsupported">%1$s: not supported by this version</string>
+    <string name="tag_changes_cover_removed">The cover was removed on another device. Covers are not synced.</string>
+    <string name="tag_changes_cover_set">The cover was changed on another device. Covers are not synced.</string>
+    <string name="tag_changes_cover_done">Done</string>
+    <string name="tag_changes_here">Here: %1$s</string>
+    <string name="tag_changes_version">%1$s (device %2$s)</string>
+    <string name="tag_changes_everywhere">For all devices: %1$s</string>
+    <string name="tag_changes_keep">For all devices: the value here</string>
+    <string name="tag_changes_decline">Not on this device</string>
+    <string name="tag_changes_later">Later</string>
+    <string name="tag_changes_position">Track and disc</string>
+    <string name="tag_changes_synced_lyrics">Lyrics with times</string>
+    <string name="tag_changes_empty">(empty)</string>
+    <string name="tag_changes_conflict_outside">Conflict: changed here by another app</string>
+    <string name="tag_changes_conflict_start">Conflict: there was another value before</string>
+    <string name="tag_changes_conflict_untrusted">Conflict: the list of the device is not plausible</string>
+    <string name="tag_changes_conflict_devices">Conflict: changed on several devices</string>
+    <string name="tag_changes_outdated">The file has changed in the meantime.</string>
+    <string name="tag_changes_not_storable">This value cannot be stored in this file.</string>
+    <string name="tag_changes_failed">The decisions could not be applied.</string>
+    <string name="multiple_values_hint">The file has several values here. Changing the field replaces all of them.</string>
     <string name="sync_preview_hint">Nothing is changed or written until you start it.</string>
     <string name="sync_preview_start">Start syncing</string>
     <string name="sync_folder">Folder: %1$s</string>
