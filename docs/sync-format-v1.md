@@ -249,6 +249,10 @@ Both apps check these rules with the same cases,
 Both apps check these rules with the same cases,
 `tests/data/sync/playlists.json`.
 
+### Tag changes
+
+`tags` and `tags-ack`, described in `sync-tags-format-v1.md`.
+
 ## Clock
 
 `t` = `<milliseconds since the epoch, 13 digits>-<counter, at least 4

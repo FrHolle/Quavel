@@ -641,6 +641,35 @@ Optional, am selben Ort wie Bewertungen und Zähler, mit derselben Vorschau.
 - Nicht abgeglichen werden intelligente und dynamische Playlists, Radiosender
   und Titel von Streaming-Diensten. Solche Einträge bleiben auf dem Gerät.
 
+### Tag-Änderungen abgleichen
+
+Optional, am selben Ort wie Bewertungen und Zähler, auf jedem Gerät einzeln.
+Übertragen werden nur die geänderten Felder, keine Musikdateien. Die Musik muss
+also auf beiden Geräten liegen.
+
+- **Angeboten** werden Änderungen, die nach dem Einschalten in Quavel
+  gespeichert wurden, am Computer und am Handy. Änderungen aus anderen
+  Programmen gehören nicht dazu.
+- **Werkzeuge → Tag-Änderungen anderer Geräte** zeigt je Datei und Feld den
+  Wert hier, den bisherigen und den neuen. Ohne Entscheidung ändert sich nichts.
+- **Entscheidungen anwenden** legt die Werte am Computer in die Tag-Tabelle,
+  geschrieben wird erst mit **Speichern**. In der Android-App geht es auf der
+  Seite des Abgleichs, nach der Schreibfreigabe von Android.
+- **Vorausgewählt** ist ein Wert nur, wenn er sicher auf den hiesigen folgt.
+- **Konflikte** entstehen, wenn ein Feld auf mehreren Geräten oder mit einem
+  anderen Programm geändert wurde. Die Wahl gilt dann für alle Geräte und wird
+  ihnen wieder als Änderung angeboten.
+- **Nicht auf diesem Gerät** (am Computer: **Nicht auf diesem Computer**) lehnt
+  eine Änderung nur hier ab, **Später** lässt sie offen.
+- **Zurücknehmen:** Eine übernommene Änderung ist danach wieder offen.
+- **Dateinamen** werden mit abgeglichen, Ordner nicht.
+- **Cover** werden nicht übertragen. Quavel zeigt nur, dass ein Cover auf einem
+  anderen Gerät geändert wurde.
+- Passen mehrere Dateien zu einer Änderung, wird gefragt, welche gemeint ist.
+- Ohne Verschlüsselung stehen die geänderten Tags mit ihren alten Werten lesbar
+  im Ordner.
+- Format für andere Programme: `docs/sync-tags-format-v1.md`.
+
 ## Windows
 
 - **Installer:** Deutsch oder Englisch je nach Windows-Sprache, Installationsordner

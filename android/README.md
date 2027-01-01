@@ -196,6 +196,15 @@ bleiben ausgegraut an ihrer Stelle. Beim Löschen einer abgeglichenen Playlist g
 die Wahl „Nur hier“ oder „Auf allen Geräten“; entfernte Playlists lassen sich auf der
 Seite des Abgleichs zurückholen (`sync/PlaylistSyncModule.kt`, `sync/SyncPlaylists.kt`).
 
+**Tag-Änderungen abgleichen:** Auf derselben Seite, ab Werk aus. Ab dem Einschalten
+gespeicherte Tags werden den anderen Geräten angeboten, ihre Änderungen stehen unter
+„Tag-Änderungen anderer Geräte“ je Feld zur Wahl: übernehmen, hier nicht, später.
+Konflikte sind nie vorausgewählt, die Wahl gilt dann für alle Geräte. Geschrieben wird
+nur, wenn in der Datei noch der gezeigte Wert steht, und das Letzte lässt sich
+zurücknehmen. Musikdateien und Cover werden nicht übertragen. Format:
+`../docs/sync-tags-format-v1.md`, Code: `sync/TagChangeStore.kt`, `sync/TagProposals.kt`,
+`sync/TagApplier.kt`, `ui/TagChangesScreen.kt`.
+
 **Eigener Server (optional, aus):** In den Einstellungen (Zahnrad) unter „Eigener Server“
 einen Server mit Subsonic-Schnittstelle einrichten.
 Hat der Server ein eigenes „Subsonic API password“, dieses aus den Einstellungen nehmen,
@@ -230,6 +239,7 @@ vom Desktop lassen sich nicht einlesen (`data/SettingsTransfer.kt`).
   „Abspielen“, „Als Nächstes“, „Anhängen“ und „Tags bearbeiten“.
 - **Feld-Panel** wie in der Tag-Tabelle: unterschiedliche Werte stehen als
   `<keep>`, `<blank>` leert ein Feld; geänderte Felder sind rot mit `*`.
+  Hat ein Feld in der Datei mehrere Werte, steht das darunter; eine Änderung ersetzt alle.
 - **Dateiname → Tag**, **Tag → Dateiname**, **Tag → Tag** mit Vorschau,
   `%dummy%`, Ordnerebenen mit `/`, `%track2%`/`%disc2%` zweistellig,
   `%track3%`/`%track4%` drei-/vierstellig; zuletzt benutzte Muster werden gemerkt.

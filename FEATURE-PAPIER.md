@@ -251,6 +251,18 @@ und `PlaylistSyncModule.kt`; beide prüfen die Regeln mit `tests/data/sync/playl
 - Fehlende Titel bleiben in der Liste: auf Android ausgegraut, am Desktop nur als Zahl.
 - Beim Löschen die Wahl „Nur hier“ (Vorgabe) oder „Auf allen Geräten“, beides lässt sich zurückholen.
 
+### 3.17 Abgleich von Tag-Änderungen
+
+Über denselben Ordner, in beide Richtungen, ab Werk aus. Format und Regeln: `docs/sync-tags-format-v1.md`. Desktop:
+`src/sync/tagchange*.*`, `tagsyncmodule.*`, `tagsyncdialog.*`, Android: `sync/TagChange*.kt`, `TagProposals.kt`, `TagApplier.kt`,
+`TagSyncModule.kt`, `ui/TagChangesScreen.kt`; beide prüfen die Regeln mit `tests/data/sync/tag-rules.json`.
+
+- Jedes Gerät führt eine Liste der geänderten Felder mit altem und neuem Wert. Musikdateien und Cover liegen nie im Ordner.
+- Je Feld sagt ein Stand, welche Änderungen welcher Geräte ein Wert enthält. Nur daran entscheidet sich, ob er auf den hiesigen folgt
+  oder ein Konflikt ist, nie an der Uhrzeit.
+- Änderungen werden vor dem Schreiben der Datei festgehalten, damit sie einen Absturz überstehen.
+- Geschrieben wird nur nach Entscheidung: am Desktop über die Tag-Tabelle, auf Android nach der Schreibfreigabe.
+
 ## 4. Querschnittsanforderungen
 
 ### 4.1 Datensicherheit und Datenschutz

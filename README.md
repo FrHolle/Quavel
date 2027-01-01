@@ -25,7 +25,7 @@ Also handy: when you convert music to another format, the embedded lyrics come a
 It can also run portably and take over your settings and library from Strawberry or Clementine.
 
 Music and audiobooks, radio plays and podcasts live in one library. An [Android app](android/) brings the converters
-(without functions like `$if`) and actions to the phone, and listening positions, ratings, play counts and playlists can be synced between desktop and phone
+(without functions like `$if`) and actions to the phone, and listening positions, ratings, play counts, playlists and tag changes can be synced between desktop and phone
 through a folder of your own (kept in sync by a program of your choice, or on a NAS), optionally end-to-end encrypted, without an account.
 
 Changes are shown before saving and can be undone until you save.
@@ -39,6 +39,7 @@ Changes are shown before saving and can be undone until you save.
 - **Audiobooks across devices:** position and speed for each audiobook, radio play and podcast episode, synced through a folder of your own, optionally end-to-end encrypted, without an account.
 - **Ratings and play counts across devices:** the newest rating counts, plays of all devices are added up. Optional, through the same folder.
 - **Playlists across devices:** songs added on several devices are all kept, and a playlist can be deleted only here or on all devices. Optional, through the same folder.
+- **Tag changes across devices:** tags edited on the phone can be taken over on the desktop and the other way round, field by field, with a question when both changed. No music files are copied. Optional, through the same folder.
 - **Listening and practising in one program:** A-B loop, speed without changing the pitch, tempo estimate and sheet music for the current track.
 
 ### Features
@@ -159,7 +160,7 @@ Praktisch auch: Wandelt man Musik in ein anderes Format um, kommen die eingebett
 Außerdem läuft es auf Wunsch portabel und übernimmt Einstellungen und Bibliothek aus Strawberry oder Clementine.
 
 Musik und Hörbücher, Hörspiele und Podcasts liegen in einer Bibliothek. Eine [Android-App](android/) bringt die Konverter
-(ohne Funktionen wie `$if`) und Aktionen aufs Handy, und Hörpositionen, Bewertungen, Abspielzähler und Playlists lassen sich zwischen Rechner und Handy über einen
+(ohne Funktionen wie `$if`) und Aktionen aufs Handy, und Hörpositionen, Bewertungen, Abspielzähler, Playlists und Tag-Änderungen lassen sich zwischen Rechner und Handy über einen
 eigenen Ordner abgleichen (mit einem Abgleichprogramm nach Wahl oder auf einem NAS), auf Wunsch Ende-zu-Ende verschlüsselt, ohne Konto.
 
 Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern rückgängig zu machen.
@@ -173,6 +174,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 - **Hörbücher über Geräte hinweg:** Stelle und Geschwindigkeit je Hörbuch, Hörspiel und Podcast-Folge, abgeglichen über einen eigenen Ordner, auf Wunsch Ende-zu-Ende verschlüsselt, ohne Konto.
 - **Bewertungen und Zähler über Geräte hinweg:** Es gilt die neueste Bewertung, gehörte Titel aller Geräte werden zusammengezählt. Auf Wunsch, über denselben Ordner.
 - **Playlists über Geräte hinweg:** Auf mehreren Geräten hinzugefügte Titel bleiben alle, gelöscht wird nur hier oder auf allen Geräten. Auf Wunsch, über denselben Ordner.
+- **Tag-Änderungen über Geräte hinweg:** Am Handy bearbeitete Tags lassen sich am Rechner übernehmen und umgekehrt, Feld für Feld und mit Rückfrage, wenn beide geändert wurden. Musikdateien werden nicht kopiert. Auf Wunsch, über denselben Ordner.
 - **Hören und Üben in einem Programm:** A-B-Schleife, Geschwindigkeit bei gleicher Tonhöhe, Tempo-Schätzung und Noten zum laufenden Titel.
 
 ### Funktionen
