@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Siehe widget_marquee_copies.xml. Gewechselt wird nach zwei Durchläufen und einer Sekunde, also während der Titel steht. -->
-<ViewFlipper xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Siehe widget_marquee_copies.xml. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_marquee"
     style="@style/WidgetMarquee"
-    android:flipInterval="31000"
-    android:inAnimation="@anim/widget_marquee_2"
     android:layoutAnimation="@anim/widget_marquee_2_start">
 
     <include layout="@layout/widget_marquee_copies" />
-</ViewFlipper>
+</FrameLayout>

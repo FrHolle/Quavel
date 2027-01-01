@@ -446,10 +446,10 @@ Test: `GstEnginePipelineTest.SourceParsebinIsOnlyStartedByStreamingThread`.
 ### Android (unveröffentlicht)
 
 Laufband für lange Titel in allen Widgets (`android/…/widget/Marquee.kt`, `res/anim/widget_marquee_*.xml`). Das Marquee von
-`TextView` braucht Fokus oder Auswahl und läuft in Widgets deshalb nicht verlässlich. Stattdessen verschiebt eine endlose Animation
-drei Kopien des Titels, `layoutAnimation` startet sie sofort. Verschiebt der Launcher das Widget, geht die Animation verloren; ein
-`ViewFlipper` setzt sie nach zwei Durchläufen wieder in Gang. Fünf feste Dauern halten das Tempo bei rund 30 dp je Sekunde oder darunter.
-Auch Teil-Updates führt der Launcher vollständig aus. Damit das Band dabei weiterläuft, steht es fest im Layout (je Länge ein
+`TextView` braucht Fokus oder Auswahl und läuft in Widgets deshalb nicht verlässlich. Stattdessen verschiebt eine Animation
+zwei Kopien des Titels, `layoutAnimation` startet sie beim ersten Zeichnen. Jeder Titel läuft nur einmal durch und steht dann am
+Anfang: Solange das Band läuft, zeichnet der Launcher ständig neu, das kostet Akku. Fünf feste Dauern halten das Tempo bei rund 30 dp je
+Sekunde oder darunter. Auch Teil-Updates führt der Launcher vollständig aus. Damit das Band dabei weiterläuft, steht es fest im Layout (je Länge ein
 `ViewStub`); mit `addStableView` legen manche Launcher es bei jedem Update neu an. Für einen neuen Titel wechselt das Widget
 zum gleichen Layout unter zweitem Namen, der Launcher baut es dann neu auf und das Band beginnt am Anfang.
 

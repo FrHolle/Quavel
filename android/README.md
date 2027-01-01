@@ -79,8 +79,8 @@ auch als Aktionen für Screenreader (`ui/QueueList.kt`, `playback/QueueRows.kt`)
 und transparent (weiße Schrift mit Schatten, auch auf hellen Hintergründen
 lesbar). Cover, Titel, Interpret, Zurück/Abspielen/Weiter darunter; Standardgröße 4×2,
 in der Größe veränderbar. Läuft nichts, öffnet ein Tipp die App.
-Passt der Titel nicht hinein, läuft er als Band durch: 2 Sekunden Stand, dann einmal ganz durch, endlos. Die Animation
-läuft allein im Launcher, ohne die App zu wecken.
+Passt der Titel nicht hinein, läuft er nach 2 Sekunden einmal ganz durch und steht danach wieder am Anfang, das schont den Akku. Der nächste
+Titel läuft wieder durch. Die Animation läuft allein im Launcher, ohne die App zu wecken.
 Mit „Animationen entfernen“ in den Systemeinstellungen steht der Titel gekürzt; das gilt ab dem nächsten Titel oder
 Knopfdruck (`widget/PlayerWidget.kt`, `widget/Marquee.kt`).
 

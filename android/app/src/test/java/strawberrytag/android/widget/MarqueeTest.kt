@@ -2,6 +2,7 @@ package strawberrytag.android.widget
 
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,13 +41,14 @@ class MarqueeTest {
         }
     }
 
-    /** Der Wechsel zum anderen Band fällt in die Pause am Anfang, sonst spränge der Titel. */
+    /** Ein Durchlauf reicht: Ein endloses Band ließe den Launcher ständig neu zeichnen. */
     @Test
-    fun bandsChangeWhileTheTitleRests() {
+    fun titleScrollsOnce() {
         for (i in 1..Length.entries.size) {
-            val pause = number("anim/widget_marquee_$i.xml", "startOffset")
-            val round = pause + number("anim/widget_marquee_$i.xml", "duration")
-            assertEquals(pause / 2, number("layout/widget_marquee_$i.xml", "flipInterval") % round)
+            val animation = File("src/main/res/anim/widget_marquee_$i.xml").readText()
+            assertFalse(animation.contains("repeatCount"))
+            // Um genau eine der Kopien, damit das Ende nicht zu sehen ist.
+            assertTrue(animation.contains("android:toXDelta=\"-${100 / Marquee.copies.size}%\""))
         }
     }
 }

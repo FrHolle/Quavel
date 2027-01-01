@@ -14,7 +14,7 @@ Quavel 5.6.5 (unreleased):
 Quavel Android (unreleased):
 
   Enhancements:
-    * Long titles scroll through in the widgets
+    * Long titles scroll through once in the widgets and then rest to save battery, the next title scrolls again
     * There are three more widgets with an analyzer between the artist and the buttons: opaque, translucent and transparent. It pauses when the music stops or the screen is off
     * Three widgets show only the analyzer, in the style chosen in the settings
     * There is a widget for a whole home screen page with a large cover, title, analyzer and buttons

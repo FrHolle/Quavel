@@ -8,8 +8,8 @@ import strawberrytag.android.R
 
 /**
  * Laufband für einen Titel, der nicht ins Widget passt. Das übliche Marquee von Android läuft in Widgets nicht
- * verlässlich, deshalb verschiebt eine Animation aus dem Layout mehrere Kopien des Titels. Sie läuft im Launcher,
- * die App wird dafür nicht geweckt.
+ * verlässlich, deshalb verschiebt eine Animation aus dem Layout zwei Kopien des Titels. Sie läuft im Launcher, die App
+ * wird dafür nicht geweckt. Der Launcher zeichnet dabei jedes Bild neu, deshalb läuft ein Titel nur einmal durch.
  */
 class Marquee private constructor(
     /** Platzhalter im Layout, an dessen Stelle das Band tritt. */
@@ -29,10 +29,7 @@ class Marquee private constructor(
 
     companion object {
         /** Die Textfelder in `widget_marquee_copies.xml`. */
-        val copies = listOf(
-            R.id.widget_marquee_a, R.id.widget_marquee_b, R.id.widget_marquee_c,
-            R.id.widget_marquee_d, R.id.widget_marquee_e, R.id.widget_marquee_f,
-        )
+        val copies = listOf(R.id.widget_marquee_a, R.id.widget_marquee_b)
 
         /** Abstand zwischen Ende und neuem Anfang des Titels in dp. */
         internal const val GAP = 40

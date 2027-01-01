@@ -1,62 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Zwei gleiche Bänder mit je drei Kopien des Titels: Läuft eine Kopie hinaus, folgt ohne Lücke die nächste.
-    layoutAnimation startet das erste Band sofort. Verschiebt der Launcher das Widget, geht die Animation verloren;
-    der Wechsel zum anderen Band setzt sie dann wieder in Gang. Vorgelesen wird nur die Beschreibung des ViewFlipper.
+    Zwei Kopien des Titels nebeneinander: Nach dem Durchlauf steht die zweite genau dort, wo die erste begann, und das Ende der
+    Animation ist nicht zu sehen. layoutAnimation startet sie beim ersten Zeichnen, danach ruht das Band. Vorgelesen wird nur die
+    Beschreibung des Feldes darum.
 -->
-<merge xmlns:android="http://schemas.android.com/apk/res/android">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal">
 
-    <LinearLayout
+    <TextView
+        android:id="@+id/widget_marquee_a"
+        style="@style/WidgetTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
+        android:importantForAccessibility="no" />
 
-        <TextView
-            android:id="@+id/widget_marquee_a"
-            style="@style/WidgetTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:importantForAccessibility="no" />
-
-        <TextView
-            android:id="@+id/widget_marquee_b"
-            style="@style/WidgetTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:importantForAccessibility="no" />
-
-        <TextView
-            android:id="@+id/widget_marquee_c"
-            style="@style/WidgetTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:importantForAccessibility="no" />
-    </LinearLayout>
-
-    <LinearLayout
+    <TextView
+        android:id="@+id/widget_marquee_b"
+        style="@style/WidgetTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:orientation="horizontal">
-
-        <TextView
-            android:id="@+id/widget_marquee_d"
-            style="@style/WidgetTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:importantForAccessibility="no" />
-
-        <TextView
-            android:id="@+id/widget_marquee_e"
-            style="@style/WidgetTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:importantForAccessibility="no" />
-
-        <TextView
-            android:id="@+id/widget_marquee_f"
-            style="@style/WidgetTitle"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:importantForAccessibility="no" />
-    </LinearLayout>
-</merge>
+        android:importantForAccessibility="no" />
+</LinearLayout>
