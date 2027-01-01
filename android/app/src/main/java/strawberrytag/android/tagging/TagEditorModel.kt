@@ -2,6 +2,7 @@ package strawberrytag.android.tagging
 
 import android.app.Application
 import android.app.PendingIntent
+import android.os.Build
 import android.provider.MediaStore
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -282,7 +283,7 @@ class TagEditorModel(app: Application) : AndroidViewModel(app) {
     /** Dateien, für die Android eine Schreibfreigabe braucht. */
     fun writeRequest(): PendingIntent? {
         val uris = _state.value.entries.filter { it.isModified }.map { it.song.uri }
-        if (uris.isEmpty()) return null
+        if (uris.isEmpty() || Build.VERSION.SDK_INT < 30) return null
         return MediaStore.createWriteRequest(getApplication<Application>().contentResolver, uris)
     }
 

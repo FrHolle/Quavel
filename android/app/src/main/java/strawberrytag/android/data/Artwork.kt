@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.Build
 import android.util.LruCache
 import android.util.Size
 import androidx.compose.runtime.getValue
@@ -28,7 +29,7 @@ object Artwork {
         val key = "$uri@$sizePx"
         cache.get(key)?.let { return it }
         return withContext(Dispatchers.IO) {
-            runCatching { context.contentResolver.loadThumbnail(uri, Size(sizePx, sizePx), null) }
+            runCatching { if (Build.VERSION.SDK_INT >= 29) context.contentResolver.loadThumbnail(uri, Size(sizePx, sizePx), null) else null }
                 .getOrNull()
                 .let { it ?: extraFormat(context, uri, sizePx) }
                 ?.also { cache.put(key, it) }
@@ -50,9 +51,13 @@ object Artwork {
     /** Das eingebettete Bild einer lokalen Datei, unverändert. media3 liest aus M4A nur JPEG und PNG, das System auch GIF. */
     fun embeddedPicture(context: Context, uri: Uri): ByteArray? {
         if (uri.scheme != "content" && uri.scheme != "file") return null
-        return MediaMetadataRetriever().use {
-            it.setDataSource(context, uri)
-            it.embeddedPicture
+        // Ohne `use`: AutoCloseable ist die Klasse erst ab Android 10.
+        val retriever = MediaMetadataRetriever()
+        return try {
+            retriever.setDataSource(context, uri)
+            retriever.embeddedPicture
+        } finally {
+            retriever.release()
         }
     }
 

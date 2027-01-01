@@ -1,6 +1,7 @@
 package strawberrytag.android.lyrics
 
 import android.app.Activity
+import android.os.Build
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -146,6 +147,8 @@ fun LyricsPanel(
 
     fun requestWrite() {
         val s = song ?: return
+        // Gibt es nur am Fernseher mit älterem Android, dort ohne Schreiben in Dateien.
+        if (Build.VERSION.SDK_INT < 30) return
         saving = true
         val pending = MediaStore.createWriteRequest(context.contentResolver, listOf(s.uri))
         writeLauncher.launch(IntentSenderRequest.Builder(pending.intentSender).build())

@@ -17,6 +17,21 @@ android {
         versionName = "1.0.0"
     }
 
+    // Handy und Fernseher aus demselben Code; `phone` bleibt unverändert.
+    flavorDimensions += "device"
+    productFlavors {
+        create("phone") {
+            dimension = "device"
+            isDefault = true
+        }
+        create("tv") {
+            dimension = "device"
+            applicationIdSuffix = ".tv"
+            // Fire OS 7 ist Android 9. Tags schreiben (braucht Android 11) gibt es am Fernseher nicht.
+            minSdk = 28
+        }
+    }
+
     buildTypes {
         release {
             // Lässt nicht benutzten Code und Ressourcen weg, vor allem aus der Symbolsammlung.
@@ -101,5 +116,5 @@ dependencies {
 
     testImplementation("junit:junit:4.13.2")
     // org.json steckt in android.jar nur als Attrappe; für die Unit-Tests der LRCLIB-Antworten die echte Bibliothek.
-    testImplementation("org.json:json:20250517")
+    testImplementation("org.json:json:20261213")
 }

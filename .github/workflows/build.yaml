@@ -41,7 +41,7 @@ jobs:
           java-version: '17'
       - name: Unit tests and release build
         working-directory: android
-        run: ./gradlew --no-daemon testDebugUnitTest assembleRelease
+        run: ./gradlew --no-daemon testPhoneDebugUnitTest testTvDebugUnitTest assembleRelease
       - name: Test report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

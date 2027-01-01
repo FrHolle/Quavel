@@ -10,6 +10,7 @@ import android.graphics.PorterDuffXfermode
 import android.graphics.Rect
 import android.graphics.drawable.AnimatedImageDrawable
 import android.graphics.drawable.Drawable
+import android.os.Build
 import android.os.SystemClock
 import com.awxkee.jxlcoder.JxlAnimatedImage
 import com.awxkee.jxlcoder.PreferredColorConfig
@@ -187,7 +188,9 @@ class JxlFrames private constructor(private val image: JxlAnimatedImage, private
             bitmaps[index] = bitmap
         } else if (packedBytes < MAX_PACKED_BYTES) {
             val out = ByteArrayOutputStream()
-            if (!bitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, 90, out)) return
+            @Suppress("DEPRECATION")
+            val format = if (Build.VERSION.SDK_INT >= 30) Bitmap.CompressFormat.WEBP_LOSSY else Bitmap.CompressFormat.WEBP
+            if (!bitmap.compress(format, 90, out)) return
             packed[index] = out.toByteArray()
             packedBytes += out.size()
         }

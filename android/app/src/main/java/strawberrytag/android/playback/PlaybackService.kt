@@ -91,7 +91,10 @@ class PlaybackService : MediaLibraryService() {
             .setBitmapLoader(ServerStreams.bitmapLoader(this, scope))
             // Antippen des Players in den Benachrichtigungen öffnet die App.
             .setSessionActivity(
-                PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
+                PendingIntent.getActivity(
+                    // Am Fernseher gibt es MainActivity nicht.
+                    this, 0, packageManager.getLeanbackLaunchIntentForPackage(packageName) ?: Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+                ),
             )
             .build()
             .also { this.session = it }

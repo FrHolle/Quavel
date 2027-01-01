@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Platzhalter für die Probe, 320 × 180; die fertige App braucht ein Banner mit Schriftzug. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <size android:width="160dp" android:height="90dp" />
+            <solid android:color="#FF1C1B1F" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/ic_launcher_foreground" android:width="90dp" android:height="90dp" android:gravity="center" />
+</layer-list>

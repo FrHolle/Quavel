@@ -260,13 +260,18 @@ mit, die Geräte-ID der Hörpositionen nicht.
 
 ## Bauen
 
+Es gibt zwei Varianten: `phone` für Telefone und `tv` für Android TV und Fire TV.
+
 ```bash
-./gradlew assembleRelease
+./gradlew assemblePhoneRelease
 ```
 
 ```bash
-./gradlew testDebugUnitTest
+./gradlew testPhoneDebugUnitTest
 ```
+
+`assembleTvRelease` und `testTvDebugUnitTest` bauen und testen die TV-Variante (`app/src/tv/`, ab Android 9). Sie ist eine
+Probe: Testtöne bis 192 kHz, ein Album vom eigenen Server, Analyzer und Bildschirmschoner zur Musik, dazu ein Protokoll der Tonausgabe.
 
 ## Versionen
 
@@ -281,12 +286,12 @@ wären über adb auslesbar.
 
 R8 steht noch aus.
 
-APK: `app/build/outputs/apk/release/app-release.apk`. Braucht JDK 17 und das
+APK: `app/build/outputs/apk/phone/release/app-phone-release.apk`. Braucht JDK 17 und das
 Android-SDK mit Plattform 37 (`local.properties`).
 
 Liegt der Projektordner in einem Cloud-Ordner, lassen sich die Build-Ausgaben
 mit `build.dir=/pfad/außerhalb` in `local.properties` dorthin verlegen; die APK
-liegt dann unter `<build.dir>/app/outputs/apk/release/`.
+liegt dann unter `<build.dir>/app/outputs/apk/phone/release/`.
 
 Hinweis: Die Compose-BOM steht auf `2026.09.00`, weil neuere Versionen
 compileSdk 37.1 verlangen, installiert ist 37.0. Material 3 ist einzeln auf
