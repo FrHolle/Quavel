@@ -70,8 +70,9 @@ class WidgetAnalyzer(private val context: Context, private val player: Player, p
             addAction(Intent.ACTION_SCREEN_OFF)
             addAction(Intent.ACTION_USER_PRESENT)
         }
-        // Nur Meldungen des Systems, sie kommen auch bei einem nicht exportierten Empfänger an.
-        ContextCompat.registerReceiver(context, screen, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        // Exportiert, weil die Meldung zum Entsperren von der Systemoberfläche kommt, für Android eine andere App. Fälschen
+        // kann sie trotzdem niemand, alle drei sind dem System vorbehalten.
+        ContextCompat.registerReceiver(context, screen, filter, ContextCompat.RECEIVER_EXPORTED)
         targets = PlayerWidget.analyzers(context)
         check()
     }

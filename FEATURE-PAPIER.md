@@ -459,8 +459,8 @@ sind nicht erkennbar, auch der Launcher meldet sie der App nicht. Auf Android 11
 `addStableView` jedes Bild das Laufband neu beginnen ließe.
 
 Widgets nur mit Analyzer in drei Varianten (`res/layout/widget_analyzer_*.xml`) in der Art aus den Einstellungen, bei „Aus“ mit
-Hinweis. Widget für einen ganzen Bildschirm (`res/layout/widget_full.xml`): Die gewünschte Zellenzahl liegt über dem Raster
-üblicher Launcher, sie begrenzen es auf eine Seite. Nur wenn es platziert ist, lädt der Dienst das Cover in 640 statt 192 Pixeln.
+Hinweis. Widget für einen ganzen Bildschirm (`res/layout/widget_full.xml`): 5×5 Zellen, auf kleineren
+Rastern begrenzt der Launcher es auf eine Seite. Nur wenn es platziert ist, lädt der Dienst das Cover in 640 statt 192 Pixeln.
 
 Bilddateien im Albumordner (`android/…/data/AlbumFolder.kt`): Die Berechtigung für Musik umfasst keine Bilder, das System liefert
 nur ein Standbild aus JPEG oder PNG. Nach einmaliger Freigabe des Musikordners (Ordnerauswahl des Systems, nur lesend) gelten die
