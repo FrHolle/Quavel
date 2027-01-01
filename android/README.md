@@ -70,6 +70,10 @@ auch als Aktionen für Screenreader (`ui/QueueList.kt`, `playback/QueueRows.kt`)
 und transparent (weiße Schrift mit Schatten, auch auf hellen Hintergründen
 lesbar). Cover, Titel, Interpret, Zurück/Abspielen/Weiter darunter; Standardgröße 4×2,
 in der Größe veränderbar. Läuft nichts, öffnet ein Tipp die App.
+Passt der Titel nicht hinein, läuft er als Band durch: 2 Sekunden Stand, dann einmal ganz durch, endlos. Die Animation
+läuft allein im Launcher, ohne die App zu wecken. Auf Android 11 beginnt sie bei jeder Änderung von vorn, etwa bei Pause.
+Mit „Animationen entfernen“ in den Systemeinstellungen steht der Titel gekürzt; das gilt ab dem nächsten Titel oder
+Knopfdruck (`widget/PlayerWidget.kt`, `widget/Marquee.kt`).
 
 **A-B-Schleife** zum Üben: „A–B“ im Vollbild-Player setzt Anfang und Ende an der
 aktuellen Stelle, der Bereich ist auf der Fortschrittsleiste markiert und läuft auch

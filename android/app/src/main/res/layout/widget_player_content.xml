@@ -6,12 +6,12 @@
     android:layout_height="match_parent"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:padding="12dp">
+    android:padding="@dimen/widget_padding">
 
     <ImageView
         android:id="@+id/widget_cover"
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="@dimen/widget_cover_size"
+        android:layout_height="@dimen/widget_cover_size"
         android:background="@drawable/widget_cover_bg"
         android:clipToOutline="true"
         android:contentDescription="@string/cover"
@@ -23,18 +23,23 @@
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="@dimen/widget_cover_gap"
         android:layout_weight="1"
         android:orientation="vertical">
 
         <TextView
             android:id="@+id/widget_title"
-            style="@style/WidgetText"
+            style="@style/WidgetTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Quavel"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:text="Quavel" />
+
+        <!-- Nimmt statt widget_title das Laufband auf, wenn der Titel nicht hineinpasst. -->
+        <FrameLayout
+            android:id="@+id/widget_marquee_slot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
 
         <!-- Interpret; davor ein kleines Wolken-Symbol, wenn der Titel vom eigenen Server kommt. -->
         <LinearLayout

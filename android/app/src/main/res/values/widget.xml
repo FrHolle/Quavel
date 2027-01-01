@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Auch PlayerWidget rechnet damit, wie viel Platz der Titel hat. -->
+    <dimen name="widget_padding">12dp</dimen>
+    <dimen name="widget_cover_size">56dp</dimen>
+    <dimen name="widget_cover_gap">12dp</dimen>
+    <dimen name="widget_title_size">15sp</dimen>
+
     <!-- Weiße Schrift mit leichtem Schatten, damit sie auch auf transparentem Hintergrund lesbar bleibt. -->
     <style name="WidgetText">
         <item name="android:textColor">#FFFFFFFF</item>
@@ -8,6 +14,20 @@
         <item name="android:shadowColor">#99000000</item>
         <item name="android:shadowRadius">4</item>
         <item name="android:shadowDy">1</item>
+    </style>
+
+    <style name="WidgetTitle" parent="WidgetText">
+        <item name="android:textSize">@dimen/widget_title_size</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Breiter als jedes Widget, damit die Kopien des Titels ihre volle Breite bekommen; das Feld darum schneidet ab. -->
+    <style name="WidgetMarquee">
+        <item name="android:layout_width">4800dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layoutDirection">ltr</item>
+        <item name="android:autoStart">true</item>
+        <item name="android:outAnimation">@anim/widget_marquee_out</item>
     </style>
 
     <style name="WidgetButton">

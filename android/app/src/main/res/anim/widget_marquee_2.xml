@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laufband des Widgets: 2 Sekunden am Anfang stehen, dann um eine von drei Kopien des Titels nach links, endlos. Dauer passend zu Marquee.kt. -->
+<translate xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="13000"
+    android:fromXDelta="0%"
+    android:interpolator="@android:anim/linear_interpolator"
+    android:repeatCount="infinite"
+    android:startOffset="2000"
+    android:toXDelta="-33.3333%" />

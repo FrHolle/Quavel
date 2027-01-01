@@ -443,6 +443,15 @@ Deadlock beim Aufbau des nächsten Titels in `playbin3` behoben (`gstenginepipel
 Zustandssperre des neuen `parsebin` schon beim Hinzufügen, bevor ein Zustandswechsel auf einem anderen Thread es starten kann.
 Test: `GstEnginePipelineTest.SourceParsebinIsOnlyStartedByStreamingThread`.
 
+### Android (unveröffentlicht)
+
+Laufband für lange Titel in allen Widgets (`android/…/widget/Marquee.kt`, `res/anim/widget_marquee_*.xml`). Das Marquee von
+`TextView` braucht Fokus oder Auswahl und läuft in Widgets deshalb nicht verlässlich. Stattdessen verschiebt eine endlose Animation
+drei Kopien des Titels, `layoutAnimation` startet sie sofort. Verschiebt der Launcher das Widget, geht die Animation verloren; ein
+`ViewFlipper` setzt sie nach zwei Durchläufen wieder in Gang. Fünf feste Dauern halten das Tempo bei rund 30 dp je Sekunde oder darunter.
+Auch Teil-Updates führt der Launcher vollständig aus. Damit das Band dabei weiterläuft, hat es ab Android 12 eine feste Kennung
+(`addStableView`).
+
 ### Android 1.0.0 (31.12.2026)
 
 Einstellungen exportieren und importieren (`android/…/data/SettingsTransfer.kt`): JSON-Datei mit einer festen Liste erlaubter

@@ -8,6 +8,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.widget.RemoteViews
 import androidx.media3.common.Player
@@ -34,8 +37,12 @@ data class WidgetState(
 abstract class PlayerWidget(private val layout: Int) : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        manager.updateAppWidget(ids, views(context, layout, state))
+        ids.forEach { send(context, manager, it, layout, state) }
     }
+
+    /** Neue Größe: Der Titel kann jetzt hineinpassen oder nicht mehr. */
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        send(context, manager, id, layout, state)
 
     companion object {
         /** Letzter Stand, damit neu hinzugefügte Widgets sofort das Richtige zeigen. */
@@ -52,13 +59,41 @@ abstract class PlayerWidget(private val layout: Int) : AppWidgetProvider() {
             state = newState
             val manager = AppWidgetManager.getInstance(context)
             for ((cls, layout) in variants) {
-                val ids = manager.getAppWidgetIds(ComponentName(context, cls))
-                if (ids.isNotEmpty()) manager.updateAppWidget(ids, views(context, layout, newState))
+                manager.getAppWidgetIds(ComponentName(context, cls)).forEach { send(context, manager, it, layout, newState) }
             }
         }
 
+        private fun send(context: Context, manager: AppWidgetManager, id: Int, layout: Int, s: WidgetState) {
+            val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
+            manager.updateAppWidget(id, views(context, layout, s).apply { setTitle(context, s.title, width) })
+        }
+
+        /** Ohne Animationen („Animationen entfernen“ in den Systemeinstellungen) steht der Titel und wird am Ende gekürzt. */
+        private fun animationsOn(context: Context) =
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+
+        /** Der Titel, als Laufband, wenn er in ein Widget von [widgetWidth] dp Breite nicht hineinpasst. */
+        private fun RemoteViews.setTitle(context: Context, title: String, widgetWidth: Int) {
+            val marquee = if (animationsOn(context)) Marquee.of(context, title, widgetWidth) else null
+            setTextViewText(R.id.widget_title, title)
+            setViewVisibility(R.id.widget_title, if (marquee == null) View.VISIBLE else View.GONE)
+            setViewVisibility(R.id.widget_marquee_slot, if (marquee == null) View.GONE else View.VISIBLE)
+            removeAllViews(R.id.widget_marquee_slot)
+            if (marquee == null) return
+            val band = RemoteViews(context.packageName, marquee.layout)
+            band.setContentDescription(R.id.widget_marquee, title)
+            for (copy in Marquee.copies) {
+                band.setTextViewText(copy, title)
+                band.setInt(copy, "setWidth", marquee.width)
+            }
+            // Jedes Update, auch ein teilweises, läuft im Launcher ganz durch. Nur mit gleicher Kennung behält er das laufende Band,
+            // sonst begänne es etwa bei Pause von vorn. Android 11 kennt das noch nicht.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) addStableView(R.id.widget_marquee_slot, band, marquee.stableId(title))
+            else addView(R.id.widget_marquee_slot, band)
+        }
+
+        /** Alles außer dem Titel, siehe [setTitle]. */
         private fun views(context: Context, layout: Int, s: WidgetState) = RemoteViews(context.packageName, layout).apply {
-            setTextViewText(R.id.widget_title, s.title)
             setTextViewText(R.id.widget_artist, if (s.active) s.artist else context.getString(R.string.nothing_playing))
             setViewVisibility(R.id.widget_source, if (s.source.isNotEmpty()) View.VISIBLE else View.GONE)
             setContentDescription(R.id.widget_source, context.getString(R.string.from_server_name, s.source))
