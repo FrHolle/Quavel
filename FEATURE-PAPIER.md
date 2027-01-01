@@ -449,18 +449,18 @@ Laufband für lange Titel in allen Widgets (`android/…/widget/Marquee.kt`, `re
 `TextView` braucht Fokus oder Auswahl und läuft in Widgets deshalb nicht verlässlich. Stattdessen verschiebt eine endlose Animation
 drei Kopien des Titels, `layoutAnimation` startet sie sofort. Verschiebt der Launcher das Widget, geht die Animation verloren; ein
 `ViewFlipper` setzt sie nach zwei Durchläufen wieder in Gang. Fünf feste Dauern halten das Tempo bei rund 30 dp je Sekunde oder darunter.
-Auch Teil-Updates führt der Launcher vollständig aus. Damit das Band dabei weiterläuft, hat es ab Android 12 eine feste Kennung
-(`addStableView`).
+Auch Teil-Updates führt der Launcher vollständig aus. Damit das Band dabei weiterläuft, steht es fest im Layout (je Länge ein
+`ViewStub`); mit `addStableView` legen manche Launcher es bei jedem Update neu an. Für einen neuen Titel wechselt das Widget
+zum gleichen Layout unter zweitem Namen, der Launcher baut es dann neu auf und das Band beginnt am Anfang.
 
 Widgets mit Analyzer Boom in drei Varianten (`android/…/widget/WidgetAnalyzer.kt`, `res/layout/widget_boom_*.xml`). Der Dienst
 zeichnet mit `drawAnalyzer` in ein Bitmap und schickt es als Teil-Update. Knöpfe und Ränder sind knapper als im Widget ohne
 Analyzer, damit er in 4×2 Platz hat. Bei Pause, ausgeschaltetem oder gesperrtem Bildschirm und sichtbarer App ruht er; verdeckte Widgets
-sind nicht erkennbar, auch der Launcher meldet sie der App nicht. Auf Android 11 steht der Titel dort, weil ohne
-`addStableView` jedes Bild das Laufband neu beginnen ließe.
+sind nicht erkennbar, auch der Launcher meldet sie der App nicht.
 
 Widgets nur mit Analyzer in drei Varianten (`res/layout/widget_analyzer_*.xml`) in der Art aus den Einstellungen, bei „Aus“ mit
-Hinweis. Widget für einen ganzen Bildschirm (`res/layout/widget_full.xml`): 5×5 Zellen, auf kleineren
-Rastern begrenzt der Launcher es auf eine Seite. Nur wenn es platziert ist, lädt der Dienst das Cover in 640 statt 192 Pixeln.
+Hinweis. Widget für einen ganzen Bildschirm (`res/layout/widget_full.xml`): ohne feste
+Zellenzahl und größer als jede Seite, der Launcher begrenzt es auf sein Raster (ab Android 12). Nur wenn es platziert ist, lädt der Dienst das Cover in 640 statt 192 Pixeln.
 
 Bilddateien im Albumordner (`android/…/data/AlbumFolder.kt`): Die Berechtigung für Musik umfasst keine Bilder, das System liefert
 nur ein Standbild aus JPEG oder PNG. Nach einmaliger Freigabe des Musikordners (Ordnerauswahl des Systems, nur lesend) gelten die

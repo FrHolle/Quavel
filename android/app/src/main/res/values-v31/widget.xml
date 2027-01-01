@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Größer als jede Seite, siehe `res/xml/widget_full.xml`. -->
+    <dimen name="widget_full_min_width">2000dp</dimen>
+    <dimen name="widget_full_min_height">2000dp</dimen>
+</resources>

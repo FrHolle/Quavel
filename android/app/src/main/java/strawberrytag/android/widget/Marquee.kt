@@ -11,18 +11,20 @@ import strawberrytag.android.R
  * verlässlich, deshalb verschiebt eine Animation aus dem Layout mehrere Kopien des Titels. Sie läuft im Launcher,
  * die App wird dafür nicht geweckt.
  */
-class Marquee private constructor(val layout: Int, /** Breite einer Kopie samt Abstand in Pixeln. */ val width: Int) {
-
-    /** Gleich, solange das Band für [title] unverändert weiterlaufen kann; nie negativ, -1 hieße „keine Kennung“. */
-    fun stableId(title: String): Int = (title.hashCode() * 31 + width) and Int.MAX_VALUE
+class Marquee private constructor(
+    /** Platzhalter im Layout, an dessen Stelle das Band tritt. */
+    val stub: Int,
+    /** Breite einer Kopie samt Abstand in Pixeln. */
+    val width: Int,
+) {
 
     /** Die Dauer steht fest im Layout. Damit das Tempo ähnlich bleibt, gibt es mehrere für Breiten bis [maxWidth] dp. */
-    internal enum class Length(val maxWidth: Int, val layout: Int) {
-        XS(240, R.layout.widget_marquee_1),
-        S(400, R.layout.widget_marquee_2),
-        M(640, R.layout.widget_marquee_3),
-        L(1040, R.layout.widget_marquee_4),
-        XL(1600, R.layout.widget_marquee_5),
+    internal enum class Length(val maxWidth: Int, val stub: Int) {
+        XS(240, R.id.widget_marquee_stub_1),
+        S(400, R.id.widget_marquee_stub_2),
+        M(640, R.id.widget_marquee_stub_3),
+        L(1040, R.id.widget_marquee_stub_4),
+        XL(1600, R.id.widget_marquee_stub_5),
     }
 
     companion object {
@@ -50,7 +52,7 @@ class Marquee private constructor(val layout: Int, /** Breite einer Kopie samt A
             }
             val text = paint.measureText(title) / density
             val length = lengthFor(text, room) ?: return null
-            return Marquee(length.layout, ceil(copyWidth(text) * density).toInt())
+            return Marquee(length.stub, ceil(copyWidth(text) * density).toInt())
         }
 
         /** Passende Länge für einen Titel von [text] dp Breite, `null`, wenn er in [room] dp hineinpasst. */

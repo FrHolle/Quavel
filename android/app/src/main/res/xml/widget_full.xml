@@ -1,15 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 5×5 ist das übliche Raster. Hat ein Launcher weniger Zellen, rechnet er mit minWidth und minHeight und begrenzt sie auf seine
-     Seite; mehr Zellen hier ließen ihn auch auf größeren Rastern darauf zurückfallen. -->
+<!-- Keine feste Zahl an Zellen: Das Raster ist je nach Launcher verschieden, und passt targetCellWidth oder targetCellHeight nicht
+     hinein, gelten beide nicht. Ab Android 12 begrenzt der Launcher minWidth und minHeight auf seine Seite, deshalb sind sie dort
+     größer als jede. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:initialLayout="@layout/widget_full"
     android:previewLayout="@layout/widget_full"
-    android:minWidth="340dp"
-    android:minHeight="480dp"
+    android:minWidth="@dimen/widget_full_min_width"
+    android:minHeight="@dimen/widget_full_min_height"
     android:minResizeWidth="180dp"
     android:minResizeHeight="250dp"
-    android:targetCellWidth="5"
-    android:targetCellHeight="5"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen" />

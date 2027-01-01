@@ -7,11 +7,16 @@
     <dimen name="widget_title_size">15sp</dimen>
     <dimen name="widget_artist_size">13sp</dimen>
 
+    <!-- Breiter als jedes Widget, damit die Kopien des Titels ihre volle Breite bekommen; das Feld darum schneidet ab. -->
+    <dimen name="widget_marquee_width">4800dp</dimen>
+
     <!-- Mit Analyzer: knapper, damit er auch in 4×2 Platz hat. -->
     <dimen name="widget_boom_padding">8dp</dimen>
     <dimen name="widget_boom_button">36dp</dimen>
 
     <!-- Für einen ganzen Bildschirm. -->
+    <dimen name="widget_full_min_width">340dp</dimen>
+    <dimen name="widget_full_min_height">480dp</dimen>
     <dimen name="widget_full_padding">16dp</dimen>
     <dimen name="widget_full_title_size">22sp</dimen>
     <dimen name="widget_full_artist_size">16sp</dimen>
@@ -32,9 +37,8 @@
         <item name="android:textStyle">bold</item>
     </style>
 
-    <!-- Breiter als jedes Widget, damit die Kopien des Titels ihre volle Breite bekommen; das Feld darum schneidet ab. -->
     <style name="WidgetMarquee">
-        <item name="android:layout_width">4800dp</item>
+        <item name="android:layout_width">@dimen/widget_marquee_width</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layoutDirection">ltr</item>
         <item name="android:autoStart">true</item>
@@ -58,4 +62,13 @@
         <item name="android:scaleType">fitCenter</item>
         <item name="android:padding">10dp</item>
     </style>
+
+    <!-- Dieselben Layouts unter einem zweiten Namen. Beim Wechsel baut der Launcher das Widget neu auf, siehe PlayerWidget. -->
+    <item name="widget_player_opaque_2" type="layout">@layout/widget_player_opaque</item>
+    <item name="widget_player_translucent_2" type="layout">@layout/widget_player_translucent</item>
+    <item name="widget_player_transparent_2" type="layout">@layout/widget_player_transparent</item>
+    <item name="widget_boom_opaque_2" type="layout">@layout/widget_boom_opaque</item>
+    <item name="widget_boom_translucent_2" type="layout">@layout/widget_boom_translucent</item>
+    <item name="widget_boom_transparent_2" type="layout">@layout/widget_boom_transparent</item>
+    <item name="widget_full_2" type="layout">@layout/widget_full</item>
 </resources>

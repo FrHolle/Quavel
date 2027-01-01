@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Je Länge des Titels ein Laufband, siehe Marquee.kt. Angelegt wird nur das gebrauchte, erst danach gibt es dessen Textfelder. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <ViewStub
+        android:id="@+id/widget_marquee_stub_1"
+        android:layout_width="@dimen/widget_marquee_width"
+        android:layout_height="wrap_content"
+        android:layout="@layout/widget_marquee_1" />
+
+    <ViewStub
+        android:id="@+id/widget_marquee_stub_2"
+        android:layout_width="@dimen/widget_marquee_width"
+        android:layout_height="wrap_content"
+        android:layout="@layout/widget_marquee_2" />
+
+    <ViewStub
+        android:id="@+id/widget_marquee_stub_3"
+        android:layout_width="@dimen/widget_marquee_width"
+        android:layout_height="wrap_content"
+        android:layout="@layout/widget_marquee_3" />
+
+    <ViewStub
+        android:id="@+id/widget_marquee_stub_4"
+        android:layout_width="@dimen/widget_marquee_width"
+        android:layout_height="wrap_content"
+        android:layout="@layout/widget_marquee_4" />
+
+    <ViewStub
+        android:id="@+id/widget_marquee_stub_5"
+        android:layout_width="@dimen/widget_marquee_width"
+        android:layout_height="wrap_content"
+        android:layout="@layout/widget_marquee_5" />
+</merge>

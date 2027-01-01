@@ -39,7 +39,10 @@
             android:id="@+id/widget_marquee_slot"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:visibility="gone" />
+            android:visibility="gone">
+
+            <include layout="@layout/widget_marquee_stubs" />
+        </FrameLayout>
 
         <!-- Interpret; davor ein kleines Wolken-Symbol, wenn der Titel vom eigenen Server kommt. -->
         <LinearLayout

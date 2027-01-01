@@ -8,7 +8,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.util.TypedValue
@@ -48,7 +47,8 @@ data class WidgetState(
 /** Aufbau eines Widgets. */
 internal enum class WidgetKind { Player, WithAnalyzer, FullScreen, AnalyzerOnly }
 
-private class Variant(val cls: Class<out PlayerWidget>, val layout: Int, val kind: WidgetKind)
+/** [second] ist dasselbe Layout unter einem anderen Namen, siehe [PlayerWidget.layoutNow]. */
+private class Variant(val cls: Class<out PlayerWidget>, val layout: Int, val kind: WidgetKind, val second: Int = layout)
 
 /**
  * Player-Widget für den Startbildschirm, mit und ohne Analyzer ([WidgetAnalyzer]) und nur mit Analyzer, jeweils in drei
@@ -82,23 +82,36 @@ abstract class PlayerWidget(layout: Int) : AppWidgetProvider() {
         internal val cover: Bitmap? get() = state.cover
 
         private val variants = listOf(
-            Variant(OpaquePlayerWidget::class.java, R.layout.widget_player_opaque, WidgetKind.Player),
-            Variant(TranslucentPlayerWidget::class.java, R.layout.widget_player_translucent, WidgetKind.Player),
-            Variant(TransparentPlayerWidget::class.java, R.layout.widget_player_transparent, WidgetKind.Player),
-            Variant(OpaqueBoomWidget::class.java, R.layout.widget_boom_opaque, WidgetKind.WithAnalyzer),
-            Variant(TranslucentBoomWidget::class.java, R.layout.widget_boom_translucent, WidgetKind.WithAnalyzer),
-            Variant(TransparentBoomWidget::class.java, R.layout.widget_boom_transparent, WidgetKind.WithAnalyzer),
-            Variant(FullScreenWidget::class.java, R.layout.widget_full, WidgetKind.FullScreen),
+            Variant(OpaquePlayerWidget::class.java, R.layout.widget_player_opaque, WidgetKind.Player, R.layout.widget_player_opaque_2),
+            Variant(TranslucentPlayerWidget::class.java, R.layout.widget_player_translucent, WidgetKind.Player, R.layout.widget_player_translucent_2),
+            Variant(TransparentPlayerWidget::class.java, R.layout.widget_player_transparent, WidgetKind.Player, R.layout.widget_player_transparent_2),
+            Variant(OpaqueBoomWidget::class.java, R.layout.widget_boom_opaque, WidgetKind.WithAnalyzer, R.layout.widget_boom_opaque_2),
+            Variant(TranslucentBoomWidget::class.java, R.layout.widget_boom_translucent, WidgetKind.WithAnalyzer, R.layout.widget_boom_translucent_2),
+            Variant(TransparentBoomWidget::class.java, R.layout.widget_boom_transparent, WidgetKind.WithAnalyzer, R.layout.widget_boom_transparent_2),
+            Variant(FullScreenWidget::class.java, R.layout.widget_full, WidgetKind.FullScreen, R.layout.widget_full_2),
             Variant(OpaqueAnalyzerWidget::class.java, R.layout.widget_analyzer_opaque, WidgetKind.AnalyzerOnly),
             Variant(TranslucentAnalyzerWidget::class.java, R.layout.widget_analyzer_translucent, WidgetKind.AnalyzerOnly),
             Variant(TransparentAnalyzerWidget::class.java, R.layout.widget_analyzer_transparent, WidgetKind.AnalyzerOnly),
         )
 
         fun update(context: Context, newState: WidgetState) {
+            if (newState.title != state.title) prefs(context).run { edit().putBoolean(SECOND, !getBoolean(SECOND, false)).apply() }
             state = newState
             val manager = AppWidgetManager.getInstance(context)
             for (variant in variants) ids(context, manager, variant).forEach { send(context, manager, it, variant, newState) }
         }
+
+        /**
+         * Jedes Update, auch ein teilweises, läuft im Launcher ganz durch. Was fest im Layout steht, bleibt dabei erhalten, auch das
+         * laufende Band. Ein neuer Titel soll aber am Anfang beginnen; dafür wechselt das Widget zum gleichen Layout mit anderem Namen,
+         * und der Launcher baut es neu auf. Der Stand ist gespeichert, weil das Widget das Ende der App überdauert.
+         */
+        private fun layoutNow(context: Context, variant: Variant) =
+            if (prefs(context).getBoolean(SECOND, false)) variant.second else variant.layout
+
+        private fun prefs(context: Context) = context.getSharedPreferences("widget", Context.MODE_PRIVATE)
+
+        private const val SECOND = "secondLayout"
 
         private fun ids(context: Context, manager: AppWidgetManager, variant: Variant) =
             manager.getAppWidgetIds(ComponentName(context, variant.cls))
@@ -160,11 +173,9 @@ abstract class PlayerWidget(layout: Int) : AppWidgetProvider() {
             val width = manager.getAppWidgetOptions(id).getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH)
             val full = variant.kind == WidgetKind.FullScreen
             manager.updateAppWidget(id, views(context, variant, s).apply {
-                // Auf Android 11 begänne das Band mit jedem Bild des Analyzers von vorn, dort steht der Titel.
-                val canScroll = animationsOn(context) && (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S || variant.kind == WidgetKind.Player)
                 val size = context.resources.getDimension(if (full) R.dimen.widget_full_title_size else R.dimen.widget_title_size)
                 // Neben dem Cover oder über die ganze Breite: immer so breit wie der Analyzer.
-                setTitle(context, s.title, if (canScroll) Marquee.of(context, s.title, analyzerWidth(context, variant.kind, width), size) else null, size)
+                setTitle(s.title, if (animationsOn(context)) Marquee.of(context, s.title, analyzerWidth(context, variant.kind, width), size) else null, size)
             })
         }
 
@@ -173,27 +184,22 @@ abstract class PlayerWidget(layout: Int) : AppWidgetProvider() {
             Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
 
         /** Der Titel, als Laufband, wenn es [marquee] gibt. */
-        private fun RemoteViews.setTitle(context: Context, title: String, marquee: Marquee?, textSize: Float) {
+        private fun RemoteViews.setTitle(title: String, marquee: Marquee?, textSize: Float) {
             setTextViewText(R.id.widget_title, title)
             setViewVisibility(R.id.widget_title, if (marquee == null) View.VISIBLE else View.GONE)
             setViewVisibility(R.id.widget_marquee_slot, if (marquee == null) View.GONE else View.VISIBLE)
-            removeAllViews(R.id.widget_marquee_slot)
             if (marquee == null) return
-            val band = RemoteViews(context.packageName, marquee.layout)
-            band.setContentDescription(R.id.widget_marquee, title)
+            setViewVisibility(marquee.stub, View.VISIBLE)
+            setContentDescription(R.id.widget_marquee, title)
             for (copy in Marquee.copies) {
-                band.setTextViewText(copy, title)
-                band.setTextViewTextSize(copy, TypedValue.COMPLEX_UNIT_PX, textSize)
-                band.setInt(copy, "setWidth", marquee.width)
+                setTextViewText(copy, title)
+                setTextViewTextSize(copy, TypedValue.COMPLEX_UNIT_PX, textSize)
+                setInt(copy, "setWidth", marquee.width)
             }
-            // Jedes Update, auch ein teilweises, läuft im Launcher ganz durch. Nur mit gleicher Kennung behält er das laufende Band,
-            // sonst begänne es etwa bei Pause von vorn. Android 11 kennt das noch nicht.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) addStableView(R.id.widget_marquee_slot, band, marquee.stableId(title))
-            else addView(R.id.widget_marquee_slot, band)
         }
 
         /** Alles außer dem Titel, siehe [setTitle]. */
-        private fun views(context: Context, variant: Variant, s: WidgetState) = RemoteViews(context.packageName, variant.layout).apply {
+        private fun views(context: Context, variant: Variant, s: WidgetState) = RemoteViews(context.packageName, layoutNow(context, variant)).apply {
             // Das Beispielbild gehört nur in die Vorschau.
             if (variant.kind != WidgetKind.Player) setViewVisibility(R.id.widget_analyzer_sample, View.GONE)
             setTextViewText(R.id.widget_artist, if (s.active) s.artist else context.getString(R.string.nothing_playing))
