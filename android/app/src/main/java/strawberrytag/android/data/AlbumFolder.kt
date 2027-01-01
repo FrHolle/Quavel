@@ -12,7 +12,7 @@ import androidx.core.net.toUri
 import java.text.Normalizer
 
 /**
- * Bilddateien neben der Musik (`cover.gif`, `front.webp` …) nach denselben Regeln wie am Desktop.
+ * Cover-Bilddateien neben der Musik (`cover.gif`, `front.webp` …) nach denselben Regeln wie am Desktop.
  *
  * Die Berechtigung für Musik umfasst keine Bilder. Deshalb gibt der Nutzer den Musikordner einmal über die Ordnerauswahl
  * des Systems frei, nur zum Lesen. Ohne Freigabe bleibt es bei den Vorschaubildern des Systems, das nur JPEG und PNG findet.
