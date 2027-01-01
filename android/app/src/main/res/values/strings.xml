@@ -421,6 +421,9 @@
     <string name="playlist_delete">Delete</string>
     <string name="playlist_delete_title">Delete “%1$s”?</string>
     <string name="playlist_delete_text">The songs stay on the device.</string>
+    <string name="playlist_delete_synced_text">The playlist is synced with other devices. Where should it be deleted? The songs stay on the device. It can be brought back under “Sync with other devices”, for 30 days when it is deleted on all devices.</string>
+    <string name="playlist_delete_here">Only here</string>
+    <string name="playlist_delete_everywhere">On all devices</string>
     <string name="playlist_import">Import</string>
     <string name="playlist_export">Export as M3U file</string>
     <string name="playlist_exported">Playlist exported</string>
@@ -438,17 +441,29 @@
 
     <!-- Abgleich der Hörpositionen -->
     <string name="sync_title">Sync with other devices</string>
-    <string name="sync_intro">Syncs the positions in audiobooks, radio plays and podcasts, and if wanted the ratings and play counts of the music, with other devices, through a folder that a cloud or sync app or a NAS share keeps the same on all devices. Quavel only reads and writes files in this folder and does not talk to any server.</string>
+    <string name="sync_intro">Syncs the positions in audiobooks, radio plays and podcasts, and if wanted the ratings and play counts of the music and the playlists, with other devices, through a folder that a cloud or sync app or a NAS share keeps the same on all devices. Quavel only reads and writes files in this folder and does not talk to any server.</string>
     <string name="sync_clouds">Which services work?\n\n• Nextcloud, ownCloud, OpenCloud: install the app of the service, then choose its folder here.\n• Syncthing: choose the shared folder on the device.\n• Google Drive, OneDrive, Dropbox and others: if the service does not appear in the folder selection, its app does not offer folders to other apps. An additional sync app that keeps a folder on the device the same as the cloud helps; choose that folder here.\n• iCloud: there is no iCloud app for Android, so please use another service together with Apple devices.\n\nThe files can be encrypted with a passphrase during setup, so the service cannot read them.</string>
     <string name="sync_contents">What is synced</string>
     <string name="sync_contents_hint">The positions are always synced.</string>
-    <string name="sync_contents_hint_plain">The positions are always synced. Without encryption, everyone who can read the folder also sees the titles of the songs, the ratings and how often they were played.</string>
+    <string name="sync_contents_hint_plain">The positions are always synced. Without encryption, everyone who can read the folder also sees the titles of the songs, the ratings, how often they were played and the playlists.</string>
     <string name="sync_ratings">Ratings</string>
     <string name="sync_ratings_hint">The newest rating of all devices counts.</string>
     <string name="sync_plays">Play counts</string>
     <string name="sync_plays_hint">How often and when a song was played, added up from all devices.</string>
     <string name="sync_preview_ratings">Ratings: %1$d from here for the other devices, %2$d songs get another rating here.</string>
     <string name="sync_preview_plays">Play counts: %1$d from here for the other devices, %2$d songs get another play count here.</string>
+    <string name="sync_playlists">Playlists</string>
+    <string name="sync_playlists_hint">The favorites and all own playlists. On the computer, the playlists with a star.</string>
+    <string name="sync_preview_playlists">Playlists: %1$d from here for the other devices, %2$d are new here.</string>
+    <plurals name="sync_preview_missing">
+        <item quantity="one">%1$d song of other devices is not on this device. It stays in the playlist, grayed out.</item>
+        <item quantity="other">%1$d songs of other devices are not on this device. They stay in the playlists, grayed out.</item>
+    </plurals>
+    <string name="sync_removed_playlists">Removed playlists</string>
+    <string name="sync_removed_hint">Playlists that were deleted only here, or in the last 30 days on all devices.</string>
+    <string name="sync_removed_here">deleted only here</string>
+    <string name="sync_removed_everywhere">deleted on all devices on %1$s</string>
+    <string name="sync_restore">Bring back</string>
     <string name="sync_preview_hint">Nothing is changed or written until you start it.</string>
     <string name="sync_preview_start">Start syncing</string>
     <string name="sync_folder">Folder: %1$s</string>

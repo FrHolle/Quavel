@@ -25,7 +25,7 @@ Also handy: when you convert music to another format, the embedded lyrics come a
 It can also run portably and take over your settings and library from Strawberry or Clementine.
 
 Music and audiobooks, radio plays and podcasts live in one library. An [Android app](android/) brings the converters
-(without functions like `$if`) and actions to the phone, and listening positions, ratings and play counts can be synced between desktop and phone
+(without functions like `$if`) and actions to the phone, and listening positions, ratings, play counts and playlists can be synced between desktop and phone
 through a folder of your own (kept in sync by a program of your choice, or on a NAS), optionally end-to-end encrypted, without an account.
 
 Changes are shown before saving and can be undone until you save.
@@ -38,6 +38,7 @@ Changes are shown before saving and can be undone until you save.
 - **Tag tools on desktop and phone:** converters with preview and action groups, on the desktop and in the Android app.
 - **Audiobooks across devices:** position and speed for each audiobook, radio play and podcast episode, synced through a folder of your own, optionally end-to-end encrypted, without an account.
 - **Ratings and play counts across devices:** the newest rating counts, plays of all devices are added up. Optional, through the same folder.
+- **Playlists across devices:** songs added on several devices are all kept, and a playlist can be deleted only here or on all devices. Optional, through the same folder.
 - **Listening and practising in one program:** A-B loop, speed without changing the pitch, tempo estimate and sheet music for the current track.
 
 ### Features
@@ -77,7 +78,7 @@ The [Android app](android/) (Android 11 or newer) is a player for the music on t
 - **Ratings and play counts:** stars in the player and for several songs at once, sorting by rating and plays, optional sync with the desktop
 - **Player:** analyzer in the cover, lyrics, A-B loop, speed, ReplayGain, sleep timer, home screen widget, Android Auto with search and voice commands
 - **Optional:** your own server with a Subsonic interface
-- **Playlists:** favorites and playlists on the device, import and export as M3U
+- **Playlists:** favorites and playlists on the device, import and export as M3U, optional sync with the desktop
 - **Settings:** export to a file and import, without login data
 
 [Download the APK](https://github.com/FrHolle/Quavel/releases/tag/android-v1.0.0), or build the app from source.
@@ -158,7 +159,7 @@ Praktisch auch: Wandelt man Musik in ein anderes Format um, kommen die eingebett
 Außerdem läuft es auf Wunsch portabel und übernimmt Einstellungen und Bibliothek aus Strawberry oder Clementine.
 
 Musik und Hörbücher, Hörspiele und Podcasts liegen in einer Bibliothek. Eine [Android-App](android/) bringt die Konverter
-(ohne Funktionen wie `$if`) und Aktionen aufs Handy, und Hörpositionen, Bewertungen und Abspielzähler lassen sich zwischen Rechner und Handy über einen
+(ohne Funktionen wie `$if`) und Aktionen aufs Handy, und Hörpositionen, Bewertungen, Abspielzähler und Playlists lassen sich zwischen Rechner und Handy über einen
 eigenen Ordner abgleichen (mit einem Abgleichprogramm nach Wahl oder auf einem NAS), auf Wunsch Ende-zu-Ende verschlüsselt, ohne Konto.
 
 Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern rückgängig zu machen.
@@ -171,6 +172,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 - **Tag-Werkzeuge auf Rechner und Handy:** Konverter mit Vorschau und Aktionsgruppen, am Desktop und in der Android-App.
 - **Hörbücher über Geräte hinweg:** Stelle und Geschwindigkeit je Hörbuch, Hörspiel und Podcast-Folge, abgeglichen über einen eigenen Ordner, auf Wunsch Ende-zu-Ende verschlüsselt, ohne Konto.
 - **Bewertungen und Zähler über Geräte hinweg:** Es gilt die neueste Bewertung, gehörte Titel aller Geräte werden zusammengezählt. Auf Wunsch, über denselben Ordner.
+- **Playlists über Geräte hinweg:** Auf mehreren Geräten hinzugefügte Titel bleiben alle, gelöscht wird nur hier oder auf allen Geräten. Auf Wunsch, über denselben Ordner.
 - **Hören und Üben in einem Programm:** A-B-Schleife, Geschwindigkeit bei gleicher Tonhöhe, Tempo-Schätzung und Noten zum laufenden Titel.
 
 ### Funktionen
@@ -210,7 +212,7 @@ Die [Android-App](android/) (ab Android 11) ist ein Player für die Musik auf de
 - **Bewertungen und Zähler:** Sterne im Player und für mehrere Titel auf einmal, Sortierung nach Bewertung und Häufigkeit, auf Wunsch Abgleich mit dem Desktop
 - **Player:** Analyzer im Cover, Songtexte, A-B-Schleife, Geschwindigkeit, ReplayGain, Sleep-Timer, Widget für den Startbildschirm, Android Auto mit Suche und Sprachbefehlen
 - **Optional:** eigener Server mit Subsonic-Schnittstelle
-- **Playlists:** Favoriten und Playlists auf dem Gerät, Import und Export als M3U
+- **Playlists:** Favoriten und Playlists auf dem Gerät, Import und Export als M3U, auf Wunsch Abgleich mit dem Desktop
 - **Einstellungen:** Export in eine Datei und Import, ohne Zugangsdaten
 
 Die APK gibt es [zum Herunterladen](https://github.com/FrHolle/Quavel/releases/tag/android-v1.0.0), die App lässt sich auch aus dem Quelltext bauen.

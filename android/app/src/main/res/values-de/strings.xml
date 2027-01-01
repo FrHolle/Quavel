@@ -421,6 +421,9 @@
     <string name="playlist_delete">Löschen</string>
     <string name="playlist_delete_title">„%1$s“ löschen?</string>
     <string name="playlist_delete_text">Die Titel bleiben auf dem Gerät.</string>
+    <string name="playlist_delete_synced_text">Die Playlist wird mit anderen Geräten abgeglichen. Wo soll sie gelöscht werden? Die Titel bleiben auf dem Gerät. Unter „Mit anderen Geräten abgleichen“ lässt sie sich zurückholen, nach dem Löschen auf allen Geräten 30 Tage lang.</string>
+    <string name="playlist_delete_here">Nur hier</string>
+    <string name="playlist_delete_everywhere">Auf allen Geräten</string>
     <string name="playlist_import">Importieren</string>
     <string name="playlist_export">Als M3U-Datei exportieren</string>
     <string name="playlist_exported">Playlist exportiert</string>
@@ -438,17 +441,29 @@
 
     <!-- Abgleich der Hörpositionen -->
     <string name="sync_title">Mit anderen Geräten abgleichen</string>
-    <string name="sync_intro">Gleicht die Stellen in Hörbüchern, Hörspielen und Podcasts und auf Wunsch die Bewertungen und Zähler der Musik mit anderen Geräten ab, über einen Ordner, den eine Cloud- oder Abgleich-App oder eine NAS-Freigabe auf allen Geräten gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und spricht mit keinem Server.</string>
+    <string name="sync_intro">Gleicht die Stellen in Hörbüchern, Hörspielen und Podcasts und auf Wunsch die Bewertungen und Zähler der Musik sowie die Playlists mit anderen Geräten ab, über einen Ordner, den eine Cloud- oder Abgleich-App oder eine NAS-Freigabe auf allen Geräten gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und spricht mit keinem Server.</string>
     <string name="sync_clouds">Welche Dienste gehen?\n\n• Nextcloud, ownCloud, OpenCloud: die App des Dienstes installieren und hier deren Ordner wählen.\n• Syncthing: den geteilten Ordner auf dem Gerät wählen.\n• Google Drive, OneDrive, Dropbox und andere: Erscheint der Dienst nicht in der Ordnerauswahl, bietet seine App anderen Apps keine Ordner an. Dann hilft eine zusätzliche Abgleich-App, die einen Ordner auf dem Gerät mit der Cloud gleich hält; hier diesen Ordner wählen.\n• iCloud: Für Android gibt es keine iCloud-App, zusammen mit Apple-Geräten bitte einen anderen Dienst nehmen.\n\nBeim Einrichten lassen sich die Dateien mit einer Passphrase verschlüsseln, dann kann der Dienst sie nicht lesen.</string>
     <string name="sync_contents">Was abgeglichen wird</string>
     <string name="sync_contents_hint">Die Hörpositionen werden immer abgeglichen.</string>
-    <string name="sync_contents_hint_plain">Die Hörpositionen werden immer abgeglichen. Ohne Verschlüsselung sieht jeder, der den Ordner lesen kann, auch die Namen der Titel, die Bewertungen und wie oft sie gehört wurden.</string>
+    <string name="sync_contents_hint_plain">Die Hörpositionen werden immer abgeglichen. Ohne Verschlüsselung sieht jeder, der den Ordner lesen kann, auch die Namen der Titel, die Bewertungen, wie oft sie gehört wurden, und die Playlists.</string>
     <string name="sync_ratings">Bewertungen</string>
     <string name="sync_ratings_hint">Es gilt die neueste Bewertung aller Geräte.</string>
     <string name="sync_plays">Abspielzähler</string>
     <string name="sync_plays_hint">Wie oft und wann ein Titel lief, zusammengezählt von allen Geräten.</string>
     <string name="sync_preview_ratings">Bewertungen: %1$d von hier für die anderen Geräte, %2$d Titel bekommen hier eine andere Bewertung.</string>
     <string name="sync_preview_plays">Zähler: %1$d von hier für die anderen Geräte, %2$d Titel bekommen hier einen anderen Zählerstand.</string>
+    <string name="sync_playlists">Playlists</string>
+    <string name="sync_playlists_hint">Die Favoriten und alle eigenen Playlists. Am Computer die Playlists mit Stern.</string>
+    <string name="sync_preview_playlists">Playlists: %1$d von hier für die anderen Geräte, %2$d sind hier neu.</string>
+    <plurals name="sync_preview_missing">
+        <item quantity="one">%1$d Titel anderer Geräte fehlt auf diesem Gerät. Er bleibt ausgegraut in der Playlist.</item>
+        <item quantity="other">%1$d Titel anderer Geräte fehlen auf diesem Gerät. Sie bleiben ausgegraut in den Playlists.</item>
+    </plurals>
+    <string name="sync_removed_playlists">Entfernte Playlists</string>
+    <string name="sync_removed_hint">Playlists, die nur hier oder in den letzten 30 Tagen auf allen Geräten gelöscht wurden.</string>
+    <string name="sync_removed_here">nur hier gelöscht</string>
+    <string name="sync_removed_everywhere">auf allen Geräten gelöscht am %1$s</string>
+    <string name="sync_restore">Zurückholen</string>
     <string name="sync_preview_hint">Bis zum Start wird nichts geändert oder geschrieben.</string>
     <string name="sync_preview_start">Abgleich starten</string>
     <string name="sync_folder">Ordner: %1$s</string>

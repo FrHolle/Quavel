@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
@@ -39,6 +40,7 @@ import org.json.JSONObject
 import strawberrytag.android.BuildConfig
 import strawberrytag.android.R
 import strawberrytag.android.UiText
+import strawberrytag.android.data.PlaylistStore
 import strawberrytag.android.data.Song
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.ResumeStore
@@ -74,6 +76,7 @@ object AppSync {
     private const val KEYSTORE_ALIAS = "strawberrytag_resume_sync"
     private const val KEY_RATINGS = "ratings"
     private const val KEY_PLAYS = "playcounts"
+    private const val KEY_PLAYLISTS = "playlists"
     private const val PERIOD_MS = 5 * 60_000L
 
     private val _state = MutableStateFlow(State())
@@ -103,12 +106,25 @@ object AppSync {
     private val titleModule = TitleSyncModule(titles, { options.value.ratings }, { options.value.plays })
 
     /** Was außer den Hörpositionen abgeglichen wird. */
-    data class Options(val ratings: Boolean = false, val plays: Boolean = false)
+    data class Options(val ratings: Boolean = false, val plays: Boolean = false, val playlists: Boolean = false)
 
     private val _options = MutableStateFlow(Options())
     val options: StateFlow<Options> = _options.asStateFlow()
     /** Was sich beim Start des Abgleichs ändern würde, solange er nicht bestätigt ist. */
     val preview: StateFlow<TitleStore.Preview?> = titleModule.preview
+
+    private lateinit var playlistModule: PlaylistSyncModule
+    private val _playlistSync = MutableStateFlow(PlaylistSync())
+
+    data class PlaylistSync(
+        /** Was sich beim Start des Abgleichs ändern würde, solange er nicht bestätigt ist. */
+        val preview: PlaylistSyncModule.Preview? = null,
+        /** Kennungen der abgeglichenen Playlists; beim Löschen wird gefragt, wo. */
+        val synced: Set<String> = emptySet(),
+        /** Lassen sich zurückholen. */
+        val removed: List<SyncPlaylists.Removed> = emptyList(),
+    )
+    val playlistSync: StateFlow<PlaylistSync> = _playlistSync.asStateFlow()
 
     /** Bewertung und Zähler nach ID im MediaStore. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -125,8 +141,12 @@ object AppSync {
         prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         store = AppResume.store(app)
         clock = SyncClock(store.deviceId)
-        _options.value = Options(prefs.getBoolean(KEY_RATINGS, false), prefs.getBoolean(KEY_PLAYS, false))
-        modules = listOf(ResumeSyncModule(store, ::toOrgJson), titleModule)
+        _options.value = Options(prefs.getBoolean(KEY_RATINGS, false), prefs.getBoolean(KEY_PLAYS, false), prefs.getBoolean(KEY_PLAYLISTS, false))
+        playlistModule = PlaylistSyncModule(PlaylistStore.get(app), { knownSongs.orEmpty() }, { SqlitePlaylistStorage(it as SqliteSyncState) }, { options.value.playlists })
+        scope.launch {
+            combine(playlistModule.preview, playlistModule.synced, playlistModule.removed, ::PlaylistSync).collect { _playlistSync.value = it }
+        }
+        modules = listOf(ResumeSyncModule(store, ::toOrgJson), titleModule, playlistModule)
         modules.forEach { it.attach(clock) }
         for (module in modules) scope.launch { module.changed.collect { if (enabled && module.enabled) schedule(it, module) } }
         // Jede neu gelesene Bibliothek, damit auch Änderungen zwischen zwei Abgleichen ihre früheren Schlüssel behalten.
@@ -210,16 +230,32 @@ object AppSync {
     }
 
     fun setOptions(options: Options) {
-        prefs.edit { putBoolean(KEY_RATINGS, options.ratings); putBoolean(KEY_PLAYS, options.plays) }
+        prefs.edit { putBoolean(KEY_RATINGS, options.ratings); putBoolean(KEY_PLAYS, options.plays); putBoolean(KEY_PLAYLISTS, options.playlists) }
         _options.value = options
         titleModule.optionsChanged()
+        playlistModule.optionsChanged()
         syncSoon()
     }
 
-    /** Die Vorschau ist bestätigt: Ab jetzt werden Bewertungen und Zähler übernommen und geschrieben. */
-    suspend fun confirmTitles() = withContext(Dispatchers.IO) {
+    /** Löscht eine Playlist; [everywhere] zählt nur, wenn sie abgeglichen wird. */
+    fun deletePlaylist(id: String, everywhere: Boolean) {
+        if (started && enabled && id in playlistSync.value.synced) playlistModule.deleting(id, everywhere)
+        PlaylistStore.get(app).delete(id)
+    }
+
+    /** Holt eine entfernte Playlist zurück, siehe [PlaylistSync.removed]. */
+    suspend fun restorePlaylist(list: String) = withContext(Dispatchers.IO) {
+        mutex.withLock {
+            playlistModule.restore(list)
+            runSync()
+        }
+    }
+
+    /** Die Vorschau ist bestätigt: Ab jetzt wird übernommen und geschrieben. */
+    suspend fun confirmContents() = withContext(Dispatchers.IO) {
         mutex.withLock {
             titleModule.confirm()
+            playlistModule.confirm()
             runSync()
         }
     }
@@ -355,6 +391,7 @@ object AppSync {
             prefs.edit { putBoolean(KEY_ENABLED, false); remove(KEY_TREE) }
             deleteKey()
             identity = null
+            playlistModule.turnedOff()
             _state.value = State()
         }
     }

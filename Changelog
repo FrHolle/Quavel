@@ -26,6 +26,7 @@ Quavel Android (unreleased):
     * Songs can be rated with stars, in the player and for several songs at once in the library
     * Plays are counted when a song played to the end. The songs can be sorted by rating and by how often they were played
     * Ratings and play counts can be synced with the desktop and other phones through the sync folder. Off by default, a preview shows what would change
+    * The favorites and playlists can be synced too. Songs that are missing on the device stay in their place, and deleted playlists can be brought back
 
   Bugfixes:
     * Animated AVIF covers keep playing instead of stopping after a while
