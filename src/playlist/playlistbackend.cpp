@@ -638,6 +638,20 @@ void PlaylistBackend::FavoritePlaylist(const int id, const bool is_favorite) {
 
 }
 
+void PlaylistBackend::HidePlaylist(const int id) {
+
+  QMutexLocker l(database_->Mutex());
+  QSqlDatabase db(database_->Connect());
+  SqlQuery q(db);
+  q.prepare(u"UPDATE playlists SET ui_order=-1 WHERE ROWID=:id"_s);
+  q.BindValue(u":id"_s, id);
+
+  if (!q.Exec()) {
+    database_->ReportErrors(q);
+  }
+
+}
+
 void PlaylistBackend::SetPlaylistOrder(const QList<int> &ids) {
 
   QMutexLocker l(database_->Mutex());

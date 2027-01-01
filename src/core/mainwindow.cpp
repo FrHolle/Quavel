@@ -173,6 +173,7 @@
 #include "playlist/playlistcontainer.h"
 #include "playlist/playlistlistcontainer.h"
 #include "playlist/playlistmanager.h"
+#include "playlist/playlistsync.h"
 #include "playlist/playlistsequence.h"
 #include "core/settingstransfer.h"
 #include "playlist/playlistview.h"
@@ -514,6 +515,8 @@ MainWindow::MainWindow(Application *app,
     playlist_layout->insertWidget(playlist_layout->indexOf(ui_->playlist->view()), new ResumePromptBar(&*app_->resume_manager(), ui_->playlist));
   }
   ui_->layout_player_controls->insertWidget(ui_->layout_player_controls->indexOf(ui_->widget_love), new SpeedButton(app_->resume_manager(), ui_->menu_speed, ui_->player_controls));
+  PlaylistSync *playlist_sync = new PlaylistSync(app_->playlist_manager(), app_->playlist_backend(), app_->collection_backend());
+  playlist_sync->SetModule(app_->resume_sync()->SetPlaylists(playlist_sync));
   app_->resume_sync()->Init();
 
   const uint volume = app_->player()->GetVolume();

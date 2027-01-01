@@ -447,6 +447,28 @@ void PlaylistManager::Rename(const int id, const QString &new_name) {
 
 }
 
+void PlaylistManager::RenameFavorite(const int id, const QString &new_name) {
+
+  playlist_backend_->RenamePlaylist(id, new_name);
+  if (playlists_.contains(id)) playlists_[id].name = new_name;
+
+  Q_EMIT PlaylistRenamed(id, new_name);
+
+}
+
+int PlaylistManager::CreateClosedFavorite(const QString &name) {
+
+  const int id = playlist_backend_->CreatePlaylist(name, QString());
+  if (id == -1) return -1;
+  playlist_backend_->FavoritePlaylist(id, true);
+  playlist_backend_->HidePlaylist(id);
+
+  Q_EMIT ClosedFavoriteCreated(id, name);
+
+  return id;
+
+}
+
 void PlaylistManager::Favorite(const int id, const bool favorite) {
 
   if (playlists_.contains(id)) {

@@ -6260,6 +6260,13 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>You are about to remove %1 playlists from your favorites, are you sure?</source>
       <translation>Wollen Sie %1 Wiedergabelisten löschen?</translation>
     </message>
+    <message numerus="yes">
+      <source>%n song(s) of this playlist are only on other devices.</source>
+      <translation>
+        <numerusform>%n Titel dieser Wiedergabeliste liegt nur auf anderen Geräten.</numerusform>
+        <numerusform>%n Titel dieser Wiedergabeliste liegen nur auf anderen Geräten.</numerusform>
+      </translation>
+    </message>
   </context>
   <context>
     <name>PlaylistListView</name>
@@ -6569,6 +6576,43 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
     <message>
       <source>The position time reference selected in percent of the track length</source>
       <translation>Die Stelle im Titel in Prozent der Titellänge</translation>
+    </message>
+  </context>
+  <context>
+    <name>PlaylistSyncModule</name>
+    <message>
+      <source>Favorites</source>
+      <translation>Favoriten</translation>
+    </message>
+  </context>
+  <context>
+    <name>PlaylistSync</name>
+    <message>
+      <source>Remove playlist</source>
+      <translation>Wiedergabeliste entfernen</translation>
+    </message>
+    <message>
+      <source>The playlist &quot;%1&quot; is synced with your other devices. Where should it be removed?</source>
+      <translation>Die Wiedergabeliste „%1“ wird mit deinen anderen Geräten abgeglichen. Wo soll sie entfernt werden?</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n playlists are synced with your other devices. Where should they be removed?</source>
+      <translation>
+        <numerusform>%n Wiedergabeliste wird mit deinen anderen Geräten abgeglichen. Wo soll sie entfernt werden?</numerusform>
+        <numerusform>%n Wiedergabelisten werden mit deinen anderen Geräten abgeglichen. Wo sollen sie entfernt werden?</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>In the settings under Sync it can be brought back, for 30 days when it&apos;s removed on all devices.</source>
+      <translation>In den Einstellungen unter Synchronisation lässt sie sich zurückholen, nach dem Entfernen auf allen Geräten 30 Tage lang.</translation>
+    </message>
+    <message>
+      <source>Only here</source>
+      <translation>Nur hier</translation>
+    </message>
+    <message>
+      <source>On all devices</source>
+      <translation>Auf allen Geräten</translation>
     </message>
   </context>
   <context>
@@ -12457,8 +12501,8 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>Was abgeglichen wird</translation>
       </message>
       <message>
-        <source>The resume positions are always synced. Without encryption, everyone who can read the sync folder also sees the titles of the songs, the ratings and how often you played them.</source>
-        <translation>Die Hörpositionen werden immer abgeglichen. Ohne Verschlüsselung sieht jeder, der den Sync-Ordner lesen kann, auch die Namen der Titel, die Bewertungen und wie oft du sie gehört hast.</translation>
+        <source>The resume positions are always synced. Without encryption, everyone who can read the sync folder also sees the titles of the songs, the ratings, how often you played them and the playlists.</source>
+        <translation>Die Hörpositionen werden immer abgeglichen. Ohne Verschlüsselung sieht jeder, der den Sync-Ordner lesen kann, auch die Namen der Titel, die Bewertungen, wie oft du sie gehört hast, und die Wiedergabelisten.</translation>
       </message>
       <message>
         <source>Only turn this on on one computer, otherwise several computers write the same files. Needs &quot;Save ratings to song tags when possible&quot; in the collection settings.</source>
@@ -12523,8 +12567,8 @@ Möchten Sie wirklich fortfahren?</translation>
         <translation>Synchronisation</translation>
       </message>
       <message>
-        <source>Syncs the resume positions of audiobooks, radio plays and podcasts, and if you want the ratings and play counts of your songs, with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. Settings and playlists are not synced, use the export of the settings for them.</source>
-        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts und auf Wunsch die Bewertungen und Zähler deiner Titel mit deinen anderen Geräten ab, über einen Ordner, den ein Synchronisationsprogramm oder eine NAS-Freigabe überall gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Einstellungen und Wiedergabelisten werden nicht abgeglichen, dafür gibt es den Export der Einstellungen.</translation>
+        <source>Syncs the resume positions of audiobooks, radio plays and podcasts, and if you want the ratings and play counts of your songs and your playlists, with your other devices through a folder that a sync program or a NAS share keeps the same everywhere. Quavel only reads and writes files in that folder, it sends nothing anywhere else. The settings are not synced, use their export for that.</source>
+        <translation>Gleicht die Hörpositionen von Hörbüchern, Hörspielen und Podcasts und auf Wunsch die Bewertungen und Zähler deiner Titel und deine Wiedergabelisten mit deinen anderen Geräten ab, über einen Ordner, den ein Synchronisationsprogramm oder eine NAS-Freigabe überall gleich hält. Quavel liest und schreibt nur Dateien in diesem Ordner und sendet nichts woandershin. Die Einstellungen werden nicht abgeglichen, dafür gibt es ihren Export.</translation>
       </message>
       <message>
         <source>State</source>
@@ -12628,6 +12672,59 @@ Möchten Sie wirklich fortfahren?</translation>
           <numerusform>Zuletzt synchronisiert: %1, %n anderes Gerät.</numerusform>
           <numerusform>Zuletzt synchronisiert: %1, %n andere Geräte.</numerusform>
         </translation>
+      </message>
+      <message>
+        <source>Playlists with a star</source>
+        <translation>Wiedergabelisten mit Stern</translation>
+      </message>
+      <message>
+        <source>Removed playlists:</source>
+        <translation>Entfernte Wiedergabelisten:</translation>
+      </message>
+      <message>
+        <source>Bring back</source>
+        <translation>Zurückholen</translation>
+      </message>
+      <message>
+        <source>Playlist</source>
+        <translation>Wiedergabeliste</translation>
+      </message>
+      <message>
+        <source>Smart playlists, radio stations and songs of streaming services are not synced.</source>
+        <translation>Intelligente Wiedergabelisten, Radiosender und Titel von Streaming-Diensten werden nicht abgeglichen.</translation>
+      </message>
+      <message>
+        <source>Playlists: %1 from here for the other devices, %2 are new here.</source>
+        <translation>Wiedergabelisten: %1 von hier für die anderen Geräte, %2 sind hier neu.</translation>
+      </message>
+      <message numerus="yes">
+        <source>%n song(s) in the new playlists are not in the collection here.</source>
+        <translation>
+          <numerusform>%n Titel der neuen Wiedergabelisten fehlt hier in der Sammlung.</numerusform>
+          <numerusform>%n Titel der neuen Wiedergabelisten fehlen hier in der Sammlung.</numerusform>
+        </translation>
+      </message>
+      <message numerus="yes">
+        <source>%n song(s) in the synced playlists are not in the collection here.</source>
+        <translation>
+          <numerusform>%n Titel der abgeglichenen Wiedergabelisten fehlt hier in der Sammlung.</numerusform>
+          <numerusform>%n Titel der abgeglichenen Wiedergabelisten fehlen hier in der Sammlung.</numerusform>
+        </translation>
+      </message>
+      <message numerus="yes">
+        <source>%n item(s) of the playlists here, like radio stations, are not synced.</source>
+        <translation>
+          <numerusform>%n Eintrag der Wiedergabelisten hier, etwa ein Radiosender, wird nicht abgeglichen.</numerusform>
+          <numerusform>%n Einträge der Wiedergabelisten hier, etwa Radiosender, werden nicht abgeglichen.</numerusform>
+        </translation>
+      </message>
+      <message>
+        <source>%1 (removed on all devices on %2)</source>
+        <translation>%1 (auf allen Geräten entfernt am %2)</translation>
+      </message>
+      <message>
+        <source>%1 (removed only here)</source>
+        <translation>%1 (nur hier entfernt)</translation>
       </message>
   </context>
   <context>

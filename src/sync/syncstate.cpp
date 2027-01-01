@@ -192,10 +192,15 @@ qint64 SyncState::ReserveSeq(const QString &name, const QByteArray &content_hash
 
 }
 
-bool SyncState::ForgetSeqs() {
+bool SyncState::ForgetSeqs(const QString &prefix) {
+
   QSqlQuery q(db());
-  q.prepare(u"DELETE FROM sync_files"_s);
+  q.prepare(u"DELETE FROM sync_files WHERE substr(name, 1, ?) = ?"_s);
+  q.addBindValue(static_cast<int>(prefix.length()));
+  // A null string would be NULL, which is never equal.
+  q.addBindValue(prefix.isNull() ? u""_s : prefix);
   return Run(q);
+
 }
 
 SyncState::Transaction::Transaction(const SyncState &state) : db_(state.db()), active_(db_.transaction()) {}

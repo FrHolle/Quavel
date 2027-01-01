@@ -73,6 +73,10 @@ class PlaylistTabBar : public QTabBar {
 
   void CloseCurrentTab();
 
+ public Q_SLOTS:
+  // Used when playlist's favorite flag isn't changed from the favorite widget (e.g. from the playlistlistcontainer): will update the favorite widget
+  void PlaylistFavoritedSlot(const int id, const bool favorite);
+
  Q_SIGNALS:
   void CurrentIdChanged(const int id);
   void Rename(const int id, const QString &name);
@@ -101,8 +105,6 @@ class PlaylistTabBar : public QTabBar {
   void StarSlot();
   void CloseSlot();
   void CloseFromTabIndex(const int index);
-  // Used when playlist's favorite flag isn't changed from the favorite widget (e.g. from the playlistlistcontainer): will update the favorite widget
-  void PlaylistFavoritedSlot(const int id, const bool favorite);
   // Used to signal that the playlist manager is done starting up
   void PlaylistManagerInitialized();
   void TabMoved();

@@ -587,8 +587,8 @@ Optional, standardmäßig aus: **Einstellungen → Synchronisation**.
   werden nur Dateien, die mit dem Schlüssel des Ordners geschrieben wurden.
   Dafür müssen alle Geräte mindestens Quavel 5.6.2 oder die Android-App 0.9.1
   haben; meldet Quavel einen fehlenden Nachweis, dieses Gerät aktualisieren.
-- Einstellungen und Wiedergabelisten werden nicht abgeglichen: dafür den
-  Export der Einstellungen nutzen und Wiedergabelisten als M3U speichern.
+- Einstellungen werden nicht abgeglichen: dafür den Export der Einstellungen
+  nutzen.
 - Die Android-App kann denselben Ordner nutzen (Sync-Symbol oben in der
   Bibliothek), auch verschlüsselt.
 - Format für andere Programme: `docs/sync-format-v1.md`.
@@ -617,6 +617,29 @@ auf jedem Gerät einzeln.
   anderen Geräte erhalten.
 - Ohne Verschlüsselung stehen Titelnamen, Bewertungen und Zähler lesbar im
   Ordner.
+
+### Playlists abgleichen
+
+Optional, am selben Ort wie Bewertungen und Zähler, mit derselben Vorschau.
+
+- Am Computer werden die **Playlists mit Stern** abgeglichen, in der
+  Android-App die Favoriten und alle eigenen Playlists. Neue Playlists anderer
+  Geräte erscheinen in der Seitenleiste unter **Wiedergabelisten**.
+- **Änderungen mehrerer Geräte** kommen zusammen: Hinzugefügte Titel bleiben
+  alle, beim Verschieben oder Entfernen desselben Titels gilt das Letzte.
+- Eine offene Playlist ändert sich ohne Unterbrechung, der laufende Titel
+  spielt weiter. Rückgängig geht danach nur noch für neue Änderungen.
+- **Fehlende Titel:** Was nur auf anderen Geräten liegt, steht am Computer
+  nicht in der Playlist, wird aber gezählt und behält seinen Platz. Kommt die
+  Datei dazu, erscheint der Titel an seiner Stelle.
+- **Löschen:** Beim Löschen oder Entfernen des Sterns fragt Quavel, ob die
+  Playlist **nur hier** oder **auf allen Geräten** verschwinden soll. Beides
+  lässt sich in den Einstellungen unter **Synchronisation** zurückholen, nach
+  dem Löschen auf allen Geräten 30 Tage lang.
+- Gleichnamige Playlists mit denselben Titeln werden beim Einschalten
+  zusammengelegt, andere bleiben beide.
+- Nicht abgeglichen werden intelligente und dynamische Playlists, Radiosender
+  und Titel von Streaming-Diensten. Solche Einträge bleiben auf dem Gerät.
 
 ## Windows
 

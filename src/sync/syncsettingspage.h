@@ -24,6 +24,7 @@
 #include "settings/settingspage.h"
 
 class QCheckBox;
+class QComboBox;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -52,6 +53,7 @@ class SyncSettingsPage : public SettingsPage {
   void ContentsChanged();
   void StartContents();
   void UpdateContents();
+  void RestorePlaylist();
 
  private:
   SharedPtr<ResumeSync> resume_sync_;
@@ -70,8 +72,12 @@ class SyncSettingsPage : public SettingsPage {
   QCheckBox *ratings_checkbox_;
   QCheckBox *save_ratings_checkbox_;
   QCheckBox *playcounts_checkbox_;
+  QCheckBox *playlists_checkbox_;
   QLabel *contents_label_;
   QPushButton *contents_button_;
+  QLabel *removed_label_;
+  QComboBox *removed_combobox_;
+  QPushButton *restore_button_;
   bool folder_exists_;
   bool folder_encrypted_;
 };

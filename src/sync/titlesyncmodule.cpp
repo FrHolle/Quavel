@@ -248,7 +248,7 @@ bool TitleSyncModule::StateOpened(QString *error) {
     // The device got a new id while this was turned off.
     if (!state_device_id.isEmpty()) {
       MoveOwnToDevice(state_device_id);
-      services_.state->ForgetSeqs();
+      services_.state->ForgetSeqs(u"titles-"_s);
     }
     services_.state->SetValue(QLatin1String(kStateDevice), device_id);
   }

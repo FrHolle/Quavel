@@ -80,6 +80,8 @@ class PlaylistBackend : public QObject {
   SongList GetPlaylistSongs(const int playlist_id);
 
   void SetPlaylistOrder(const QList<int> &ids);
+  // Not opened at the next start.
+  void HidePlaylist(const int id);
   void SetPlaylistUiPath(const int id, const QString &path);
 
   int CreatePlaylist(const QString &name, const QString &special_type);

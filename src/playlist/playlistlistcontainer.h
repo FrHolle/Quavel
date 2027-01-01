@@ -87,6 +87,8 @@ class PlaylistListContainer : public QWidget {
   void PlaylistPathChanged(const int id, const QString &new_path);
 
   // From the PlaylistManager
+  void AddClosedPlaylist(const int id, const QString &name);
+  void MissingSongsChanged(const int id, const int count);
   void PlaylistRenamed(const int id, const QString &new_name);
   // Add playlist if favorite == true
   void AddPlaylist(const int id, const QString &name, const bool favorite);

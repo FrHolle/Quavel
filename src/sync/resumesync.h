@@ -39,6 +39,8 @@ class CredentialsManager;
 class SyncJob;
 class SyncModule;
 class TitleSyncModule;
+class LocalPlaylists;
+class PlaylistSyncModule;
 class SyncState;
 class SyncSongs;
 class SyncSongTracker;
@@ -73,6 +75,10 @@ class ResumeSync : public QObject {
   void Init();
 
   TitleSyncModule *titles() const { return titles_; }
+  // Syncs these playlists too, before Init(). They are deleted with this object.
+  PlaylistSyncModule *SetPlaylists(LocalPlaylists *playlists);
+  // nullptr without SetPlaylists().
+  PlaylistSyncModule *playlists() const { return playlists_; }
 
   State state() const { return state_; }
   QString folder() const { return folder_; }
@@ -147,6 +153,7 @@ class ResumeSync : public QObject {
   QString songs_error_;
   QList<SyncModule*> modules_;
   TitleSyncModule *titles_;
+  PlaylistSyncModule *playlists_;
   SyncClock clock_;
   QTimer *sync_timer_;
   QTimer *periodic_timer_;

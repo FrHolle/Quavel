@@ -42,6 +42,7 @@
 #include "syncstate.h"
 #include "resumesyncmodule.h"
 #include "titlesyncmodule.h"
+#include "playlistsyncmodule.h"
 #include "resumesync.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -65,6 +66,7 @@ ResumeSync::ResumeSync(const SharedPtr<ResumeStore> store, const SharedPtr<Crede
       songs_(new SyncSongs(&*state_db_)),
       song_tracker_(new SyncSongTracker(&*songs_, &*state_db_, collection_backend, this)),
       titles_(new TitleSyncModule(collection_backend)),
+      playlists_(nullptr),
       clock_(QString()),
       sync_timer_(new QTimer(this)),
       periodic_timer_(new QTimer(this)),
@@ -128,6 +130,14 @@ void ResumeSync::AddModule(SyncModule *module) {
     UpdateSongs();
     ScheduleSync(kFolderChangedDelayMsec);
   });
+
+}
+
+PlaylistSyncModule *ResumeSync::SetPlaylists(LocalPlaylists *playlists) {
+
+  playlists_ = new PlaylistSyncModule(playlists);
+  AddModule(playlists_);
+  return playlists_;
 
 }
 
