@@ -752,4 +752,9 @@
     <string name="radio_settings_hint">Sender und Favoriten stehen in der Bibliothek unter „Radio“. Die Suche geht an das freie Senderverzeichnis radio-browser.info; es erfährt Suchbegriffe und IP-Adresse. Vor der ersten Suche oder Wiedergabe gibt es keinen Abruf.</string>
     <string name="radio_settings_report">Gestartete Sender melden</string>
     <string name="radio_settings_report_hint">radio-browser.info zählt damit, wie oft ein Sender aus dem Verzeichnis gestartet wird. Eigene Adressen und Sender des eigenen Servers werden nie gemeldet.</string>
+    <string name="radio_error_no_https">Dieser Sender bietet keine gültige verschlüsselte Verbindung an.</string>
+    <string name="radio_error_not_found">Diesen Sender gibt es unter der Adresse nicht mehr.</string>
+    <string name="radio_error_refused">Der Sender lehnt die Verbindung ab.</string>
+    <string name="radio_error_format">Dieser Sender sendet in einem Format, das sich nicht abspielen lässt.</string>
+    <string name="radio_error_unreachable">Der Sender ist nicht erreichbar.</string>
 </resources>

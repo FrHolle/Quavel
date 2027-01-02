@@ -11,12 +11,15 @@ import androidx.media3.common.Player
 import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
+import strawberrytag.android.radio.stationFromJson
+import strawberrytag.android.radio.toJson
 import strawberrytag.android.resume.ItemFiles
 
 /**
  * Warteschlange, aktueller Titel und Stelle über das Beenden der App hinaus.
  * `warteschlange.json` im App-Speicher (ohne Android-Cloud-Sicherung, siehe `data_extraction_rules.xml`).
- * Gespeichert werden nur Adresse und Angaben der Titel, wie sie `Song.toMediaItem()` setzt, keine Zugangsdaten.
+ * Gespeichert werden nur Adresse und Angaben der Titel, wie sie `Song.toMediaItem()` setzt, keine Zugangsdaten des Servers.
+ * Sender stehen mit ihrem Namen darin, nicht mit dem letzten Titel.
  */
 class QueueFile(context: Context) {
     private val file = AtomicFile(File(context.filesDir, FILE_NAME))
@@ -32,7 +35,8 @@ class QueueFile(context: Context) {
     fun read(): Saved? = try {
         if (!file.baseFile.exists()) null else fromJson(JSONObject(String(file.readFully(), Charsets.UTF_8)))
     } catch (e: Exception) {
-        Log.w(TAG, "Warteschlange nicht lesbar", e)
+        // Nur die Art des Fehlers: Die Meldung kann Teile der Datei und damit Sender-Adressen enthalten.
+        Log.w(TAG, "Warteschlange nicht lesbar: ${e.javaClass.simpleName}")
         null
     }
 
@@ -77,7 +81,7 @@ class QueueFile(context: Context) {
         fun snapshot(player: Player): Saved = Saved(
             items = (0 until player.mediaItemCount).map(player::getMediaItemAt),
             index = player.currentMediaItemIndex,
-            positionMs = player.currentPosition.coerceAtLeast(0),
+            positionMs = if (player.currentMediaItem?.isRadio == true) 0 else player.currentPosition.coerceAtLeast(0),
             shuffle = player.shuffleModeEnabled,
             repeatMode = player.repeatMode,
         )
@@ -122,6 +126,7 @@ class QueueFile(context: Context) {
         }
 
         private fun itemToJson(item: MediaItem): JSONObject {
+            if (item.isRadio) return JSONObject().put("id", item.mediaId).apply { RadioItems.of(item.mediaId)?.let { put("radio", it.toJson()) } }
             val m = item.mediaMetadata
             val uri = item.localConfiguration?.uri?.toString().orEmpty()
             // Von anderen Apps geöffnete Dateien gelten nur, solange deren Freigabe besteht, sie werden ohne Adresse gespeichert und beim Lesen ausgelassen.
@@ -160,6 +165,7 @@ class QueueFile(context: Context) {
         }
 
         private fun itemFromJson(o: JSONObject): MediaItem? {
+            o.optJSONObject("radio")?.let { return stationFromJson(it)?.toMediaItem() }
             val uri = o.optString("uri").takeIf { it.isNotEmpty() } ?: return null
             val id = o.optString("id").ifEmpty { uri }
             namesFromJson(o)?.let { ItemFiles.remember(id, it.displayName, it.relativePath) }

@@ -81,6 +81,8 @@ dependencies {
 
     implementation("androidx.media3:media3-exoplayer:1.11.1")
     implementation("androidx.media3:media3-session:1.11.1")
+    // Sender, die als HLS senden.
+    implementation("androidx.media3:media3-exoplayer-hls:1.11.1")
     // MIDI-Dateien: Media3 (Apache-2.0) mit den Klängen von Sonivox und dem Synthesizer JSyn (Apache-2.0). Dieselbe Version wie oben.
     implementation("androidx.media3:media3-exoplayer-midi:1.11.1")
 

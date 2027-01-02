@@ -752,4 +752,9 @@
     <string name="radio_settings_hint">Stations and favorites are in the library under “Radio”. The search goes to the free station directory radio-browser.info; it sees the search terms and the IP address. Nothing is requested before the first search or playback.</string>
     <string name="radio_settings_report">Report started stations</string>
     <string name="radio_settings_report_hint">Lets radio-browser.info count how often a station from the directory is started. Your own addresses and stations of your server are never reported.</string>
+    <string name="radio_error_no_https">This station does not offer a valid encrypted connection.</string>
+    <string name="radio_error_not_found">This station no longer exists at this address.</string>
+    <string name="radio_error_refused">The station refuses the connection.</string>
+    <string name="radio_error_format">This station sends in a format that cannot be played.</string>
+    <string name="radio_error_unreachable">The station cannot be reached.</string>
 </resources>

@@ -55,8 +55,9 @@ class PlayedTracker(
     companion object {
         const val LISTEN_MS = 10_000L
 
-        /** ID in der Mediathek; null bei Hörwerken (die haben „Weiterhören“) und bei Titeln vom Server. */
+        /** ID in der Mediathek; null bei Hörwerken (die haben „Weiterhören“) bei Titeln vom Server und bei Sendern. */
         internal fun musicSongId(item: MediaItem): Long? {
+            if (item.isRadio) return null
             if (ServerAccess.isServerUri(item.localConfiguration?.uri)) return null
             if (AppWorks.resolver.value.resolve(ResumeTracker.defaultInput(item)) != null) return null
             return item.mediaId.toLongOrNull()

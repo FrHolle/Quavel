@@ -28,6 +28,8 @@ data class WidgetState(
     val active: Boolean = false,
     /** Name des Servers (z. B. „Funkwhale“), wenn der Titel von dort kommt, sonst leer. */
     val source: String = "",
+    /** Ob vor und zurück etwas bewirken; bei einem einzelnen Sender nicht. */
+    val skips: Boolean = true,
 ) {
     /** Für die Widgets mit kleinem Cover. */
     internal val thumbnail: Bitmap? by lazy {
@@ -214,6 +216,8 @@ abstract class PlayerWidget(layout: Int) : AppWidgetProvider() {
             else setImageViewResource(R.id.widget_cover, R.drawable.widget_note)
             setImageViewResource(R.id.widget_play, if (s.playing) R.drawable.widget_pause else R.drawable.widget_play)
             setContentDescription(R.id.widget_play, context.getString(if (s.playing) R.string.pause else R.string.play))
+
+            listOf(R.id.widget_previous, R.id.widget_next).forEach { setViewVisibility(it, if (s.skips) View.VISIBLE else View.INVISIBLE) }
 
             val open = openApp(context)
             setOnClickPendingIntent(R.id.widget_root, open)

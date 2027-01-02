@@ -47,7 +47,12 @@ internal fun Throwable.causes(): Sequence<Throwable> = generateSequence(this) { 
  * Nach [MAX_IN_A_ROW] Titeln hintereinander ist Schluss, sonst liefe eine Liste ohne lesbare Dateien im Kreis.
  */
 @OptIn(UnstableApi::class)
-class PlaybackProblems(private val player: Player, private val message: MutableStateFlow<UiText?>) : Player.Listener {
+class PlaybackProblems(
+    private val player: Player,
+    private val message: MutableStateFlow<UiText?>,
+    /** Ob der laufende Sender schon Ton geliefert hat. */
+    private val radioPlayed: () -> Boolean = { false },
+) : Player.Listener {
     private var inARow = 0
 
     override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -60,6 +65,13 @@ class PlaybackProblems(private val player: Player, private val message: MutableS
         val item = player.currentMediaItem ?: return
         val own = error.causes().firstNotNullOfOrNull { (it as? HasUiText)?.text }
         val status = error.causes().filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
+        if (item.isRadio) {
+            // Darum kümmert sich RadioPlayback.
+            if (error.errorCode == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) return
+            val upgraded = RadioItems.of(item.mediaId)?.upgraded == true
+            // Nie zum nächsten Eintrag springen: Wer einen Sender gewählt hat, soll erfahren, warum er nicht läuft.
+            return stop(UiText.Res(radioProblem(error.errorCode, status, error.causes().toList(), upgraded, radioPlayed()).text))
+        }
         val kind = if (own != null) ProblemKind.Server else problemKind(error.errorCode, status, ServerAccess.isServerUri(item.localConfiguration?.uri))
         when (kind) {
             ProblemKind.Track -> skip(item.mediaMetadata.title?.toString().orEmpty())

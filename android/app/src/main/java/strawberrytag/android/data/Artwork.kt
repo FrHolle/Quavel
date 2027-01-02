@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import strawberrytag.android.playback.RadioItems
+import strawberrytag.android.radio.RadioImages
 import strawberrytag.android.server.ServerAccess
 
 /**
@@ -28,6 +30,7 @@ object Artwork {
             ServerAccess.init(context)
             return ServerAccess.cover(uri, sizePx)
         }
+        RadioItems.imageId(uri)?.let { return RadioImages.load(context, it, sizePx) }
         val key = "$uri@$sizePx"
         cache.get(key)?.let { return it }
         return withContext(Dispatchers.IO) {

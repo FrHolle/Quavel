@@ -10,6 +10,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import strawberrytag.android.radio.RadioStation
 
 /**
  * Merkt sich die Stelle jedes Hörwerks, damit Musik zwischendurch sie nicht wegnimmt.
@@ -25,7 +26,8 @@ class ResumeTracker(
     private val player: Player,
     private val store: ResumeStore,
     private val scope: CoroutineScope,
-    private val inputOf: (MediaItem) -> WorkInput? = ::defaultInput,
+    /** Ein Sender ist nie ein Hörwerk, auch nicht mit dem Genre „Hörbuch“. */
+    private val inputOf: (MediaItem) -> WorkInput? = { if (RadioStation.isRadio(it.mediaId)) null else defaultInput(it) },
     private val resolver: () -> WorkResolver = { WorkResolver() },
     /** Vor dem Fortsetzen fragen; die offene Frage steht in [prompt]. */
     private val ask: () -> Boolean = { false },
@@ -100,7 +102,7 @@ class ResumeTracker(
         if (mediaItem == null || nextWork.isEmpty()) {
             current = null
             currentWork.value = null
-            applySpeed(musicSpeed)
+            applySpeed(if (mediaItem != null && RadioStation.isRadio(mediaItem.mediaId)) 1f else musicSpeed)
             if (restoreShuffle) { restoreShuffle = false; player.shuffleModeEnabled = true }
             return
         }

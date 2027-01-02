@@ -17,6 +17,7 @@ object RadioHttp {
     /** So nennt sich die App auch beim Sender; Radio Browser bittet um einen sprechenden Namen. */
     val USER_AGENT = "Quavel-Android/${BuildConfig.VERSION_NAME}"
     private const val MAX_STATION_FILE = 256 * 1024
+    private const val MAX_IMAGE = 2 * 1024 * 1024
     private const val MAX_JSON = 8 * 1024 * 1024
     /** Für den ganzen Abruf. Die Wartezeit der Verbindung gilt nur je Lesevorgang. */
     private const val MAX_READ_MS = 30_000L
@@ -24,6 +25,8 @@ object RadioHttp {
     suspend fun json(url: String): String = withContext(Dispatchers.IO) {
         connect(url) { conn -> read(conn, MAX_JSON).toString(Charsets.UTF_8) }
     }
+
+    suspend fun image(url: String): ByteArray = withContext(Dispatchers.IO) { connect(url) { conn -> read(conn, MAX_IMAGE) } }
 
     /** Inhalt einer Senderdatei oder null, wenn unter der Adresse schon der Ton selbst kommt. */
     suspend fun stationFile(url: String): ByteArray? = withContext(Dispatchers.IO) {

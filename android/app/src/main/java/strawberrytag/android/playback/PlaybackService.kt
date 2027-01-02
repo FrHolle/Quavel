@@ -39,6 +39,9 @@ import strawberrytag.android.auto.CarState
 import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.data.Artwork
 import strawberrytag.android.data.PlayHistory
+import strawberrytag.android.radio.RadioBrowser
+import strawberrytag.android.radio.RadioSettings
+import strawberrytag.android.radio.RadioStation
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.ResumeTracker
@@ -75,9 +78,11 @@ class PlaybackService : MediaLibraryService() {
         super.onCreate()
         ServerAccess.init(this)
         ReplayGainSettings.load(this)
+        var radio: RadioPlayback? = null
+        val files = DefaultMediaSourceFactory(ServerStreams.dataSourceFactory(this), MidiExtractors()).setLoadErrorHandlingPolicy(PatientLoading())
         val player = ExoPlayer.Builder(this, AnalyzerRenderersFactory(this).setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON))
             // Titel vom eigenen Server erst hier in die Adresse mit Anmeldung übersetzen.
-            .setMediaSourceFactory(DefaultMediaSourceFactory(ServerStreams.dataSourceFactory(this), MidiExtractors()).setLoadErrorHandlingPolicy(PatientLoading()))
+            .setMediaSourceFactory(RadioSources(files) { radio?.played == true })
             .setAudioAttributes(
                 AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA)
@@ -91,7 +96,7 @@ class PlaybackService : MediaLibraryService() {
             .build()
         val menu = AutoCallback(this, scope)
         val session = MediaLibrarySession.Builder(this, PlayNextPlayer(player), menu)
-            .setBitmapLoader(ServerStreams.bitmapLoader(this, scope))
+            .setBitmapLoader(RadioBitmapLoader(this, scope, ServerStreams.bitmapLoader(this, scope)))
             // Antippen des Players in den Benachrichtigungen öffnet die App.
             .setSessionActivity(
                 PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE),
@@ -103,7 +108,8 @@ class PlaybackService : MediaLibraryService() {
         service = this
         sleepTimer = SleepTimer(scope, sleepFlow, player::pause)
         val loop = AbLoopPlayer(player, scope, abLoopFlow, pauseAtEnd = { sleepAtEndFlow.value }).also { abLoop = it }
-        player.addListener(PlaybackProblems(player, problemFlow))
+        radio = RadioPlayback(player, ::reportStart).also { it.attach() }
+        player.addListener(PlaybackProblems(player, problemFlow) { radio.played })
         player.addListener(object : Player.Listener {
             // Sleep-Timer „Ende des Titels“: Der Player hat angehalten, danach läuft es wieder normal.
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -170,9 +176,16 @@ class PlaybackService : MediaLibraryService() {
     private fun keepAwake(player: ExoPlayer) {
         val next = player.nextMediaItemIndex
         val streams = listOfNotNull(player.currentMediaItem, if (next == C.INDEX_UNSET) null else player.getMediaItemAt(next))
-            .any { ServerAccess.isServerUri(it.localConfiguration?.uri) }
+            .any { it.isRadio || ServerAccess.isServerUri(it.localConfiguration?.uri) }
         player.setWakeMode(if (streams) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
     }
+
+    /** Nur Sender aus dem Verzeichnis, und nur, wenn es eingeschaltet ist. */
+    private fun reportStart(station: RadioStation) {
+        if (station.source == RadioStation.Source.BROWSER && RadioSettings.reportStarts(this)) scope.launch { radioBrowser.reportStart(station) }
+    }
+
+    private val radioBrowser by lazy { RadioBrowser() }
 
     /** Zuletzt gespielte Warteschlange angehalten an der gemerkten Stelle laden, damit sie nach dem Beenden weiter im Player ist. */
     private fun restoreQueue(player: Player, file: QueueFile) {
@@ -182,7 +195,8 @@ class PlaybackService : MediaLibraryService() {
         player.repeatMode = saved.repeatMode
         player.setMediaItems(saved.items, saved.index, saved.positionMs)
         player.playWhenReady = false
-        player.prepare()
+        // Ein Sender wird erst verbunden, wenn er wieder laufen soll, siehe RadioPlayback.
+        if (player.currentMediaItem?.isRadio != true) player.prepare()
     }
 
     /** Warteschlange kurz nach einer Änderung speichern; mehrere Änderungen hintereinander werden einmal gespeichert. */
@@ -238,14 +252,15 @@ class PlaybackService : MediaLibraryService() {
             this,
             WidgetState(
                 title = meta.title?.toString().orEmpty().ifBlank { getString(R.string.unknown_song) },
-                artist = meta.artist?.toString().orEmpty(),
+                artist = (if (item.isRadio) listOfNotNull(meta.artist, meta.station.takeIf { it != meta.title }).map { it.toString() }.distinct().joinToString(" · ") else meta.artist?.toString().orEmpty()),
                 playing = player.playWhenReady,
                 cover = cover,
                 active = true,
+                skips = !item.isRadio || player.mediaItemCount > 1,
                 source = if (ServerAccess.isServerUri(item.localConfiguration?.uri)) ServerAccess.sourceName() else "",
             ),
         )
-        val uri = item.localConfiguration?.uri
+        val uri = if (item.isRadio) meta.artworkUri else item.localConfiguration?.uri
         val size = PlayerWidget.coverSize(this)
         if (uri != coverUri || size > coverSize) {
             if (uri != coverUri) cover = null

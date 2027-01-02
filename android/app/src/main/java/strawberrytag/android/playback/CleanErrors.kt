@@ -11,9 +11,9 @@ import java.lang.reflect.Proxy
 @OptIn(UnstableApi::class)
 internal fun withoutDetails(error: PlaybackException) = PlaybackException(error.errorCodeName, null, error.errorCode)
 
-/** Reicht alle Meldungen an [listener] weiter, Fehler ohne Einzelheiten. */
-internal fun withCleanErrors(listener: Player.Listener): Player.Listener =
-    forwarding(Player.Listener::class.java, listener) { if (it is PlaybackException) withoutDetails(it) else it }
+/** Reicht alle Meldungen an [listener] weiter, Fehler ohne Einzelheiten und erlaubte Befehle durch [commands]. */
+internal fun withCleanErrors(listener: Player.Listener, commands: (Player.Commands) -> Player.Commands = { it }): Player.Listener =
+    forwarding(Player.Listener::class.java, listener) { if (it is PlaybackException) withoutDetails(it) else if (it is Player.Commands) commands(it) else it }
 
 /**
  * Reicht alle Aufrufe an [target] weiter, jedes Argument vorher durch [change].

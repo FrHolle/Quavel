@@ -13,13 +13,20 @@ import kotlin.random.Random
 /**
  * Player für die Sitzung: „Als Nächstes“ gilt auch bei Zufall. ExoPlayer selbst reiht neue Titel dann an zufälliger Stelle ein.
  * Die Reihenfolge wird auch bei ausgeschaltetem Zufall gesetzt, damit sie stimmt, wenn er danach eingeschaltet wird.
- * Fehler gehen ohne Einzelheiten an die Sitzung, siehe [withoutDetails].
+ * Fehler gehen ohne Einzelheiten an die Sitzung, siehe [withoutDetails], und bei Sendern fehlen Springen und Tempo, siehe [radioCommands].
  */
 @OptIn(UnstableApi::class)
 class PlayNextPlayer(private val player: ExoPlayer) : ForwardingPlayer(player) {
     private val listeners = HashMap<Player.Listener, Player.Listener>()
 
-    override fun addListener(listener: Player.Listener) = super.addListener(listeners.getOrPut(listener) { withCleanErrors(listener) })
+    override fun addListener(listener: Player.Listener) = super.addListener(listeners.getOrPut(listener) { withCleanErrors(listener, ::allowed) })
+
+    private fun allowed(commands: Player.Commands): Player.Commands =
+        if (player.currentMediaItem?.isRadio == true) radioCommands(commands, player.hasPreviousMediaItem(), player.hasNextMediaItem()) else commands
+
+    override fun getAvailableCommands(): Player.Commands = allowed(super.getAvailableCommands())
+
+    override fun isCommandAvailable(command: Int): Boolean = availableCommands.contains(command)
 
     override fun removeListener(listener: Player.Listener) = super.removeListener(listeners.remove(listener) ?: listener)
 

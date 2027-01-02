@@ -20,6 +20,7 @@ import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import strawberrytag.android.data.Song
+import strawberrytag.android.radio.RadioStation
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.ItemFiles
@@ -44,6 +45,8 @@ data class PlayerState(
     val queue: List<QueueEntry> = emptyList(),
     val currentIndex: Int = -1,
     val speed: Float = 1f,
+    /** Läuft ein Sender: ohne Länge, Springen und Tempo. */
+    val radio: RadioStation? = null,
 ) {
     val hasMedia: Boolean get() = current != null
     val progress: Float get() = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 0f
@@ -117,12 +120,13 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
                 (p.playWhenReady && p.playbackState == Player.STATE_BUFFERING && PlaybackService.abLoopRange.value.endMs != null),
             isBuffering = p.playbackState == Player.STATE_BUFFERING,
             positionMs = p.currentPosition,
-            durationMs = p.duration.coerceAtLeast(0),
+            durationMs = if (p.currentMediaItem?.isRadio == true) 0 else p.duration.coerceAtLeast(0),
             shuffle = p.shuffleModeEnabled,
             repeatMode = p.repeatMode,
             queue = queue,
             currentIndex = index,
             speed = p.playbackParameters.speed,
+            radio = RadioItems.of(p.currentMediaItem?.mediaId),
         )
     }
 
@@ -136,6 +140,15 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
             if (music.size < songs.size) return start(p, music, 0, 0, shuffle = true)
         }
         start(p, songs, startIndex, 0, shuffle)
+    }
+
+    /** Ein Sender ersetzt die Warteschlange. */
+    fun playStation(station: RadioStation) {
+        val p = controller ?: return
+        p.shuffleModeEnabled = false
+        p.setMediaItem(station.toMediaItem())
+        p.prepare()
+        p.play()
     }
 
     /** Spielt ein Hörwerk ab der gewählten Stelle, ohne Rückfrage. */
@@ -198,7 +211,7 @@ class PlayerConnection(private val context: Context, private val scope: Coroutin
     fun togglePlay() = controller?.run { if (isPlaying || state.value.isPlaying) pause() else { if (playbackState == Player.STATE_ENDED) seekTo(0); play() } }
     fun next() = controller?.seekToNext()
     fun previous() = controller?.seekToPrevious()
-    fun seekTo(ms: Long) { controller?.seekTo(ms); _state.update { it.copy(positionMs = ms) } }
+    fun seekTo(ms: Long) { if (state.value.radio != null) return; controller?.seekTo(ms); _state.update { it.copy(positionMs = ms) } }
     fun skipTo(index: Int) = controller?.run { seekToDefaultPosition(index); play() }
     fun toggleShuffle() = controller?.run { shuffleModeEnabled = !shuffleModeEnabled }
 
@@ -335,7 +348,8 @@ fun Song.toMediaItem(enqueuedId: String? = null, playNext: Boolean = false): Med
 private fun MediaItem.toEntry(index: Int) = QueueEntry(
     index = index,
     mediaId = mediaId,
-    title = mediaMetadata.title?.toString().orEmpty().ifBlank { localConfiguration?.uri?.lastPathSegment.orEmpty() },
+    title = mediaMetadata.title?.toString().orEmpty().ifBlank { if (isRadio) "" else localConfiguration?.uri?.lastPathSegment.orEmpty() },
     artist = mediaMetadata.artist?.toString().orEmpty(),
-    uri = localConfiguration?.uri,
+    // Beim Sender nur das Bild: Seine Adresse braucht die Oberfläche nicht.
+    uri = if (isRadio) mediaMetadata.artworkUri else localConfiguration?.uri,
 )
