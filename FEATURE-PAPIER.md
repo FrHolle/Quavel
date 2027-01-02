@@ -6,24 +6,24 @@ Inhalt: 1 Zusammenfassung · 2 Zielgruppe · 3 Funktionen · 4 Querschnitt · 5 
 
 ## 1. Zusammenfassung
 
-Quavel ist ein inoffizieller Fork des Musikplayers Strawberry. Er ergänzt
-Tag-Werkzeuge direkt in der Musikverwaltung: Tabellen-Massenbearbeitung, Konverter, Aktionen,
-Online-Tag-Quellen, Export und einen Portable-Modus. Die Bearbeitung läuft über den vorhandenen
-Tag-Leser (TagLib), die Änderungen werden vor dem Speichern angezeigt und sind rückgängig machbar.
-Beim Umwandeln in ein anderes Format („Musik umwandeln“) bleiben die in die Tags eingebetteten
-Lyrics erhalten, auch synchronisierte; Strawberry selbst übernimmt dabei nur einen Teil.
+Quavel ist ein eigenständiger Musikplayer für Linux, Windows und Android, der Wiedergabe, Sammlung und Tag-Bearbeitung in einem
+Programm vereint:
 
-Dazu kommen Miniplayer, Hörpositionen für Hörbücher und Hörspiele, Abgleich zwischen Geräten und mit dem eigenen Server und eine
-Android-App.
+- **Tags:** Tabellen-Massenbearbeitung, Konverter, Aktionen, Online-Quellen und Export, mit Vorschau und Zurücknehmen.
+- **Hören:** Miniplayer, Analyzer in Moodbar-Farben, Hörpositionen für Hörbücher, Hörspiele und Podcasts, Tempo und A-B-Schleife.
+- **Überall dabei:** Android-App mit Player, Tag-Editor, Widgets, Android Auto und Webradio.
+- **Eigene Daten:** Abgleich über einen eigenen Ordner oder den eigenen Server, ohne Konto bei Quavel und ohne Telemetrie.
+
+Die Desktop-Version ist aus dem Musikplayer Strawberry hervorgegangen und übernimmt dessen Weiterentwicklung; die Android-App ist
+eine eigene Entwicklung.
 
 ## 2. Zielgruppe und Nutzen
 
-- **Zielgruppe:** Menschen mit lokaler Musiksammlung, die Tags in großen Mengen korrigieren
-  wollen und dafür bisher ein eigenes Tag-Programm oder mehrere Einzelwerkzeuge nutzen.
-- **Nutzen:** Tags bearbeiten, Dateien umbenennen, Metadaten online abgleichen und Cover
-  einbetten, ohne die Musikverwaltung zu verlassen, auch unter Linux.
-- **Nicht-Ziele:** Quavel ersetzt spezialisierte Tag-Programme nicht vollständig (siehe Abschnitt 5) und ist
-  kein eigenständiges Tag-Programm ohne Player und Bibliothek.
+- **Zielgruppe:** Menschen mit eigener Musik-, Hörbuch- und Hörspielsammlung, am Rechner und am Telefon.
+- **Nutzen:** Hören, Sammlung pflegen und Tags in großen Mengen korrigieren, ohne zwischen mehreren Programmen zu wechseln, auch
+  unter Linux. Hörstände, Bewertungen und Playlists wandern auf Wunsch zwischen den Geräten mit.
+- **Nicht-Ziele:** Quavel ersetzt spezialisierte Tag-Programme nicht vollständig (siehe Abschnitt 5) und betreibt keinen eigenen
+  Cloud-Dienst.
 
 ## 3. Funktionen
 
@@ -356,7 +356,7 @@ nicht Teil des Standardlaufs.
 - Build: `dist/scripts/strawberrytag_build_release.sh`; Strawberry-Build mit Qt 6, C++20.
 
 ### 4.5 Lizenz und Hinweise
-GPLv3 wie Strawberry, ohne Gewährleistung. Inoffizieller Fork ohne Verbindung zu Strawberry.
+GPLv3 wie Strawberry, ohne Gewährleistung. Auf Grundlage von Strawberry, ohne Verbindung zu dessen Projekt.
 MusicBrainz-Daten überwiegend CC0, Discogs
 unterliegt den API-Nutzungsbedingungen; Cover gehören den Rechteinhabern, nur für die eigene
 Sammlung. KDSingleApplication (MIT) liegt bei.
@@ -379,6 +379,8 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
   Kompilieren gefunden werden: im Linux-AppImage enthalten, ebenso im Windows-Build.
 
 ## 6. Abgrenzung zu Strawberry
+
+Unter Linux und Windows teilt Quavel außerhalb der portablen Kopie Einstellungen und Bibliothek mit einem installierten Strawberry.
 
 | Thema | Strawberry | Quavel |
 |---|---|---|
