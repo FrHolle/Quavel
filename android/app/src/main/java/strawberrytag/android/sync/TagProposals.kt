@@ -137,11 +137,13 @@ class TagProposer(private val store: TagChangeStore, private val songs: SyncSong
         if (candidates.size > 1) {
             // Pfad und Werte der Dateien dürfen sich nicht widersprechen, wie nach dem Vertauschen zweier Titel eines Albums.
             val withFile = candidates.filter { id -> songs.entry(id)?.ref?.files?.firstOrNull()?.let { it in change.song.files } == true }
-            val withValues = candidates.filter { id ->
+            val known = candidates.filter { id ->
                 val file = values(id) ?: return@filter false
                 val matches = change.fields.filterKeys { it != TagFields.FILENAME }.map { (field, version) -> file[field].orEmpty().let { it == version.value || it in version.old } }
                 matches.isNotEmpty() && matches.all { it }
             }
+            // Nach dem Vertauschen hat der andere Titel den neuen Wert schon, deshalb gehen die alten Werte vor.
+            val withValues = known.filter { id -> change.fields.any { (field, version) -> field != TagFields.FILENAME && values(id)?.get(field).orEmpty() in version.old } }.ifEmpty { known }
             val fitting = if (withFile.isEmpty() || withValues.isEmpty()) withFile + withValues else withFile.filter { it in withValues }
             if (fitting.size == 1) return certain(fitting.single())
         }

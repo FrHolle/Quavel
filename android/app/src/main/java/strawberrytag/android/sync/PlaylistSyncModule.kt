@@ -202,6 +202,7 @@ class PlaylistSyncModule(
         project(loaded)
         // Erst jetzt ist sicher, dass alles in den Playlists steht.
         if (playlists.flush()) lists.locals().keys.forEach(lists::saveLocal)
+        lists.updateSongs { song -> (loaded.songs.find(song) as? SongRefIndex.Found)?.let { loaded.songs.entry(it.id) }?.ref }
         loaded.storage.commit()
         _removed.value = lists.removed()
         _synced.value = lists.locals().values.filter { !it.hidden && it.playlist.isNotEmpty() }.mapTo(HashSet()) { it.playlist }

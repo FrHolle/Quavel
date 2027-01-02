@@ -36,7 +36,7 @@ class TitleSyncTest {
         var now = 1_798_812_000_000
         val clock = SyncClock(deviceId) { now }
         val songs = SyncSongs(state)
-        val folder = SyncFolder(FileSyncDir(dir)).also { if (!it.exists()) it.create(null) else it.open() }
+        val folder = SyncFolder(UntimedSyncDir(FileSyncDir(dir))).also { if (!it.exists()) it.create(null) else it.open() }
         var ratings = true
         var plays = true
         lateinit var store: TitleStore

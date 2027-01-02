@@ -45,7 +45,7 @@ class TagSyncTest {
         val storage = MemoryStorage()
         val songs = SyncSongs(state)
         val journal = TagJournal(File(root, "journal-$deviceId"))
-        val folder = SyncFolder(FileSyncDir(root)).also { if (!it.exists()) it.create(null) else it.open() }
+        val folder = SyncFolder(UntimedSyncDir(FileSyncDir(root))).also { if (!it.exists()) it.create(null) else it.open() }
         /** Die Musikdatei. */
         var tags = mapOf("title" to listOf("One"), "artist" to listOf("Band"), "genre" to listOf("Rock", "Pop"), "track" to listOf("1/9"), "year" to emptyList(), "lyrics" to emptyList())
         var file = "01"
@@ -500,6 +500,19 @@ class TagSyncTest {
         a.sync()
         assertEquals(TagProposal.Match.MISSING, a.proposals().single().match)
         assertFalse(a.proposals().single().isOpen)
+    }
+
+    @Test fun swappedTitles() {
+        val a = Phone(devA)
+        // Der Titel 9 heißt schon so wie der Titel 8 auf dem anderen Gerät jetzt.
+        a.songs.update(listOf(8L to "Eins", 9L to "Zwei").map { (id, title) -> SyncSongs.LocalSong(id, "Other/$id.mp3", SongRef.of(input(title, "$id.mp3"))) })
+        val song = SongRef.of(input("Zwei", "99.mp3")).let { it.copy(keys = it.keys + SongRef.of(input("Eins", "99.mp3")).keys) }
+        offer(a, 1, "title" to version(values("Zwei"), values("Eins"), a.now), song = song)
+        a.sync()
+        val proposer = TagProposer(a.store, a.songs) { id -> mapOf("title" to values(if (id == 8L) "Eins" else "Zwei")) }
+        val proposal = proposer.build(a.module.remote.value).single()
+        assertEquals(TagProposal.Match.CERTAIN, proposal.match)
+        assertEquals(8L, a.songs.entry(proposal.id!!)?.collectionId)
     }
 
     @Test fun shownValues() {

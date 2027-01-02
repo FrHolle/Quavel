@@ -142,6 +142,33 @@ class PlaylistSyncTest {
     }
 
     /** Was auch in welcher Reihenfolge geschieht, am Ende haben alle Geräte dasselbe. */
+    @Test fun addsTheNewNamesOfSongs() {
+        var now = start
+        val a = Device(ids[0], { now }) { it / 2 }
+        val b = Device(ids[1], { now }) { it / 2 }
+        a.edit(id('1'), "Road", listOf(SyncPlaylists.Entry(id('2'), ref('x'))))
+        b.read(mapOf(ids[0] to a.write()))
+        val time = a.lists.latestTimestamp
+
+        now += 10
+        val before = a.write()
+        a.lists.updateSongs { null }
+        assertEquals(before, a.write())
+        a.lists.updateSongs { ref('y') }
+        val after = a.write()
+        a.lists.updateSongs { ref('y') }
+        assertEquals(after, a.write())
+        assertEquals(time, a.lists.latestTimestamp)
+        b.read(mapOf(ids[0] to after))
+        val song = b.lists.target(id('1')).single().song
+        assertEquals("y", song.title)
+        assertEquals(ref('y').keys + ref('x').keys, song.keys)
+        // Die Einträge anderer Geräte gehören ihnen.
+        val own = b.write()
+        b.lists.updateSongs { ref('z') }
+        assertEquals(own, b.write())
+    }
+
     @Test fun allDevicesComeToTheSameResult() {
         for (seed in 1..300) {
             val random = Random(seed)
@@ -239,7 +266,7 @@ class PlaylistSyncTest {
         var now = start
         val clock = SyncClock(deviceId) { now }
         val songs = SyncSongs(state)
-        val folder = SyncFolder(FileSyncDir(dir)).also { if (!it.exists()) it.create(null) else it.open() }
+        val folder = SyncFolder(UntimedSyncDir(FileSyncDir(dir))).also { if (!it.exists()) it.create(null) else it.open() }
         var library = emptyList<Song>()
         lateinit var module: PlaylistSyncModule
 

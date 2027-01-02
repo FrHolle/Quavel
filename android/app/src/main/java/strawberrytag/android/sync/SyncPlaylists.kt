@@ -238,8 +238,11 @@ class SyncPlaylists(
             val old = known[key]
             // Eine Datei könnte immer wieder neue Einträge bringen, die alten bleiben eine Weile.
             if (old == null && known.size >= MAX_DEVICE_ROWS) continue
-            if (old != null && old.goneMs == 0L && register.time <= old.register.time) continue
-            val row = PlaylistStorage.Row(device, if (old == null || register.time > old.register.time) register else old.register)
+            // Dieselbe Änderung, aber das Gerät kennt inzwischen mehr Namen des Titels.
+            val renamed = old != null && register.time == old.register.time && register.song != old.register.song
+            val newer = old == null || register.time > old.register.time || renamed
+            if (old != null && old.goneMs == 0L && !newer) continue
+            val row = PlaylistStorage.Row(device, if (newer) register else old!!.register)
             known[key] = row
             storage?.saveRow(row)
         }
@@ -251,6 +254,25 @@ class SyncPlaylists(
             storage?.saveRow(row)
         }
         rebuild()
+    }
+
+    /**
+     * Ergänzt die Namen, die die Titel der eigenen Einträge inzwischen haben, damit auch Geräte sie finden, die nur die neuen Tags kennen. Der
+     * Eintrag gilt damit nicht als geändert, seine Zeit bleibt. [current] gibt null, wenn der Titel hier fehlt.
+     */
+    fun updateSongs(current: (SongRef) -> SongRef?) {
+        var changed = false
+        for ((key, row) in rows[clock.deviceId].orEmpty().toMap()) {
+            val old = row.register.song ?: continue
+            // So, wie er geschrieben und wieder gelesen wird.
+            val song = current(old)?.withEarlier(old.keys, old.files)?.let { SongRef.fromMap(it.toMap()) } ?: continue
+            if (song == old) continue
+            val new = row.copy(register = row.register.copy(song = song))
+            rows.getValue(clock.deviceId)[key] = new
+            storage?.saveRow(new)
+            changed = true
+        }
+        if (changed) rebuild()
     }
 
     /** Was in eine Datei dieses Geräts gehört. */
