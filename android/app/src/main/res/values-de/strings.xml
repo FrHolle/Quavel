@@ -410,6 +410,15 @@
     <string name="server_auto_tab">Server</string>
     <string name="server_auto_streaming">Streaming</string>
     <string name="server_auto_slow">Der Server braucht lange. Die Liste erscheint, sobald sie geladen ist.</string>
+    <string name="server_sync_title">Abgleich mit dem Server</string>
+    <string name="server_sync_intro">Gilt für Musik von diesem Server und ist aus, bis du es einschaltest. Bevor sich etwas ändert, zeigt die App, was sie tun würde. Der Sync-Ordner läuft unabhängig davon.</string>
+    <string name="server_sync_positions">Hörpositionen</string>
+    <string name="server_sync_positions_hint">Hörbücher, Hörspiele und Podcasts gehen auf anderen Geräten und in anderen Apps weiter. Es gilt die spätere Hörzeit.</string>
+    <string name="server_sync_positions_preview">Vom Server übernommen: %1$d\nAn den Server gesendet: %2$d\n\nDie jetzigen Stellen werden vorher gesichert. Ist ein Werk fertig gehört, wird sein von Quavel gesetztes Lesezeichen auf dem Server entfernt.</string>
+    <string name="server_sync_asking">Der Server wird gefragt …</string>
+    <string name="server_sync_turn_on">Einschalten</string>
+    <string name="server_sync_unsupported">Dieser Server unterstützt das nicht</string>
+    <string name="server_sync_waiting">Noch nicht abgeglichen: %1$s. Es wird später erneut versucht.</string>
     <string name="server_playlists">Playlists</string>
     <string name="unnamed">Ohne Namen</string>
     <string name="playlist">Playlist</string>

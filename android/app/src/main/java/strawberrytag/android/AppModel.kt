@@ -22,6 +22,7 @@ import strawberrytag.android.playback.PlayerConnection
 import strawberrytag.android.playback.ReplayGainSettings
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.server.ServerLibrary
+import strawberrytag.android.server.sync.ServerSync
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.tagging.TagActions
 import strawberrytag.android.tagging.TagFormat
@@ -113,6 +114,7 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     init {
         ReplayGainSettings.load(app)
         AppSync.start(app)
+        ServerSync.start(app)
     }
 
     fun reload(afterSave: List<Song> = emptyList()) {

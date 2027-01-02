@@ -54,7 +54,16 @@ data class ServerTrack(
     val suffix: String,
     val contentType: String,
     val bitrate: Int,
+    /** Eigene Bewertung auf dem Server, 1 bis 5; 0 ohne. */
+    val userRating: Int = 0,
+    /** Zähler des Servers; -1, wenn er ihn nicht nennt. */
+    val playCount: Int = -1,
+    /** Zuletzt gehört laut Server; 0, wenn er es nicht nennt. */
+    val playedMs: Long = 0,
 )
+
+/** Lesezeichen in einem Titel. [changedMs] ist der Zeitpunkt des Speicherns auf dem Server, 0 ohne Angabe. */
+data class ServerBookmark(val track: ServerTrack, val positionMs: Long, val changedMs: Long, val comment: String)
 
 data class ServerPlaylist(
     val id: String,
@@ -134,6 +143,20 @@ class SubsonicClient(private val credentials: ServerCredentials) {
     /** Internetradio, das auf dem Server eingetragen ist (ab Subsonic 1.9.0). */
     suspend fun radioStations(): List<ServerStation> =
         parseStations(call("getInternetRadioStations").optJSONObject("internetRadioStations")?.optJSONArray("internetRadioStation"))
+
+    suspend fun song(id: String): ServerTrack? =
+        parseTracks(call("getSong", listOf("id" to id)).optJSONObject("song")?.let { JSONArray().put(it) }).firstOrNull()
+
+    suspend fun bookmarks(): List<ServerBookmark> = parseBookmarks(call("getBookmarks").optJSONObject("bookmarks")?.optJSONArray("bookmark"))
+
+    /** Setzt das Lesezeichen des Titels; je Titel gibt es nur eines. */
+    suspend fun setBookmark(id: String, positionMs: Long, comment: String) {
+        call("createBookmark", listOf("id" to id, "position" to positionMs.toString(), "comment" to comment))
+    }
+
+    suspend fun deleteBookmark(id: String) {
+        call("deleteBookmark", listOf("id" to id))
+    }
 
     suspend fun playlists(): List<ServerPlaylist> =
         parsePlaylists(call("getPlaylists").optJSONObject("playlists")?.optJSONArray("playlist"))
@@ -378,7 +401,25 @@ class SubsonicClient(private val credentials: ServerCredentials) {
                 suffix = o.str("suffix"),
                 contentType = o.str("contentType"),
                 bitrate = o.optInt("bitRate", 0),
+                userRating = o.optInt("userRating", 0).coerceIn(0, 5),
+                playCount = o.optInt("playCount", -1),
+                playedMs = parseTime(o.str("played")),
             )
         }
+
+        internal fun parseBookmarks(array: JSONArray?): List<ServerBookmark> = array.objects().take(MAX_BOOKMARKS).mapNotNull { o ->
+            val track = parseTracks(JSONArray().put(o.optJSONObject("entry") ?: return@mapNotNull null)).firstOrNull() ?: return@mapNotNull null
+            val changed = parseTime(o.str("changed")).takeIf { it > 0 } ?: parseTime(o.str("created"))
+            ServerBookmark(track, o.optLong("position", 0).coerceIn(0, MAX_POSITION_MS), changed, o.str("comment").take(200))
+        }
+
+        private const val MAX_BOOKMARKS = 20_000
+        private const val MAX_POSITION_MS = 1_000_000_000_000L
+
+        /** Zeit nach ISO 8601; ohne Zeitzone gilt UTC. 0, wenn sie fehlt oder nicht lesbar ist. */
+        internal fun parseTime(text: String): Long =
+            runCatching { java.time.OffsetDateTime.parse(text).toInstant().toEpochMilli() }
+                .recoverCatching { java.time.LocalDateTime.parse(text).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }
+                .getOrDefault(0L).coerceAtLeast(0)
     }
 }

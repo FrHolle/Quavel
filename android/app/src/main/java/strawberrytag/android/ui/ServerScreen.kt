@@ -233,6 +233,7 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
                 ) { Text(stringResource(R.string.server_delete_login)) }
             }
         }
+        if (enabled) ServerSyncSection()
     }
 }
 

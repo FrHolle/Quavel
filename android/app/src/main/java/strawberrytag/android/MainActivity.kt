@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.playback.PlaybackService
+import strawberrytag.android.server.sync.ServerSync
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.ui.App
 import strawberrytag.android.ui.theme.StrawberryTheme
@@ -98,6 +99,7 @@ class MainActivity : ComponentActivity() {
         WidgetAnalyzer.appVisible = true
         if (started && hasAudioPermission()) app.reload()
         started = true
+        ServerSync.syncSoon()
     }
 
     /** In den Hintergrund: Hörpositionen gleich abgleichen, falls eingerichtet. */
@@ -107,6 +109,7 @@ class MainActivity : ComponentActivity() {
         PlayerWidget.refresh(this)
         WidgetAnalyzer.appVisible = false
         AppSync.syncSoon()
+        ServerSync.syncSoon()
     }
 
     override fun onDestroy() {

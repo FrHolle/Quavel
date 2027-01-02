@@ -46,6 +46,7 @@ import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.ResumeTracker
 import strawberrytag.android.server.ServerAccess
+import strawberrytag.android.server.sync.ServerSync
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.widget.PlayerWidget
 import strawberrytag.android.widget.WidgetAnalyzer
@@ -155,6 +156,8 @@ class PlaybackService : MediaLibraryService() {
             loopJumping = { loop.isJumping }).also { it.attach() }
         // Gehörte Titel vom eigenen Server melden, falls eingeschaltet.
         scrobbler = ServerScrobbler(player, scope, loopJumping = { loop.isJumping }).also { it.attach() }
+        ServerSync.start(this)
+        ServerSyncPlayer(player).attach()
         // Zuletzt gehörte Musik für die Sortierung der Titelliste.
         playedTracker = PlayedTracker(player, scope, { PlayHistory.get(this).mark(it); AppSync.listened(it) }, loopJumping = { loop.isJumping }).also { it.attach() }
         // Abspielzähler, nur wenn ein Titel bis zum Ende lief.
