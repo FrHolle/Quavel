@@ -62,6 +62,8 @@ class ResumeManager : public QObject {
 
   // Plays the songs of a work at the position without asking, in a playlist that has them or in a new one.
   void PlayWork(const QString &name, const SongList &songs, const int index, const qint64 position_ms);
+  // Plays the row of the playlist at the position without asking.
+  void PlayRow(Playlist *playlist, const int row, const qint64 position_ms);
   // The position to continue the record at, a bit before the saved one.
   static qint64 ResumeMsec(const ResumeRecord &record);
   // Why the speed can't be changed.

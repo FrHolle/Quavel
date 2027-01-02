@@ -31,6 +31,7 @@
 class CollectionBackend;
 class CollectionModel;
 class CollectionFilter;
+class ServerSync;
 
 class StreamingService : public QObject {
   Q_OBJECT
@@ -59,6 +60,8 @@ class StreamingService : public QObject {
   virtual bool authenticated() const { return false; }
   virtual int Search(const QString &query, const SearchType type) { Q_UNUSED(query); Q_UNUSED(type); return 0; }
   virtual void CancelSearch() {}
+  // Syncs positions, ratings and playlists with the own server, only for services which have one.
+  virtual ServerSync *server_sync() const { return nullptr; }
   virtual bool show_progress() const { return true; }
   virtual bool enable_refresh_button() const { return true; }
   virtual bool show_search_album_quality() const { return false; }

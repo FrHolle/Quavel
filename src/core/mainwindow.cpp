@@ -118,6 +118,9 @@
 #include "core/player.h"
 #include "resume/resumemanager.h"
 #include "resume/resumepromptbar.h"
+#include "serversync/serversync.h"
+#include "serversync/serversyncconnector.h"
+#include "serversync/serverqueuebar.h"
 #include "resume/speedbutton.h"
 #include "resume/spokenworksview.h"
 #include "resume/treatasmenu.h"
@@ -408,6 +411,9 @@ MainWindow::MainWindow(Application *app,
       playlist_undoredo_(nullptr),
       playlist_copy_url_(nullptr),
       playlist_show_in_collection_(nullptr),
+      playlist_add_server_favorite_(nullptr),
+      playlist_remove_server_favorite_(nullptr),
+      server_queue_bar_(new ServerQueueBar(this)),
       playlist_copy_to_collection_(nullptr),
       playlist_move_to_collection_(nullptr),
       playlist_open_in_browser_(nullptr),
@@ -515,6 +521,7 @@ MainWindow::MainWindow(Application *app,
   app_->resume_manager()->Init();
   if (QVBoxLayout *playlist_layout = qobject_cast<QVBoxLayout*>(ui_->playlist->layout())) {
     playlist_layout->insertWidget(playlist_layout->indexOf(ui_->playlist->view()), new ResumePromptBar(&*app_->resume_manager(), ui_->playlist));
+    playlist_layout->insertWidget(playlist_layout->indexOf(ui_->playlist->view()), server_queue_bar_);
   }
   ui_->layout_player_controls->insertWidget(ui_->layout_player_controls->indexOf(ui_->widget_love), new SpeedButton(app_->resume_manager(), ui_->menu_speed, ui_->player_controls));
   PlaylistSync *playlist_sync = new PlaylistSync(app_->playlist_manager(), app_->playlist_backend(), app_->collection_backend());
@@ -976,6 +983,8 @@ MainWindow::MainWindow(Application *app,
   playlist_fetch_metadata_ = playlist_menu_->addAction(IconLoader::Load(u"download"_s), tr("Fetch metadata from service"), this, &MainWindow::FetchStreamingMetadata);
   playlist_menu_->addSeparator();
   playlistitem_actions_separator_ = playlist_menu_->addSeparator();
+  playlist_add_server_favorite_ = playlist_menu_->addAction(IconLoader::Load(u"love"_s), tr("Add to the favorites on the server"), this, [this]() { SetServerFavorites(true); });
+  playlist_remove_server_favorite_ = playlist_menu_->addAction(tr("Remove from the favorites on the server"), this, [this]() { SetServerFavorites(false); });
   playlist_menu_->addAction(ui_->action_clear_playlist);
   playlist_menu_->addAction(ui_->action_shuffle);
   playlist_menu_->addAction(ui_->action_remove_duplicates);
@@ -1578,6 +1587,19 @@ void MainWindow::AddStreamingService(const StreamingServiceTab &tab, const bool 
   }
 
   app_->streaming_services()->AddService(service);
+
+  if (ServerSync *server_sync = service->server_sync()) {
+    ServerSyncConnector *connector = new ServerSyncConnector(&*service, app_->player(), app_->playlist_manager(), app_->resume_manager(), this);
+    QObject::connect(server_sync, &ServerSync::QueueOffered, connector, [this, server_sync, connector](const ServerSyncApi::Queue &queue) {
+      QPointer<ServerSyncConnector> connector_pointer(connector);
+      server_queue_bar_->Offer(queue, [server_sync, connector_pointer, queue](const bool accepted) {
+        // The server can have been disabled while it was asked.
+        if (!connector_pointer) return;
+        server_sync->QueueAnswered(queue);
+        if (accepted) connector_pointer->ContinueQueue(queue);
+      });
+    });
+  }
 
   QWidget *view = nullptr;
   switch (tab.view_type) {
@@ -2585,6 +2607,12 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
     playlist_menu_->insertActions(playlistitem_actions_separator_, playlistitem_actions_);
   }
 
+  const PlaylistItemPtr menu_item = index.isValid() ? app_->playlist_manager()->current()->item_at(source_index.row()) : PlaylistItemPtr();
+  const ServerSync *server_sync = menu_item ? ServerSyncOf(menu_item->source()) : nullptr;
+  const bool server_favorites = server_sync && server_sync->IsActive(ServerSync::Content::Favorites);
+  playlist_add_server_favorite_->setVisible(server_favorites);
+  playlist_remove_server_favorite_->setVisible(server_favorites);
+
   SubMenu::HideIfEmpty(playlist_tags_menu_);
   SubMenu::HideIfEmpty(playlist_file_menu_);
 
@@ -2625,6 +2653,26 @@ void MainWindow::ShowPlaylistContextMenu(const QPoint global_pos, const QModelIn
   }
 
   playlist_menu_->popup(global_pos);
+
+}
+
+ServerSync *MainWindow::ServerSyncOf(const Song::Source source) const {
+
+  const StreamingServicePtr service = app_->streaming_services()->ServiceBySource(source);
+  return service ? service->server_sync() : nullptr;
+
+}
+
+void MainWindow::SetServerFavorites(const bool favorite) {
+
+  SongList songs;
+  PlaylistItemPtrList items;
+  GetSelectedPlaylistSongs(songs, items);
+  QMap<Song::Source, QStringList> song_ids;
+  for (const PlaylistItemPtr &item : std::as_const(items)) song_ids[item->source()] << item->EffectiveMetadata().song_id();
+  for (QMap<Song::Source, QStringList>::const_iterator it = song_ids.constBegin(); it != song_ids.constEnd(); ++it) {
+    if (ServerSync *server_sync = ServerSyncOf(it.key())) server_sync->SetFavorite(it.value(), favorite);
+  }
 
 }
 

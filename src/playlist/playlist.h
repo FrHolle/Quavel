@@ -330,6 +330,8 @@ class Playlist : public QAbstractListModel {
   // Changes rating of a song to the given value asynchronously
   void RateSong(const QModelIndex &idx, const float rating);
   void RateSongs(const QModelIndexList &index_list, const float rating);
+  // Whether songs of the service can be rated on its server.
+  static void SetServerRatings(const Song::Source source, const bool enabled);
 
   void set_auto_sort(const bool auto_sort) { auto_sort_ = auto_sort; }
 
@@ -392,6 +394,7 @@ class Playlist : public QAbstractListModel {
 
   // Signals that the underlying list of items was changed, meaning that something was added to it, removed from it or the ordering changed.
   void PlaylistChanged();
+  void ServerSongsRated(const Song::Source source, const QStringList &song_ids, const float rating);
   void DynamicModeChanged(bool dynamic);
 
   // Emitted when undoing or redoing a column sort changes which column (if any) is sorted, so the header's sort indicator can be kept in sync without triggering another sort.
@@ -474,6 +477,10 @@ class Playlist : public QAbstractListModel {
   void Save();
 
  private:
+  static bool CanRateOnServer(const PlaylistItem &item);
+
+  static QSet<Song::Source> server_ratings_;
+
   bool is_loading_;
   PlaylistFilter *filter_;
   Queue *queue_;

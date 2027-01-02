@@ -93,6 +93,20 @@ QUrl JellyfinBaseRequest::CreateUrl(const QString &ressource_path) const {
 
 }
 
+QUrl JellyfinBaseRequest::CreateUrl(const QString &ressource_path, const ParamList &params) const {
+
+  const QUrl url = CreateUrl(ressource_path);
+  if (params.isEmpty()) return url;
+
+  QUrlQuery url_query;
+  for (const Param &param : params) {
+    url_query.addQueryItem(QString::fromLatin1(QUrl::toPercentEncoding(param.first)), QString::fromLatin1(QUrl::toPercentEncoding(param.second)));
+  }
+
+  return QUrl(url.toString() + u'?' + url_query.toString(QUrl::FullyEncoded));
+
+}
+
 void JellyfinBaseRequest::SetRequestAttributes(QNetworkRequest &network_request) const {
 
   // Only follow redirects to the same server, since the Authorization and X-Emby-Token headers would be sent to the new location too, see JellyfinService::HandleRedirects().
@@ -118,18 +132,8 @@ void JellyfinBaseRequest::SetRequestAttributes(QNetworkRequest &network_request)
 
 QNetworkReply *JellyfinBaseRequest::CreateGetRequest(const QString &ressource_path, const ParamList &params) {
 
-  const QUrl url = CreateUrl(ressource_path);
-
-  QNetworkRequest network_request(url);
+  QNetworkRequest network_request(CreateUrl(ressource_path, params));
   SetRequestAttributes(network_request);
-
-  if (!params.isEmpty()) {
-    QUrlQuery url_query;
-    for (const Param &param : std::as_const(params)) {
-      url_query.addQueryItem(QString::fromLatin1(QUrl::toPercentEncoding(param.first)), QString::fromLatin1(QUrl::toPercentEncoding(param.second)));
-    }
-    network_request.setUrl(QUrl(url.toString() + u'?' + url_query.toString(QUrl::FullyEncoded)));
-  }
 
   QNetworkReply *reply = network_->get(network_request);
   JellyfinService::HandleRedirects(reply);
@@ -154,11 +158,9 @@ QNetworkReply *JellyfinBaseRequest::CreateGetRequestFromUrl(const QUrl &url) {
 
 }
 
-QNetworkReply *JellyfinBaseRequest::CreatePostRequest(const QString &ressource_path, const QJsonObject &json_object) {
+QNetworkReply *JellyfinBaseRequest::CreatePostRequest(const QString &ressource_path, const QJsonObject &json_object, const ParamList &params) {
 
-  const QUrl url = CreateUrl(ressource_path);
-
-  QNetworkRequest network_request(url);
+  QNetworkRequest network_request(CreateUrl(ressource_path, params));
   SetRequestAttributes(network_request);
   network_request.setHeader(QNetworkRequest::ContentTypeHeader, u"application/json; charset=utf-8"_s);
 
@@ -171,9 +173,9 @@ QNetworkReply *JellyfinBaseRequest::CreatePostRequest(const QString &ressource_p
 
 }
 
-QNetworkReply *JellyfinBaseRequest::CreateDeleteRequest(const QString &ressource_path) {
+QNetworkReply *JellyfinBaseRequest::CreateDeleteRequest(const QString &ressource_path, const ParamList &params) {
 
-  QNetworkRequest network_request(CreateUrl(ressource_path));
+  QNetworkRequest network_request(CreateUrl(ressource_path, params));
   SetRequestAttributes(network_request);
 
   QNetworkReply *reply = network_->deleteResource(network_request);

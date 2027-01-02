@@ -941,6 +941,13 @@ set(SOURCES
   src/resume/workkey.cpp
   src/resume/workresolver.cpp
   src/resume/resumestore.cpp
+  src/serversync/serversyncplan.cpp
+  src/serversync/serversyncstate.cpp
+  src/serversync/serversync.cpp
+  src/serversync/serversyncconnector.cpp
+  src/serversync/serversynclists.cpp
+  src/serversync/serversyncsettings.cpp
+  src/serversync/serverqueuebar.cpp
   src/resume/resumemanager.cpp
   src/resume/resumepromptbar.cpp
   src/resume/spokenworks.cpp
@@ -1314,6 +1321,11 @@ set(HEADERS
   src/tagtable/cuesheetdialog.h
 
   src/resume/resumestore.h
+  src/serversync/serversync.h
+  src/serversync/serversyncconnector.h
+  src/serversync/serversynclists.h
+  src/serversync/serversyncsettings.h
+  src/serversync/serverqueuebar.h
   src/resume/resumemanager.h
   src/resume/resumepromptbar.h
   src/resume/spokenworksview.h
@@ -1805,6 +1817,7 @@ endif()
 if(HAVE_SUBSONIC)
   list(APPEND SOURCES
     src/subsonic/subsonicservice.cpp
+    src/serversync/subsonicsyncapi.cpp
     src/subsonic/subsonicurlhandler.cpp
     src/subsonic/subsonicbaserequest.cpp
     src/subsonic/subsonicrequest.cpp
@@ -1814,6 +1827,7 @@ if(HAVE_SUBSONIC)
   )
   list(APPEND HEADERS
     src/subsonic/subsonicservice.h
+    src/serversync/subsonicsyncapi.h
     src/subsonic/subsonicurlhandler.h
     src/subsonic/subsonicbaserequest.h
     src/subsonic/subsonicrequest.h
@@ -1829,6 +1843,7 @@ endif()
 if(HAVE_JELLYFIN)
   list(APPEND SOURCES
     src/jellyfin/jellyfinservice.cpp
+    src/serversync/jellyfinsyncapi.cpp
     src/jellyfin/jellyfinbaserequest.cpp
     src/jellyfin/jellyfinrequest.cpp
     src/jellyfin/jellyfinscrobblerequest.cpp
@@ -1839,6 +1854,7 @@ if(HAVE_JELLYFIN)
   )
   list(APPEND HEADERS
     src/jellyfin/jellyfinservice.h
+    src/serversync/jellyfinsyncapi.h
     src/jellyfin/jellyfinbaserequest.h
     src/jellyfin/jellyfinrequest.h
     src/jellyfin/jellyfinscrobblerequest.h

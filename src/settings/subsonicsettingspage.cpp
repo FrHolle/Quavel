@@ -35,6 +35,7 @@
 #include "includes/shared_ptr.h"
 #include "settingsdialog.h"
 #include "subsonicsettingspage.h"
+#include "serversync/serversyncsettings.h"
 #include "ui_subsonicsettingspage.h"
 #include "core/iconloader.h"
 #include "core/settings.h"
@@ -54,6 +55,7 @@ SubsonicSettingsPage::SubsonicSettingsPage(SettingsDialog *dialog, const SharedP
       password_deleted_(false) {
 
   ui_->setupUi(this);
+  ui_->layout_subsonicsettingspage->insertWidget(ui_->layout_subsonicsettingspage->indexOf(ui_->groupbox_tools), new ServerSyncSettings(streaming_services, Song::Source::Subsonic, this));
   setWindowIcon(IconLoader::Load(QStringLiteral("subsonic"), true, 0, 32));
 
   QObject::connect(ui_->button_test, &QPushButton::clicked, this, &SubsonicSettingsPage::TestClicked);

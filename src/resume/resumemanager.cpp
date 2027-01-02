@@ -212,6 +212,12 @@ void ResumeManager::PlayWork(const QString &name, const SongList &songs, const i
     if (row == -1) return;
   }
 
+  PlayRow(playlist, row, position_ms);
+
+}
+
+void ResumeManager::PlayRow(Playlist *playlist, const int row, const qint64 position_ms) {
+
   playlist_manager_->SetCurrentPlaylist(playlist->id());
   playlist_manager_->SetActivePlaylist(playlist->id());
 

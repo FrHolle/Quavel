@@ -171,6 +171,8 @@ bool ReadRowsMimeData(const QMimeData *data, Playlist *&source_playlist, QList<i
 
 }  // namespace
 
+QSet<Song::Source> Playlist::server_ratings_;
+
 Playlist::Playlist(const SharedPtr<TaskManager> task_manager,
                    const SharedPtr<UrlHandlers> url_handlers,
                    const SharedPtr<PlaylistBackend> playlist_backend,
@@ -393,7 +395,7 @@ QVariant Playlist::data(const QModelIndex &idx, const int role) const {
       return queue_->PositionOf(idx);
 
     case Role_CanSetRating:
-      return static_cast<Column>(idx.column()) == Column::Rating && items_[idx.row()]->IsLocalCollectionItem() && items_[idx.row()]->EffectiveMetadata().id() != -1;
+      return static_cast<Column>(idx.column()) == Column::Rating && ((items_[idx.row()]->IsLocalCollectionItem() && items_[idx.row()]->EffectiveMetadata().id() != -1) || CanRateOnServer(*items_[idx.row()]));
 
     case Qt::EditRole:
     case Qt::ToolTipRole:
@@ -3471,12 +3473,26 @@ void Playlist::TurnOffDynamicPlaylist() {
 
 }
 
+void Playlist::SetServerRatings(const Song::Source source, const bool enabled) {
+
+  if (enabled) server_ratings_.insert(source);
+  else server_ratings_.remove(source);
+
+}
+
+bool Playlist::CanRateOnServer(const PlaylistItem &item) {
+  return server_ratings_.contains(item.source()) && !item.EffectiveMetadata().song_id().isEmpty();
+}
+
 void Playlist::RateSong(const QModelIndex &idx, const float rating) {
 
   if (has_item_at(idx.row())) {
     const PlaylistItemPtr item = item_at(idx.row());
     if (item && item->IsLocalCollectionItem() && item->EffectiveMetadata().id() != -1) {
       collection_backend_->UpdateSongRatingAsync(item->EffectiveMetadata().id(), rating);
+    }
+    else if (item && CanRateOnServer(*item)) {
+      Q_EMIT ServerSongsRated(item->source(), QStringList() << item->EffectiveMetadata().song_id(), rating);
     }
   }
 
@@ -3485,6 +3501,7 @@ void Playlist::RateSong(const QModelIndex &idx, const float rating) {
 void Playlist::RateSongs(const QModelIndexList &index_list, const float rating) {
 
   QList<int> id_list;
+  QMap<Song::Source, QStringList> server_songs;
   for (const QModelIndex &idx : index_list) {
     const int row = idx.row();
     if (has_item_at(row)) {
@@ -3492,8 +3509,14 @@ void Playlist::RateSongs(const QModelIndexList &index_list, const float rating) 
       if (item && item->IsLocalCollectionItem() && item->EffectiveMetadata().id() != -1) {
         id_list << item->EffectiveMetadata().id();  // clazy:exclude=reserve-candidates
       }
+      else if (item && CanRateOnServer(*item)) {
+        server_songs[item->source()] << item->EffectiveMetadata().song_id();
+      }
     }
   }
-  collection_backend_->UpdateSongsRatingAsync(id_list, rating);
+  if (!id_list.isEmpty()) collection_backend_->UpdateSongsRatingAsync(id_list, rating);
+  for (QMap<Song::Source, QStringList>::const_iterator it = server_songs.constBegin(); it != server_songs.constEnd(); ++it) {
+    Q_EMIT ServerSongsRated(it.key(), it.value(), rating);
+  }
 
 }

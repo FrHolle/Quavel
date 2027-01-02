@@ -77,6 +77,8 @@ class SubsonicService : public StreamingService {
   void ReloadSettings() override;
   void Exit() override;
 
+  ServerSync *server_sync() const override { return server_sync_; }
+
   SharedPtr<CredentialsManager> credentials_manager() const { return credentials_manager_; }
 
   QUrl server_url() const { return server_url_; }
@@ -159,6 +161,8 @@ class SubsonicService : public StreamingService {
   bool pending_get_songs_;
   bool pending_ping_;
   QList<PendingScrobble> pending_scrobbles_;
+
+  ServerSync *server_sync_;
 };
 
 using SubsonicServicePtr = SharedPtr<SubsonicService>;

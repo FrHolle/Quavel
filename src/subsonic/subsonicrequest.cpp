@@ -49,6 +49,8 @@
 #include "utilities/coverutils.h"
 #include "utilities/timeutils.h"
 #include "constants/timeconstants.h"
+#include "serversync/serversync.h"
+#include "serversync/subsonicsyncapi.h"
 #include "subsonicservice.h"
 #include "subsonicurlhandler.h"
 #include "subsonicbaserequest.h"
@@ -628,6 +630,17 @@ QString SubsonicRequest::ParseSong(Song &song, const QJsonObject &json_object, c
   }
 
   song.set_source(Song::Source::Subsonic);
+
+  // The counters are the ones of the server, they can only be read here.
+  const ServerSyncApi::SongInfo song_info = SubsonicSyncApi::ParseSongInfo(json_object);
+  if (song_info.playcount > 0) song.set_playcount(static_cast<uint>(song_info.playcount));
+  if (song_info.played_ms > 0) song.set_lastplayed(song_info.played_ms / kMsecPerSec);
+  const ServerSync *server_sync = service_->server_sync();
+  if (server_sync->IsActive(ServerSync::Content::Ratings)) {
+    const float rating = service_->server_sync()->ResolveRating(song_id, song_info.server_rating, song_info.rating);
+    if (rating > 0.0F) song.set_rating(rating);
+  }
+
   song.set_song_id(song_id);
   if (!album_id.isEmpty()) song.set_album_id(album_id);
   if (!artist_id.isEmpty()) song.set_artist_id(artist_id);

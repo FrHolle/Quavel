@@ -53,6 +53,9 @@
 #include "collection/collectionbackend.h"
 #include "collection/collectionmodel.h"
 #include "subsonicservice.h"
+#include "core/standardpaths.h"
+#include "serversync/serversync.h"
+#include "serversync/subsonicsyncapi.h"
 #include "subsonicurlhandler.h"
 #include "subsonicrequest.h"
 #include "subsonicscrobblerequest.h"
@@ -98,6 +101,8 @@ SubsonicService::SubsonicService(const SharedPtr<TaskManager> task_manager,
   collection_backend_->moveToThread(database->thread());
   collection_backend_->Init(database, task_manager, Song::Source::Subsonic, QLatin1String(kSongsTable));
   collection_model_ = new CollectionModel(collection_backend_, albumcover_loader, this);
+
+  server_sync_ = new ServerSync(new SubsonicSyncApi(this, network_), StandardPaths::WritableLocation(StandardPaths::StandardLocation::AppLocalDataLocation), this);
 
   SubsonicService::ReloadSettings();
 
@@ -218,6 +223,8 @@ void SubsonicService::ReloadSettings() {
 
   s.endGroup();
 
+  server_sync_->AccountChanged();
+
 }
 
 void SubsonicService::MigratePasswordFinished() {
@@ -275,6 +282,8 @@ void SubsonicService::PasswordLoadFinished() {
   for (const PendingScrobble &pending_scrobble : pending_scrobbles) {
     Scrobble(pending_scrobble.song_id, pending_scrobble.submission, pending_scrobble.time);
   }
+
+  server_sync_->AccountChanged();
 
   Q_EMIT PasswordLoaded();
 

@@ -240,6 +240,7 @@ void PlaylistManager::RegisterPlaylist(Playlist *playlist, const int id, const Q
   QObject::connect(playlist, &Playlist::QueueChanged, this, &PlaylistManager::OneOfPlaylistsQueueChanged);
   QObject::connect(playlist, &Playlist::PlaylistChanged, this, &PlaylistManager::UpdateSummaryText);
   QObject::connect(playlist, &Playlist::EditingFinished, this, &PlaylistManager::EditingFinished);
+  QObject::connect(playlist, &Playlist::ServerSongsRated, this, &PlaylistManager::ServerSongsRated);
   QObject::connect(playlist, &Playlist::Error, this, &PlaylistManager::Error);
   QObject::connect(playlist, &Playlist::PlayRequested, this, &PlaylistManager::PlayRequested);
   QObject::connect(playlist, &Playlist::Rename, this, &PlaylistManager::Rename);
@@ -539,6 +540,7 @@ void PlaylistManager::UnregisterPlaylist(Playlist *playlist) {
   QObject::disconnect(playlist, &Playlist::QueueChanged, this, &PlaylistManager::OneOfPlaylistsQueueChanged);
   QObject::disconnect(playlist, &Playlist::PlaylistChanged, this, &PlaylistManager::UpdateSummaryText);
   QObject::disconnect(playlist, &Playlist::EditingFinished, this, &PlaylistManager::EditingFinished);
+  QObject::disconnect(playlist, &Playlist::ServerSongsRated, this, &PlaylistManager::ServerSongsRated);
   QObject::disconnect(playlist, &Playlist::Error, this, &PlaylistManager::Error);
   QObject::disconnect(playlist, &Playlist::PlayRequested, this, &PlaylistManager::PlayRequested);
   QObject::disconnect(playlist, &Playlist::Rename, this, &PlaylistManager::Rename);

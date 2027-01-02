@@ -27,6 +27,7 @@
 #include "core/iconloader.h"
 #include "collection/collectionmodel.h"
 #include "collection/collectionfilterwidget.h"
+#include "serversync/serversync.h"
 #include "streamingcollectionview.h"
 
 using namespace Qt::Literals::StringLiterals;
@@ -34,7 +35,10 @@ using namespace Qt::Literals::StringLiterals;
 StreamingCollectionView::StreamingCollectionView(QWidget *parent)
     : CollectionTreeView(parent),
       favorite_(false),
-      action_remove_songs_(nullptr) {
+      action_remove_songs_(nullptr),
+      server_sync_(nullptr),
+      action_add_server_favorite_(nullptr),
+      action_remove_server_favorite_(nullptr) {
 
   SetAutoOpen(false);
 
@@ -74,17 +78,36 @@ void StreamingCollectionView::AddContextMenuActions(QMenu *menu) {
     action_remove_songs_ = menu->addAction(IconLoader::Load(u"edit-delete"_s), tr("Remove from favorites"), this, &StreamingCollectionView::RemoveSelectedSongs);
     menu->addSeparator();
   }
+  if (server_sync_) {
+    action_add_server_favorite_ = menu->addAction(IconLoader::Load(u"love"_s), tr("Add to the favorites on the server"), this, [this]() { SetServerFavorite(true); });
+    action_remove_server_favorite_ = menu->addAction(tr("Remove from the favorites on the server"), this, [this]() { SetServerFavorite(false); });
+    menu->addSeparator();
+  }
 
 }
 
 void StreamingCollectionView::UpdateContextMenuActions(const bool has_selection) {
 
   if (action_remove_songs_) action_remove_songs_->setEnabled(has_selection);
+  if (server_sync_) {
+    const bool visible = has_selection && server_sync_->IsActive(ServerSync::Content::Favorites);
+    if (action_add_server_favorite_) action_add_server_favorite_->setVisible(visible);
+    if (action_remove_server_favorite_) action_remove_server_favorite_->setVisible(visible);
+  }
 
 }
 
 void StreamingCollectionView::RemoveSelectedSongs() {
 
   Q_EMIT RemoveSongs(GetSelectedSongs());
+
+}
+
+void StreamingCollectionView::SetServerFavorite(const bool favorite) {
+
+  QStringList song_ids;
+  const SongList songs = GetSelectedSongs();
+  for (const Song &song : songs) song_ids << song.song_id();
+  server_sync_->SetFavorite(song_ids, favorite);
 
 }

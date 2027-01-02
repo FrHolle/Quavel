@@ -65,6 +65,8 @@
 #include "covermanager/albumcoverloaderresult.h"
 #include "covermanager/albumcoverimageresult.h"
 
+class ServerQueueBar;
+class ServerSync;
 class QToolButton;
 
 class AboutDialog;
@@ -379,6 +381,8 @@ class MainWindow : public QMainWindow, public PlatformInterface {
 
   void SetToggleScrobblingIcon(const bool value);
 
+  ServerSync *ServerSyncOf(const Song::Source source) const;
+  void SetServerFavorites(const bool favorite);
   bool IsActivePlaylistCurrentRow(const int row) const;
   QModelIndex PlaylistMenuIndex() const;
 
@@ -461,6 +465,9 @@ class MainWindow : public QMainWindow, public PlatformInterface {
   QAction *playlist_undoredo_;
   QAction *playlist_copy_url_;
   QAction *playlist_show_in_collection_;
+  QAction *playlist_add_server_favorite_;
+  QAction *playlist_remove_server_favorite_;
+  ServerQueueBar *server_queue_bar_;
   QAction *playlist_copy_to_collection_;
   QAction *playlist_move_to_collection_;
   QAction *playlist_open_in_browser_;

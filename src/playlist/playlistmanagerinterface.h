@@ -131,6 +131,8 @@ class PlaylistManagerInterface : public QObject {
 
   // Signals that one of manager's playlists has changed (new items, new ordering etc.) - the argument shows which.
   void PlaylistChanged(Playlist *playlist);
+  // Songs of a service whose server keeps the ratings were rated.
+  void ServerSongsRated(const Song::Source source, const QStringList &song_ids, const float rating);
   void EditingFinished(const int playlist_id, const QModelIndex idx, const QVariant &value);
   void PlayRequested(const QModelIndex idx, const Playlist::AutoScroll autoscroll);
 

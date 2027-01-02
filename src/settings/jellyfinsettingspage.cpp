@@ -32,6 +32,7 @@
 #include "includes/shared_ptr.h"
 #include "settingsdialog.h"
 #include "jellyfinsettingspage.h"
+#include "serversync/serversyncsettings.h"
 #include "ui_jellyfinsettingspage.h"
 #include "core/iconloader.h"
 #include "core/settings.h"
@@ -54,6 +55,7 @@ JellyfinSettingsPage::JellyfinSettingsPage(SettingsDialog *dialog, const SharedP
       password_requested_(false) {
 
   ui_->setupUi(this);
+  ui_->layout_jellyfinsettingspage->insertWidget(ui_->layout_jellyfinsettingspage->indexOf(ui_->groupbox_tools), new ServerSyncSettings(streaming_services, Song::Source::Jellyfin, this));
   setWindowIcon(IconLoader::Load(u"jellyfin"_s, true, 0, 32));
 
   QObject::connect(ui_->button_test, &QPushButton::clicked, this, &JellyfinSettingsPage::TestClicked);

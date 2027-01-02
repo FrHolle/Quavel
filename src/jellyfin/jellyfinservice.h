@@ -92,6 +92,8 @@ class JellyfinService : public StreamingService {
   void ReloadSettings() override;
   void Exit() override;
 
+  ServerSync *server_sync() const override { return server_sync_; }
+
   bool authenticated() const override { return !access_token_.isEmpty(); }
 
   SharedPtr<CredentialsManager> credentials_manager() const { return credentials_manager_; }
@@ -100,6 +102,7 @@ class JellyfinService : public StreamingService {
   bool EnsureLogin();
 
   QUrl server_url() const { return server_url_; }
+  QString username() const { return username_; }
   QString access_token() const { return access_token_; }
   QString user_id() const { return user_id_; }
   bool http2() const { return http2_; }
@@ -330,6 +333,8 @@ class JellyfinService : public StreamingService {
   bool reauthenticating_;
   int pending_catalogs_;  // The catalogs to load when the login in progress finished.
   bool search_after_login_;  // A search is waiting for a login to finish.
+
+  ServerSync *server_sync_;
 };
 
 using JellyfinServicePtr = SharedPtr<JellyfinService>;

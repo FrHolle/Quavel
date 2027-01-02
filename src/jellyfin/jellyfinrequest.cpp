@@ -41,6 +41,7 @@
 #include <QScopeGuard>
 
 #include "includes/shared_ptr.h"
+#include "constants/timeconstants.h"
 #include "core/logging.h"
 #include "core/song.h"
 #include "core/networktimeouts.h"
@@ -50,6 +51,8 @@
 #include "utilities/numberutils.h"
 #include "utilities/strutils.h"
 #include "utilities/timeutils.h"
+#include "serversync/serversync.h"
+#include "serversync/jellyfinsyncapi.h"
 #include "jellyfinservice.h"
 #include "jellyfinbaserequest.h"
 #include "jellyfinrequest.h"
@@ -526,6 +529,16 @@ bool JellyfinRequest::ParseItem(Song &song, const QJsonObject &json_object) {
   }
 
   song.set_source(Song::Source::Jellyfin);
+
+  // The counters are the ones of the server, they can only be read here.
+  const ServerSyncApi::SongInfo song_info = JellyfinSyncApi::ParseUserData(item_id, json_object["UserData"_L1].toObject());
+  if (song_info.playcount > 0) song.set_playcount(static_cast<uint>(song_info.playcount));
+  if (song_info.played_ms > 0) song.set_lastplayed(song_info.played_ms / kMsecPerSec);
+  if (service()->server_sync()->IsActive(ServerSync::Content::Ratings)) {
+    const float rating = service()->server_sync()->ResolveRating(item_id, song_info.server_rating, song_info.rating);
+    if (rating > 0.0F) song.set_rating(rating);
+  }
+
   song.set_song_id(item_id);
   song.set_url(QUrl(u"jellyfin://"_s + item_id));
 

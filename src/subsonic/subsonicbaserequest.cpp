@@ -94,9 +94,8 @@ QUrl SubsonicBaseRequest::CreateUrl(const QUrl &server_url, const SubsonicSettin
 
 }
 
-QNetworkReply *SubsonicBaseRequest::CreateGetRequest(const QString &ressource_name, const ParamList &params_provided) const {
+QNetworkRequest SubsonicBaseRequest::CreateNetworkRequest(const QUrl &url) const {
 
-  const QUrl url = CreateUrl(server_url(), auth_method(), username(), password(), ressource_name, params_provided);
   QNetworkRequest network_request(url);
 
   if (url.scheme() == "https"_L1 && !verify_certificate()) {
@@ -112,7 +111,31 @@ QNetworkReply *SubsonicBaseRequest::CreateGetRequest(const QString &ressource_na
   network_request.setAttribute(QNetworkRequest::CacheLoadControlAttribute, QNetworkRequest::AlwaysNetwork);
   network_request.setAttribute(QNetworkRequest::CacheSaveControlAttribute, false);
 
-  QNetworkReply *reply = network_->get(network_request);
+  return network_request;
+
+}
+
+QNetworkReply *SubsonicBaseRequest::CreateRequest(const QString &ressource_name, const ParamList &params_provided) const {
+
+  constexpr qsizetype kMaxQueryLength = 3000;
+
+  QUrl url = CreateUrl(server_url(), auth_method(), username(), password(), ressource_name, params_provided);
+  const QByteArray query = url.query(QUrl::FullyEncoded).toLatin1();
+  const bool post = query.length() > kMaxQueryLength;
+  if (post) url.setQuery(QString());
+
+  QNetworkReply *reply = post ? network_->post(CreateNetworkRequest(url), query) : network_->get(CreateNetworkRequest(url));
+  QObject::connect(reply, &QNetworkReply::sslErrors, this, &SubsonicBaseRequest::HandleSSLErrors);
+
+  return reply;
+
+}
+
+QNetworkReply *SubsonicBaseRequest::CreateGetRequest(const QString &ressource_name, const ParamList &params_provided) const {
+
+  const QUrl url = CreateUrl(server_url(), auth_method(), username(), password(), ressource_name, params_provided);
+
+  QNetworkReply *reply = network_->get(CreateNetworkRequest(url));
   QObject::connect(reply, &QNetworkReply::sslErrors, this, &SubsonicBaseRequest::HandleSSLErrors);
 
   // qLog(Debug) << "Subsonic: Sending request" << url;

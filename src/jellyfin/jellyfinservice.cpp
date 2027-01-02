@@ -51,6 +51,9 @@
 #include "collection/collectionbackend.h"
 #include "collection/collectionmodel.h"
 #include "jellyfinservice.h"
+#include "core/standardpaths.h"
+#include "serversync/serversync.h"
+#include "serversync/jellyfinsyncapi.h"
 #include "jellyfinrequest.h"
 #include "jellyfinscrobblerequest.h"
 #include "jellyfinfavoriterequest.h"
@@ -169,6 +172,9 @@ JellyfinService::JellyfinService(const SharedPtr<TaskManager> task_manager,
   timer_search_delay_->setInterval(kSearchDelayMs);
   QObject::connect(timer_search_delay_, &QTimer::timeout, this, &JellyfinService::StartSearch);
   QObject::connect(this, &JellyfinService::AuthFinished, this, &JellyfinService::SearchLoginFinished);
+
+  server_sync_ = new ServerSync(new JellyfinSyncApi(this, network_), StandardPaths::WritableLocation(StandardPaths::StandardLocation::AppLocalDataLocation), this);
+  QObject::connect(this, &JellyfinService::AuthFinished, server_sync_, &ServerSync::AccountChanged);
 
   JellyfinService::ReloadSettings();
 
@@ -390,6 +396,8 @@ void JellyfinService::ReloadSettings() {
   if (login_after_password_load_ && !password_loading()) {
     PasswordLoadFinished();
   }
+
+  server_sync_->AccountChanged();
 
 }
 

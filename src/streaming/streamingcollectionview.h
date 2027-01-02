@@ -33,6 +33,7 @@ class QMenu;
 class QAction;
 
 class CollectionModel;
+class ServerSync;
 
 class StreamingCollectionView : public CollectionTreeView {
   Q_OBJECT
@@ -41,6 +42,8 @@ class StreamingCollectionView : public CollectionTreeView {
   explicit StreamingCollectionView(QWidget *parent = nullptr);
 
   void Init(CollectionModel *collection_model, const bool favorite = false);
+  // Adds the favorites of the server to the menu, shown while they are synced.
+  void SetServerSync(ServerSync *server_sync) { server_sync_ = server_sync; }
 
  public Q_SLOTS:
   void ReloadSettings();
@@ -58,10 +61,14 @@ class StreamingCollectionView : public CollectionTreeView {
 
  private Q_SLOTS:
   void RemoveSelectedSongs();
+  void SetServerFavorite(const bool favorite);
 
  private:
   bool favorite_;
   QAction *action_remove_songs_;
+  ServerSync *server_sync_;
+  QAction *action_add_server_favorite_;
+  QAction *action_remove_server_favorite_;
 };
 
 #endif  // STREAMINGCOLLECTIONVIEW_H

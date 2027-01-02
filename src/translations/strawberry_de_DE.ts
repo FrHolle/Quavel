@@ -5111,6 +5111,14 @@ Falls es keine Treffer gibt, wird das größte Bild aus dem Verzeichnis ausgewä
       <source>Do not show this message again.</source>
       <translation>Zeige diese Nachricht nicht wieder.</translation>
     </message>
+    <message>
+      <source>Add to the favorites on the server</source>
+      <translation>Zu den Favoriten auf dem Server hinzufügen</translation>
+    </message>
+    <message>
+      <source>Remove from the favorites on the server</source>
+      <translation>Aus den Favoriten auf dem Server entfernen</translation>
+    </message>
   </context>
   <context>
     <name>MimeData</name>
@@ -9011,6 +9019,14 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Remove from favorites</source>
       <translation>Aus den Favoriten entfernen</translation>
     </message>
+    <message>
+      <source>Add to the favorites on the server</source>
+      <translation>Zu den Favoriten auf dem Server hinzufügen</translation>
+    </message>
+    <message>
+      <source>Remove from the favorites on the server</source>
+      <translation>Aus den Favoriten auf dem Server entfernen</translation>
+    </message>
   </context>
   <context>
     <name>StreamingCollectionViewContainer</name>
@@ -9057,12 +9073,20 @@ Möchten Sie wirklich fortfahren?</translation>
       <source>Configure %1...</source>
       <translation>%1 konfigurieren …</translation>
     </message>
+    <message>
+      <source>Playlists and favorites on the server...</source>
+      <translation>Wiedergabelisten und Favoriten auf dem Server …</translation>
+    </message>
   </context>
   <context>
     <name>StreamingLibraryView</name>
     <message>
       <source>Configure %1...</source>
       <translation>%1 konfigurieren …</translation>
+    </message>
+    <message>
+      <source>Playlists and favorites on the server...</source>
+      <translation>Wiedergabelisten und Favoriten auf dem Server …</translation>
     </message>
   </context>
   <context>
@@ -14552,6 +14576,298 @@ Möchten Sie fortfahren?</translation>
     <message>
       <source>The changes are not saved. Close the window anyway?</source>
       <translation>Die Änderungen sind nicht gespeichert. Fenster trotzdem schließen?</translation>
+    </message>
+  </context>
+  <context>
+    <name>ServerSync</name>
+    <message>
+      <source>The server isn't set up or the login isn't finished yet.</source>
+      <translation>Der Server ist nicht eingerichtet oder die Anmeldung läuft noch.</translation>
+    </message>
+    <message>
+      <source>The server did not accept the change to the playlist.</source>
+      <translation>Der Server hat die Änderung an der Wiedergabeliste nicht übernommen.</translation>
+    </message>
+  </context>
+  <context>
+    <name>SubsonicSyncApi</name>
+    <message>
+      <source>The server can't be reached.</source>
+      <translation>Der Server ist nicht erreichbar.</translation>
+    </message>
+    <message>
+      <source>The server sent an invalid answer.</source>
+      <translation>Der Server hat eine ungültige Antwort gesendet.</translation>
+    </message>
+    <message>
+      <source>The server answered with HTTP status %1.</source>
+      <translation>Der Server hat mit dem HTTP-Status %1 geantwortet.</translation>
+    </message>
+    <message>
+      <source>The server answered with error %1.</source>
+      <translation>Der Server hat mit dem Fehler %1 geantwortet.</translation>
+    </message>
+    <message>
+      <source>The server did not accept the change to the playlist.</source>
+      <translation>Der Server hat die Änderung an der Wiedergabeliste nicht übernommen.</translation>
+    </message>
+  </context>
+  <context>
+    <name>JellyfinSyncApi</name>
+    <message>
+      <source>The server doesn't support this.</source>
+      <translation>Der Server unterstützt das nicht.</translation>
+    </message>
+    <message>
+      <source>The server answered with HTTP status %1.</source>
+      <translation>Der Server hat mit dem HTTP-Status %1 geantwortet.</translation>
+    </message>
+    <message>
+      <source>The server can't be reached.</source>
+      <translation>Der Server ist nicht erreichbar.</translation>
+    </message>
+  </context>
+  <context>
+    <name>ServerSyncConnector</name>
+    <message>
+      <source>Queue from %1</source>
+      <translation>Warteschlange von %1</translation>
+    </message>
+    <message>
+      <source>Half stars</source>
+      <translation>Halbe Sterne</translation>
+    </message>
+    <message>
+      <source>The server only has whole stars. The half star is kept on this device, the server gets the rating rounded up.</source>
+      <translation>Der Server kennt nur ganze Sterne. Der halbe Stern bleibt auf diesem Gerät, der Server bekommt die Bewertung aufgerundet.</translation>
+    </message>
+    <message>
+      <source>Playlist of the server</source>
+      <translation>Wiedergabeliste vom Server</translation>
+    </message>
+    <message>
+      <source>All songs of "%1" were replaced or removed here. The playlist on %2 is kept as it is and isn't connected with this one anymore.</source>
+      <translation>Alle Titel von „%1“ wurden hier ersetzt oder entfernt. Die Wiedergabeliste auf %2 bleibt, wie sie ist, und ist mit dieser nicht mehr verbunden.</translation>
+    </message>
+    <message numerus="yes">
+      <source>%n song(s) in this playlist aren't from %1 and stay on this device only.</source>
+      <translation>
+        <numerusform>%n Titel in dieser Wiedergabeliste ist nicht von %1 und bleibt nur auf diesem Gerät.</numerusform>
+        <numerusform>%n Titel in dieser Wiedergabeliste sind nicht von %1 und bleiben nur auf diesem Gerät.</numerusform>
+      </translation>
+    </message>
+  </context>
+  <context>
+    <name>ServerSyncLists</name>
+    <message>
+      <source>Rename...</source>
+      <translation>Umbenennen …</translation>
+    </message>
+    <message>
+      <source>Delete...</source>
+      <translation>Löschen …</translation>
+    </message>
+    <message>
+      <source>Playlists and favorites on %1</source>
+      <translation>Wiedergabelisten und Favoriten auf %1</translation>
+    </message>
+    <message>
+      <source>Close</source>
+      <translation>Schließen</translation>
+    </message>
+    <message>
+      <source>Favorites</source>
+      <translation>Favoriten</translation>
+    </message>
+    <message>
+      <source>Playlists of the server can be switched on in the settings of the server.</source>
+      <translation>Wiedergabelisten des Servers lassen sich in den Einstellungen des Servers einschalten.</translation>
+    </message>
+    <message>
+      <source>Playlists and favorites of the server can be switched on in the settings of the server.</source>
+      <translation>Wiedergabelisten und Favoriten des Servers lassen sich in den Einstellungen des Servers einschalten.</translation>
+    </message>
+    <message>
+      <source>Loading...</source>
+      <translation>Wird geladen …</translation>
+    </message>
+    <message numerus="yes">
+      <source>%1 (%n song(s))</source>
+      <translation>
+        <numerusform>%1 (%n Titel)</numerusform>
+        <numerusform>%1 (%n Titel)</numerusform>
+      </translation>
+    </message>
+    <message>
+      <source>read only</source>
+      <translation>nur lesbar</translation>
+    </message>
+    <message>
+      <source>%1 - deleted, can be restored until %2</source>
+      <translation>%1 – gelöscht, wiederherstellbar bis %2</translation>
+    </message>
+    <message>
+      <source>Restore</source>
+      <translation>Wiederherstellen</translation>
+    </message>
+    <message>
+      <source>Open</source>
+      <translation>Öffnen</translation>
+    </message>
+    <message>
+      <source>Favorites on %1</source>
+      <translation>Favoriten auf %1</translation>
+    </message>
+    <message>
+      <source>Rename playlist</source>
+      <translation>Wiedergabeliste umbenennen</translation>
+    </message>
+    <message>
+      <source>New name of the playlist on the server:</source>
+      <translation>Neuer Name der Wiedergabeliste auf dem Server:</translation>
+    </message>
+    <message>
+      <source>Delete playlist</source>
+      <translation>Wiedergabeliste löschen</translation>
+    </message>
+    <message>
+      <source>Delete the playlist "%1" on %2? It's deleted for all devices, and can be restored here for 30 days.</source>
+      <translation>Die Wiedergabeliste „%1“ auf %2 löschen? Sie wird für alle Geräte gelöscht und lässt sich hier 30 Tage lang wiederherstellen.</translation>
+    </message>
+  </context>
+  <context>
+    <name>ServerQueueBar</name>
+    <message>
+      <source>Continue there</source>
+      <translation>Dort weiterhören</translation>
+    </message>
+    <message>
+      <source>No</source>
+      <translation>Nein</translation>
+    </message>
+    <message>
+      <source>unknown time</source>
+      <translation>unbekannte Zeit</translation>
+    </message>
+    <message numerus="yes">
+      <source>Another device played "%1" up to %2 (%3, %n song(s) in the queue).</source>
+      <translation>
+        <numerusform>Ein anderes Gerät hat „%1“ bis %2 gespielt (%3, %n Titel in der Warteschlange).</numerusform>
+        <numerusform>Ein anderes Gerät hat „%1“ bis %2 gespielt (%3, %n Titel in der Warteschlange).</numerusform>
+      </translation>
+    </message>
+  </context>
+  <context>
+    <name>ServerSyncSettings</name>
+    <message>
+      <source>Sync with the server</source>
+      <translation>Abgleich mit dem Server</translation>
+    </message>
+    <message>
+      <source>Only for songs of this server. Each switch shows a preview first and works right away, switching it off keeps everything on both sides.</source>
+      <translation>Nur für Titel dieses Servers. Jeder Schalter zeigt zuerst eine Vorschau und wirkt sofort. Beim Ausschalten bleibt auf beiden Seiten alles, wie es ist.</translation>
+    </message>
+    <message>
+      <source>Listening positions of audiobooks, audio dramas and podcasts</source>
+      <translation>Hörpositionen von Hörbüchern, Hörspielen und Podcasts</translation>
+    </message>
+    <message>
+      <source>The position that was listened to later counts.</source>
+      <translation>Die später gehörte Stelle gilt.</translation>
+    </message>
+    <message>
+      <source>Ratings</source>
+      <translation>Bewertungen</translation>
+    </message>
+    <message>
+      <source>Songs of the server can be rated in the playlist.</source>
+      <translation>Titel des Servers lassen sich in der Wiedergabeliste bewerten.</translation>
+    </message>
+    <message>
+      <source>Favorites</source>
+      <translation>Favoriten</translation>
+    </message>
+    <message>
+      <source>Adds the favorites of the server to the menu of the library and of the playlist.</source>
+      <translation>Nimmt die Favoriten des Servers in das Menü der Bibliothek und der Wiedergabeliste auf.</translation>
+    </message>
+    <message>
+      <source>Queue with its position</source>
+      <translation>Warteschlange mit der Stelle</translation>
+    </message>
+    <message>
+      <source>The queue of another device is only offered, never taken over by itself.</source>
+      <translation>Die Warteschlange eines anderen Geräts wird nur angeboten, nie von selbst übernommen.</translation>
+    </message>
+    <message>
+      <source>Playlists</source>
+      <translation>Wiedergabelisten</translation>
+    </message>
+    <message>
+      <source>Playlists of the server can be opened and changed in the menu of the library.</source>
+      <translation>Wiedergabelisten des Servers lassen sich über das Menü der Bibliothek öffnen und ändern.</translation>
+    </message>
+    <message>
+      <source>If the server itself passes played songs on to a scrobbling service which is also set up here, they are counted there twice.</source>
+      <translation>Gibt der Server gehörte Titel selbst an einen Scrobbel-Dienst weiter, der auch hier eingerichtet ist, zählen sie dort doppelt.</translation>
+    </message>
+    <message>
+      <source>Loading the preview...</source>
+      <translation>Vorschau wird geladen …</translation>
+    </message>
+    <message>
+      <source>The switches can be used when the server is enabled and its settings are applied.</source>
+      <translation>Die Schalter sind benutzbar, wenn der Server eingeschaltet ist und seine Einstellungen übernommen sind.</translation>
+    </message>
+    <message>
+      <source>Last sync failed: %1</source>
+      <translation>Letzter Abgleich fehlgeschlagen: %1</translation>
+    </message>
+    <message>
+      <source>Last synced: %1</source>
+      <translation>Zuletzt abgeglichen: %1</translation>
+    </message>
+    <message>
+      <source>Listening positions taken over from %1: %2
+Sent to it: %3
+
+If both sides have a position, the one that was listened to later counts. The positions on this device are backed up first.</source>
+      <translation>Von %1 übernommene Hörpositionen: %2
+Dorthin gesendet: %3
+
+Haben beide Seiten eine Stelle, gilt die später gehörte. Die Hörpositionen auf diesem Gerät werden vorher gesichert.</translation>
+    </message>
+    <message>
+      <source>The ratings of %1 are shown for its songs, and ratings given here are sent to it. Ratings of other songs on this device are not touched.</source>
+      <translation>Für die Titel von %1 werden dessen Bewertungen angezeigt, hier vergebene werden dorthin gesendet. Bewertungen anderer Titel auf diesem Gerät bleiben unberührt.</translation>
+    </message>
+    <message>
+      <source>Favorites on %1: %2
+
+Songs can be added to them and removed from them here.</source>
+      <translation>Favoriten auf %1: %2
+
+Titel lassen sich hier hinzufügen und entfernen.</translation>
+    </message>
+    <message>
+      <source>Songs in the queue on %1: %2
+
+The server has one queue for each user. When a song of the server is played here, it's replaced with the queue of this device.</source>
+      <translation>Titel in der Warteschlange auf %1: %2
+
+Der Server hat je Benutzer eine Warteschlange. Wird hier ein Titel des Servers gespielt, ersetzt die Warteschlange dieses Geräts sie.</translation>
+    </message>
+    <message>
+      <source>Playlists on %1: %2, %3 of them are read only
+
+Nothing is changed until a playlist is opened and edited here. They stay playlists of the server and aren't mixed with the ones on this device.</source>
+      <translation>Wiedergabelisten auf %1: %2, davon nur lesbar: %3
+
+Geändert wird erst etwas, wenn eine Wiedergabeliste hier geöffnet und bearbeitet wird. Sie bleiben Wiedergabelisten des Servers und werden nicht mit denen auf diesem Gerät vermischt.</translation>
+    </message>
+    <message>
+      <source>%1 doesn't support this.</source>
+      <translation>%1 unterstützt das nicht.</translation>
     </message>
   </context>
 </TS>

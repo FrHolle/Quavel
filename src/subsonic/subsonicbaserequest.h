@@ -40,6 +40,7 @@
 #include "subsonicservice.h"
 
 class QNetworkReply;
+class QNetworkRequest;
 class NetworkAccessManager;
 
 class SubsonicBaseRequest : public QObject {
@@ -60,6 +61,8 @@ class SubsonicBaseRequest : public QObject {
 
  protected:
   QNetworkReply *CreateGetRequest(const QString &ressource_name, const ParamList &params_provided) const;
+  // Like CreateGetRequest(), but sends the parameters in the body when they are too long for the address, like many song IDs.
+  QNetworkReply *CreateRequest(const QString &ressource_name, const ParamList &params_provided) const;
   JsonObjectResult ParseJsonObject(QNetworkReply *reply);
 
   virtual void Error(const QString &error, const QVariant &debug = QVariant()) = 0;
@@ -72,6 +75,9 @@ class SubsonicBaseRequest : public QObject {
   bool verify_certificate() const { return service_->verify_certificate(); }
   bool download_album_covers() const { return service_->download_album_covers(); }
   bool use_album_id_for_album_covers() const { return service_->use_album_id_for_album_covers(); }
+
+ private:
+  QNetworkRequest CreateNetworkRequest(const QUrl &url) const;
 
  private Q_SLOTS:
   void HandleSSLErrors(const QList<QSslError> &ssl_errors);

@@ -29,6 +29,10 @@
 #include <QThreadPool>
 #include <QElapsedTimer>
 #include <QList>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QUrlQuery>
 #include <QString>
 #include <QUrl>
 #include <QPointer>
@@ -50,6 +54,9 @@
 #include "credentialsmanager/credentialsresult.h"
 #include "constants/jellyfinsettings.h"
 #include "jellyfin/jellyfinservice.h"
+#include "serversync/serversync.h"
+#include "serversync/serversyncapi.h"
+#include "recordingserver.h"
 
 using std::make_shared;
 using namespace Qt::Literals::StringLiterals;
@@ -361,5 +368,73 @@ TEST_F(JellyfinServiceTest, ExitAbortsRequests) {
   EXPECT_EQ(1, network->replies.count());
 
   CredentialsManager::SaveBackend(BackendType::Settings);
+
+}
+
+// The requests of the sync, against a server that behaves like Jellyfin.
+TEST_F(JellyfinServiceTest, SyncRequests) {
+
+  QStringList songs{u"a"_s, u"b"_s, u"b"_s, u"c"_s};
+  QStringList entries{u"1"_s, u"2"_s, u"3"_s, u"4"_s};
+  RecordingServer server([&songs, &entries](const RecordingServer::Request &request) {
+    const QStringList parts = request.path.split(u'/', Qt::SkipEmptyParts);
+    if (request.method == "DELETE"_L1) {
+      const QStringList entry_ids = request.query.queryItemValue(u"entryIds"_s, QUrl::FullyDecoded).split(u',');
+      for (const QString &entry_id : entry_ids) {
+        songs.removeAt(entries.indexOf(entry_id));
+        entries.removeAll(entry_id);
+      }
+    }
+    else if (request.method == "POST"_L1 && parts.contains(u"Move"_s)) {
+      const qsizetype from = entries.indexOf(parts[3]);
+      songs.move(from, parts.last().toInt());
+      entries.move(from, parts.last().toInt());
+    }
+    else if (request.method == "POST"_L1 && parts.last() == "Items"_L1) {
+      const QStringList song_ids = request.query.queryItemValue(u"ids"_s, QUrl::FullyDecoded).split(u',');
+      for (const QString &song_id : song_ids) {
+        songs << song_id;
+        entries << "n"_L1 + QString::number(entries.count());
+      }
+    }
+    else if (request.method == "GET"_L1) {
+      QJsonArray items;
+      for (qsizetype i = 0; i < songs.count(); ++i) items.append(QJsonObject{{u"Id"_s, songs[i]}, {u"Type"_s, u"Audio"_s}, {u"PlaylistItemId"_s, entries[i]}});
+      return std::pair<int, QByteArray>{200, QJsonDocument(QJsonObject{{u"Items"_s, items}}).toJson()};
+    }
+    return std::pair<int, QByteArray>{204, QByteArray()};
+  });
+
+  SetAccount(server.url().toString(), u"user"_s);
+  const SharedPtr<JellyfinService> service = CreateService();
+  ServerSyncApi *api = service->server_sync()->api();
+
+  bool finished = false;
+  ServerSyncApi::Result result;
+  const ServerSyncApi::Done done = [&finished, &result](const ServerSyncApi::Result &r) { result = r; finished = true; };
+
+  api->SetPosition(u"x"_s, 65000, 1798900000123, done);
+  WaitFor([&finished]() { return finished; });
+  EXPECT_TRUE(result.ok);
+  ASSERT_EQ(server.requests(), QStringList{u"POST /UserItems/x/UserData"_s});
+  const QJsonObject body = QJsonDocument::fromJson(server.all()[0].body).object();
+  EXPECT_EQ(body["PlaybackPositionTicks"_L1].toDouble(), 650000000.0);
+  EXPECT_EQ(body["LastPlayedDate"_L1].toString(), u"2027-01-02T14:26:40.123Z"_s);
+  // The server counts the plays itself.
+  EXPECT_FALSE(body.contains("PlayCount"_L1));
+  server.clear();
+
+  finished = false;
+  const QStringList target{u"c"_s, u"b"_s, u"d"_s, u"a"_s};
+  api->GetPlaylist(u"p"_s, [api, &target, &done](const ServerSyncApi::Result &read_result, const ServerSyncApi::PlaylistSongs &playlist) {
+    EXPECT_TRUE(read_result.ok);
+    EXPECT_EQ(playlist.songs.count(), 4);
+    api->ChangePlaylist(u"p"_s, playlist, target, done);
+  });
+  WaitFor([&finished]() { return finished; });
+  EXPECT_TRUE(result.ok);
+  EXPECT_EQ(songs, target);
+  // The playlist is never replaced.
+  EXPECT_EQ(server.requests().count(u"DELETE /Playlists/p/Items"_s), 1);
 
 }

@@ -43,6 +43,7 @@
 #include "collection/collectionfilter.h"
 #include "collection/collectionfilterwidget.h"
 #include "streamingservice.h"
+#include "serversync/serversync.h"
 #include "streamingfavoritesview.h"
 #include "streamingcollectionview.h"
 #include "streamingcollectionviewcontainer.h"
@@ -113,6 +114,11 @@ StreamingFavoritesView::StreamingFavoritesView(const StreamingServicePtr service
   if (service_->songs_collection_model()) {
     ui_->songs_collection->Init(service_->songs_collection_model(), service_->songs_collection_filter_model(), settings_group, u"songs"_s, true);
     ui_->songs_collection->filter_widget()->AddMenuAction(action_configure);
+    if (ServerSync *server_sync = service_->server_sync()) {
+      QAction *action_lists = new QAction(IconLoader::Load(u"view-media-playlist"_s), tr("Playlists and favorites on the server..."), this);
+      QObject::connect(action_lists, &QAction::triggered, server_sync, &ServerSync::ListsRequested);
+      ui_->songs_collection->filter_widget()->AddMenuAction(action_lists);
+    }
 
     QObject::connect(ui_->songs_collection->view(), &StreamingCollectionView::GetSongs, this, &StreamingFavoritesView::GetSongs);
     QObject::connect(ui_->songs_collection->view(), &StreamingCollectionView::RemoveSongs, &*service_, &StreamingService::RemoveSongsByList);

@@ -74,12 +74,13 @@ class JellyfinBaseRequest : public JsonBaseRequest {
 
   QNetworkReply *CreateGetRequest(const QString &ressource_path, const ParamList &params);
   QNetworkReply *CreateGetRequestFromUrl(const QUrl &url);
-  QNetworkReply *CreatePostRequest(const QString &ressource_path, const QJsonObject &json_object);
-  QNetworkReply *CreateDeleteRequest(const QString &ressource_path);
+  QNetworkReply *CreatePostRequest(const QString &ressource_path, const QJsonObject &json_object, const ParamList &params = ParamList());
+  QNetworkReply *CreateDeleteRequest(const QString &ressource_path, const ParamList &params = ParamList());
 
   JsonObjectResult ParseJsonObject(QNetworkReply *reply);
 
  private:
+  QUrl CreateUrl(const QString &ressource_path, const ParamList &params) const;
   void SetRequestAttributes(QNetworkRequest &network_request) const;
 
   JellyfinService *service_;
