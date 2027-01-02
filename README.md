@@ -6,6 +6,8 @@
 
 ![Main window with the context view: cover and lyrics next to the playlist / Hauptfenster mit Kontextansicht](docs/screenshots/hauptfenster-kontext.png)
 
+![Playlist with moodbar column, colored position bar and waveform / Wiedergabeliste mit Moodbar-Spalte, farbiger Positionsleiste und Wellenform](docs/screenshots/hauptfenster-moodbar.png)
+
 ![Tag table: edit many files at once / Tag-Tabelle: mehrere Dateien gleichzeitig bearbeiten](docs/screenshots/tag-tabelle.png)
 
 | Mini player: spectrogram / Spektrogramm | Mini player: bar analyzer / Balken-Analyzer |
