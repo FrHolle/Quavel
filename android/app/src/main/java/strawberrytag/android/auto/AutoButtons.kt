@@ -3,13 +3,16 @@ package strawberrytag.android.auto
 import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Bundle
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.MediaSession
 import androidx.media3.session.SessionCommand
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import strawberrytag.android.R
@@ -22,6 +25,9 @@ import strawberrytag.android.playback.nextRepeatMode
 import strawberrytag.android.radio.RadioStation
 import strawberrytag.android.radio.RadioStore
 import strawberrytag.android.resume.AppResume
+import strawberrytag.android.server.ServerAccess
+import strawberrytag.android.server.ServerFavorites
+import strawberrytag.android.server.SubsonicClient
 
 /**
  * Zusätzliche Knöpfe im Auto und in der Benachrichtigung: bei Musik Zufall, Wiederholen und Favorit,
@@ -35,7 +41,7 @@ class AutoButtons(private val context: Context, private val session: MediaSessio
 
     fun attach() {
         player.addListener(this)
-        scope.launch { combine(AppResume.currentWork, store.lists, AppLibrary.snapshot, radio.stations) { _, _, _, _ -> }.collect { update() } }
+        scope.launch { combine(AppResume.currentWork, store.lists, AppLibrary.snapshot, radio.stations, ServerFavorites.ids) { _, _, _, _, _ -> }.collect { update() } }
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
@@ -60,11 +66,43 @@ class AutoButtons(private val context: Context, private val session: MediaSessio
             Player.REPEAT_MODE_ALL -> button(CommandButton.ICON_REPEAT_ALL, REPEAT, R.string.repeat_queue)
             else -> button(CommandButton.ICON_REPEAT_OFF, REPEAT, R.string.repeat_off)
         },
-        song()?.let { favorite(isFavorite(it)) },
+        song()?.let { favorite(isFavorite(it)) } ?: serverFavorite(),
     )
 
     private fun favorite(on: Boolean): CommandButton =
         if (on) button(CommandButton.ICON_HEART_FILLED, FAVORITE, R.string.favorite_remove) else button(CommandButton.ICON_HEART_UNFILLED, FAVORITE, R.string.favorite_add)
+
+    private fun serverTrack(): String? = player.currentMediaItem?.localConfiguration?.uri?.let(ServerAccess::trackId)
+
+    /** Herz für einen Titel vom Server; fehlt, bis dessen Favoriten geladen sind. */
+    private fun serverFavorite(): CommandButton? {
+        val id = serverTrack() ?: return null
+        val ids = ServerFavorites.ids.value
+        // Je Titel höchstens ein Versuch, damit ein nicht erreichbarer Server nicht ständig gefragt wird.
+        if (ids == null && askedFor != id) {
+            askedFor = id
+            onServer { ServerFavorites.load(it) }
+        }
+        return ids?.let { favorite(id in it) }
+    }
+
+    private var askedFor: String? = null
+    private var toggling: Job? = null
+
+    private fun onServer(action: suspend (SubsonicClient) -> Unit): Job = scope.launch {
+        val client = ServerAccess.client() ?: return@launch
+        try {
+            action(client)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("AutoButtons", "Favorit nicht möglich: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun toggleServerFavorite(id: String) {
+        if (toggling?.isActive != true) toggling = onServer { ServerFavorites.toggle(it, id) }
+    }
 
     private fun station(): RadioStation? = RadioItems.of(player.currentMediaItem?.mediaId)
 
@@ -95,7 +133,7 @@ class AutoButtons(private val context: Context, private val session: MediaSessio
         when (command) {
             SHUFFLE -> player.shuffleModeEnabled = !player.shuffleModeEnabled
             REPEAT -> player.repeatMode = nextRepeatMode(player.repeatMode)
-            FAVORITE -> station()?.let { radio.setFavorite(it, !radio.stations.value.isFavorite(it)) } ?: song()?.let { store.setFavorite(it, !isFavorite(it)) }
+            FAVORITE -> station()?.let { radio.setFavorite(it, !radio.stations.value.isFavorite(it)) } ?: song()?.let { store.setFavorite(it, !isFavorite(it)) } ?: serverTrack()?.let(::toggleServerFavorite)
             BACK -> player.seekTo((player.currentPosition - BACK_MS).coerceAtLeast(0))
             FORWARD -> if (player.duration > 0) player.seekTo((player.currentPosition + FORWARD_MS).coerceAtMost(player.duration))
             SPEED -> player.setPlaybackSpeed(nextSpeed(player.playbackParameters.speed))

@@ -26,12 +26,14 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.random.Random
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.guava.future
@@ -57,6 +59,8 @@ import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.SpokenWork
 import strawberrytag.android.resume.WorkResolver
 import strawberrytag.android.resume.toWorkInput
+import strawberrytag.android.server.ServerAccess
+import strawberrytag.android.server.ServerLibrary
 
 /** Menü und Titelstart für Android Auto; wer es lesen darf, entscheidet [ForeignControllers]. */
 @OptIn(UnstableApi::class)
@@ -64,6 +68,9 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
     private val radio = RadioStore.get(context)
 
     private suspend fun favorites(): List<RadioStation> = radio.awaitRead().favorites
+
+    private val server = AutoServer(scope, { ServerAccess.client()?.let(AutoServer::source) }, { folder -> session?.notifyChildrenChanged(folder, Int.MAX_VALUE, null) })
+    private var session: MediaLibrarySession? = null
 
     private class Works(val snapshot: LibrarySnapshot, val resolver: WorkResolver, val list: List<SpokenWork<Song>>) {
         val matcher = PlaylistMatcher(snapshot.songs)
@@ -97,7 +104,7 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
         scope.future {
             // Die oberen Ebenen gibt es immer, auch solange die Bibliothek lädt oder die Berechtigung fehlt.
             val entry = if (mediaId == AutoId.ROOT) AutoEntry(AutoId.ROOT, UiText.Raw("Quavel"))
-            else (AutoTree.tabs + AutoRadio.tab).firstOrNull { it.id == mediaId } ?: AutoRadio.find(favorites(), mediaId)?.let(AutoRadio::entry) ?: tree()?.let { tree -> withContext(Dispatchers.Default) { tree.entry(mediaId) } }
+            else (AutoTree.tabs + AutoRadio.tab).firstOrNull { it.id == mediaId } ?: server.entry(mediaId) ?: AutoRadio.find(favorites(), mediaId)?.let(AutoRadio::entry) ?: tree()?.let { tree -> withContext(Dispatchers.Default) { tree.entry(mediaId) } }
             entry?.let { LibraryResult.ofItem(it.toItem(), null) } ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
         }
 
@@ -111,7 +118,12 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
     }
 
     private suspend fun entriesOf(parentId: String): List<AutoEntry>? {
-        if (parentId == AutoId.ROOT) return AutoRadio.tabs(favorites())
+        if (parentId == AutoId.ROOT) return AutoServer.tabs(radio = favorites().isNotEmpty(), server = ServerAccess.enabled)
+        // Ebenso ohne Berechtigung: Titel vom Server liegen nicht auf dem Gerät.
+        if (AutoServer.isOwn(parentId)) {
+            val entries = server.children(parentId)
+            return if (parentId == AutoId.SERVER && favorites().isNotEmpty()) listOf(AutoRadio.tab) + entries.orEmpty() else entries
+        }
         // Vor der Prüfung der Berechtigung: Sender brauchen keinen Zugriff auf die Musik.
         if (parentId == AutoId.RADIO) return AutoRadio.entries(favorites()).ifEmpty { listOf(note(R.string.auto_empty)) }
         if (!AppLibrary.canRead(context)) return listOf(note(R.string.auto_permission))
@@ -132,6 +144,7 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
         if (item == null || (item.mediaId.isEmpty() && query == null)) return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
         return scope.future {
             if (query != null && query.isBlank()) resumeQueue(mediaSession.player)?.let { return@future it }
+            if (query == null && AutoServer.isOwn(item.mediaId)) return@future serverSongs(mediaSession, controller, item.mediaId)
             val stations = favorites()
             val hits = if (query.isNullOrBlank()) emptyList() else AutoRadio.search(stations, query.take(MAX_QUERY))
             (if (query == null) AutoRadio.find(stations, item.mediaId) else hits.firstOrNull { it.second == AutoRadio.EXACT }?.first)?.let { return@future station(mediaSession, it) }
@@ -161,6 +174,24 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
             val index = if (start.shuffle) Random.nextInt(items.size) else start.index
             MediaSession.MediaItemsWithStartPosition(items, index, if (start.positionMs > 0) start.positionMs else C.TIME_UNSET)
         }
+    }
+
+    private suspend fun serverSongs(session: MediaSession, controller: ControllerInfo, id: String): MediaSession.MediaItemsWithStartPosition {
+        val message = try {
+            server.start(id)?.let { start ->
+                val items = withContext(Dispatchers.Default) { start.tracks.map { ServerAccess.toSong(it).toMediaItem() } }
+                session.player.shuffleModeEnabled = false
+                return MediaSession.MediaItemsWithStartPosition(items, start.index, C.TIME_UNSET)
+            }
+            UiText.Res(R.string.server_not_available)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            ServerLibrary.message(e)
+        }
+        session.sendError(SessionError(SessionError.ERROR_IO, message.resolve(context.resources)))
+        if (ForeignControllers.isOwn(controller)) PlaybackService.report(message)
+        throw IllegalArgumentException("server item not available")
     }
 
     private suspend fun station(session: MediaSession, station: RadioStation): MediaSession.MediaItemsWithStartPosition {
@@ -224,12 +255,20 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
 
     /** Meldet offenen Ordnern Änderungen an der Bibliothek und an den angefangenen Hörwerken, aber nicht jede neue Hörposition. */
     fun watch(session: MediaLibrarySession) {
+        this.session = session
+        scope.launch {
+            ServerAccess.changes.drop(1).collectLatest {
+                server.clear()
+                delay(CHANGE_DELAY_MS)
+                (opened.filter(AutoServer::isOwn) + AutoId.ROOT).forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+            }
+        }
         val open = AppResume.store(context).visible.map { records -> records.map { it.work to it.track } }.distinctUntilChanged()
         scope.launch {
             radio.stations.map { it.favorites }.distinctUntilChanged().collectLatest {
                 delay(CHANGE_DELAY_MS)
                 // Mit dem ersten Favoriten kommt der Reiter dazu, mit dem letzten verschwindet er.
-                listOf(AutoId.ROOT, AutoId.RADIO).forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+                listOf(AutoId.ROOT, AutoId.RADIO, AutoId.SERVER).forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
             }
         }
         scope.launch {
@@ -266,7 +305,7 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
             .setIsPlayable(playable)
             .setIsBrowsable(!playable)
             .setMediaType(if (AutoId.parts(id).firstOrNull() == AutoId.STATION) MediaMetadata.MEDIA_TYPE_RADIO_STATION else if (playable) MediaMetadata.MEDIA_TYPE_MUSIC else MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
-            .setArtworkUri(cover?.let(CoverProvider::uri) ?: station?.let(CoverProvider::stationUri) ?: icon?.let(::iconUri))
+            .setArtworkUri(cover?.let(CoverProvider::uri) ?: station?.let(CoverProvider::stationUri) ?: serverCover?.let(CoverProvider::serverUri) ?: icon?.let(::iconUri))
             .setExtras(extras())
             .build(),
     ).build()

@@ -8,9 +8,6 @@ import strawberrytag.android.radio.RadioStation
 object AutoRadio {
     val tab = AutoEntry(AutoId.RADIO, UiText.Res(R.string.radio_title), icon = R.drawable.auto_radio, grid = true)
 
-    /** Die Reiter; „Radio“ nur, wenn es Favoriten gibt. */
-    fun tabs(favorites: List<RadioStation>): List<AutoEntry> = if (favorites.isEmpty()) AutoTree.tabs else AutoTree.tabs + tab
-
     fun entries(favorites: List<RadioStation>): List<AutoEntry> = favorites.take(AutoTree.LIMIT).map(::entry)
 
     fun entry(station: RadioStation) = AutoEntry(

@@ -11,8 +11,8 @@ class AutoRadioTest {
     private val stations = listOf(station("own-1", "Jazz Radio"), station("own-2", "Radio Jazz Berlin"), station("own-3", "Klassik"))
 
     @Test fun theTabNeedsFavorites() {
-        assertTrue(AutoRadio.tabs(emptyList()).none { it.id == AutoId.RADIO })
-        assertEquals(AutoId.RADIO, AutoRadio.tabs(stations).last().id)
+        assertTrue(AutoServer.tabs(radio = false, server = false).none { it.id == AutoId.RADIO })
+        assertEquals(AutoId.RADIO, AutoServer.tabs(radio = true, server = false).last().id)
     }
 
     @Test fun entriesLeadBackToTheirStationWithoutTheAddress() {

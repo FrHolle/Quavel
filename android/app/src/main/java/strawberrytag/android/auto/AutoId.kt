@@ -15,6 +15,12 @@ object AutoId {
     /** Ein Sender aus den Favoriten. */
     const val STATION = "station"
 
+    /** Ordner vom eigenen Server, z. B. `server/album/<ID>`. */
+    const val SERVER = "server"
+
+    /** Ein Titel vom Server mit seiner Liste und der Stelle darin: `server-play/album/<ID>/3/<Titel-ID>`. */
+    const val SERVER_PLAY = "server-play"
+
     /** Alle Einträge einer Art, z. B. `list/albums`; bei langen Listen folgen Buchstabe und Teil. */
     const val LIST = "list"
     const val ALBUM = "album"

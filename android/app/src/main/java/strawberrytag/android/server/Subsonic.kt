@@ -99,6 +99,18 @@ class SubsonicClient(private val credentials: ServerCredentials) {
         return parseAlbums(json.optJSONObject("albumList2")?.optJSONArray("album"))
     }
 
+    /** Alle Alben; [onPage] bekommt nach jeder Seite den bisherigen Stand. Höchstens 40 Seiten (20 000 Alben), damit ein fehlerhafter Server keine Endlosschleife auslöst. */
+    suspend fun allAlbums(onPage: (List<ServerAlbum>) -> Unit = {}): List<ServerAlbum> {
+        val all = ArrayList<ServerAlbum>()
+        for (page in 0 until 40) {
+            val albums = albums(page * PAGE_SIZE)
+            all += albums
+            onPage(all.toList())
+            if (albums.size < PAGE_SIZE) break
+        }
+        return all.distinctBy { it.id }
+    }
+
     suspend fun album(id: String): List<ServerTrack> {
         val json = call("getAlbum", listOf("id" to id))
         return parseTracks(json.optJSONObject("album")?.optJSONArray("song"))

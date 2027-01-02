@@ -35,6 +35,11 @@ class ServerLibrary(private val scope: CoroutineScope) {
     private val _state = MutableStateFlow(State(enabled = ServerAccess.enabled))
     val state: StateFlow<State> = _state.asStateFlow()
 
+    init {
+        // Das Herz lässt sich auch im Auto und in der Benachrichtigung ändern.
+        scope.launch { ServerFavorites.ids.collect { ids -> if (ids != null) _state.update { it.copy(starredIds = ids) } } }
+    }
+
     private var loadJob: Job? = null
     private var searchJob: Job? = null
 
@@ -55,16 +60,9 @@ class ServerLibrary(private val scope: CoroutineScope) {
         loadJob?.cancel()
         loadJob = scope.launch {
             _state.update { it.copy(loading = true, error = null) }
-            val all = ArrayList<ServerAlbum>()
             try {
-                // Höchstens 40 Seiten (20 000 Alben), damit ein fehlerhafter Server keine Endlosschleife auslöst.
-                for (page in 0 until 40) {
-                    val albums = client.albums(page * SubsonicClient.PAGE_SIZE)
-                    all += albums
-                    _state.update { it.copy(albums = all.toList()) }
-                    if (albums.size < SubsonicClient.PAGE_SIZE) break
-                }
-                _state.update { it.copy(loading = false, loaded = true, albums = all.distinctBy { a -> a.id }) }
+                val all = client.allAlbums { soFar -> _state.update { it.copy(albums = soFar) } }
+                _state.update { it.copy(loading = false, loaded = true, albums = all) }
                 // Favoriten gleich mit, damit das Herz im Player stimmt.
                 loadStarred()
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -104,7 +102,9 @@ class ServerLibrary(private val scope: CoroutineScope) {
         scope.launch {
             try {
                 val songs = client.starred().map(ServerAccess::toSong)
-                _state.update { it.copy(starred = songs, starredIds = songs.mapNotNull { s -> ServerAccess.trackId(s.uri) }.toSet()) }
+                val ids = songs.mapNotNull { s -> ServerAccess.trackId(s.uri) }.toSet()
+                _state.update { it.copy(starred = songs, starredIds = ids) }
+                ServerFavorites.loaded(ids)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -134,6 +134,7 @@ class ServerLibrary(private val scope: CoroutineScope) {
         _state.update { it.copy(starredIds = if (starred) before + trackId else before - trackId) }
         return try {
             client.setStarred(trackId, starred)
+            ServerFavorites.changed(trackId, starred)
             loadStarred()
             null
         } catch (e: kotlinx.coroutines.CancellationException) {

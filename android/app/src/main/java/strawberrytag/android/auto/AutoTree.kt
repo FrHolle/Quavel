@@ -26,6 +26,8 @@ data class AutoEntry(
     val cover: Long? = null,
     /** Kennung des Senders, dessen Bild gezeigt wird. */
     val station: String? = null,
+    /** Cover-ID auf dem eigenen Server. */
+    val serverCover: String? = null,
     @get:DrawableRes val icon: Int? = null,
     /** Ob der Inhalt des Ordners als Kacheln mit Cover erscheint statt als Liste. */
     val grid: Boolean = false,
@@ -154,23 +156,10 @@ class AutoTree(
             SONGS -> library.songs.map { Named(it.title, songEntry(listOf(AutoId.LIST, SONGS), it)) }
             else -> return null
         }
-        if (entries.size <= limit) return entries.map { it.entry }
-        val letters = entries.groupBy { letterOf(it.name) }.toSortedMap(compareBy({ it != OTHER }, { it }))
-        val letter = parts.getOrNull(2)
-            ?: return letters.map { (letter, list) -> AutoEntry(AutoId.of(AutoId.LIST, parts[1], letter), UiText.Raw(letter), UiText.Raw(list.size.toString()), grid = parts[1] == ALBUMS && list.size <= limit) }
-        return letters[letter]?.let { list -> split(parts, 3, list.map { it.entry }, grid = parts[1] == ALBUMS) }
+        return byLetter(parts, entries.map { it.name to it.entry }, limit, grid = parts[1] == ALBUMS)
     }
 
-    /** Teilt eine lange Liste in Ordner „1–200“, „201–400“ …; [depth] ist die Zahl der Teile in der Kennung der ganzen Liste. */
-    private fun split(parts: List<String>, depth: Int, entries: List<AutoEntry>, grid: Boolean = false): List<AutoEntry>? {
-        if (parts.getOrNull(depth) == AutoId.PART) {
-            return parts.getOrNull(depth + 1)?.toIntOrNull()?.let { entries.chunked(limit).getOrNull(it) }
-        }
-        if (entries.size <= limit) return entries
-        return entries.chunked(limit).mapIndexed { i, chunk ->
-            AutoEntry(AutoId.of(parts.take(depth) + listOf(AutoId.PART, i.toString())), UiText.Raw("${i * limit + 1}–${i * limit + chunk.size}"), grid = grid)
-        }
-    }
+    private fun split(parts: List<String>, depth: Int, entries: List<AutoEntry>, grid: Boolean = false) = split(parts, depth, entries, limit, grid)
 
     internal fun artistEntry(artist: Group) = AutoEntry(AutoId.of(AutoId.ARTIST, AutoId.key(artist.name)), named(artist.name), count(artist.songs))
 
@@ -289,6 +278,26 @@ class AutoTree(
         private val workKinds = listOf(
             ResumeRecord.KIND_AUDIOBOOK to R.string.audiobooks, ResumeRecord.KIND_DRAMA to R.string.dramas, ResumeRecord.KIND_PODCAST to R.string.podcasts,
         )
+
+        /** Teilt eine lange Liste nach den Anfangsbuchstaben der Namen; die Kennung der ganzen Liste hat zwei Teile. */
+        internal fun byLetter(parts: List<String>, entries: List<Pair<String, AutoEntry>>, limit: Int, grid: Boolean): List<AutoEntry>? {
+            if (entries.size <= limit) return entries.map { it.second }
+            val letters = entries.groupBy { letterOf(it.first) }.toSortedMap(compareBy({ it != OTHER }, { it }))
+            val letter = parts.getOrNull(2)
+                ?: return letters.map { (letter, list) -> AutoEntry(AutoId.of(parts[0], parts[1], letter), UiText.Raw(letter), UiText.Raw(list.size.toString()), grid = grid && list.size <= limit) }
+            return letters[letter]?.let { list -> split(parts, 3, list.map { it.second }, limit, grid) }
+        }
+
+        /** Teilt eine lange Liste in Ordner „1–200“, „201–400“ …; [depth] ist die Zahl der Teile in der Kennung der ganzen Liste. */
+        internal fun split(parts: List<String>, depth: Int, entries: List<AutoEntry>, limit: Int, grid: Boolean = false): List<AutoEntry>? {
+            if (parts.getOrNull(depth) == AutoId.PART) {
+                return parts.getOrNull(depth + 1)?.toIntOrNull()?.let { entries.chunked(limit).getOrNull(it) }
+            }
+            if (entries.size <= limit) return entries
+            return entries.chunked(limit).mapIndexed { i, chunk ->
+                AutoEntry(AutoId.of(parts.take(depth) + listOf(AutoId.PART, i.toString())), UiText.Raw("${i * limit + 1}–${i * limit + chunk.size}"), grid = grid)
+            }
+        }
 
         /** Anfangsbuchstabe ohne Akzent, „Ä“ zählt zu „A“; `#` für alles, was nicht mit einem Buchstaben beginnt. */
         internal fun letterOf(name: String): String {

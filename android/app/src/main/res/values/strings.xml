@@ -407,6 +407,9 @@
     </plurals>
     <string name="server_reload">Reload</string>
     <string name="server_favorites">Favorites</string>
+    <string name="server_auto_tab">Server</string>
+    <string name="server_auto_streaming">Streaming</string>
+    <string name="server_auto_slow">The server is taking a long time. The list appears as soon as it has loaded.</string>
     <string name="server_playlists">Playlists</string>
     <string name="unnamed">Unnamed</string>
     <string name="playlist">Playlist</string>

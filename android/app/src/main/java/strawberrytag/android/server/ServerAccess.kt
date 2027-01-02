@@ -7,6 +7,10 @@ import android.net.Uri
 import androidx.core.content.edit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import strawberrytag.android.data.ImageData
 import strawberrytag.android.data.SecretStore
@@ -39,6 +43,16 @@ object ServerAccess {
 
     @Volatile
     private var appContext: Context? = null
+    private val _changes = MutableStateFlow(0)
+
+    /** Zählt jede Änderung an der Anbindung: eingerichtet, ausgeschaltet, gelöscht. */
+    val changes: StateFlow<Int> = _changes.asStateFlow()
+
+    private fun changed() {
+        ServerFavorites.clear()
+        _changes.update { it + 1 }
+    }
+
     private val secrets by lazy { SecretStore(requireNotNull(appContext)) }
 
     fun init(context: Context) {
@@ -79,6 +93,7 @@ object ServerAccess {
         prefs().edit { putBoolean(KEY_ENABLED, true); putString(KEY_TYPE, type); putBoolean(KEY_SEND_PASSWORD, credentials.sendPassword) }
         covers.evictAll()
         foundAlbums.clear()
+        changed()
     }
 
     // --- Streaming-Qualität ---
@@ -109,6 +124,7 @@ object ServerAccess {
 
     fun disable() {
         prefs().edit { putBoolean(KEY_ENABLED, false) }
+        changed()
     }
 
     /** Ausschalten und alle Zugangsdaten vom Gerät löschen. */
@@ -119,6 +135,7 @@ object ServerAccess {
         secrets.set(SECRET_PASSWORD, "")
         covers.evictAll()
         foundAlbums.clear()
+        changed()
     }
 
     // --- Adressen ohne Zugangsdaten ---
