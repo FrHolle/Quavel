@@ -1,4 +1,4 @@
-# Quavel – Feature-Papier
+# Quavel – Feature-Paper
 
 Stand: 2027-01-02 · Base: Strawberry December 2026 · Last Release: Desktop 5.7.1 
 
