@@ -2,6 +2,12 @@ Strawberry Music Player
 =======================
 Changelog
 
+Back on Windows
+Quavel 5.7.1 (2027.01.02):
+
+  Fixed:
+    * Windows: installer and portable ZIP are available again, 5.7.0 had no Windows files
+
 Sync with your devices and your server
 Quavel 5.7.0 (2027.01.02):
 
