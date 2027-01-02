@@ -17,21 +17,25 @@ import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.data.PlaylistMatcher
 import strawberrytag.android.data.PlaylistStore
 import strawberrytag.android.data.Song
+import strawberrytag.android.playback.RadioItems
 import strawberrytag.android.playback.nextRepeatMode
+import strawberrytag.android.radio.RadioStation
+import strawberrytag.android.radio.RadioStore
 import strawberrytag.android.resume.AppResume
 
 /**
  * Zusätzliche Knöpfe im Auto und in der Benachrichtigung: bei Musik Zufall, Wiederholen und Favorit,
- * bei Hörwerken zurück, vor und Geschwindigkeit.
+ * bei Hörwerken zurück, vor und Geschwindigkeit, bei Sendern nur Favorit.
  */
 @OptIn(UnstableApi::class)
 class AutoButtons(private val context: Context, private val session: MediaSession, private val scope: CoroutineScope) : Player.Listener {
     private val player = session.player
     private val store = PlaylistStore.get(context)
+    private val radio = RadioStore.get(context)
 
     fun attach() {
         player.addListener(this)
-        scope.launch { combine(AppResume.currentWork, store.lists, AppLibrary.snapshot) { _, _, _ -> }.collect { update() } }
+        scope.launch { combine(AppResume.currentWork, store.lists, AppLibrary.snapshot, radio.stations) { _, _, _, _ -> }.collect { update() } }
     }
 
     override fun onEvents(player: Player, events: Player.Events) {
@@ -43,7 +47,8 @@ class AutoButtons(private val context: Context, private val session: MediaSessio
     }
 
     private fun update() {
-        val buttons = if (AppResume.currentWork.value != null) spoken() else music()
+        val station = station()
+        val buttons = if (station != null) listOf(favorite(radio.stations.value.isFavorite(station))) else if (AppResume.currentWork.value != null) spoken() else music()
         if (buttons != session.mediaButtonPreferences) session.setMediaButtonPreferences(buttons)
     }
 
@@ -55,11 +60,13 @@ class AutoButtons(private val context: Context, private val session: MediaSessio
             Player.REPEAT_MODE_ALL -> button(CommandButton.ICON_REPEAT_ALL, REPEAT, R.string.repeat_queue)
             else -> button(CommandButton.ICON_REPEAT_OFF, REPEAT, R.string.repeat_off)
         },
-        song()?.let {
-            if (isFavorite(it)) button(CommandButton.ICON_HEART_FILLED, FAVORITE, R.string.favorite_remove)
-            else button(CommandButton.ICON_HEART_UNFILLED, FAVORITE, R.string.favorite_add)
-        },
+        song()?.let { favorite(isFavorite(it)) },
     )
+
+    private fun favorite(on: Boolean): CommandButton =
+        if (on) button(CommandButton.ICON_HEART_FILLED, FAVORITE, R.string.favorite_remove) else button(CommandButton.ICON_HEART_UNFILLED, FAVORITE, R.string.favorite_add)
+
+    private fun station(): RadioStation? = RadioItems.of(player.currentMediaItem?.mediaId)
 
     private fun spoken(): List<CommandButton> {
         val speed = player.playbackParameters.speed
@@ -88,7 +95,7 @@ class AutoButtons(private val context: Context, private val session: MediaSessio
         when (command) {
             SHUFFLE -> player.shuffleModeEnabled = !player.shuffleModeEnabled
             REPEAT -> player.repeatMode = nextRepeatMode(player.repeatMode)
-            FAVORITE -> song()?.let { store.setFavorite(it, !isFavorite(it)) }
+            FAVORITE -> station()?.let { radio.setFavorite(it, !radio.stations.value.isFavorite(it)) } ?: song()?.let { store.setFavorite(it, !isFavorite(it)) }
             BACK -> player.seekTo((player.currentPosition - BACK_MS).coerceAtLeast(0))
             FORWARD -> if (player.duration > 0) player.seekTo((player.currentPosition + FORWARD_MS).coerceAtMost(player.duration))
             SPEED -> player.setPlaybackSpeed(nextSpeed(player.playbackParameters.speed))

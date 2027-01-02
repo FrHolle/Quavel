@@ -48,6 +48,10 @@ import strawberrytag.android.data.Song
 import strawberrytag.android.playback.ForeignControllers
 import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.playback.toMediaItem
+import strawberrytag.android.radio.OwnStation
+import strawberrytag.android.radio.RadioException
+import strawberrytag.android.radio.RadioStation
+import strawberrytag.android.radio.RadioStore
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.SpokenWork
@@ -57,6 +61,10 @@ import strawberrytag.android.resume.toWorkInput
 /** Menü und Titelstart für Android Auto; wer es lesen darf, entscheidet [ForeignControllers]. */
 @OptIn(UnstableApi::class)
 class AutoCallback(private val context: Context, private val scope: CoroutineScope) : MediaLibrarySession.Callback {
+    private val radio = RadioStore.get(context)
+
+    private suspend fun favorites(): List<RadioStation> = radio.awaitRead().favorites
+
     private class Works(val snapshot: LibrarySnapshot, val resolver: WorkResolver, val list: List<SpokenWork<Song>>) {
         val matcher = PlaylistMatcher(snapshot.songs)
     }
@@ -89,7 +97,7 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
         scope.future {
             // Die oberen Ebenen gibt es immer, auch solange die Bibliothek lädt oder die Berechtigung fehlt.
             val entry = if (mediaId == AutoId.ROOT) AutoEntry(AutoId.ROOT, UiText.Raw("Quavel"))
-            else AutoTree.tabs.firstOrNull { it.id == mediaId } ?: tree()?.let { tree -> withContext(Dispatchers.Default) { tree.entry(mediaId) } }
+            else (AutoTree.tabs + AutoRadio.tab).firstOrNull { it.id == mediaId } ?: AutoRadio.find(favorites(), mediaId)?.let(AutoRadio::entry) ?: tree()?.let { tree -> withContext(Dispatchers.Default) { tree.entry(mediaId) } }
             entry?.let { LibraryResult.ofItem(it.toItem(), null) } ?: LibraryResult.ofError(SessionError.ERROR_BAD_VALUE)
         }
 
@@ -103,7 +111,9 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
     }
 
     private suspend fun entriesOf(parentId: String): List<AutoEntry>? {
-        if (parentId == AutoId.ROOT) return AutoTree.tabs
+        if (parentId == AutoId.ROOT) return AutoRadio.tabs(favorites())
+        // Vor der Prüfung der Berechtigung: Sender brauchen keinen Zugriff auf die Musik.
+        if (parentId == AutoId.RADIO) return AutoRadio.entries(favorites()).ifEmpty { listOf(note(R.string.auto_empty)) }
         if (!AppLibrary.canRead(context)) return listOf(note(R.string.auto_permission))
         // Dauert das Einlesen länger, meldet watch() danach die Änderung.
         val tree = tree() ?: return listOf(note(R.string.auto_loading))
@@ -122,6 +132,9 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
         if (item == null || (item.mediaId.isEmpty() && query == null)) return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
         return scope.future {
             if (query != null && query.isBlank()) resumeQueue(mediaSession.player)?.let { return@future it }
+            val stations = favorites()
+            val hits = if (query.isNullOrBlank()) emptyList() else AutoRadio.search(stations, query.take(MAX_QUERY))
+            (if (query == null) AutoRadio.find(stations, item.mediaId) else hits.firstOrNull { it.second == AutoRadio.EXACT }?.first)?.let { return@future station(mediaSession, it) }
             val start = tree()?.let { tree ->
                 withContext(Dispatchers.Default) {
                     when {
@@ -133,6 +146,7 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
                 }
             }
             if (start == null) {
+                hits.firstOrNull()?.let { return@future station(mediaSession, it.first) }
                 // Media3 verwirft einen misslungenen Start ohne Meldung.
                 val message = if (!AppLibrary.canRead(context)) R.string.auto_permission else if (query != null) R.string.auto_empty else R.string.auto_not_found
                 mediaSession.sendError(SessionError(SessionError.ERROR_BAD_VALUE, context.getString(message)))
@@ -147,6 +161,17 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
             val index = if (start.shuffle) Random.nextInt(items.size) else start.index
             MediaSession.MediaItemsWithStartPosition(items, index, if (start.positionMs > 0) start.positionMs else C.TIME_UNSET)
         }
+    }
+
+    private suspend fun station(session: MediaSession, station: RadioStation): MediaSession.MediaItemsWithStartPosition {
+        val playable = try {
+            OwnStation.playable(station)
+        } catch (e: RadioException) {
+            session.sendError(SessionError(SessionError.ERROR_IO, context.getString(R.string.radio_error_unreachable)))
+            throw e
+        }
+        session.player.shuffleModeEnabled = false
+        return MediaSession.MediaItemsWithStartPosition(listOf(playable.toMediaItem()), 0, C.TIME_UNSET)
     }
 
     /** Die Warteschlange an ihrer Stelle; null, wenn sie leer ist. */
@@ -182,7 +207,7 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
     }
 
     private suspend fun searchEntries(query: String): List<AutoEntry> =
-        tree()?.let { tree -> withContext(Dispatchers.Default) { AutoSearch(tree).entries(query.take(MAX_QUERY)) } }.orEmpty()
+        AutoRadio.search(favorites(), query.take(MAX_QUERY)).take(MAX_STATIONS).map { AutoRadio.entry(it.first).copy(group = UiText.Res(R.string.radio_title)) } + tree()?.let { tree -> withContext(Dispatchers.Default) { AutoSearch(tree).entries(query.take(MAX_QUERY)) } }.orEmpty()
 
     /** Von [PlaybackService] gesetzt, sobald die Sitzung steht. */
     var buttons: AutoButtons? = null
@@ -200,6 +225,13 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
     /** Meldet offenen Ordnern Änderungen an der Bibliothek und an den angefangenen Hörwerken, aber nicht jede neue Hörposition. */
     fun watch(session: MediaLibrarySession) {
         val open = AppResume.store(context).visible.map { records -> records.map { it.work to it.track } }.distinctUntilChanged()
+        scope.launch {
+            radio.stations.map { it.favorites }.distinctUntilChanged().collectLatest {
+                delay(CHANGE_DELAY_MS)
+                // Mit dem ersten Favoriten kommt der Reiter dazu, mit dem letzten verschwindet er.
+                listOf(AutoId.ROOT, AutoId.RADIO).forEach { session.notifyChildrenChanged(it, Int.MAX_VALUE, null) }
+            }
+        }
         scope.launch {
             combine(AppLibrary.snapshot, AppWorks.resolver, open, PlaylistStore.get(context).lists) { state -> state.toList() }.collectLatest {
                 delay(CHANGE_DELAY_MS)
@@ -233,8 +265,8 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
             .setSubtitle(subtitle?.resolve(context.resources)?.takeIf { it.isNotBlank() }?.take(MAX_TEXT))
             .setIsPlayable(playable)
             .setIsBrowsable(!playable)
-            .setMediaType(if (playable) MediaMetadata.MEDIA_TYPE_MUSIC else MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
-            .setArtworkUri(cover?.let(CoverProvider::uri) ?: icon?.let(::iconUri))
+            .setMediaType(if (AutoId.parts(id).firstOrNull() == AutoId.STATION) MediaMetadata.MEDIA_TYPE_RADIO_STATION else if (playable) MediaMetadata.MEDIA_TYPE_MUSIC else MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
+            .setArtworkUri(cover?.let(CoverProvider::uri) ?: station?.let(CoverProvider::stationUri) ?: icon?.let(::iconUri))
             .setExtras(extras())
             .build(),
     ).build()
@@ -272,6 +304,7 @@ class AutoCallback(private val context: Context, private val scope: CoroutineSco
         const val LOAD_TIMEOUT_MS = 8_000L
         /** Längeres zeigt das Auto nicht, es würde nur die Antwort vergrößern. */
         const val MAX_TEXT = 120
+        const val MAX_STATIONS = 10
         const val CHANGE_DELAY_MS = 500L
     }
 }

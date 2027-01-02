@@ -24,6 +24,8 @@ data class AutoEntry(
     val group: UiText? = null,
     /** Titel, dessen Cover gezeigt wird. */
     val cover: Long? = null,
+    /** Kennung des Senders, dessen Bild gezeigt wird. */
+    val station: String? = null,
     @get:DrawableRes val icon: Int? = null,
     /** Ob der Inhalt des Ordners als Kacheln mit Cover erscheint statt als Liste. */
     val grid: Boolean = false,

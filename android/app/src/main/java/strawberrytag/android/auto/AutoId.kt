@@ -10,6 +10,10 @@ object AutoId {
     const val START = "start"
     const val MUSIC = "music"
     const val WORKS = "works"
+    const val RADIO = "radio"
+
+    /** Ein Sender aus den Favoriten. */
+    const val STATION = "station"
 
     /** Alle Einträge einer Art, z. B. `list/albums`; bei langen Listen folgen Buchstabe und Teil. */
     const val LIST = "list"
