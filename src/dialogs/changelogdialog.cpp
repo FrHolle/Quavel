@@ -78,11 +78,23 @@ QString ChangelogDialog::ToHtml(const QString &changelog) {
   const QStringList lines = changelog.split(u'\n');
   // The first lines are the title of the file.
   bool in_versions = false;
-  for (const QString &line : lines) {
+  // Old versions have no colon after the date.
+  const auto is_version = [](const QString &line) {
+    const QString text = line.trimmed();
+    return !line.startsWith(u' ') && !line.startsWith(u'\t') && (text.endsWith(u':') || text.endsWith(u')'));
+  };
+
+  for (qsizetype i = 0; i < lines.count(); ++i) {
+    const QString &line = lines[i];
     const QString text = line.trimmed();
     const bool indented = line.startsWith(u' ') || line.startsWith(u'\t');
-    // Old versions have no colon after the date.
-    const bool version = !indented && (text.endsWith(u':') || text.endsWith(u')'));
+    const bool version = is_version(line);
+    // A line right above a version is its headline.
+    if (!indented && !version && !text.isEmpty() && i + 1 < lines.count() && is_version(lines[i + 1])) {
+      finish_list();
+      html += "<h2>"_L1 + text.toHtmlEscaped() + "</h2>"_L1;
+      continue;
+    }
     if (version) in_versions = true;
     if (!in_versions || text.isEmpty()) continue;
 

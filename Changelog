@@ -2,18 +2,21 @@ Strawberry Music Player
 =======================
 Changelog
 
+Sync with your devices and your server
 Quavel 5.6.5 (unreleased):
 
-  Enhancements:
+  Added:
     * Ratings and play counts can be synced with other devices through the sync folder. The newest rating counts, the plays of all devices are added up. Off by default, and a preview shows what would change before anything is synced
     * Playlists with a star can be synced too. Changes of several devices are put together, and when one is deleted it is asked whether only here or on all devices. Removed playlists can be brought back in the settings
     * Changed tags can be offered to other devices through the sync folder, in both directions and without copying music files. Changes of other devices are listed under Tools, with the values here and there, and go into the tag table only after a decision. When a field was changed on several devices nothing is chosen in advance. Off by default, covers are not synced
     * Songs of your own server with a Subsonic interface or Jellyfin can be synced with it: listening positions of audiobooks, ratings and playlists, with a Subsonic interface favorites and the queue too. Each one has its own switch in the settings of the server, all are off by default, and a preview comes first
     * Songs of your own server can be rated in the playlist. If the server only has whole stars, it gets a half star rounded up, here it is kept
     * Playlists of your own server can be opened, changed, renamed and deleted. Changes made elsewhere meanwhile are kept, and a deleted playlist can be restored for 30 days
+
+  Changed:
     * The play count and the last played time of songs from your own server are shown as the server has them
 
-  Bugfixes:
+  Fixed:
     * The next track always starts after seeking close to the end of a track, in rare cases playback stopped at the end of the track, and the program could hang
     * Animated covers keep their animation when album covers are downloaded from a server or streaming service, before they were saved as a still image, and GIF covers were missing
     * A missing file is reported in plain words, and playback stops when the folder of a track is missing, like when a drive is not mounted, instead of skipping through all its tracks
@@ -24,14 +27,13 @@ Quavel 5.6.5 (unreleased):
     * Played songs are reported to a server with a Subsonic interface later when it can't be reached, and not twice when only its answer got lost
     * The note about the passphrase on the sync page is only shown when encryption is chosen
 
+Web radio, new widgets and sync
 Quavel Android 1.1.0 (unreleased):
 
-  Enhancements:
+  Added:
     * Web radio: the new tab "Radio" finds stations by name, country and keyword, keeps favorites and your own addresses, and imports and exports them as M3U. MP3, AAC, Ogg and HLS are played, encrypted connections only, and the current title is shown when the station sends it
     * Favorite stations appear in Android Auto, and the stations of your own server are listed in the tab "Radio"
     * Radio stations can be included when the settings are exported. The app asks first, as your own addresses may contain access keys
-    * The settings have a new category "Streaming" for web radio and your own server
-    * Long titles scroll through once in the widgets and then rest to save battery, the next title scrolls again
     * There are three more widgets with an analyzer between the artist and the buttons: opaque, translucent and transparent. It pauses when the music stops or the screen is off
     * Three widgets show only the analyzer, in the style chosen in the settings
     * There is a widget for a whole home screen page with a large cover, title, analyzer and buttons
@@ -45,9 +47,13 @@ Quavel Android 1.1.0 (unreleased):
     * Playlists of your own server can be sorted, renamed and deleted, a deleted one can be restored for 30 days
     * Your own server appears in Android Auto, together with the radio favorites in one tab if there are any
     * Servers without token login can be used too. The password itself is then sent over the encrypted connection, and the app says so
+
+  Changed:
+    * The settings have a new category "Streaming" for web radio and your own server
+    * Long titles scroll through once in the widgets and then rest to save battery, the next title scrolls again
     * The tag editor says when a field has several values, as changing it replaces all of them
 
-  Bugfixes:
+  Fixed:
     * Animated AVIF covers keep playing instead of stopping after a while
     * Damaged or very large files in the sync folder and covers are handled more robustly
     * Played songs are not reported twice to your own server when only its answer got lost

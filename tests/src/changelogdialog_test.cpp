@@ -36,6 +36,9 @@ TEST(ChangelogDialogTest, ToHtml) {
   EXPECT_EQ(u"<h3>Quavel 2.0.0 (unreleased)</h3><p><b>Bugfixes</b></p><ul><li>First &lt;b&gt;change&lt;/b&gt; continued &amp; more</li><li>Second change</li></ul><h3>Version 1.0.0</h3><p>Some text.</p><h3>Version 0.9.0 (2021.01.01)</h3><ul><li>Old change</li></ul>"_s, ChangelogDialog::ToHtml(changelog));
   EXPECT_TRUE(ChangelogDialog::ToHtml(QString()).isEmpty());
 
+  const QString headlines = u"Changelog\n\nFirst headline\nQuavel 2.0.0 (unreleased):\n\n  Added:\n    * New\n\nSecond headline\nQuavel 1.0.0:\n\n    * Old\n"_s;
+  EXPECT_EQ(u"<h2>First headline</h2><h3>Quavel 2.0.0 (unreleased)</h3><p><b>Added</b></p><ul><li>New</li></ul><h2>Second headline</h2><h3>Quavel 1.0.0</h3><ul><li>Old</li></ul>"_s, ChangelogDialog::ToHtml(headlines));
+
 }
 
 // The file is part of the program, and every change in it is shown.
@@ -50,7 +53,7 @@ TEST(ChangelogDialogTest, ShowsChangelog) {
   ChangelogDialog dialog;
   const QTextBrowser *text = dialog.findChild<QTextBrowser*>();
   ASSERT_TRUE(text);
-  EXPECT_TRUE(text->toPlainText().startsWith("Quavel "_L1));
+  EXPECT_TRUE(text->toPlainText().contains("Quavel "_L1));
   EXPECT_TRUE(text->isReadOnly());
 
 }
