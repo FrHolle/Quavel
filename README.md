@@ -39,7 +39,7 @@ The desktop version is an unofficial fork of the music player [Strawberry](https
   ([how to read them](docs/spektrogramm-und-moodbar.md), in German).
 - **Covers that move.** AVIF and JPEG XL covers, and animated ones (GIF, PNG, WebP, AVIF, JPEG XL), on the desktop and on Android.
 - **Lyrics come along.** Converting music to another format keeps the embedded lyrics, synced ones too.
-- **No proprietary services needed.** Desktop and Android app work without them and without an account; the Android app needs no
+- **Runs without proprietary services too.** Desktop and Android app work without them and without an account; the Android app needs no
   vendor services on the phone.
 
 ### Also on board
@@ -123,7 +123,7 @@ Die Desktop-Version ist ein inoffizieller Fork des Musikplayers [Strawberry](htt
   ([so liest man sie](docs/spektrogramm-und-moodbar.md)).
 - **Cover, die sich bewegen.** Cover in AVIF und JPEG XL, auch animierte (GIF, PNG, WebP, AVIF, JPEG XL), am Desktop und in Android.
 - **Lyrics kommen mit.** Beim Umwandeln in ein anderes Format bleiben die eingebetteten Lyrics erhalten, auch synchronisierte.
-- **Ohne proprietäre Dienste.** Desktop-Programm und Android-App laufen ohne sie und ohne Konto; die Android-App braucht keine
+- **Läuft auch ohne proprietäre Dienste.** Desktop-Programm und Android-App laufen ohne sie und ohne Konto; die Android-App braucht keine
   Herstellerdienste auf dem Handy.
 
 ### Außerdem dabei
