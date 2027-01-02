@@ -35,6 +35,7 @@
 #include "subsonicbaserequest.h"
 
 class QNetworkReply;
+class QTimer;
 class NetworkAccessManager;
 class SubsonicService;
 class SubsonicUrlHandler;
@@ -49,20 +50,27 @@ class SubsonicScrobbleRequest : public SubsonicBaseRequest {
   void CreateScrobbleRequest(const QString &song_id, const bool submission, const QDateTime &start_time);
 
  private Q_SLOTS:
-  void ScrobbleReplyReceived(QNetworkReply *reply);
+  void SendRetries();
 
  private:
   struct Request {
-    explicit Request() : submission(false), time_ms(0) {}
+    explicit Request() : submission(false), time_ms(0), attempts(0), unclear(false) {}
     // subsonic song id
     QString song_id;
     // submission: true=Submission, false=NowPlaying
     bool submission;
     // song start time
     qint64 time_ms;
+    int attempts;
+    // Whether the server could have counted it already.
+    bool unclear;
   };
 
   void FlushScrobbleRequests();
+  // Sends it again later, after a limited number of attempts it's dropped.
+  void Retry(const Request &request);
+  void CheckAndSend(const Request &request);
+  void ScrobbleReplyReceived(QNetworkReply *reply, const Request &request);
   void FinishCheck();
 
   void Error(const QString &error, const QVariant &debug = QVariant()) override;
@@ -73,6 +81,9 @@ class SubsonicScrobbleRequest : public SubsonicBaseRequest {
   QQueue<Request> scrobble_requests_queue_;
 
   int scrobble_requests_active_;
+
+  QList<Request> retries_;
+  QTimer *timer_retry_;
 
   QStringList errors_;
   QList<QNetworkReply*> replies_;

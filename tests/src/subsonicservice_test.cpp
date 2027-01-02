@@ -17,11 +17,14 @@
  *
  */
 
+#include <algorithm>
 #include <memory>
+#include <utility>
 
 #include "gtest_include.h"
 
 #include <QCoreApplication>
+#include <QDateTime>
 #include <QElapsedTimer>
 #include <QEventLoop>
 #include <QString>
@@ -55,6 +58,10 @@
 #include "credentialsmanager/credentialsreply.h"
 #include "constants/subsonicsettings.h"
 #include "subsonic/subsonicservice.h"
+#include "serversync/serversync.h"
+#include "serversync/serversyncapi.h"
+#include "serversync/serversyncplan.h"
+#include "recordingserver.h"
 
 using std::make_shared;
 using namespace Qt::Literals::StringLiterals;
@@ -721,6 +728,131 @@ TEST_F(SubsonicServiceTest, SongWithoutTitleIsAnError) {
   server.set_omitted_song_fields(QStringList() << u"title"_s);
 
   EXPECT_EQ(-1, RefreshFromServer(&*service_, credentials_manager_, server));
+
+}
+
+// Runs the requests of the sync against a server.
+class SubsonicSyncRequestTest : public SubsonicServiceTest {
+ protected:
+  void Connect(const RecordingServer &server) {
+    Settings s;
+    s.beginGroup(SubsonicSettings::kSettingsGroup);
+    s.setValue(SubsonicSettings::kUrl, server.url());
+    s.endGroup();
+    ASSERT_TRUE(WaitForCredentialsReply(credentials_manager_->SavePasswordAsync(QLatin1String(SubsonicSettings::kCredentialsService), u"secret"_s)));
+    service_->ReloadSettings();
+    ASSERT_TRUE(WaitForPassword());
+  }
+  void TearDown() override {
+    EXPECT_TRUE(WaitForCredentialsReply(credentials_manager_->DeletePasswordAsync(QLatin1String(SubsonicSettings::kCredentialsService))));
+    SubsonicServiceTest::TearDown();
+  }
+  template<typename Call>
+  static ServerSyncApi::Result Wait(const Call &call) {
+    bool finished = false;
+    ServerSyncApi::Result result;
+    call([&finished, &result](const ServerSyncApi::Result &r) { result = r; finished = true; });
+    QElapsedTimer timer;
+    timer.start();
+    while (!finished && timer.elapsed() < 10000) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+    EXPECT_TRUE(finished);
+    return result;
+  }
+  static std::pair<int, QByteArray> Ok(const QByteArray &content = QByteArray()) {
+    return {200, R"({"subsonic-response":{"status":"ok")" + (content.isEmpty() ? QByteArray() : "," + content) + "}}"};
+  }
+};
+
+TEST_F(SubsonicSyncRequestTest, PositionHasTheTimeOfListening) {
+
+  RecordingServer server([](const RecordingServer::Request&) { return Ok(); });
+  Connect(server);
+  ServerSyncApi *api = service_->server_sync()->api();
+  ASSERT_TRUE(api->Ready());
+  EXPECT_TRUE(Wait([api](const ServerSyncApi::Done &done) { api->SetPosition(u"1 & 2"_s, 65000, 1798900000123, done); }).ok);
+  ASSERT_EQ(server.requests(), QStringList{u"GET /rest/createBookmark.view"_s});
+  const QUrlQuery query = server.all()[0].query;
+  EXPECT_EQ(query.queryItemValue(u"id"_s, QUrl::FullyDecoded), u"1 & 2"_s);
+  EXPECT_EQ(query.queryItemValue(u"position"_s), u"65000"_s);
+  EXPECT_EQ(query.queryItemValue(u"comment"_s, QUrl::FullyDecoded), u"Quavel 2027-01-02T14:26:40.123Z @65000"_s);
+
+}
+
+TEST_F(SubsonicSyncRequestTest, LongQueueIsSentInTheBody) {
+
+  RecordingServer server([](const RecordingServer::Request &request) {
+    return request.path.contains("getOpenSubsonicExtensions"_L1) ? Ok(R"("openSubsonicExtensions":[{"name":"indexBasedQueue","versions":[1]}])") : Ok();
+  });
+  Connect(server);
+  ServerSyncApi *api = service_->server_sync()->api();
+  QStringList song_ids;
+  for (int i = 0; i < 500; ++i) song_ids << QStringLiteral("song-%1").arg(i);
+  const ServerSyncPlan::Queue queue = ServerSyncPlan::CutQueue(song_ids, 3, 5000, 1798900000000);
+  EXPECT_TRUE(Wait([api, &queue](const ServerSyncApi::Done &done) { api->SaveQueue(queue, done); }).ok);
+  ASSERT_EQ(server.requests(), (QStringList{u"GET /rest/getOpenSubsonicExtensions.view"_s, u"POST /rest/savePlayQueueByIndex.view"_s}));
+  EXPECT_TRUE(server.all()[1].query.isEmpty());
+  const QUrlQuery body(QString::fromLatin1(server.all()[1].body));
+  EXPECT_EQ(body.allQueryItemValues(u"id"_s).count(), 500);
+  EXPECT_EQ(body.queryItemValue(u"currentIndex"_s), u"3"_s);
+  EXPECT_FALSE(body.queryItemValue(u"u"_s).isEmpty());
+
+}
+
+TEST_F(SubsonicSyncRequestTest, LargePlaylistIsReplacedWithoutLosingSongs) {
+
+  // Behaves like a server, the additions come after the removals of a request.
+  QStringList songs;
+  for (int i = 0; i < 450; ++i) songs << QString::number(i);
+  RecordingServer server([&songs](const RecordingServer::Request &request) {
+    const QUrlQuery query = request.method == "POST"_L1 ? QUrlQuery(QString::fromLatin1(request.body)) : request.query;
+    if (request.path.contains("getPlaylist"_L1)) {
+      QJsonArray entries;
+      for (const QString &song_id : std::as_const(songs)) entries.append(QJsonObject{{u"id"_s, song_id}});
+      return Ok("\"playlist\":{\"entry\":" + QJsonDocument(entries).toJson(QJsonDocument::Compact) + "}");
+    }
+    const QStringList removed = query.allQueryItemValues(u"songIndexToRemove"_s);
+    for (const QString &index : removed) songs.removeAt(index.toInt());
+    songs << query.allQueryItemValues(u"songIdToAdd"_s);
+    return Ok();
+  });
+  Connect(server);
+  ServerSyncApi *api = service_->server_sync()->api();
+  ServerSyncApi::PlaylistSongs current;
+  EXPECT_TRUE(Wait([api, &current](const ServerSyncApi::Done &done) { api->GetPlaylist(u"p"_s, [&current, done](const ServerSyncApi::Result &result, const ServerSyncApi::PlaylistSongs &playlist) { current = playlist; done(result); }); }).ok);
+  QStringList target = current.song_ids();
+  ASSERT_EQ(target.count(), 450);
+  std::reverse(target.begin(), target.end());
+  EXPECT_TRUE(Wait([api, &current, &target](const ServerSyncApi::Done &done) { api->ChangePlaylist(u"p"_s, current, target, done); }).ok);
+  EXPECT_EQ(songs, target);
+
+}
+
+TEST_F(SubsonicSyncRequestTest, ErrorsHaveNoLogin) {
+
+  RecordingServer server([](const RecordingServer::Request&) { return std::pair<int, QByteArray>{0, QByteArray()}; });
+  Connect(server);
+  ServerSyncApi *api = service_->server_sync()->api();
+  const ServerSyncApi::Result result = Wait([api](const ServerSyncApi::Done &done) { api->SetRating(u"1"_s, 1.0F, done); });
+  EXPECT_FALSE(result.ok);
+  // The connection was closed after the request was sent.
+  EXPECT_TRUE(result.unclear);
+  EXPECT_FALSE(result.error.contains(u"127.0.0.1"_s));
+  EXPECT_FALSE(result.error.contains(u"user"_s));
+
+}
+
+TEST_F(SubsonicSyncRequestTest, UnclearScrobbleIsCheckedNotRepeated) {
+
+  RecordingServer server([](const RecordingServer::Request &request) {
+    if (request.path.contains("scrobble"_L1)) return std::pair<int, QByteArray>{0, QByteArray()};
+    return Ok(R"("song":{"id":"1","played":"2027-01-02T14:26:40Z"})");
+  });
+  Connect(server);
+  service_->Scrobble(u"1"_s, true, QDateTime::fromMSecsSinceEpoch(1798900000000));
+  QElapsedTimer timer;
+  timer.start();
+  while (timer.elapsed() < 10000 && !server.requests().contains(u"GET /rest/getSong.view"_s)) QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+  EXPECT_EQ(server.requests().last(), u"GET /rest/getSong.view"_s);
 
 }
 

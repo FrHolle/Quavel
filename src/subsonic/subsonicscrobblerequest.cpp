@@ -28,10 +28,16 @@
 #include <QJsonObject>
 #include <QJsonArray>
 #include <QJsonValue>
+#include <QNetworkReply>
+#include <QNetworkRequest>
+#include <QTimer>
 
 #include "includes/shared_ptr.h"
 #include "core/logging.h"
 #include "core/networkaccessmanager.h"
+#include "serversync/serversync.h"
+#include "serversync/serversyncplan.h"
+#include "serversync/subsonicsyncapi.h"
 #include "subsonicservice.h"
 #include "subsonicbaserequest.h"
 #include "subsonicscrobblerequest.h"
@@ -40,13 +46,22 @@ using namespace Qt::Literals::StringLiterals;
 
 namespace {
 constexpr int kMaxConcurrentScrobbleRequests = 3;
+constexpr int kRetryMsec = 60000;
+constexpr int kMaxAttempts = 30;
 }
 
 SubsonicScrobbleRequest::SubsonicScrobbleRequest(SubsonicService *service, SubsonicUrlHandler *url_handler, const SharedPtr<NetworkAccessManager> network, QObject *parent)
     : SubsonicBaseRequest(service, network, parent),
       service_(service),
       url_handler_(url_handler),
-      scrobble_requests_active_(0) {}
+      scrobble_requests_active_(0),
+      timer_retry_(new QTimer(this)) {
+
+  timer_retry_->setSingleShot(true);
+  timer_retry_->setInterval(kRetryMsec);
+  QObject::connect(timer_retry_, &QTimer::timeout, this, &SubsonicScrobbleRequest::SendRetries);
+
+}
 
 SubsonicScrobbleRequest::~SubsonicScrobbleRequest() {
 
@@ -74,7 +89,7 @@ void SubsonicScrobbleRequest::FlushScrobbleRequests() {
 
   while (!scrobble_requests_queue_.isEmpty() && scrobble_requests_active_ < kMaxConcurrentScrobbleRequests) {
 
-    Request request = scrobble_requests_queue_.dequeue();
+    const Request request = scrobble_requests_queue_.dequeue();
     ++scrobble_requests_active_;
 
     ParamList params = ParamList() << Param(u"id"_s, request.song_id)
@@ -83,13 +98,13 @@ void SubsonicScrobbleRequest::FlushScrobbleRequests() {
 
     QNetworkReply *reply = CreateGetRequest(u"scrobble"_s, params);
     replies_ << reply;
-    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply]() { ScrobbleReplyReceived(reply); });
+    QObject::connect(reply, &QNetworkReply::finished, this, [this, reply, request]() { ScrobbleReplyReceived(reply, request); });
 
   }
 
 }
 
-void SubsonicScrobbleRequest::ScrobbleReplyReceived(QNetworkReply *reply) {
+void SubsonicScrobbleRequest::ScrobbleReplyReceived(QNetworkReply *reply, const Request &request) {
 
   if (!replies_.contains(reply)) return;
   replies_.removeAll(reply);
@@ -98,21 +113,56 @@ void SubsonicScrobbleRequest::ScrobbleReplyReceived(QNetworkReply *reply) {
 
   --scrobble_requests_active_;
 
-  // "subsonic-response" is empty on success, but some keys like status, version, or type might be present.
-  // Therefore, we can only check for errors.
-
-  const JsonObjectResult json_object_result = ParseJsonObject(reply);
-  if (!json_object_result.success()) {
-    Error(json_object_result.error_message);
-    FinishCheck();
-    return;
-  }
-  const QJsonObject &json_object = json_object_result.json_object;
-  if (json_object.isEmpty()) {
+  QJsonObject json_object;
+  const ServerSyncApi::Result result = SubsonicSyncApi::ParseReply(reply->error(), reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt(), reply->readAll(), &json_object);
+  if (result.ok) {
     FinishCheck();
     return;
   }
 
+  Error(result.error);
+
+  // What's playing now isn't interesting anymore later, and an answer with an error wouldn't be different the next time.
+  if (!request.submission || (!result.unclear && result.code != -1)) return;
+
+  if (!result.unclear) {
+    Retry(request);
+    return;
+  }
+
+  CheckAndSend(request);
+
+}
+
+void SubsonicScrobbleRequest::CheckAndSend(const Request &request) {
+
+  // The server can have counted it without the answer arriving here, so it's only sent again if the server doesn't have the play.
+  service_->server_sync()->api()->GetSong(request.song_id, [this, request](const ServerSyncApi::Result &result, const ServerSyncApi::SongInfo &info) {
+    Request retry = request;
+    retry.unclear = !result.ok;
+    if (result.ok ? !ServerSyncPlan::WasCounted(info.played_ms, request.time_ms) : (result.code == -1 || result.unclear)) Retry(retry);
+  });
+
+}
+
+void SubsonicScrobbleRequest::Retry(const Request &request) {
+
+  if (request.attempts >= kMaxAttempts) return;
+  Request retry = request;
+  ++retry.attempts;
+  retries_ << retry;
+  if (!timer_retry_->isActive()) timer_retry_->start();
+
+}
+
+void SubsonicScrobbleRequest::SendRetries() {
+
+  const QList<Request> retries = retries_;
+  retries_.clear();
+  for (const Request &request : retries) {
+    if (request.unclear) CheckAndSend(request);
+    else scrobble_requests_queue_.enqueue(request);
+  }
   FinishCheck();
 
 }
