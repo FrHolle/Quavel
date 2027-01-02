@@ -2,6 +2,12 @@ Strawberry Music Player
 =======================
 Changelog
 
+Readable on any desktop
+Unreleased:
+
+  Fixed:
+    * Mini player: title, artist and album have an outline when the background is see-through, and are white when it is fully transparent. With a light theme they were black with a black shadow and hard to read
+
 Back on Windows
 Quavel 5.7.1 (2027.01.02):
 

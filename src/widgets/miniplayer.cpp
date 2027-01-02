@@ -47,7 +47,7 @@
 #include <QEnterEvent>
 #include <QEvent>
 #include <QTimer>
-#include <QGraphicsDropShadowEffect>
+#include <QGraphicsEffect>
 #include <QContextMenuEvent>
 #include <QMouseEvent>
 #include <QPaintEvent>
@@ -101,6 +101,36 @@ class ElidedLabel : public QLabel {
     setToolTip(text == full_text_ ? QString() : Utilities::PlainTextForRichWidget(full_text_));
   }
   QString full_text_;
+};
+
+// Draws an outline in the opposite brightness around the text, so it stays readable on any desktop.
+class TextOutlineEffect : public QGraphicsEffect {
+ public:
+  explicit TextOutlineEffect(QWidget *widget) : QGraphicsEffect(widget), widget_(widget) {}
+
+  QRectF boundingRectFor(const QRectF &rect) const override { return rect.adjusted(-2, -2, 2, 2); }
+
+ protected:
+  void draw(QPainter *painter) override {
+    QPoint offset;
+    const QPixmap source = sourcePixmap(Qt::LogicalCoordinates, &offset, QGraphicsEffect::PadToEffectiveBoundingRect);
+    if (source.isNull()) return;
+    QPixmap outline = source;
+    {
+      QPainter p(&outline);
+      p.setCompositionMode(QPainter::CompositionMode_SourceIn);
+      p.fillRect(QRectF(QPointF(0, 0), outline.deviceIndependentSize()), widget_->palette().color(QPalette::WindowText).lightness() < 128 ? Qt::white : Qt::black);
+    }
+    for (int x = -1; x <= 1; ++x) {
+      for (int y = -1; y <= 1; ++y) {
+        if (x != 0 || y != 0) painter->drawPixmap(offset + QPoint(x, y), outline);
+      }
+    }
+    painter->drawPixmap(offset, source);
+  }
+
+ private:
+  QWidget *widget_;
 };
 
 }  // namespace
@@ -480,13 +510,16 @@ void MiniPlayer::SetBackgroundOpacity(const int opacity) {
   setPalette(p);
   lyrics_widget_->SetBackgroundOpacity(opacity);
 
-  // On a see-through background a shadow keeps the title, artist and album readable on any desktop.
+  // Without a background the theme's text color can't be relied on, a light theme would put black text onto a dark desktop.
+  QPalette text_palette;
+  if (opacity <= 0) {
+    text_palette.setColor(QPalette::WindowText, Qt::white);
+  }
+  text_widget_->setPalette(text_palette);
+
+  // On a see-through background an outline keeps the title, artist and album readable on any desktop.
   if (opacity < 100) {
-    QGraphicsDropShadowEffect *shadow = new QGraphicsDropShadowEffect(text_widget_);
-    shadow->setBlurRadius(6);
-    shadow->setOffset(1, 1);
-    shadow->setColor(QColor(0, 0, 0, 220));
-    text_widget_->setGraphicsEffect(shadow);
+    text_widget_->setGraphicsEffect(new TextOutlineEffect(text_widget_));
   }
   else {
     text_widget_->setGraphicsEffect(nullptr);
