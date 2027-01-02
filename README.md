@@ -37,11 +37,15 @@ The desktop version is an unofficial fork of the music player [Strawberry](https
   the current track with [Quavel Noten](https://github.com/FrHolle/Quavel-Noten) (Linux and Android).
 - **Analyzers in the colors of the song.** All analyzers, the spectrogram included, can follow the moodbar of the playing track
   ([how to read them](docs/spektrogramm-und-moodbar.md), in German).
+- **Covers that move.** AVIF and JPEG XL covers, and animated ones (GIF, PNG, WebP, AVIF, JPEG XL), on the desktop and on Android.
+- **Lyrics come along.** Converting music to another format keeps the embedded lyrics, synced ones too.
+- **No proprietary services needed.** Desktop and Android app work without them and without an account; the Android app needs no
+  vendor services on the phone.
 
 ### Also on board
 
-**Desktop:** undo of the last save, search on Discogs, export as CSV, HTML or with your own templates, AVIF and JPEG XL covers,
-lyrics kept when converting music (synced ones too), mini player with a spinning cover, portable mode, import from Strawberry or
+**Desktop:** undo of the last save, search on Discogs, export as CSV, HTML or with your own templates,
+mini player with a spinning cover, portable mode, import from Strawberry or
 Clementine.
 
 **Android** (11 or newer): analyzer in the cover, home screen widgets, player on the lock screen, Android Auto with search and voice
@@ -117,11 +121,15 @@ Die Desktop-Version ist ein inoffizieller Fork des Musikplayers [Strawberry](htt
   oder Tabs zum laufenden Titel mit [Quavel Noten](https://github.com/FrHolle/Quavel-Noten) (Linux und Android).
 - **Analyzer in den Farben des Titels.** Alle Analyzer, auch das Spektrogramm, können der Moodbar des laufenden Titels folgen
   ([so liest man sie](docs/spektrogramm-und-moodbar.md)).
+- **Cover, die sich bewegen.** Cover in AVIF und JPEG XL, auch animierte (GIF, PNG, WebP, AVIF, JPEG XL), am Desktop und in Android.
+- **Lyrics kommen mit.** Beim Umwandeln in ein anderes Format bleiben die eingebetteten Lyrics erhalten, auch synchronisierte.
+- **Ohne proprietäre Dienste.** Desktop-Programm und Android-App laufen ohne sie und ohne Konto; die Android-App braucht keine
+  Herstellerdienste auf dem Handy.
 
 ### Außerdem dabei
 
-**Desktop:** Zurücknehmen des letzten Speicherns, Suche bei Discogs, Export als CSV, HTML oder mit eigenen Vorlagen, Cover in
-AVIF und JPEG XL, Lyrics bleiben beim Umwandeln erhalten (auch synchronisierte), Miniplayer mit rotierendem Cover,
+**Desktop:** Zurücknehmen des letzten Speicherns, Suche bei Discogs, Export als CSV, HTML oder mit eigenen Vorlagen,
+Miniplayer mit rotierendem Cover,
 Portable-Modus, Import aus Strawberry oder Clementine.
 
 **Android** (ab 11): Analyzer im Cover, Widgets für den Startbildschirm, Player über dem Sperrbildschirm, Android Auto mit Suche und
