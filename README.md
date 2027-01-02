@@ -14,7 +14,7 @@
 
 ## English
 
-Quavel (formerly Tonwerk and Strawberrytag) is an **unofficial fork** of the music player
+Quavel is an **unofficial fork** of the music player
 [Strawberry](https://github.com/strawberrymusicplayer/strawberry).
 With Strawberry you play and organize your music; with Quavel you can also clean up its tags in bulk,
 without switching to a separate tag editor, on Linux too.
@@ -153,7 +153,7 @@ for your own collection only.
 
 ## Deutsch
 
-Quavel (früher Tonwerk und Strawberrytag) ist ein **inoffizieller Fork** des Musikplayers
+Quavel ist ein **inoffizieller Fork** des Musikplayers
 [Strawberry](https://github.com/strawberrymusicplayer/strawberry).
 Mit Strawberry hört und verwaltet man seine Musik, mit Quavel bringt man zusätzlich die Tags in großen Mengen
 in Ordnung, ohne in ein separates Tag-Programm zu wechseln, auch unter Linux.

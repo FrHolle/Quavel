@@ -6,7 +6,7 @@ Inhalt: 1 Zusammenfassung · 2 Zielgruppe · 3 Funktionen · 4 Querschnitt · 5 
 
 ## 1. Zusammenfassung
 
-Quavel (früher Tonwerk und Strawberrytag) ist ein inoffizieller Fork des Musikplayers Strawberry. Er ergänzt
+Quavel ist ein inoffizieller Fork des Musikplayers Strawberry. Er ergänzt
 Tag-Werkzeuge direkt in der Musikverwaltung: Tabellen-Massenbearbeitung, Konverter, Aktionen,
 Online-Tag-Quellen, Export und einen Portable-Modus. Die Bearbeitung läuft über den vorhandenen
 Tag-Leser (TagLib), die Änderungen werden vor dem Speichern angezeigt und sind rückgängig machbar.
@@ -399,7 +399,7 @@ Sammlung. KDSingleApplication (MIT) liegt bei.
 
 ## 7. Herkunft und Upstream
 
-Quavel hieß bis 4.9.0 Strawberrytag und bis 4.11.1 Tonwerk. Der Import der Einstellungen stammt aus dem Fork Akousma (3.9).
+Der Import der Einstellungen stammt aus dem Fork Akousma (3.9).
 
 Upstream-Status: PR 1–9 liegen als Branches `pr/01-…` bis
 `pr/09-…` auf `origin`. Für den Cover-Formate-PR A gibt es keinen eigenen Branch
@@ -561,7 +561,7 @@ startet pausiert. Angefangene Hörwerke, deren Dateien fehlen, stehen ausgegraut
 
 #### Quavel 5.0.0
 
-Linux und Windows. Neuer Name, bisher Tonwerk.
+Linux und Windows.
 
 - Bereich „Hörwerke“ mit „Weiterhören“, Rückfrage vor dem Fortsetzen, Geschwindigkeit je Werk, Einstellungsseite und
   „Album behandeln als“ (`src/resume/`). Überwiegend gesprochene Alben gehören ganz zum Hörwerk.
@@ -594,7 +594,7 @@ Versionsnummern (`vX.Y.Z`). Der Windows-Installer nutzt einen eigenen Ordner und
 
 #### Tonwerk 1.2.31-tag4.9.0
 
-Linux und Windows. Neuer Name, bisher Strawberrytag.
+Linux und Windows.
 
 - Tag-Tabelle: Formatfunktionen wie `$if` und `$num`, Ordner ohne Bibliothek öffnen, Wiedergabeliste oder M3U8 aus den
   Dateien, Export mit eigenen Vorlagen.
