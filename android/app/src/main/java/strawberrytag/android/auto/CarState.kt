@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
 import strawberrytag.android.playback.ForeignControllers
 
@@ -17,28 +18,34 @@ class CarState(private val context: Context, private val scope: CoroutineScope) 
     var connected = false
         private set
 
+    /** Mehrere Meldungen kurz hintereinander führen zu einer Abfrage. */
+    private val queries = Channel<Unit>(Channel.CONFLATED)
     private val receiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) = query()
+        override fun onReceive(context: Context, intent: Intent) {
+            queries.trySend(Unit)
+        }
     }
 
     fun start() {
         // Kommt von der Android-Auto-App, deshalb exportiert; der Inhalt zählt nicht, der Stand wird danach abgefragt.
         ContextCompat.registerReceiver(context, receiver, IntentFilter(ACTION_UPDATED), ContextCompat.RECEIVER_EXPORTED)
-        query()
+        queries.trySend(Unit)
+        scope.launch(Dispatchers.IO) { for (next in queries) query() }
     }
 
-    fun stop() = context.unregisterReceiver(receiver)
+    fun stop() {
+        context.unregisterReceiver(receiver)
+        queries.close()
+    }
 
     private fun query() {
-        scope.launch(Dispatchers.IO) {
-            connected = runCatching {
-                // Nur die Android-Auto-App darf hier antworten.
-                if (context.packageManager.resolveContentProvider(AUTHORITY, 0)?.packageName != ForeignControllers.ANDROID_AUTO) return@runCatching false
-                context.contentResolver.query(PROVIDER, arrayOf(COLUMN), null, null, null)?.use { c ->
-                    c.moveToFirst() && c.getInt(c.getColumnIndexOrThrow(COLUMN)) != NOT_CONNECTED
-                }
-            }.getOrNull() ?: false
-        }
+        connected = runCatching {
+            // Nur die Android-Auto-App darf hier antworten.
+            if (context.packageManager.resolveContentProvider(AUTHORITY, 0)?.packageName != ForeignControllers.ANDROID_AUTO) return@runCatching false
+            context.contentResolver.query(PROVIDER, arrayOf(COLUMN), null, null, null)?.use { c ->
+                c.moveToFirst() && c.getInt(c.getColumnIndexOrThrow(COLUMN)) != NOT_CONNECTED
+            }
+        }.getOrNull() ?: false
     }
 
     private companion object {
