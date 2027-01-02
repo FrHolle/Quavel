@@ -744,4 +744,12 @@
     <string name="auto_loading">Musik wird eingelesen …</string>
     <string name="auto_empty">Nichts gefunden</string>
     <string name="auto_not_found">Das gibt es in der Bibliothek nicht mehr.</string>
+
+    <!-- Webradio -->
+    <string name="radio_title">Radio</string>
+    <string name="radio_settings_streaming">Streaming</string>
+    <string name="radio_settings_server_state">Eigener Server: %1$s</string>
+    <string name="radio_settings_hint">Sender und Favoriten stehen in der Bibliothek unter „Radio“. Die Suche geht an das freie Senderverzeichnis radio-browser.info; es erfährt Suchbegriffe und IP-Adresse. Vor der ersten Suche oder Wiedergabe gibt es keinen Abruf.</string>
+    <string name="radio_settings_report">Gestartete Sender melden</string>
+    <string name="radio_settings_report_hint">radio-browser.info zählt damit, wie oft ein Sender aus dem Verzeichnis gestartet wird. Eigene Adressen und Sender des eigenen Servers werden nie gemeldet.</string>
 </resources>

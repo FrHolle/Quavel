@@ -14,6 +14,7 @@ import strawberrytag.android.TextException
 import strawberrytag.android.analyzer.AnalyzerStyle
 import strawberrytag.android.playback.ReplayGainMode
 import strawberrytag.android.playback.ReplayGainSettings
+import strawberrytag.android.radio.RadioSettings
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.ResumeRecord
@@ -67,6 +68,7 @@ object SettingsTransfer {
             "cover_colors" to bool,
             ReplayGainSettings.KEY_MODE to text { key -> key.takeIf { k -> ReplayGainMode.entries.any { it.key == k } } },
             ReplayGainSettings.KEY_PREAMP to number { it in ReplayGainSettings.PREAMPS },
+            RadioSettings.KEY_REPORT_STARTS to bool,
             "theme" to text { key -> key.takeIf { k -> ThemeMode.entries.any { it.key == k } } },
             "song_sort" to text { name -> name.takeIf { n -> SongSort.entries.any { it.name == n } } },
             "album_sort" to text { name -> name.takeIf { n -> AlbumSort.entries.any { it.name == n } } },

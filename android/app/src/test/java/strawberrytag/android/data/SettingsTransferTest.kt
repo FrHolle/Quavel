@@ -47,6 +47,12 @@ class SettingsTransferTest {
         assertEquals(emptyMap<String, Any>(), parse(file("""{"strawberrytag":{"replay_gain":"laut","replay_gain_preamp":40}}""")).values["strawberrytag"])
     }
 
+    @Test fun theRadioSwitchIsTransferred() {
+        val values = mapOf("radio_report_starts" to false)
+        assertEquals(values, parse(SettingsTransfer.build(mapOf("strawberrytag" to values), "1")).values["strawberrytag"])
+        assertEquals(emptyMap<String, Any>(), parse(file("""{"strawberrytag":{"radio_report_starts":"nein"}}""")).values["strawberrytag"])
+    }
+
     @Test fun invalidValuesAreLeftOut() {
         val content = parse(file("""{"server":{"quality_wifi":7,"quality_mobile":"128","scrobble":1},"strawberrytag":{"song_sort":"Zufall","action_groups":"kaputt","cover_colors":false},"hoerpositionen":{"expiry_days_podcast":-1}}"""))
         assertEquals(mapOf("cover_colors" to false), content.values["strawberrytag"])

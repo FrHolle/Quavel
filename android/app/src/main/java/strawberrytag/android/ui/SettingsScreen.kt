@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.ImportExport
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Podcasts
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -70,6 +71,7 @@ import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.data.SettingsTransfer
 import strawberrytag.android.playback.ReplayGainMode
 import strawberrytag.android.playback.ReplayGainSettings
+import strawberrytag.android.radio.RadioSettings
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.text
@@ -79,7 +81,7 @@ import strawberrytag.android.uiText
 /** Seiten der Einstellungen; [Overview] führt zu den anderen. */
 enum class SettingsPage(@get:StringRes val title: Int) {
     Overview(R.string.settings), Appearance(R.string.settings_appearance), Playback(R.string.settings_playback),
-    Server(R.string.own_server), Transfer(R.string.transfer_section), Permissions(R.string.settings_about),
+    Streaming(R.string.radio_settings_streaming), Transfer(R.string.transfer_section), Permissions(R.string.settings_about),
     Changelog(R.string.settings_changelog),
 }
 
@@ -124,7 +126,7 @@ fun SettingsScreen(
                 CoverFolderRow(3, 4)
             }
             SettingsPage.Playback -> ReplayGainRows()
-            SettingsPage.Server -> ServerPage(serverEnabled, onOpenServer)
+            SettingsPage.Streaming -> StreamingPage(serverEnabled, onOpenServer)
             SettingsPage.Transfer -> TransferSection(onSettingsImported)
             SettingsPage.Permissions -> {
                 GroupedRow("Quavel", stringResource(R.string.version, BuildConfig.VERSION_NAME))
@@ -150,7 +152,9 @@ private fun Overview(serverEnabled: Boolean, theme: ThemeMode, onPage: (Settings
     PageRow(Icons.Rounded.Headphones, R.string.spoken_word, stringResource(R.string.settings_spoken_hint), 0, 2, onOpenSpokenWorks)
     PageRow(Icons.Rounded.Sync, R.string.settings_sync, stringResource(if (sync.status != AppSync.Status.OFF) R.string.on else R.string.off), 1, 2, onOpenSync)
     Spacer(Modifier.height(16.dp))
-    PageRow(Icons.Rounded.Dns, R.string.own_server, serverState(serverEnabled), 0, 3) { onPage(SettingsPage.Server) }
+    PageRow(
+        Icons.Rounded.Podcasts, R.string.radio_settings_streaming, stringResource(R.string.radio_settings_server_state, serverState(serverEnabled)), 0, 3,
+    ) { onPage(SettingsPage.Streaming) }
     PageRow(Icons.Rounded.ImportExport, R.string.transfer_section, stringResource(R.string.settings_transfer_hint), 1, 3) { onPage(SettingsPage.Transfer) }
     PageRow(Icons.Rounded.Info, R.string.settings_about, stringResource(R.string.version, BuildConfig.VERSION_NAME), 2, 3) { onPage(SettingsPage.Permissions) }
     Spacer(Modifier.height(16.dp))
@@ -196,8 +200,21 @@ private fun serverState(enabled: Boolean): String {
     return if (enabled) stringResource(R.string.server_connected_to, host) else stringResource(R.string.off)
 }
 
+/** Alles, was übers Netz kommt: eigener Server und Webradio. */
 @Composable
-private fun ServerPage(enabled: Boolean, onOpenServer: () -> Unit) {
+private fun StreamingPage(serverEnabled: Boolean, onOpenServer: () -> Unit) {
+    val context = LocalContext.current
+    Section(stringResource(R.string.own_server))
+    ServerRows(serverEnabled, onOpenServer)
+    Section(stringResource(R.string.radio_title))
+    SettingsHint(stringResource(R.string.radio_settings_hint))
+    SwitchRow(stringResource(R.string.radio_settings_report), stringResource(R.string.radio_settings_report_hint), RadioSettings.reportStarts(context)) {
+        RadioSettings.setReportStarts(context, it)
+    }
+}
+
+@Composable
+private fun ServerRows(enabled: Boolean, onOpenServer: () -> Unit) {
     SettingsHint(stringResource(R.string.server_hint))
     PageRow(Icons.Rounded.Dns, R.string.server_set_up, serverState(enabled), 0, 1, onOpenServer)
     // Ohne Server haben die übrigen Einstellungen keine Wirkung.
