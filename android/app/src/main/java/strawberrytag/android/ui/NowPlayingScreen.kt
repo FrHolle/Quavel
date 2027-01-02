@@ -113,6 +113,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.media3.common.Player
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.text.DateFormat
+import java.util.Date
+import strawberrytag.android.server.ServerAccess
+import strawberrytag.android.server.sync.ServerContent
+import strawberrytag.android.server.sync.ServerSync
 import strawberrytag.android.R
 import strawberrytag.android.analyzer.AnalyzerStyle
 import strawberrytag.android.data.Song
@@ -133,6 +138,17 @@ fun artworkUriFor(mediaId: String?): Uri? = mediaId?.toLongOrNull()?.takeIf { it
 }
 
 private enum class Panel { Cover, Lyrics }
+
+/** Sterne und Zähler des Servers; die Zähler sind nur zu lesen. */
+@Composable
+private fun ServerStars(info: ServerSync.TrackInfo, canRate: Boolean) = Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    if (canRate) RatingStars(info.stars / 5.0, { ServerSync.rate(info.id, (it * 5).roundToInt()) })
+    if (info.playCount > 0) Text(
+        pluralStringResource(R.plurals.server_play_count, info.playCount, info.playCount) +
+            if (info.playedMs > 0) " · " + DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(info.playedMs)) else "",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -182,8 +198,13 @@ fun NowPlayingScreen(
     // Im Querformat bliebe über der Bedienung kein Platz für das Cover.
     val beside = rememberCompactHeight() && rememberWideWindow()
     val stats by AppSync.stats.collectAsState()
-    // Nicht bei Titeln vom Server und nicht bei Hörwerken.
-    val stars: (@Composable () -> Unit)? = currentSong?.takeIf { spokenWork == null }?.let { song ->
+    // Nicht bei Hörwerken; Titel vom Server zeigen dessen Bewertung, falls eingeschaltet.
+    val serverInfo by ServerSync.track.collectAsState()
+    val serverSync by ServerSync.status.collectAsState()
+    val serverId = state.current?.uri?.let(ServerAccess::trackId)
+    val stars: (@Composable () -> Unit)? = serverInfo?.takeIf { it.id == serverId && spokenWork == null }?.let { info ->
+        { ServerStars(info, ServerContent.Ratings in serverSync.active) }
+    } ?: currentSong?.takeIf { spokenWork == null }?.let { song ->
         { RatingStars(stats[song.id]?.rating ?: 0.0, { AppSync.rate(listOf(song.id), it) }) }
     }
 

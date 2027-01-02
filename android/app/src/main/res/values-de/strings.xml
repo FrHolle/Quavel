@@ -415,6 +415,13 @@
     <string name="server_sync_positions">Hörpositionen</string>
     <string name="server_sync_positions_hint">Hörbücher, Hörspiele und Podcasts gehen auf anderen Geräten und in anderen Apps weiter. Es gilt die spätere Hörzeit.</string>
     <string name="server_sync_positions_preview">Vom Server übernommen: %1$d\nAn den Server gesendet: %2$d\n\nDie jetzigen Stellen werden vorher gesichert. Ist ein Werk fertig gehört, wird sein von Quavel gesetztes Lesezeichen auf dem Server entfernt.</string>
+    <string name="server_sync_ratings">Bewertungen</string>
+    <string name="server_sync_ratings_hint">Sterne im Player für Titel vom Server, in ganzen Sternen.</string>
+    <string name="server_sync_ratings_preview">Der Server kennt Bewertungen. Der Player zeigt dann dessen Sterne. Jetzt ändert sich nichts; gesendet werden nur Sterne, die du selbst vergibst.</string>
+    <plurals name="server_play_count">
+        <item quantity="one">%d-mal auf dem Server gehört</item>
+        <item quantity="other">%d-mal auf dem Server gehört</item>
+    </plurals>
     <string name="server_sync_asking">Der Server wird gefragt …</string>
     <string name="server_sync_turn_on">Einschalten</string>
     <string name="server_sync_unsupported">Dieser Server unterstützt das nicht</string>

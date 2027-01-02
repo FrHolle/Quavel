@@ -16,6 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import strawberrytag.android.server.SubsonicException
 
 /** Zählen und Melden gehörter Titel mit einem nachgebildeten Player; IDs mit „s“ sind Titel vom Server. */
 class ServerScrobblerTest {
@@ -35,10 +36,13 @@ class ServerScrobblerTest {
         }
     } as Player
 
+    @Volatile private var result = ServerScrobbler.Delivery.Done
+    @Volatile private var counted: Boolean? = false
     private val sent = LinkedBlockingQueue<Pair<String, Boolean>>()
     private val scrobbler = ServerScrobbler(
         player, scope, trackIdOf = { it.mediaId.takeIf { id -> id.startsWith("s") } }, enabled = { true },
-        report = { id, _, submission -> sent.add(id to submission) },
+        report = { id, _, submission -> sent.add(id to submission); if (submission) result else ServerScrobbler.Delivery.Done },
+        counted = { _, _ -> counted },
     ).also { it.attach() }
 
     @After fun stop() = scope.cancel()
@@ -103,5 +107,44 @@ class ServerScrobblerTest {
         repeat(60) { scrobbler.count() }
         assertEquals("s1" to true, take())
         assertNull(sent.poll(100, TimeUnit.MILLISECONDS))
+    }
+
+    private fun hear(id: String) {
+        next(id)
+        assertEquals(id to false, take())
+        repeat(30) { scrobbler.count() }
+    }
+
+    /** Was nach einem Fehlschlag bei s1 mit dem nächsten Titel gesendet wird. */
+    private fun sentAfter(failure: ServerScrobbler.Delivery, known: Boolean?): List<String> {
+        result = failure
+        hear("s1")
+        assertEquals("s1" to true, take())
+        // Warten, bis der Fehlschlag verbucht ist.
+        Thread.sleep(100)
+        result = ServerScrobbler.Delivery.Done
+        counted = known
+        hear("s2")
+        return generateSequence { sent.poll(200, TimeUnit.MILLISECONDS) }.map { it.first }.toList()
+    }
+
+    @Test fun repeatsWhatNeverReachedTheServer() = assertEquals(listOf("s1", "s2"), sentAfter(ServerScrobbler.Delivery.NotSent, true))
+
+    @Test fun repeatsAfterALostAnswerOnlyIfNotCounted() = assertEquals(listOf("s1", "s2"), sentAfter(ServerScrobbler.Delivery.Unclear, false))
+
+    @Test fun doesNotCountTwiceAfterALostAnswer() = assertEquals(listOf("s2"), sentAfter(ServerScrobbler.Delivery.Unclear, true))
+
+    @Test fun waitsWhileTheServerCannotBeAsked() = assertEquals(emptyList<String>(), sentAfter(ServerScrobbler.Delivery.Unclear, null))
+
+    @Test fun knowsWhichFailuresAreUnclear() {
+        fun after(e: Exception) = ServerScrobbler.deliveryAfter(e)
+        assertEquals(ServerScrobbler.Delivery.Unclear, after(java.net.SocketTimeoutException()))
+        assertEquals(ServerScrobbler.Delivery.Unclear, after(SubsonicException(0, 504)))
+        assertEquals(ServerScrobbler.Delivery.NotSent, after(java.net.UnknownHostException()))
+        assertEquals(ServerScrobbler.Delivery.NotSent, after(SubsonicException(0, 40)))
+        assertEquals(ServerScrobbler.Delivery.Done, after(SubsonicException(0, 70)))
+        assertTrue(ServerScrobbler.wasCounted(0, 5_000))
+        assertTrue(ServerScrobbler.wasCounted(4_000, 5_000))
+        assertFalse(ServerScrobbler.wasCounted(1_000, 5_000))
     }
 }

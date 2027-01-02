@@ -158,6 +158,20 @@ class SubsonicClient(private val credentials: ServerCredentials) {
         call("deleteBookmark", listOf("id" to id))
     }
 
+    /** Eigene Bewertung, 1 bis 5 ganze Sterne; 0 nimmt sie weg. */
+    suspend fun setRating(id: String, stars: Int) {
+        call("setRating", listOf("id" to id, "rating" to stars.toString()))
+    }
+
+    /** Ob der Server Bewertungen kennt. Die Anfrage nennt absichtlich keinen Titel und ändert deshalb nichts. */
+    suspend fun checkRatings() {
+        try {
+            call("setRating")
+        } catch (e: SubsonicException) {
+            if (e.code != MISSING_PARAMETER) throw e
+        }
+    }
+
     suspend fun playlists(): List<ServerPlaylist> =
         parsePlaylists(call("getPlaylists").optJSONObject("playlists")?.optJSONArray("playlist"))
 
@@ -235,6 +249,7 @@ class SubsonicClient(private val credentials: ServerCredentials) {
 
     companion object {
         const val PAGE_SIZE = 500
+        private const val MISSING_PARAMETER = 10
         private const val MAX_JSON = 16 * 1024 * 1024
         const val CLIENT_NAME = "Quavel-Android"
 

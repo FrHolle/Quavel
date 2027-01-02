@@ -18,17 +18,22 @@ class ServerSyncState(json: String?, private val write: (String) -> Unit) {
     /** Zeit des zuletzt abgeglichenen Standes je Werk. */
     private val sent = LinkedHashMap<String, Long>()
 
+    /** Noch nicht gesendete Sterne je Titel auf dem Server. */
+    private val ratings = LinkedHashMap<String, Int>()
+
     init {
         val o = runCatching { JSONObject(json.orEmpty()) }.getOrDefault(JSONObject())
         o.optJSONArray("active").strings().forEach { key -> ServerContent.entries.firstOrNull { it.key == key }?.let(active::add) }
         o.optJSONObject("tracks")?.let { t -> t.keys().forEach { trackIds[it] = t.optString(it) } }
         o.optJSONObject("sent")?.let { t -> t.keys().forEach { sent[it] = t.optLong(it) } }
+        o.optJSONObject("ratings")?.let { t -> t.keys().forEach { ratings[it] = t.optInt(it).coerceIn(0, 5) } }
     }
 
     private fun JSONArray?.strings(): List<String> = if (this == null) emptyList() else (0 until length()).map { optString(it) }
 
     private fun save() = write(
-        JSONObject().put("version", 1).put("active", JSONArray(active.map { it.key })).put("tracks", JSONObject(trackIds as Map<*, *>)).put("sent", JSONObject(sent as Map<*, *>)).toString(),
+        JSONObject().put("version", 1).put("active", JSONArray(active.map { it.key })).put("tracks", JSONObject(trackIds as Map<*, *>)).put("sent", JSONObject(sent as Map<*, *>))
+            .put("ratings", JSONObject(ratings as Map<*, *>)).toString(),
     )
 
     private fun <K, V> LinkedHashMap<K, V>.putNewest(key: K, value: V) {
@@ -59,6 +64,18 @@ class ServerSyncState(json: String?, private val write: (String) -> Unit) {
         if (times.all { (work, time) -> sent[work] == time }) return
         times.forEach { (work, time) -> sent.putNewest(work, time) }
         save()
+    }
+
+    @Synchronized fun ratings(): Map<String, Int> = LinkedHashMap(ratings)
+
+    @Synchronized fun setRating(id: String, stars: Int) {
+        ratings.putNewest(id, stars)
+        save()
+    }
+
+    /** Gesendet; eine inzwischen geänderte Bewertung bleibt offen. */
+    @Synchronized fun ratingSent(id: String, stars: Int) {
+        if (ratings.remove(id, stars)) save()
     }
 
     private companion object { const val MAX_KEYS = 5_000 }

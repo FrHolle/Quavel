@@ -2,6 +2,10 @@ package strawberrytag.android.playback
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import java.net.ConnectException
+import java.net.UnknownHostException
+import javax.net.ssl.SSLHandshakeException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -11,6 +15,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import strawberrytag.android.server.ServerAccess
+import strawberrytag.android.server.SubsonicException
 
 /**
  * Meldet Titel vom eigenen Server als gehört (Subsonic `scrobble`), wenn das in den Einstellungen eingeschaltet ist.
@@ -24,13 +29,34 @@ class ServerScrobbler(
     private val loopJumping: () -> Boolean = { false },
     private val trackIdOf: (MediaItem) -> String? = { it.localConfiguration?.uri?.let(ServerAccess::trackId) },
     private val enabled: () -> Boolean = { ServerAccess.scrobble },
-    /** Sendet eine Meldung (ID, Zeit, gehört) und gibt zurück, ob das geklappt hat. */
-    private val report: suspend (String, Long, Boolean) -> Boolean = { id, timeMs, submission ->
-        ServerAccess.client()?.let { client -> runCatching { client.scrobble(id, timeMs, submission) }.isSuccess } ?: false
+    /** Sendet eine Meldung (ID, Zeit, gehört). */
+    private val report: suspend (String, Long, Boolean) -> Delivery = { id, timeMs, submission ->
+        val client = ServerAccess.client()
+        if (client == null) Delivery.NotSent else try {
+            client.scrobble(id, timeMs, submission)
+            Delivery.Done
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            deliveryAfter(e)
+        }
+    },
+    /** Ob der Server die Meldung (ID, Zeit) schon gezählt hat; null, wenn er gerade nicht zu erreichen ist. */
+    private val counted: suspend (String, Long) -> Boolean? = { id, timeMs ->
+        try {
+            ServerAccess.client()?.song(id).let { wasCounted(it?.playedMs ?: 0, timeMs) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
     },
 ) : Player.Listener {
 
-    private data class Pending(val id: String, val timeMs: Long)
+    /** Ausgang einer Meldung. Bei [Unclear] kann der Server sie gezählt haben, nur die Antwort fehlt. */
+    enum class Delivery { Done, NotSent, Unclear }
+
+    private data class Pending(val id: String, val timeMs: Long, val unclear: Boolean = false)
 
     private var trackId: String? = null
     private var durationMs = 0L
@@ -114,8 +140,17 @@ class ServerScrobbler(
     private suspend fun flush() = sendLock.withLock {
         while (true) {
             val next = synchronized(pending) { pending.firstOrNull() } ?: break
-            if (!report(next.id, next.timeMs, true)) break
-            synchronized(pending) { pending.removeFirstOrNull() }
+            // Server zählen jede Meldung, auch eine doppelte. Deshalb erst nachsehen.
+            val done = next.unclear && (counted(next.id, next.timeMs) ?: break)
+            val result = if (done) Delivery.Done else report(next.id, next.timeMs, true)
+            synchronized(pending) {
+                // Inzwischen kann der älteste Eintrag wegen der Obergrenze weggefallen sein.
+                if (pending.firstOrNull() == next) {
+                    if (result == Delivery.Done) pending.removeFirst()
+                    else if (result == Delivery.Unclear) pending[0] = next.copy(unclear = true)
+                }
+            }
+            if (result != Delivery.Done) break
         }
     }
 
@@ -124,6 +159,19 @@ class ServerScrobbler(
         private const val MAX_PENDING = 200
         const val MIN_LENGTH_MS = 30_000L
         const val MAX_NEEDED_MS = 240_000L
+
+        private const val SAME_TIME_MS = 2_000L
+
+        internal fun deliveryAfter(e: Exception): Delivery = when {
+            // Den Titel gibt es nicht mehr: nicht ewig wiederholen.
+            e is SubsonicException && e.code == 70 -> Delivery.Done
+            e is SubsonicException && e.code in 0 until 500 -> Delivery.NotSent
+            e is UnknownHostException || e is ConnectException || e is SSLHandshakeException -> Delivery.NotSent
+            else -> Delivery.Unclear
+        }
+
+        /** Nennt der Server keine Zeit ([playedMs] 0), gilt die Meldung als gezählt: lieber eine zu wenig als eine doppelt. */
+        internal fun wasCounted(playedMs: Long, timeMs: Long): Boolean = playedMs == 0L || playedMs >= timeMs - SAME_TIME_MS
 
         /** Ob genug gehört wurde: Titel ab 30 s, gehört zur Hälfte oder 4 Minuten. */
         fun shouldSubmit(durationMs: Long, listenedMs: Long): Boolean {

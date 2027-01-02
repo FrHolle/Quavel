@@ -30,6 +30,7 @@ private class ContentRow(val content: ServerContent, @get:StringRes val title: I
 
 private val rows = listOf(
     ContentRow(ServerContent.Positions, R.string.server_sync_positions, R.string.server_sync_positions_hint),
+    ContentRow(ServerContent.Ratings, R.string.server_sync_ratings, R.string.server_sync_ratings_hint),
 )
 
 /** Schalter für den Abgleich mit dem Server. Jeder fragt erst beim Server nach und zeigt, was sich ändern würde. */
@@ -96,5 +97,6 @@ internal fun ServerSyncSection() {
 @Composable
 private fun previewText(p: ServerSync.Preview): String = when (p.content) {
     ServerContent.Positions -> stringResource(R.string.server_sync_positions_preview, p.take, p.send)
+    ServerContent.Ratings -> stringResource(R.string.server_sync_ratings_preview)
     else -> ""
 }

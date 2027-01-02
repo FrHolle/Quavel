@@ -415,6 +415,13 @@
     <string name="server_sync_positions">Listening positions</string>
     <string name="server_sync_positions_hint">Audiobooks, audio dramas and podcasts continue on other devices and in other apps. The later listening time counts.</string>
     <string name="server_sync_positions_preview">Taken from the server: %1$d\nSent to the server: %2$d\n\nThe current positions are saved beforehand. When a work is finished, its bookmark set by Quavel is removed from the server.</string>
+    <string name="server_sync_ratings">Ratings</string>
+    <string name="server_sync_ratings_hint">Stars in the player for titles from the server, in whole stars.</string>
+    <string name="server_sync_ratings_preview">The server understands ratings. The player then shows its stars. Nothing is changed now; only stars you set yourself are sent.</string>
+    <plurals name="server_play_count">
+        <item quantity="one">Played %d time on the server</item>
+        <item quantity="other">Played %d times on the server</item>
+    </plurals>
     <string name="server_sync_asking">Asking the server …</string>
     <string name="server_sync_turn_on">Turn on</string>
     <string name="server_sync_unsupported">This server does not support it</string>

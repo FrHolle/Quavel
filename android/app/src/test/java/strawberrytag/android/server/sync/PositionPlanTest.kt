@@ -109,7 +109,11 @@ class PositionPlanTest {
         state.setActive(ServerContent.Positions, true)
         state.rememberTrack(listOf("meta:a", ""), "7")
         state.setSent(mapOf("album:a" to 5L))
+        state.setRating("7", 3)
+        state.setRating("7", 4)
+        state.ratingSent("7", 3)
         val again = ServerSyncState(file) {}
+        assertEquals("nach dem Senden geändert, bleibt offen", mapOf("7" to 4), again.ratings())
         assertEquals(setOf(ServerContent.Positions), again.active())
         assertEquals("7", again.trackId("meta:a"))
         assertNull(again.trackId(""))

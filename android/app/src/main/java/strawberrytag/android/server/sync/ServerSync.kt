@@ -15,7 +15,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -82,6 +84,8 @@ object ServerSync {
             scope.launch { store.committed.collect { if (isActive(ServerContent.Positions)) schedule(SOON_MS) } }
             // Auch während langer Wiedergabe, aber höchstens jede Minute.
             scope.launch { store.changes.drop(1).collect { if (isActive(ServerContent.Positions)) schedule(MINUTE_MS) } }
+            // Läuft schon etwas, wenn sich die Schalter ändern, kommen die Angaben dazu nach.
+            scope.launch { _status.map { it.active }.distinctUntilChanged().collect { playingId?.let { loadTrack(it) } } }
             syncSoon()
         }
     }
@@ -138,7 +142,10 @@ object ServerSync {
 
     private suspend fun run() {
         val c = connection ?: return
-        val error = mutex.withLock { attempt { if (ServerContent.Positions in c.state.active()) syncPositions(c) } }
+        val error = mutex.withLock { attempt {
+            if (ServerContent.Ratings in c.state.active()) syncRatings(c)
+            if (ServerContent.Positions in c.state.active()) syncPositions(c)
+        } }
         if (connection !== c) return
         _status.update { it.copy(error = error, lastMs = if (error == null) System.currentTimeMillis() else it.lastMs) }
         if (error == null) retryMs = MINUTE_MS else {
@@ -162,6 +169,7 @@ object ServerSync {
         try {
             when (content) {
                 ServerContent.Positions -> positionPlan(c).let { Preview(content, it.take.size, it.put.size) }
+                ServerContent.Ratings -> { c.client.checkRatings(); Preview(content, send = c.state.ratings().size) }
                 else -> Preview(content)
             }
         } catch (e: SubsonicException) {
@@ -227,7 +235,50 @@ object ServerSync {
 
     /** Ein Titel vom Server läuft: Seine ID wird für das Lesezeichen gebraucht, der Eintrag der Hörposition kennt nur Schlüssel. */
     fun playing(trackId: String, input: WorkInput) {
+        playingId = trackId
+        scope.launch { loadTrack(trackId) }
         val c = connection ?: return
         if (isActive(ServerContent.Positions)) scope.launch { c.state.rememberTrack(listOf(WorkKey.songKey(input), WorkKey.metaKey(input)).distinct(), trackId) }
+    }
+
+    // --- Sterne und Zähler ---
+
+    /** Angaben des Servers zum laufenden Titel; [stars] mit der eigenen, noch nicht gesendeten Bewertung. */
+    data class TrackInfo(val id: String, val stars: Int, val playCount: Int, val playedMs: Long)
+
+    private val _track = MutableStateFlow<TrackInfo?>(null)
+    val track: StateFlow<TrackInfo?> = _track.asStateFlow()
+
+    @Volatile private var playingId: String? = null
+
+    private suspend fun loadTrack(id: String) {
+        val c = connection ?: return
+        if (!isActive(ServerContent.Ratings) && !ServerAccess.scrobble) return
+        val song = runCatching { c.client.song(id) }.getOrNull()
+        // Ohne Antwort keine Sterne: Ein leerer Stern sähe aus wie „nicht bewertet“.
+        if (song == null || connection !== c || playingId != id) return
+        _track.value = TrackInfo(id, c.state.ratings()[id] ?: song.userRating, song.playCount, song.playedMs)
+    }
+
+    fun rate(id: String, stars: Int) {
+        val c = connection ?: return
+        if (!isActive(ServerContent.Ratings)) return
+        _track.update { if (it?.id == id) it.copy(stars = stars) else it }
+        scope.launch {
+            c.state.setRating(id, stars)
+            schedule(SOON_MS)
+        }
+    }
+
+    private suspend fun syncRatings(c: Connection) {
+        c.state.ratings().forEach { (id, stars) ->
+            try {
+                c.client.setRating(id, stars)
+            } catch (e: SubsonicException) {
+                // Den Titel gibt es auf dem Server nicht mehr.
+                if (e.code != 70) throw e
+            }
+            c.state.ratingSent(id, stars)
+        }
     }
 }
