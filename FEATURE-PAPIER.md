@@ -394,6 +394,11 @@ Der Inhalt von PR A und PR 9 (Cover-Formate) ist in `master` und seit tag1 im Re
   Alte Einträge verschwinden beim nächsten Neuladen der Subsonic-Bibliothek.
 - Die Subsonic-Seite warnt bei „Hex“ (Passwort steht praktisch im Klartext in jeder Anfrage, nur für Server ohne
   Token-Anmeldung) und wenn kein Schlüsselbund das Passwort speichert.
+- Abgleich mit dem eigenen Server (`src/serversync/`, Android `server/sync/`): Hörpositionen, Bewertungen, Favoriten,
+  Playlists und Warteschlange, je Inhalt ein Schalter, ab Werk aus. Die Entscheidungen stehen ohne Netz und Dateien in
+  `serversyncplan.cpp` und sind in beiden Programmen gleich, der Zustand liegt je Server und Benutzer in einer eigenen
+  Datei. Positionen: Die Hörzeit steht bei Subsonic im Kommentar des Lesezeichens, bei Jellyfin in `LastPlayedDate`.
+  Jellyfin-Zähler werden nie geschrieben. Gegen nachgestellte Antworten geprüft, mit echten Servern noch nicht.
 
 ### Android (`android/`)
 
@@ -467,6 +472,7 @@ Beschreibung in 3.1, 3.2 und 3.6.
 **Punkt 3: Server und Auto**
 
 - *Subsonic (Android):* Umgesetzt über die Subsonic-Schnittstelle (siehe Abschnitt 8, Android).
+  Dazu Anmeldung ohne Token, Android Auto und der Abgleich mit dem Server.
   Offen: Test mit eigenem Konto, Interpreten-Ansicht, Offline-Kopie.
 - *Desktop-Prüfung:* Gegen den Quellcode eines Servers und eine öffentliche Instanz geprüft (siehe Abschnitt 8); der Test
   mit einem echten Konto steht noch aus.

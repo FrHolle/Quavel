@@ -61,6 +61,7 @@ Changes are shown before saving and can be undone until you save.
 | **Transcode music** | Carries embedded lyrics, synced ones too, over to the converted file | |
 | **Mini player** | Frameless window with its own analyzer, cover or lyrics, optional **round spinning cover** | Ctrl+Shift+M |
 | **Audiobooks and podcasts** | An own tab to continue listening; remembers the position and **playback speed** of each audiobook, radio play and podcast episode, so music in between doesn't lose it; mostly spoken albums count as a whole, songs in them like chapters; imports **SRT/WebVTT transcripts** as synced lyrics; optional **position sync** between devices (off by default) | |
+| **Your own server** | Plays from servers with a Subsonic interface and from Jellyfin; optional **sync of positions, ratings and playlists** with the server, each with its own switch (off by default) | |
 | **Analyzer** | Spectrogram with the whole spectrum, moodbar colors for all analyzers ([how to read both](docs/spektrogramm-und-moodbar.md), in German) | Right-click on the analyzer |
 | **Portable mode** | Settings, database and cache in a `portable` folder next to the program | |
 | **Import** | Settings, library and covers from Strawberry or Clementine into a portable copy | Tools → *Import from Strawberry / Clementine...* |
@@ -79,7 +80,7 @@ The [Android app](android/) (Android 11 or newer) is a player for the music on t
 - **Ratings and play counts:** stars in the player and for several songs at once, sorting by rating and plays, optional sync with the desktop
 - **Player:** analyzer in the cover, lyrics, A-B loop, speed, ReplayGain, sleep timer, home screen widget, Android Auto with search and voice commands
 - **Web radio:** search by name, country and keyword, favorites, your own stations, import and export as M3U, current title, encrypted connections only
-- **Optional:** your own server with a Subsonic interface
+- **Optional:** your own server with a Subsonic interface, also in Android Auto, with optional sync of positions, ratings, playlists and the queue
 - **Playlists:** favorites and playlists on the device, import and export as M3U, optional sync with the desktop
 - **Settings:** export to a file and import, without login data
 
@@ -197,6 +198,7 @@ Die Änderungen werden vor dem Speichern angezeigt und sind bis zum Speichern r�
 | **Musik umwandeln** | Übernimmt eingebettete Lyrics, auch synchronisierte, in die umgewandelte Datei | |
 | **Miniplayer** | Rahmenloses Fenster mit eigenem Analyzer, Cover oder Songtext, optional **rundes, rotierendes Cover** | Strg+Umschalt+M |
 | **Hörbücher und Podcasts** | Eigener Bereich zum Weiterhören; merkt sich Stelle und **Geschwindigkeit** jedes Hörbuchs, Hörspiels und jeder Podcast-Folge, Musik zwischendurch nimmt sie nicht weg; überwiegend gesprochene Alben zählen ganz dazu, Lieder darin wie Kapitel; liest **Transkripte (SRT/WebVTT)** als synchronisierte Lyrics; auf Wunsch **Abgleich der Positionen** zwischen Geräten (standardmäßig aus) | |
+| **Eigener Server** | Spielt von Servern mit Subsonic-Schnittstelle und von Jellyfin; auf Wunsch **Abgleich von Hörpositionen, Bewertungen und Playlists** mit dem Server, je mit eigenem Schalter (standardmäßig aus) | |
 | **Analyzer** | Spektrogramm mit dem ganzen Spektrum, Farben aus der Moodbar für alle Analyzer ([beides lesen](docs/spektrogramm-und-moodbar.md)) | Rechtsklick auf den Analyzer |
 | **Portable-Modus** | Einstellungen, Datenbank und Cache im Ordner `portable` neben dem Programm | |
 | **Import** | Einstellungen, Bibliothek und Cover aus Strawberry oder Clementine in eine portable Kopie | Werkzeuge → *Aus Strawberry / Clementine importieren …* |
@@ -215,7 +217,7 @@ Die [Android-App](android/) (ab Android 11) ist ein Player für die Musik auf de
 - **Bewertungen und Zähler:** Sterne im Player und für mehrere Titel auf einmal, Sortierung nach Bewertung und Häufigkeit, auf Wunsch Abgleich mit dem Desktop
 - **Player:** Analyzer im Cover, Songtexte, A-B-Schleife, Geschwindigkeit, ReplayGain, Sleep-Timer, Widget für den Startbildschirm, Android Auto mit Suche und Sprachbefehlen
 - **Webradio:** Suche nach Name, Land und Stichwort, Favoriten, eigene Sender, Import und Export als M3U, laufender Titel, nur verschlüsselte Verbindungen
-- **Optional:** eigener Server mit Subsonic-Schnittstelle
+- **Optional:** eigener Server mit Subsonic-Schnittstelle, auch in Android Auto, auf Wunsch mit Abgleich von Hörpositionen, Bewertungen, Playlists und Warteschlange
 - **Playlists:** Favoriten und Playlists auf dem Gerät, Import und Export als M3U, auf Wunsch Abgleich mit dem Desktop
 - **Einstellungen:** Export in eine Datei und Import, ohne Zugangsdaten
 

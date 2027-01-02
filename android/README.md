@@ -131,7 +131,8 @@ erlaubt sein. Die Suche findet Hörwerke, Playlists, Alben, Interpreten, Titel u
 den besten Treffer, ohne Namen geht es mit der Warteschlange weiter. Zusätzliche Knöpfe, auch in der Benachrichtigung:
 bei Musik Zufall, Wiederholen und Favorit, bei Hörwerken 10 Sekunden zurück, 30 Sekunden vor und Geschwindigkeit, bei
 Sendern nur Favorit. Gibt es Radio-Favoriten, kommt der Reiter „Radio“ dazu; er braucht keinen Zugriff auf die Musik.
-Der eigene Server fehlt dort noch (`auto/`).
+Ist der eigene Server eingerichtet, kommt auch er in die Übersicht: als Reiter „Server“, zusammen mit Radio-Favoriten als ein Reiter
+„Streaming“ (`auto/`).
 
 **Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den
 Tags. Fehlt er, sucht „Bei LRCLIB suchen“ nach Titel, Interpret, Album und Länge
@@ -224,14 +225,20 @@ Code: `app/src/main/java/strawberrytag/android/radio/`, `playback/RadioPlayback.
 einen Server mit Subsonic-Schnittstelle einrichten.
 Hat der Server ein eigenes „Subsonic API password“, dieses aus den Einstellungen nehmen,
 nicht das Kontopasswort. Danach gibt es den Bereich „Server“ mit Alben und Suche.
-Nur HTTPS; gesendet wird je Anfrage ein neuer Einmal-Token, nie das Passwort.
+Nur HTTPS; gesendet wird je Anfrage ein neuer Einmal-Token statt des Passworts.
 Adresse, Benutzer und Passwort liegen mit dem Android Keystore verschlüsselt auf
 dem Gerät, ohne Sicherung; Warteschlange, Widget und Sperrbildschirm sehen nur
 Adressen ohne Anmeldung. In den Einstellungen (Zahnrad) gibt es die Streaming-Qualität
 getrennt für WLAN und mobile Daten und, wenn gewünscht, das Melden gehörter Titel an
 den Server. Favoriten (Herz im Player) und Playlists des Servers lassen sich nutzen,
 Hörbücher und Podcasts vom Server merken sich ihre Stelle wie lokale Dateien. Ein
-kleines Wolken-Symbol zeigt Titel vom Server, auch im Widget.
+kleines Wolken-Symbol zeigt Titel vom Server, auch im Widget. Kennt ein Server keine Anmeldung mit Token,
+sendet die App das Passwort selbst, weiterhin nur über HTTPS, und weist darauf hin.
+
+Auf Wunsch gleicht die App Titel vom Server mit ihm ab: Hörpositionen, Bewertungen, Playlists und Warteschlange, je mit
+eigenem Schalter bei „Eigener Server“, ab Werk aus und zuerst mit Vorschau. Die später gehörte Stelle gilt, eine noch nicht
+gesendete eigene Bewertung geht vor. Playlists des Servers lassen sich umsortieren, umbenennen und löschen, eine gelöschte
+ist 30 Tage wiederherstellbar. Die Warteschlange eines anderen Geräts wird nur angeboten. Code: `server/sync/`.
 Code: `app/src/main/java/strawberrytag/android/server/`.
 
 **Playlists:** Im Reiter „Playlists“ stehen die Favoriten und eigene Listen. Titel kommen über langes Drücken und

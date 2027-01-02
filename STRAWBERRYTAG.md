@@ -676,6 +676,53 @@ also auf beiden Geräten liegen.
   im Ordner.
 - Format für andere Programme: `docs/sync-tags-format-v1.md`.
 
+### Mit dem eigenen Server abgleichen
+
+Titel von einem Server mit Subsonic-Schnittstelle oder von Jellyfin lassen sich
+mit diesem Server abgleichen. Das ist unabhängig vom Sync-Ordner und gilt nur für
+Titel vom Server. In den Einstellungen des Servers hat jeder Inhalt einen eigenen
+Schalter, ab Werk sind alle aus. Jeder Schalter zeigt zuerst eine Vorschau und
+wirkt nach der Bestätigung sofort. Ausschalten lässt auf beiden Seiten alles, wie
+es ist.
+
+| Inhalt | Subsonic | Jellyfin |
+|---|---|---|
+| Hörpositionen | ja, als Lesezeichen | ja |
+| Bewertungen | ganze Sterne | auch halbe Sterne |
+| Favoriten | ja | ohne Schalter, wie bisher in der eigenen Ansicht |
+| Playlists | ja | ja |
+| Warteschlange | ja | nein |
+
+Nicht jeder Server kann alles, das zeigt die Vorschau.
+
+- **Hörpositionen:** nur für Hörbücher, Hörspiele und Podcasts. Sind beide Seiten
+  verschieden, gilt die später gehörte Stelle. Ist ein Hörwerk zu Ende, verschwindet
+  nur das eigene Lesezeichen.
+- **Bewertungen:** Titel des Servers bekommen in der Wiedergabeliste Sterne wie die
+  eigenen Dateien. Kennt der Server nur ganze Sterne, bekommt er halbe aufgerundet,
+  hier bleibt der genaue Wert stehen.
+- **Favoriten (Subsonic):** über das Kontextmenü der Bibliothek und der
+  Wiedergabeliste hinzufügen und entfernen.
+- **Playlists:** Im Menü der Serverbibliothek öffnet *Playlists und Favoriten auf
+  dem Server…* die Übersicht, dort lässt sich auch umbenennen und löschen. Eine
+  geöffnete Playlist bleibt verbunden: Änderungen gehen nach einigen Sekunden zum
+  Server, Änderungen anderer Geräte bleiben dabei erhalten. Eigene Dateien darin
+  bleiben auf diesem Gerät. Wird der ganze Inhalt ersetzt oder geleert, bleibt die
+  Playlist auf dem Server unverändert und die Verbindung endet. Listen anderer
+  Benutzer und intelligente Listen werden als Kopie geöffnet. Eine gelöschte Playlist
+  lässt sich 30 Tage lang wiederherstellen.
+- **Warteschlange (Subsonic):** Hat ein anderes Gerät eine hinterlassen, erscheint
+  über der Wiedergabeliste die Frage, ob es dort weitergehen soll. Von selbst wird
+  nichts ersetzt.
+- **Zähler:** Wie oft und wann zuletzt ein Titel des Servers gehört wurde, zeigt
+  Quavel so an, wie es der Server meldet. Gibt der Server gehörte Titel selbst an
+  einen Scrobbel-Dienst weiter und ist dieser auch in Quavel eingerichtet, zählen sie
+  dort doppelt.
+
+Ohne Verbindung warten Änderungen und werden später gesendet, nach dem Beenden beim
+nächsten Start. Ein anderer Server oder Benutzer beginnt mit ausgeschalteten
+Schaltern.
+
 ## Webradio in der Android-App
 
 Die Android-App hat in der Bibliothek den Reiter **Radio**:
