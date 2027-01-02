@@ -14,7 +14,9 @@ import strawberrytag.android.TextException
 import strawberrytag.android.analyzer.AnalyzerStyle
 import strawberrytag.android.playback.ReplayGainMode
 import strawberrytag.android.playback.ReplayGainSettings
+import strawberrytag.android.radio.RadioList
 import strawberrytag.android.radio.RadioSettings
+import strawberrytag.android.radio.RadioStore
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.resume.AppWorks
 import strawberrytag.android.resume.ResumeRecord
@@ -31,18 +33,20 @@ private typealias Check = (Any) -> Any?
  * Einstellungen als JSON-Datei speichern und wieder einlesen.
  *
  * Übertragen wird nur, was in [ENTRIES] steht. Nicht dabei sind Zugangsdaten und Schalter des Servers, der AcoustID-Schlüssel,
- * der Sync-Ordner, die Geräte-ID und die Hörpositionen: Sie sind geheim oder gelten nur auf einem Gerät. Eine Datei kann deshalb
+ * der Sync-Ordner, die Geräte-ID und die Hörpositionen: Sie sind geheim oder gelten nur auf einem Gerät. Sender und Favoriten des
+ * Webradios kommen nur auf Wunsch dazu, weil eigene Adressen Zugangsschlüssel enthalten können. Eine Datei kann deshalb
  * weder einen Server eintragen noch gespeicherte Zugangsdaten umlenken. Zugegriffen wird nur auf die eine Datei, die in der
  * Auswahl des Systems bestimmt wurde.
  */
 object SettingsTransfer {
     private const val FORMAT = "quavel-android-settings"
     private const val VERSION = 1
-    private const val MAX_BYTES = 1024 * 1024
+    internal const val MAX_BYTES = 4 * 1024 * 1024
 
     private const val APP = "strawberrytag"
     private const val SPOKEN = "hoerpositionen"
     private const val SERVER = "server"
+    private const val RADIO = "radio"
     private val STORES = listOf(APP, SPOKEN, SERVER)
 
     /** Zuletzt benutzte Muster der Konverter, je Konverter ein Schlüssel. */
@@ -51,7 +55,7 @@ object SettingsTransfer {
     class ImportError(@StringRes id: Int) : TextException(id)
 
     /** Geprüfter Inhalt einer Datei: Werte je Einstellungsdatei der App. */
-    class Content(val appVersion: String, val values: Map<String, Map<String, Any>>)
+    class Content(val appVersion: String, val values: Map<String, Map<String, Any>>, val stations: RadioList = RadioList())
 
     private val bool: Check = { it as? Boolean }
     private fun text(check: (String) -> String?): Check = { (it as? String)?.let(check) }
@@ -92,7 +96,7 @@ object SettingsTransfer {
         ENTRIES[store]?.get(key) ?: if (store == APP && RECENT.matches(key)) text { it } else null
 
     /** Inhalt der Datei aus den gespeicherten Werten; alles Unbekannte und Geheime bleibt weg. */
-    fun build(stored: Map<String, Map<String, *>>, appVersion: String): String {
+    fun build(stored: Map<String, Map<String, *>>, appVersion: String, stations: RadioList = RadioList()): String {
         val settings = JSONObject()
         for (store in STORES) {
             val values = JSONObject()
@@ -102,7 +106,8 @@ object SettingsTransfer {
             }
             settings.put(store, values)
         }
-        return JSONObject().put("format", FORMAT).put("version", VERSION).put("app_version", appVersion).put("settings", settings).toString(2)
+        return JSONObject().put("format", FORMAT).put("version", VERSION).put("app_version", appVersion).put("settings", settings)
+            .apply { if (stations.saved.isNotEmpty()) put(RADIO, JSONObject(stations.toJson())) }.toString(2)
     }
 
     /** Liest und prüft eine Datei. Unbekannte Einträge und ungültige Werte fallen weg. */
@@ -122,15 +127,17 @@ object SettingsTransfer {
         }
         // Der Text erscheint in der Rückfrage, deshalb nur kurz und ohne Sonderzeichen.
         val appVersion = root.optString("app_version").filter { it.isLetterOrDigit() || it in ".-" }.take(20)
-        return Content(appVersion.ifEmpty { "?" }, values)
+        val stations = root.optJSONObject(RADIO)?.let { runCatching { RadioList.fromJson(it.toString()) }.getOrNull() } ?: RadioList()
+        return Content(appVersion.ifEmpty { "?" }, values, stations)
     }
 
     /** Übertragbare Einstellungen, die gerade gespeichert sind, in der Datei aber fehlen: Sie gehen auf die Vorgabe zurück. */
     fun keysToReset(store: String, stored: Set<String>, content: Content): Set<String> =
         stored.filterTo(HashSet()) { check(store, it) != null && it !in content.values[store].orEmpty() }
 
-    suspend fun export(context: Context, uri: Uri) = withContext(Dispatchers.IO) {
-        val json = build(STORES.associateWith { context.getSharedPreferences(it, Context.MODE_PRIVATE).all }, BuildConfig.VERSION_NAME)
+    suspend fun export(context: Context, uri: Uri, withStations: Boolean) = withContext(Dispatchers.IO) {
+        val stations = if (withStations) RadioStore.get(context).awaitRead() else RadioList()
+        val json = build(STORES.associateWith { context.getSharedPreferences(it, Context.MODE_PRIVATE).all }, BuildConfig.VERSION_NAME, stations)
         val out = context.contentResolver.openOutputStream(uri, "wt") ?: throw ImportError(R.string.transfer_not_writable)
         out.use { it.write(json.toByteArray()) }
     }
@@ -163,6 +170,8 @@ object SettingsTransfer {
                 }
             }
         }
+        // Sender kommen dazu, vorhandene gehen nicht verloren.
+        RadioStore.get(context).restore(content.stations)
         AppResume.loadExpiryDays(context)
         AppWorks.reload(context)
         ReplayGainSettings.load(context)

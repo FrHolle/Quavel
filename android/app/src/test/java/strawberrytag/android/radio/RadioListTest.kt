@@ -90,4 +90,16 @@ class RadioListTest {
         assertEquals("https://radio.example/", homepage("http://radio.example/"))
         for (bad in listOf("javascript:alert(1)", "intent://x#Intent;end", "file:///sdcard/a", "")) assertEquals("", homepage(bad))
     }
+
+    @Test fun aBackupAddsStationsAndKeepsTheOwnOnes() {
+        fun own(id: String, name: String = id) = RadioStation(id, name, "https://radio.example/${id.takeLast(1)}", RadioStation.Source.OWN)
+        val now = RadioList(listOf(RadioList.Saved(own("own-1", "Mein Name"), false)))
+        val merged = now.withBackup(RadioList(listOf(RadioList.Saved(own("alt-1"), true), RadioList.Saved(own("own-2"), false))))
+        assertEquals(listOf("Mein Name" to true, "own-2" to false), merged.saved.map { it.station.name to it.favorite })
+    }
+
+    @Test fun uselessCountriesAreLeftOut() {
+        assertEquals("DE", RadioStation.countryCode("de"))
+        for (bad in listOf("", "D", "1!", "DEU", "Ä1")) assertEquals("", RadioStation.countryCode(bad))
+    }
 }

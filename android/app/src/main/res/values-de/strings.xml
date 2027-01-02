@@ -810,4 +810,13 @@
     <string name="radio_full">Mehr als %1$d Sender lassen sich nicht speichern.</string>
     <string name="radio_live">Live</string>
     <string name="radio_connecting">Verbinde …</string>
+    <string name="radio_backup_hint">Sender und Favoriten des Webradios kommen auf Wunsch dazu.</string>
+    <string name="radio_backup_title">Radiosender mitsichern?</string>
+    <string name="radio_backup_text">Selbst eingegebene Adressen können Zugangsschlüssel enthalten, die dann lesbar in der Datei stehen.</string>
+    <string name="radio_backup_with">Mit Sendern</string>
+    <string name="radio_backup_without">Ohne Sender</string>
+    <plurals name="radio_backup_confirm">
+        <item quantity="one">Die Datei enthält außerdem %1$d Radiosender. Er kommt dazu, vorhandene bleiben.</item>
+        <item quantity="other">Die Datei enthält außerdem %1$d Radiosender. Sie kommen dazu, vorhandene bleiben.</item>
+    </plurals>
 </resources>

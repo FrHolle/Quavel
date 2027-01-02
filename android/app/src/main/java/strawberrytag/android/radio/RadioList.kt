@@ -40,6 +40,15 @@ data class RadioList(val saved: List<Saved> = emptyList()) {
         return if (new.isEmpty()) this else copy(saved = saved + new.map { Saved(it, false) })
     }
 
+    /** Sender aus einer Sicherung dazunehmen. Vorhandene bleiben, ein Herz aus der Sicherung kommt dazu. */
+    fun withBackup(other: RadioList): RadioList = other.saved.fold(this) { list, new ->
+        when {
+            list.saved.any { it.matches(new.station) } -> if (new.favorite) list.withFavorite(new.station, true) else list
+            list.saved.size < MAX -> list.copy(saved = list.saved + new)
+            else -> list
+        }
+    }
+
     fun without(id: String): RadioList = copy(saved = saved.filterNot { it.station.id == id })
 
     private fun Saved.matches(other: RadioStation) = station.id == other.id || station.url == other.url
@@ -91,9 +100,9 @@ internal fun stationFromJson(o: JSONObject): RadioStation? {
         homepage = webAddress(o.text("homepage")),
         // Beim Sender vom eigenen Server die Kennung des Bildes dort, ohne Zugangsdaten.
         image = o.text("image").takeIf { it.startsWith("https://") || (source == RadioStation.Source.SERVER && it.startsWith("${ServerAccess.SCHEME}://")) }.orEmpty(),
-        codec = o.text("codec"),
-        bitrate = o.optInt("bitrate"),
-        country = o.text("country"),
-        tags = (0 until (tags?.length() ?: 0)).map { tags!!.optString(it) },
+        codec = oneLine(o.text("codec"), 20),
+        bitrate = o.optInt("bitrate").coerceIn(0, 10_000),
+        country = RadioStation.countryCode(o.text("country")),
+        tags = (0 until (tags?.length() ?: 0).coerceAtMost(5)).map { oneLine(tags!!.optString(it), 40) },
     )
 }

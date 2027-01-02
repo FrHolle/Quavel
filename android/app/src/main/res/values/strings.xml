@@ -810,4 +810,13 @@
     <string name="radio_full">No more than %1$d stations can be saved.</string>
     <string name="radio_live">Live</string>
     <string name="radio_connecting">Connecting …</string>
+    <string name="radio_backup_hint">Radio stations and favorites can be included on request.</string>
+    <string name="radio_backup_title">Include radio stations?</string>
+    <string name="radio_backup_text">Addresses you entered yourself may contain access keys; they are then readable in the file.</string>
+    <string name="radio_backup_with">With stations</string>
+    <string name="radio_backup_without">Without stations</string>
+    <plurals name="radio_backup_confirm">
+        <item quantity="one">The file also contains %1$d radio station. It is added, existing ones stay.</item>
+        <item quantity="other">The file also contains %1$d radio stations. They are added, existing ones stay.</item>
+    </plurals>
 </resources>

@@ -129,7 +129,7 @@ class RadioBrowser(
                 // „UNKNOWN“ heißt, dass die Prüfung nichts erkannt hat.
                 codec = oneLine(o.text("codec"), 20).takeIf { !it.equals("UNKNOWN", ignoreCase = true) }.orEmpty(),
                 bitrate = o.optInt("bitrate").coerceIn(0, 10_000),
-                country = o.text("countrycode").uppercase(java.util.Locale.ROOT).takeIf { it.length == 2 }.orEmpty(),
+                country = RadioStation.countryCode(o.text("countrycode")),
                 tags = o.text("tags").split(',').map { oneLine(it, 40) }.filter { it.isNotEmpty() }.distinct().take(5),
             )
         }

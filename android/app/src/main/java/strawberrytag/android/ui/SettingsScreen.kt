@@ -46,12 +46,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -72,6 +74,7 @@ import strawberrytag.android.data.SettingsTransfer
 import strawberrytag.android.playback.ReplayGainMode
 import strawberrytag.android.playback.ReplayGainSettings
 import strawberrytag.android.radio.RadioSettings
+import strawberrytag.android.radio.RadioStore
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.text
@@ -236,11 +239,14 @@ private fun TransferSection(onImported: () -> Unit) {
     var pending by remember { mutableStateOf<SettingsTransfer.Content?>(null) }
     var message by remember { mutableStateOf<UiText?>(null) }
     var failed by remember { mutableStateOf(false) }
+    val stations by remember { RadioStore.get(context) }.stations.collectAsState()
+    var askStations by rememberSaveable { mutableStateOf(false) }
+    var withStations by rememberSaveable { mutableStateOf(false) }
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
-            runCatching { SettingsTransfer.export(context, uri) }
+            runCatching { SettingsTransfer.export(context, uri, withStations) }
                 .onSuccess { failed = false; message = UiText.Res(R.string.transfer_exported) }
                 .onFailure { failed = true; message = UiText.Res(R.string.transfer_export_failed, it.uiText()) }
         }
@@ -255,10 +261,23 @@ private fun TransferSection(onImported: () -> Unit) {
         }
     }
 
+    fun export(stations: Boolean) {
+        askStations = false
+        withStations = stations
+        exporter.launch("quavel-android-${LocalDate.now()}.json")
+    }
+    if (askStations) AlertDialog(
+        onDismissRequest = { askStations = false },
+        title = { Text(stringResource(R.string.radio_backup_title)) },
+        text = { Text(stringResource(R.string.radio_backup_text)) },
+        confirmButton = { TextButton(onClick = { export(true) }) { Text(stringResource(R.string.radio_backup_with)) } },
+        dismissButton = { TextButton(onClick = { export(false) }) { Text(stringResource(R.string.radio_backup_without)) } },
+    )
     SettingsHint(stringResource(R.string.transfer_hint))
+    SettingsHint(stringResource(R.string.radio_backup_hint))
     GroupedRow(
         stringResource(R.string.transfer_export), stringResource(R.string.transfer_export_hint), 0, 2,
-        onClick = { exporter.launch("quavel-android-${LocalDate.now()}.json") },
+        onClick = { if (stations.saved.isEmpty()) export(false) else askStations = true },
         leading = { Icon(Icons.Rounded.FileUpload, null) },
     )
     GroupedRow(
@@ -277,7 +296,10 @@ private fun TransferSection(onImported: () -> Unit) {
         AlertDialog(
             onDismissRequest = { pending = null },
             title = { Text(stringResource(R.string.transfer_confirm_title)) },
-            text = { Text(stringResource(R.string.transfer_confirm, content.appVersion)) },
+            text = {
+                val count = content.stations.saved.size
+                Text(stringResource(R.string.transfer_confirm, content.appVersion) + if (count > 0) "\n\n" + pluralStringResource(R.plurals.radio_backup_confirm, count, count) else "")
+            },
             confirmButton = {
                 TextButton(onClick = {
                     pending = null

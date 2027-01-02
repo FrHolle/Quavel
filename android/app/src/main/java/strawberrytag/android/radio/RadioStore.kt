@@ -45,6 +45,9 @@ class RadioStore private constructor(private val context: Context) {
         added
     }
 
+    /** Siehe [RadioList.withBackup]. */
+    fun restore(backup: RadioList) = change { it.withBackup(backup) }
+
     /** Alle Einträge einer Datei zur Auswahl. */
     suspend fun readFile(source: Uri): List<StationFile.Entry> = withContext(Dispatchers.IO) {
         val data = try {

@@ -36,6 +36,11 @@ data class RadioStation(
         /** Kennung des Senders oder null, wenn die Media-ID zu etwas anderem gehört. */
         fun idOf(mediaId: String): String? = mediaId.takeIf(::isRadio)?.removePrefix(MEDIA_PREFIX)?.ifEmpty { null }
 
+        private val COUNTRY = Regex("[A-Z]{2}")
+
+        /** Zwei Buchstaben oder leer; mit anderem lässt sich kein Land anzeigen. */
+        internal fun countryCode(text: String): String = text.uppercase(java.util.Locale.ROOT).takeIf(COUNTRY::matches).orEmpty()
+
         /** Namen kommen von fremden Servern: einzeilig, ohne Steuerzeichen, begrenzt. */
         internal fun cleanName(name: String): String = oneLine(name, MAX_NAME)
     }

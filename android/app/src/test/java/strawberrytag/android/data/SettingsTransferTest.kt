@@ -5,6 +5,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Test
+import strawberrytag.android.radio.RadioList
+import strawberrytag.android.radio.RadioStation
 
 class SettingsTransferTest {
     private val stored = mapOf(
@@ -53,6 +55,15 @@ class SettingsTransferTest {
         assertEquals(emptyMap<String, Any>(), parse(file("""{"strawberrytag":{"radio_report_starts":"nein"}}""")).values["strawberrytag"])
     }
 
+    @Test fun stationsAreOnlyIncludedOnRequest() {
+        val station = RadioStation("own-1", "Eins", "https://radio.example/a?key=GEHEIM", RadioStation.Source.OWN)
+        val list = RadioList(listOf(RadioList.Saved(station, true)))
+        assertFalse(SettingsTransfer.build(stored, "1").contains("radio"))
+        assertEquals(list, parse(SettingsTransfer.build(stored, "1", list)).stations)
+        // Unlesbare Sender machen die übrigen Einstellungen nicht ungültig.
+        assertEquals(RadioList(), parse("""{"format":"quavel-android-settings","version":1,"settings":{},"radio":{"version":9}}""").stations)
+    }
+
     @Test fun invalidValuesAreLeftOut() {
         val content = parse(file("""{"server":{"quality_wifi":7,"quality_mobile":"128","scrobble":1},"strawberrytag":{"song_sort":"Zufall","action_groups":"kaputt","cover_colors":false},"hoerpositionen":{"expiry_days_podcast":-1}}"""))
         assertEquals(mapOf("cover_colors" to false), content.values["strawberrytag"])
@@ -69,6 +80,6 @@ class SettingsTransferTest {
     @Test fun otherFilesAreRefused() {
         for (bad in listOf("", "Text", "{}", "[]", """{"format":"anderes","version":1,"settings":{}}""", file("{}", version = 2), file("{}", version = 0)))
             assertThrows(SettingsTransfer.ImportError::class.java) { parse(bad) }
-        assertThrows(SettingsTransfer.ImportError::class.java) { SettingsTransfer.parse(ByteArray(1024 * 1024 + 1)) }
+        assertThrows(SettingsTransfer.ImportError::class.java) { SettingsTransfer.parse(ByteArray(SettingsTransfer.MAX_BYTES + 1)) }
     }
 }
