@@ -40,7 +40,7 @@ class ServerScrobblerTest {
     @Volatile private var counted: Boolean? = false
     private val sent = LinkedBlockingQueue<Pair<String, Boolean>>()
     private val scrobbler = ServerScrobbler(
-        player, scope, trackIdOf = { it.mediaId.takeIf { id -> id.startsWith("s") } }, enabled = { true },
+        player, scope, trackIdOf = { it.mediaId.takeIf { id -> id.startsWith("s") } }, enabled = { true }, account = { "server" },
         report = { id, _, submission -> sent.add(id to submission); if (submission) result else ServerScrobbler.Delivery.Done },
         counted = { _, _ -> counted },
     ).also { it.attach() }
@@ -143,6 +143,8 @@ class ServerScrobblerTest {
         assertEquals(ServerScrobbler.Delivery.NotSent, after(java.net.UnknownHostException()))
         assertEquals(ServerScrobbler.Delivery.NotSent, after(SubsonicException(0, 40)))
         assertEquals(ServerScrobbler.Delivery.Done, after(SubsonicException(0, 70)))
+        assertEquals(ServerScrobbler.Delivery.Done, after(SubsonicException(0, 50)))
+        assertEquals(ServerScrobbler.Delivery.NotSent, after(SubsonicException(0, 404)))
         assertTrue(ServerScrobbler.wasCounted(0, 5_000))
         assertTrue(ServerScrobbler.wasCounted(4_000, 5_000))
         assertFalse(ServerScrobbler.wasCounted(1_000, 5_000))

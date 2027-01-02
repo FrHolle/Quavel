@@ -36,6 +36,18 @@ object PlaylistMerge {
         return result.map { it.id }
     }
 
+    /**
+     * Ob das Ersetzen einer langen Playlist unterbrochen wurde: Die neuen Titel stehen schon hinter den alten, zum Teil
+     * oder ganz. Ohne diese Prüfung gälten sie als fremde Zugänge und kämen bei jedem Versuch noch einmal dazu.
+     */
+    fun isInterruptedReplace(base: List<String>, mine: List<String>, current: List<String>, packet: Int): Boolean {
+        if (mine.size <= packet || base.isEmpty()) return false
+        val added = current.size - base.size
+        if (added in packet..mine.size && current.subList(0, base.size) == base && current.subList(base.size, current.size) == mine.subList(0, added)) return true
+        val left = current.size - mine.size
+        return left in 1..base.size && current.subList(left, current.size) == mine && current.subList(0, left) == base.subList(0, left)
+    }
+
     sealed interface Change {
         data object None : Change
         /** Absteigend, damit die übrigen Stellen beim Entfernen in Paketen gültig bleiben. */

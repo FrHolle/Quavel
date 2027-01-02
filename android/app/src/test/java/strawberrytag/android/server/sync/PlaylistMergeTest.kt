@@ -3,6 +3,7 @@ package strawberrytag.android.server.sync
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -81,5 +82,29 @@ class PlaylistMergeTest {
         assertTrue(state.edits().isEmpty())
         state.playlistsSeen(setOf("2"), 1_000 + 31L * 24 * 60 * 60 * 1000)
         assertTrue(state.deletedPlaylists().isEmpty())
+    }
+
+    @Test fun finishesAnInterruptedReplace() {
+        val base = (0 until 450).map { it.toString() }
+        val mine = base.reversed()
+        fun interrupted(current: List<String>) = PlaylistMerge.isInterruptedReplace(base, mine, current, 200)
+        assertTrue(interrupted(base + mine.take(200)))
+        assertTrue(interrupted(base + mine))
+        assertTrue(interrupted(base.take(50) + mine))
+        assertFalse(interrupted(base))
+        assertFalse(interrupted(mine))
+        assertFalse(interrupted(base + "x"))
+    }
+
+    @Test fun oneErrorDoesNotStopTheOthers() = kotlinx.coroutines.runBlocking {
+        val seen = ArrayList<Int>()
+        fun run(code: Int) = kotlinx.coroutines.runBlocking {
+            seen.clear()
+            runCatching { ServerSync.each(listOf(1, 2, 3)) { seen += it; if (it == 1) throw strawberrytag.android.server.SubsonicException(0, code) } }.isFailure
+        }
+        assertTrue(run(50))
+        assertEquals(listOf(1, 2, 3), seen)
+        assertTrue(run(40))
+        assertEquals(listOf(1), seen)
     }
 }

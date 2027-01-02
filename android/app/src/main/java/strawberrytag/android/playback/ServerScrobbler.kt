@@ -41,6 +41,8 @@ class ServerScrobbler(
             deliveryAfter(e)
         }
     },
+    /** Server und Benutzer, zu denen die IDs gehören. */
+    private val account: () -> String = { ServerAccess.credentials().let { "${it.url}\n${it.user}" } },
     /** Ob der Server die Meldung (ID, Zeit) schon gezählt hat; null, wenn er gerade nicht zu erreichen ist. */
     private val counted: suspend (String, Long) -> Boolean? = { id, timeMs ->
         try {
@@ -56,7 +58,7 @@ class ServerScrobbler(
     /** Ausgang einer Meldung. Bei [Unclear] kann der Server sie gezählt haben, nur die Antwort fehlt. */
     enum class Delivery { Done, NotSent, Unclear }
 
-    private data class Pending(val id: String, val timeMs: Long, val unclear: Boolean = false)
+    private data class Pending(val id: String, val timeMs: Long, val account: String, val unclear: Boolean = false)
 
     private var trackId: String? = null
     private var durationMs = 0L
@@ -125,7 +127,7 @@ class ServerScrobbler(
         if (submitted || !shouldSubmit(duration, listenedMs.toLong())) return
         submitted = true
         val id = trackId ?: return
-        if (enabled()) queue(Pending(id, startedMs))
+        if (enabled()) queue(Pending(id, startedMs, account()))
     }
 
     private fun queue(p: Pending) {
@@ -140,6 +142,11 @@ class ServerScrobbler(
     private suspend fun flush() = sendLock.withLock {
         while (true) {
             val next = synchronized(pending) { pending.firstOrNull() } ?: break
+            if (next.account != account()) {
+                // Die ID gehört zu einem anderen Server.
+                synchronized(pending) { pending.remove(next) }
+                continue
+            }
             // Server zählen jede Meldung, auch eine doppelte. Deshalb erst nachsehen.
             val done = next.unclear && (counted(next.id, next.timeMs) ?: break)
             val result = if (done) Delivery.Done else report(next.id, next.timeMs, true)
@@ -163,8 +170,8 @@ class ServerScrobbler(
         private const val SAME_TIME_MS = 2_000L
 
         internal fun deliveryAfter(e: Exception): Delivery = when {
-            // Den Titel gibt es nicht mehr: nicht ewig wiederholen.
-            e is SubsonicException && e.code == 70 -> Delivery.Done
+            // Vom Server abgelehnt, etwa weil es den Titel nicht mehr gibt: nicht ewig wiederholen, das hielte auch die übrigen auf.
+            e is SubsonicException && e.code in 0..99 && !e.affectsAll -> Delivery.Done
             e is SubsonicException && e.code in 0 until 500 -> Delivery.NotSent
             e is UnknownHostException || e is ConnectException || e is SSLHandshakeException -> Delivery.NotSent
             else -> Delivery.Unclear

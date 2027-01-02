@@ -88,6 +88,9 @@ data class ServerSearch(val albums: List<ServerAlbum> = emptyList(), val tracks:
 /** Fehler des Servers oder der Verbindung. Die Meldung enthält nie Adresse mit Anfrage oder Zugangsdaten. */
 class SubsonicException(override val text: UiText, val code: Int = -1) : IOException(), HasUiText {
     constructor(@StringRes id: Int, code: Int = -1) : this(UiText.Res(id), code)
+
+    /** Ohne Verbindung oder mit abgelehnter Anmeldung scheitern auch alle anderen Anfragen. */
+    val affectsAll: Boolean get() = code == -1 || code == 401 || code == 403 || code == 429 || code in 40..44
 }
 
 /**
@@ -178,11 +181,22 @@ class SubsonicClient(private val credentials: ServerCredentials) {
         }
     }
 
-    suspend fun playlists(): List<ServerPlaylist> =
-        parsePlaylists(call("getPlaylists").optJSONObject("playlists")?.optJSONArray("playlist"), credentials.user)
+    suspend fun playlists(): List<ServerPlaylist> = playlistsOrNull().orEmpty()
 
-    suspend fun playlist(id: String): List<ServerTrack> =
-        parseTracks(call("getPlaylist", listOf("id" to id)).optJSONObject("playlist")?.optJSONArray("entry"))
+    /** null, wenn die Antwort die Playlists gar nicht nennt; das heißt nicht, dass es keine gibt. */
+    suspend fun playlistsOrNull(): List<ServerPlaylist>? =
+        call("getPlaylists").optJSONObject("playlists")?.let { parsePlaylists(it.optJSONArray("playlist"), credentials.user) }
+
+    suspend fun playlist(id: String): List<ServerTrack> = playlistContent(id).tracks
+
+    /** [complete] fehlt, wenn die Playlist Einträge hat, die hier nicht vorkommen, z. B. Videos: Dann stimmen die Stellen nicht. */
+    class PlaylistContent(val tracks: List<ServerTrack>, val complete: Boolean)
+
+    suspend fun playlistContent(id: String): PlaylistContent {
+        val entries = call("getPlaylist", listOf("id" to id)).optJSONObject("playlist")?.optJSONArray("entry")
+        val tracks = parseTracks(entries)
+        return PlaylistContent(tracks, tracks.size == (entries?.length() ?: 0))
+    }
 
     suspend fun addToPlaylist(playlistId: String, songIds: List<String>) {
         songIds.chunked(PLAYLIST_PACKET).forEach { ids -> call("updatePlaylist", listOf("playlistId" to playlistId) + ids.map { "songIdToAdd" to it }) }
@@ -205,7 +219,7 @@ class SubsonicClient(private val credentials: ServerCredentials) {
             } else {
                 // Erst alles anhängen, dann das Alte entfernen: Bei einem Abbruch steht etwas doppelt, aber nichts fehlt.
                 addToPlaylist(playlistId, change.ids)
-                if (playlist(playlistId).map { it.id } != current + change.ids) throw SubsonicException(R.string.server_playlist_not_changed)
+                if (playlist(playlistId).map { it.id } != current + change.ids) throw SubsonicException(R.string.server_playlist_not_changed, PLAYLIST_REJECTED)
                 removeFromPlaylist(playlistId, current.indices.toList())
             }
         }
@@ -315,7 +329,10 @@ class SubsonicClient(private val credentials: ServerCredentials) {
         private const val MAX_ADDRESS = 3_000
 
         /** Titel je Anfrage; manche Server begrenzen die Zahl. */
-        private const val PLAYLIST_PACKET = 200
+        internal const val PLAYLIST_PACKET = 200
+
+        /** Der Server hat geantwortet, aber nicht getan, was er sollte; ein neuer Versuch hülfe nicht. Keine Nummer der API. */
+        internal const val PLAYLIST_REJECTED = -2
         private const val MISSING_PARAMETER = 10
         private const val MAX_JSON = 16 * 1024 * 1024
         const val CLIENT_NAME = "Quavel-Android"

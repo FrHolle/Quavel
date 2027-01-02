@@ -52,7 +52,7 @@ class PositionPlan(
             bookmarks: List<ServerBookmark>, records: List<ResumeRecord>, sent: Map<String, Long>, nowMs: Long,
             resolve: (ServerTrack) -> WorkInfo?, trackId: (ResumeRecord) -> String?,
         ): PositionPlan {
-            val marks = bookmarks.mapNotNull { b -> resolve(b.track)?.let { Mark(b, it, minOf(BookmarkComment.heardMs(b), nowMs)) } }.toMutableList()
+            val marks = bookmarks.mapNotNull { b -> resolve(b.track)?.let { Mark(b, it, heard(BookmarkComment.heardMs(b), it, sent, nowMs)) } }.toMutableList()
             val take = ArrayList<ResumeRecord>()
             val put = ArrayList<Put>()
             val delete = ArrayList<String>()
@@ -88,6 +88,10 @@ class PositionPlan(
             }
             return PositionPlan(take, put, delete)
         }
+
+        /** Geht die Uhr des Servers vor, wird die Stelle einmal übernommen, gewinnt aber nicht gegen später hier Gehörtes. */
+        private fun heard(heardMs: Long, info: WorkInfo, sent: Map<String, Long>, nowMs: Long): Long =
+            if (heardMs <= nowMs) heardMs else minOf(nowMs, sent[info.work] ?: sent[info.workAlt] ?: nowMs)
 
         private fun taken(mark: Mark, existing: ResumeRecord?): ResumeRecord =
             (existing ?: ResumeRecord(mark.info.work, mark.info.kind, mark.info.track, workAlt = mark.info.workAlt)).copy(

@@ -388,9 +388,12 @@ fun ServerPlaylistScreen(
 ) {
     var songs by remember(playlist.id) { mutableStateOf<List<Song>?>(null) }
     var error by remember(playlist.id) { mutableStateOf<UiText?>(null) }
+    var editable by remember(playlist.id) { mutableStateOf(false) }
     LaunchedEffect(playlist.id) {
         try {
-            songs = ServerSync.openPlaylist(playlist).map(ServerAccess::toSong)
+            val opened = ServerSync.openPlaylist(playlist)
+            editable = opened.editable
+            songs = opened.tracks.map(ServerAccess::toSong)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -407,7 +410,7 @@ fun ServerPlaylistScreen(
         return
     }
     val sync by ServerSync.status.collectAsState()
-    if (ServerContent.Playlists in sync.active && !playlist.readOnly) {
+    if (ServerContent.Playlists in sync.active && editable) {
         ServerPlaylistEditor(library, playlist, list, currentMediaId, actions, onBack, bottomPadding)
         return
     }

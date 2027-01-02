@@ -120,4 +120,13 @@ class PositionPlanTest {
         assertEquals(mapOf("album:a" to 5L), again.sent())
         assertTrue(ServerSyncState("kaputt") {}.active().isEmpty())
     }
+
+    @Test fun aWrongClockOfTheServerDoesNotWinAgain() {
+        val mark = ServerBookmark(one, 60_000, now + 3_600_000, "")
+        assertEquals(60_000L, plan(listOf(mark), emptyList()).take.single().posMs)
+        // Einmal übernommen und danach hier weitergehört.
+        val p = plan(listOf(mark), listOf(record(one, 120_000, now - 1_000)), mapOf(info(one)!!.work to now - 5_000))
+        assertTrue(p.take.isEmpty())
+        assertEquals(120_000L, p.put.single().record.posMs)
+    }
 }

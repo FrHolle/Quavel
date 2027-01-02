@@ -157,16 +157,43 @@ object ServerSync {
     private suspend fun run() {
         val c = connection ?: return
         val error = mutex.withLock { attempt {
-            if (ServerContent.Ratings in c.state.active()) syncRatings(c)
-            if (ServerContent.Positions in c.state.active()) syncPositions(c)
-            if (ServerContent.Playlists in c.state.active()) syncPlaylists(c)
-            if (ServerContent.Queue in c.state.active()) syncQueue(c)
+            each(listOf(ServerContent.Ratings, ServerContent.Positions, ServerContent.Playlists, ServerContent.Queue)) {
+                if (it in c.state.active()) when (it) {
+                    ServerContent.Ratings -> syncRatings(c)
+                    ServerContent.Positions -> syncPositions(c)
+                    ServerContent.Playlists -> syncPlaylists(c)
+                    ServerContent.Queue -> syncQueue(c)
+                }
+            }
         } }
         if (connection !== c) return
         _status.update { it.copy(error = error, lastMs = if (error == null) System.currentTimeMillis() else it.lastMs) }
         if (error == null) retryMs = MINUTE_MS else {
             schedule(retryMs)
             retryMs = (retryMs * 2).coerceAtMost(MAX_RETRY_MS)
+        }
+    }
+
+    /** Ein Fehler bei einem Eintrag hält die übrigen nicht auf, außer er beträfe auch sie. Der erste wird am Ende geworfen. */
+    internal suspend fun <T> each(items: Collection<T>, action: suspend (T) -> Unit) {
+        var first: SubsonicException? = null
+        items.forEach {
+            try {
+                action(it)
+            } catch (e: SubsonicException) {
+                if (e.affectsAll) throw e
+                if (first == null) first = e
+            }
+        }
+        first?.let { throw it }
+    }
+
+    /** Den Titel gibt es auf dem Server nicht mehr: erledigt, nicht ewig wiederholen. */
+    private suspend fun unlessGone(action: suspend () -> Unit) {
+        try {
+            action()
+        } catch (e: SubsonicException) {
+            if (e.code != 70) throw e
         }
     }
 
@@ -238,13 +265,13 @@ object ServerSync {
         val sent = HashMap<String, Long>()
         try {
             plan.take.forEach { if (store.applyRemote(it)) sent[it.work] = ResumeRecord.clockMs(it.t) }
-            plan.put.forEach { put ->
+            each(plan.put) { put ->
                 val heard = ResumeRecord.clockMs(put.record.t)
-                c.client.setBookmark(put.trackId, put.record.posMs, BookmarkComment.of(heard, put.record.posMs))
+                unlessGone { c.client.setBookmark(put.trackId, put.record.posMs, BookmarkComment.of(heard, put.record.posMs)) }
                 sent[put.record.work] = heard
             }
             // Erst nach dem Anlegen, damit bei einem Abbruch eher eines zu viel als keines bleibt.
-            plan.delete.forEach { c.client.deleteBookmark(it) }
+            each(plan.delete) { unlessGone { c.client.deleteBookmark(it) } }
         } finally {
             c.state.setSent(sent)
         }
@@ -288,13 +315,8 @@ object ServerSync {
     }
 
     private suspend fun syncRatings(c: Connection) {
-        c.state.ratings().forEach { (id, stars) ->
-            try {
-                c.client.setRating(id, stars)
-            } catch (e: SubsonicException) {
-                // Den Titel gibt es auf dem Server nicht mehr.
-                if (e.code != 70) throw e
-            }
+        each(c.state.ratings().entries) { (id, stars) ->
+            unlessGone { c.client.setRating(id, stars) }
             c.state.ratingSent(id, stars)
         }
     }
@@ -373,19 +395,36 @@ object ServerSync {
         showDeleted(c)
     }
 
+    /** [editable] nur, wenn alle Einträge bekannt sind; sonst träfe eine Änderung die falschen. */
+    class OpenedPlaylist(val tracks: List<ServerTrack>, val editable: Boolean)
+
     /** Titel einer Playlist samt eigener, noch nicht gesendeter Änderungen. */
-    suspend fun openPlaylist(playlist: ServerPlaylist): List<ServerTrack> = withContext(Dispatchers.IO) {
+    suspend fun openPlaylist(playlist: ServerPlaylist): OpenedPlaylist = withContext(Dispatchers.IO) {
         val c = connection ?: throw SubsonicException(R.string.server_disabled)
-        val tracks = c.client.playlist(playlist.id)
-        if (!isActive(ServerContent.Playlists)) return@withContext tracks
+        val content = c.client.playlistContent(playlist.id)
+        val tracks = content.tracks
+        if (!isActive(ServerContent.Playlists) || !content.complete) return@withContext OpenedPlaylist(tracks, false)
         val ids = tracks.map { it.id }
         c.state.remember(PlaylistCopy(playlist.id, playlist.name, ids))
-        val edit = c.state.edits()[playlist.id] ?: return@withContext tracks
-        val merged = PlaylistMerge.merge(edit.base, edit.mine, ids)
+        val edit = c.state.edits()[playlist.id] ?: return@withContext OpenedPlaylist(tracks, !playlist.readOnly)
+        val merged = target(edit, ids)
         c.state.replaceEdit(playlist.id, edit, PlaylistEdit(ids, merged).takeIf { merged != ids })
         val byId = tracks.associateByTo(HashMap()) { it.id }
-        merged.mapNotNull { id -> byId[id] ?: c.client.song(id)?.also { byId[id] = it } }
+        val songs = merged.mapNotNull { id ->
+            byId[id] ?: try {
+                c.client.song(id)?.also { byId[id] = it }
+            } catch (e: SubsonicException) {
+                // Inzwischen auf dem Server gelöscht.
+                if (e.code != 70) throw e
+                null
+            }
+        }
+        OpenedPlaylist(songs, !playlist.readOnly)
     }
+
+    private fun target(edit: PlaylistEdit, current: List<String>): List<String> =
+        if (PlaylistMerge.isInterruptedReplace(edit.base, edit.mine, current, SubsonicClient.PLAYLIST_PACKET)) edit.mine
+        else PlaylistMerge.merge(edit.base, edit.mine, current)
 
     fun editPlaylist(id: String, before: List<String>, after: List<String>) {
         val c = connection ?: return
@@ -397,21 +436,32 @@ object ServerSync {
     }
 
     private suspend fun syncPlaylists(c: Connection) {
-        c.state.edits().forEach { (id, edit) ->
-            val current = try {
-                c.client.playlist(id).map { it.id }
+        each(c.state.edits().entries) { (id, edit) ->
+            val content = try {
+                c.client.playlistContent(id)
             } catch (e: SubsonicException) {
                 if (e.code != 70) throw e
                 // Gelöscht; die Kopie bleibt wiederherstellbar.
                 c.state.replaceEdit(id, edit, null)
-                return@forEach
+                return@each
             }
-            val target = PlaylistMerge.merge(edit.base, edit.mine, current)
+            if (!content.complete) {
+                c.state.replaceEdit(id, edit, null)
+                throw SubsonicException(R.string.server_playlist_not_changed, SubsonicClient.PLAYLIST_REJECTED)
+            }
+            val current = content.tracks.map { it.id }
+            val target = target(edit, current)
             val change = PlaylistMerge.change(current, target)
-            c.client.changePlaylist(id, current, change)
+            try {
+                c.client.changePlaylist(id, current, change)
+            } catch (e: SubsonicException) {
+                // Sonst kämen die Titel bei jedem Versuch noch einmal dazu.
+                if (e.code == SubsonicClient.PLAYLIST_REJECTED) c.state.replaceEdit(id, edit, null)
+                throw e
+            }
             c.state.replaceEdit(id, edit, null)
             // Nicht jeder Server ersetzt den Inhalt wie vorgesehen. Dann melden, aber nicht ständig wiederholen.
-            if (change is PlaylistMerge.Change.Replace && c.client.playlist(id).map { it.id } != target) throw SubsonicException(R.string.server_playlist_not_changed)
+            if (change is PlaylistMerge.Change.Replace && c.client.playlist(id).map { it.id } != target) throw SubsonicException(R.string.server_playlist_not_changed, SubsonicClient.PLAYLIST_REJECTED)
         }
     }
 
@@ -424,6 +474,8 @@ object ServerSync {
     suspend fun deletePlaylist(playlist: ServerPlaylist) = withContext(Dispatchers.IO) {
         val c = connection ?: throw SubsonicException(R.string.server_disabled)
         val copy = PlaylistCopy(playlist.id, playlist.name, c.client.playlist(playlist.id).map { it.id })
+        // Vorher gemerkt, die Antwort kann verloren gehen.
+        c.state.remember(copy)
         c.client.deletePlaylist(playlist.id)
         c.state.remember(copy.copy(deletedMs = System.currentTimeMillis()))
         c.state.edits()[playlist.id]?.let { c.state.replaceEdit(playlist.id, it, null) }

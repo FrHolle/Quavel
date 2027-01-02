@@ -118,9 +118,10 @@ class ServerLibrary(private val scope: CoroutineScope) {
         val client = ServerAccess.client() ?: return
         scope.launch {
             try {
-                val lists = client.playlists().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
+                val answer = client.playlistsOrNull()
+                val lists = answer.orEmpty().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
                 _state.update { it.copy(playlists = lists) }
-                ServerSync.playlistsSeen(lists)
+                if (answer != null) ServerSync.playlistsSeen(lists)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
