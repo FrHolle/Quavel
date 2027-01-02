@@ -24,7 +24,7 @@ class PagesTest {
     )
     private val serverPages = listOf(
         Page.ServerAlbumPage(ServerAlbum("al-1", "Album", "Band", 2001, "co-1", 12)),
-        Page.ServerPlaylistPage(ServerPlaylist("pl-1", "Liste", 3, 3_000_000_000L, "", "ich")),
+        Page.ServerPlaylistPage(ServerPlaylist("pl-1", "Liste", 3, 3_000_000_000L, "", "ich", readOnly = true)),
     )
 
     @Test fun pagesSurviveSavingAndRestoring() {

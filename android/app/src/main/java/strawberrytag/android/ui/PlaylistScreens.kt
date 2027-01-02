@@ -236,7 +236,7 @@ private suspend fun displayName(context: Context, uri: Uri): String = withContex
 }
 
 @Composable
-private fun NameDialog(title: String, initial: String, confirm: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
+internal fun NameDialog(title: String, initial: String, confirm: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(initial) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -387,4 +387,4 @@ fun PlaylistScreen(list: LocalPlaylist, matcher: PlaylistMatcher, currentMediaId
     }
 }
 
-private fun <T> List<T>.moved(from: Int, to: Int): List<T> = if (from == to) this else toMutableList().apply { add(to, removeAt(from)) }
+internal fun <T> List<T>.moved(from: Int, to: Int): List<T> = if (from == to) this else toMutableList().apply { add(to, removeAt(from)) }

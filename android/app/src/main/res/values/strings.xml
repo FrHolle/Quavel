@@ -422,6 +422,26 @@
         <item quantity="one">Played %d time on the server</item>
         <item quantity="other">Played %d times on the server</item>
     </plurals>
+    <string name="server_sync_playlists">Edit playlists</string>
+    <string name="server_sync_playlists_hint">Rename, reorder, remove songs and delete playlists on the server. Changes made elsewhere at the same time are kept.</string>
+    <string name="server_sync_playlists_preview">Playlists on the server: %1$d\nRead-only: %2$d\n\nNothing is changed now. Playlists on the device stay separate. If a playlist you opened here is deleted on the server, it can be restored for 30 days.</string>
+    <string name="server_sync_queue">Queue</string>
+    <string name="server_sync_queue_hint">Stores the queue and the position on the server when a title from the server is playing. The queue of another device is offered, never taken automatically.</string>
+    <plurals name="server_sync_queue_preview">
+        <item quantity="one">Queue on the server: %d song\n\nThe server keeps only one queue per user. It is replaced as soon as a title from the server plays here.</item>
+        <item quantity="other">Queue on the server: %d songs\n\nThe server keeps only one queue per user. It is replaced as soon as a title from the server plays here.</item>
+    </plurals>
+    <plurals name="server_sync_queue_skipped">
+        <item quantity="one">%d entry of the current queue is not from the server and is missing there.</item>
+        <item quantity="other">%d entries of the current queue are not from the server and are missing there.</item>
+    </plurals>
+    <string name="server_queue_offer">Continue where you left off elsewhere?</string>
+    <string name="server_queue_continue">Continue there</string>
+    <string name="server_queue_dismiss">Not now</string>
+    <string name="server_playlist_delete_text">The playlist is deleted on the server (%1$s), for all devices. It can be restored here for 30 days.</string>
+    <string name="server_playlist_deleted">Deleted on the server, noticed on %1$s</string>
+    <string name="server_playlist_restore">Restore</string>
+    <string name="server_playlist_not_changed">The server did not accept the change to the playlist</string>
     <string name="server_sync_asking">Asking the server …</string>
     <string name="server_sync_turn_on">Turn on</string>
     <string name="server_sync_unsupported">This server does not support it</string>

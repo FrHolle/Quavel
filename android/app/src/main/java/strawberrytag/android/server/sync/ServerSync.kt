@@ -35,6 +35,8 @@ import strawberrytag.android.resume.WorkKey
 import strawberrytag.android.resume.toWorkInput
 import strawberrytag.android.server.ServerAccess
 import strawberrytag.android.server.ServerLibrary
+import strawberrytag.android.server.ServerPlaylist
+import strawberrytag.android.server.ServerQueue
 import strawberrytag.android.server.ServerTrack
 import strawberrytag.android.server.SubsonicClient
 import strawberrytag.android.server.SubsonicException
@@ -46,12 +48,16 @@ import strawberrytag.android.server.SubsonicException
 @SuppressLint("StaticFieldLeak") // Nur der Anwendungs-Kontext.
 object ServerSync {
     /** Was das Einschalten eines Inhalts ändern würde. */
-    data class Preview(val content: ServerContent, val take: Int = 0, val send: Int = 0)
+    data class Preview(val content: ServerContent, /** Vom Server, bei Playlists alle. */ val take: Int = 0, /** An den Server, bei Playlists die nur lesbaren. */ val send: Int = 0)
 
-    data class Status(val active: Set<ServerContent> = emptySet(), val error: UiText? = null, val lastMs: Long = 0)
+    data class Status(val active: Set<ServerContent> = emptySet(), val error: UiText? = null, val lastMs: Long = 0, /** Titel der Warteschlange, die der Server nicht kennt. */ val skipped: Int = 0)
 
     /** Ein Server mit seinem Stand; beide gehören zusammen, auch wenn inzwischen ein anderer eingerichtet wird. */
-    internal class Connection(val client: SubsonicClient, val state: ServerSyncState)
+    internal class Connection(val client: SubsonicClient, val state: ServerSyncState) {
+        private var indexed: Boolean? = null
+
+        suspend fun indexedQueue(): Boolean = indexed ?: client.hasIndexedQueue().also { indexed = it }
+    }
 
     private const val TAG = "ServerSync"
     private const val FILE = "server_abgleich_"
@@ -61,6 +67,9 @@ object ServerSync {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
+
+    /** Eingaben der Reihe nach speichern, nicht auf dem Hauptthread. */
+    private val writer = Dispatchers.IO.limitedParallelism(1)
     private lateinit var app: Context
     private var started = false
 
@@ -99,6 +108,9 @@ object ServerSync {
             Connection(client, ServerSyncState(text) { write(file, it) })
         }
         _status.value = Status(connection?.state?.active().orEmpty())
+        _queueOffer.value = null
+        _deletedPlaylists.value = connection?.state?.deletedPlaylists().orEmpty()
+        pendingQueue = null
     }
 
     /** Nach „Zugangsdaten löschen“ bleibt nichts zurück. */
@@ -123,7 +135,9 @@ object ServerSync {
 
     /** Beim Öffnen der App und nach Änderungen. */
     fun syncSoon() {
-        if (_status.value.active.isNotEmpty()) schedule(0)
+        if (_status.value.active.isEmpty()) return
+        lookForQueue = true
+        schedule(0)
     }
 
     /** Spätestens in [delayMs]; ein früher geplanter Lauf bleibt. */
@@ -145,6 +159,8 @@ object ServerSync {
         val error = mutex.withLock { attempt {
             if (ServerContent.Ratings in c.state.active()) syncRatings(c)
             if (ServerContent.Positions in c.state.active()) syncPositions(c)
+            if (ServerContent.Playlists in c.state.active()) syncPlaylists(c)
+            if (ServerContent.Queue in c.state.active()) syncQueue(c)
         } }
         if (connection !== c) return
         _status.update { it.copy(error = error, lastMs = if (error == null) System.currentTimeMillis() else it.lastMs) }
@@ -170,7 +186,8 @@ object ServerSync {
             when (content) {
                 ServerContent.Positions -> positionPlan(c).let { Preview(content, it.take.size, it.put.size) }
                 ServerContent.Ratings -> { c.client.checkRatings(); Preview(content, send = c.state.ratings().size) }
-                else -> Preview(content)
+                ServerContent.Queue -> Preview(content, c.client.queue(c.indexedQueue())?.tracks?.size ?: 0)
+                ServerContent.Playlists -> c.client.playlists().let { lists -> Preview(content, lists.size, lists.count { it.readOnly }) }
             }
         } catch (e: SubsonicException) {
             // Unbekannte Abfragen beantworten Server verschieden: 404, 501 oder ein allgemeiner Fehler.
@@ -264,7 +281,7 @@ object ServerSync {
         val c = connection ?: return
         if (!isActive(ServerContent.Ratings)) return
         _track.update { if (it?.id == id) it.copy(stars = stars) else it }
-        scope.launch {
+        scope.launch(writer) {
             c.state.setRating(id, stars)
             schedule(SOON_MS)
         }
@@ -280,5 +297,144 @@ object ServerSync {
             }
             c.state.ratingSent(id, stars)
         }
+    }
+
+    // --- Warteschlange ---
+
+    private val _queueOffer = MutableStateFlow<ServerQueue?>(null)
+
+    /** Warteschlange eines anderen Geräts zum Weiterhören; übernommen wird sie nur auf Wunsch. */
+    val queueOffer: StateFlow<ServerQueue?> = _queueOffer.asStateFlow()
+
+    @Volatile private var pendingQueue: QueueSnapshot? = null
+    @Volatile private var lookForQueue = false
+
+    /** Beim Pausieren, beim Titelwechsel und, mit [now], beim Beenden. */
+    fun queueChanged(snapshot: QueueSnapshot, now: Boolean = false) {
+        if (!isActive(ServerContent.Queue)) return
+        pendingQueue = snapshot
+        _status.update { it.copy(skipped = snapshot.skipped) }
+        schedule(if (now) 0 else SOON_MS)
+    }
+
+    private suspend fun syncQueue(c: Connection) {
+        val mine = pendingQueue
+        if (mine == null && !lookForQueue) return
+        val late = mine != null && System.currentTimeMillis() - mine.timeMs > MINUTE_MS
+        if (mine == null || late) {
+            val theirs = c.client.queue(c.indexedQueue())
+            lookForQueue = false
+            val foreign = theirs != null && theirs.changedMs != c.state.queueSeenMs() &&
+                QueueSnapshot.signature(theirs.tracks.map { it.id }, theirs.tracks[theirs.index].id, theirs.positionMs) != c.state.queueSent()
+            if (connection === c) _queueOffer.value = theirs?.takeIf { foreign }
+            // Eine lange nicht gesendete eigene überschreibt keine inzwischen neuere.
+            if (mine != null && foreign && theirs.changedMs > mine.timeMs) {
+                if (pendingQueue === mine) pendingQueue = null
+                return
+            }
+        }
+        if (mine == null) return
+        c.client.saveQueue(mine.ids, mine.index, mine.positionMs, c.indexedQueue())
+        c.state.setQueueSent(mine.signature)
+        if (pendingQueue === mine) pendingQueue = null
+        if (connection === c) _queueOffer.value = null
+    }
+
+    /** Angenommen oder abgelehnt: dieselbe Fassung nicht noch einmal anbieten. */
+    fun queueAnswered(queue: ServerQueue) {
+        _queueOffer.value = null
+        val c = connection ?: return
+        scope.launch { c.state.setQueueSeen(queue.changedMs) }
+    }
+
+    /** Ob das Hörwerk an der laufenden Stelle auf diesem Gerät später gehört wurde als die angebotene Warteschlange. */
+    fun heardLaterHere(queue: ServerQueue): Boolean {
+        val work = resolve(queue.tracks[queue.index]) ?: return false
+        val record = AppResume.store(app).find(work.work, work.workAlt) ?: return false
+        return record.isInProgress && ResumeRecord.clockMs(record.t) > queue.changedMs
+    }
+
+    // --- Playlists ---
+
+    private val _deletedPlaylists = MutableStateFlow<List<PlaylistCopy>>(emptyList())
+
+    /** Auf dem Server gelöschte Playlists, die hier noch 30 Tage wiederherstellbar sind. */
+    val deletedPlaylists: StateFlow<List<PlaylistCopy>> = _deletedPlaylists.asStateFlow()
+
+    private fun showDeleted(c: Connection) {
+        if (connection === c) _deletedPlaylists.value = c.state.deletedPlaylists()
+    }
+
+    /** Nach jeder vollständig gelesenen Liste der Playlists. */
+    suspend fun playlistsSeen(lists: List<ServerPlaylist>) = withContext(Dispatchers.IO) {
+        val c = connection ?: return@withContext
+        if (!isActive(ServerContent.Playlists)) return@withContext
+        c.state.playlistsSeen(lists.mapTo(HashSet()) { it.id }, System.currentTimeMillis())
+        showDeleted(c)
+    }
+
+    /** Titel einer Playlist samt eigener, noch nicht gesendeter Änderungen. */
+    suspend fun openPlaylist(playlist: ServerPlaylist): List<ServerTrack> = withContext(Dispatchers.IO) {
+        val c = connection ?: throw SubsonicException(R.string.server_disabled)
+        val tracks = c.client.playlist(playlist.id)
+        if (!isActive(ServerContent.Playlists)) return@withContext tracks
+        val ids = tracks.map { it.id }
+        c.state.remember(PlaylistCopy(playlist.id, playlist.name, ids))
+        val edit = c.state.edits()[playlist.id] ?: return@withContext tracks
+        val merged = PlaylistMerge.merge(edit.base, edit.mine, ids)
+        c.state.replaceEdit(playlist.id, edit, PlaylistEdit(ids, merged).takeIf { merged != ids })
+        val byId = tracks.associateByTo(HashMap()) { it.id }
+        merged.mapNotNull { id -> byId[id] ?: c.client.song(id)?.also { byId[id] = it } }
+    }
+
+    fun editPlaylist(id: String, before: List<String>, after: List<String>) {
+        val c = connection ?: return
+        if (!isActive(ServerContent.Playlists)) return
+        scope.launch(writer) {
+            c.state.editPlaylist(id, before, after)
+            schedule(SOON_MS)
+        }
+    }
+
+    private suspend fun syncPlaylists(c: Connection) {
+        c.state.edits().forEach { (id, edit) ->
+            val current = try {
+                c.client.playlist(id).map { it.id }
+            } catch (e: SubsonicException) {
+                if (e.code != 70) throw e
+                // Gelöscht; die Kopie bleibt wiederherstellbar.
+                c.state.replaceEdit(id, edit, null)
+                return@forEach
+            }
+            val target = PlaylistMerge.merge(edit.base, edit.mine, current)
+            val change = PlaylistMerge.change(current, target)
+            c.client.changePlaylist(id, current, change)
+            c.state.replaceEdit(id, edit, null)
+            // Nicht jeder Server ersetzt den Inhalt wie vorgesehen. Dann melden, aber nicht ständig wiederholen.
+            if (change is PlaylistMerge.Change.Replace && c.client.playlist(id).map { it.id } != target) throw SubsonicException(R.string.server_playlist_not_changed)
+        }
+    }
+
+    suspend fun renamePlaylist(playlist: ServerPlaylist, name: String) = withContext(Dispatchers.IO) {
+        val c = connection ?: throw SubsonicException(R.string.server_disabled)
+        c.client.renamePlaylist(playlist.id, name)
+    }
+
+    /** Löscht auf dem Server; der Inhalt bleibt 30 Tage auf dem Gerät. */
+    suspend fun deletePlaylist(playlist: ServerPlaylist) = withContext(Dispatchers.IO) {
+        val c = connection ?: throw SubsonicException(R.string.server_disabled)
+        val copy = PlaylistCopy(playlist.id, playlist.name, c.client.playlist(playlist.id).map { it.id })
+        c.client.deletePlaylist(playlist.id)
+        c.state.remember(copy.copy(deletedMs = System.currentTimeMillis()))
+        c.state.edits()[playlist.id]?.let { c.state.replaceEdit(playlist.id, it, null) }
+        showDeleted(c)
+    }
+
+    /** Legt eine gelöschte Playlist auf dem Server neu an. */
+    suspend fun restorePlaylist(copy: PlaylistCopy) = withContext(Dispatchers.IO) {
+        val c = connection ?: throw SubsonicException(R.string.server_disabled)
+        c.client.createPlaylist(copy.name, copy.ids)
+        c.state.forgetCopy(copy.id)
+        showDeleted(c)
     }
 }

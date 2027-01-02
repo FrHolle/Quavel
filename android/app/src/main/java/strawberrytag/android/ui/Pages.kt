@@ -63,7 +63,7 @@ sealed interface Page {
     }
 
     data class ServerPlaylistPage(val playlist: ServerPlaylist) : Page {
-        override val key get() = playlist.run { arrayListOf(KEY_SERVER_PLAYLIST, id, name, songCount.toString(), durationMs.toString(), coverArt, owner) }
+        override val key get() = playlist.run { arrayListOf(KEY_SERVER_PLAYLIST, id, name, songCount.toString(), durationMs.toString(), coverArt, owner, if (readOnly) "1" else "") }
     }
 
     /** Gespeicherte Seite, deren Inhalt erst feststeht, wenn die Bibliothek geladen ist. */
@@ -78,7 +78,7 @@ fun restorePage(key: List<String>, library: LibrarySnapshot, serverEnabled: Bool
         KEY_SERVER_ALBUM ->
             if (serverEnabled) Page.ServerAlbumPage(ServerAlbum(text(1), text(2), text(3), number(4).toInt(), text(5), number(6).toInt())) else null
         KEY_SERVER_PLAYLIST ->
-            if (serverEnabled) Page.ServerPlaylistPage(ServerPlaylist(text(1), text(2), number(3).toInt(), number(4), text(5), text(6))) else null
+            if (serverEnabled) Page.ServerPlaylistPage(ServerPlaylist(text(1), text(2), number(3).toInt(), number(4), text(5), text(6), text(7) == "1")) else null
         KEY_PLAYLIST -> Page.PlaylistPage(text(1))
         KEY_ALBUM -> {
             if (!library.loaded) return Page.Pending(key)

@@ -14,6 +14,7 @@ import strawberrytag.android.data.Song
 import strawberrytag.android.radio.RadioStation
 import strawberrytag.android.radio.StreamAddress
 import strawberrytag.android.radio.webAddress
+import strawberrytag.android.server.sync.ServerSync
 
 /** Alben und Suche auf dem eigenen Server, nur im Speicher. Geladen wird erst, wenn man den Server-Bereich öffnet. */
 class ServerLibrary(private val scope: CoroutineScope) {
@@ -119,6 +120,7 @@ class ServerLibrary(private val scope: CoroutineScope) {
             try {
                 val lists = client.playlists().sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name })
                 _state.update { it.copy(playlists = lists) }
+                ServerSync.playlistsSeen(lists)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -171,9 +173,16 @@ class ServerLibrary(private val scope: CoroutineScope) {
         }
     }
 
-    suspend fun playlistSongs(playlist: ServerPlaylist): List<Song> {
-        val client = ServerAccess.client() ?: throw SubsonicException(R.string.server_disabled)
-        return client.playlist(playlist.id).map(ServerAccess::toSong)
+    /** Führt eine Änderung an den Playlists aus und lädt sie neu. Liefert eine Meldung bei Fehlern. */
+    suspend fun changePlaylists(block: suspend () -> Unit): UiText? = try {
+        block()
+        null
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        message(e)
+    } finally {
+        loadPlaylists()
     }
 
     suspend fun albumSongs(album: ServerAlbum): List<Song> {

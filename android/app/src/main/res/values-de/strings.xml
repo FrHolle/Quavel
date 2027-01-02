@@ -422,6 +422,26 @@
         <item quantity="one">%d-mal auf dem Server gehört</item>
         <item quantity="other">%d-mal auf dem Server gehört</item>
     </plurals>
+    <string name="server_sync_playlists">Playlists bearbeiten</string>
+    <string name="server_sync_playlists_hint">Playlists auf dem Server umbenennen, umsortieren, Titel entfernen und Playlists löschen. Gleichzeitige Änderungen von anderswo bleiben erhalten.</string>
+    <string name="server_sync_playlists_preview">Playlists auf dem Server: %1$d\nNur lesbar: %2$d\n\nJetzt ändert sich nichts. Playlists auf dem Gerät bleiben getrennt. Wird eine hier geöffnete Playlist auf dem Server gelöscht, lässt sie sich 30 Tage lang wiederherstellen.</string>
+    <string name="server_sync_queue">Warteschlange</string>
+    <string name="server_sync_queue_hint">Speichert Warteschlange und Stelle auf dem Server, wenn ein Titel vom Server läuft. Die Warteschlange eines anderen Geräts wird angeboten, nie von selbst übernommen.</string>
+    <plurals name="server_sync_queue_preview">
+        <item quantity="one">Warteschlange auf dem Server: %d Titel\n\nDer Server hält je Benutzer nur eine Warteschlange. Sie wird ersetzt, sobald hier ein Titel vom Server läuft.</item>
+        <item quantity="other">Warteschlange auf dem Server: %d Titel\n\nDer Server hält je Benutzer nur eine Warteschlange. Sie wird ersetzt, sobald hier ein Titel vom Server läuft.</item>
+    </plurals>
+    <plurals name="server_sync_queue_skipped">
+        <item quantity="one">%d Eintrag der laufenden Warteschlange ist nicht vom Server und fehlt dort.</item>
+        <item quantity="other">%d Einträge der laufenden Warteschlange sind nicht vom Server und fehlen dort.</item>
+    </plurals>
+    <string name="server_queue_offer">Anderswo weiterhören?</string>
+    <string name="server_queue_continue">Dort weiterhören</string>
+    <string name="server_queue_dismiss">Jetzt nicht</string>
+    <string name="server_playlist_delete_text">Die Playlist wird auf dem Server (%1$s) gelöscht, für alle Geräte. Hier lässt sie sich 30 Tage lang wiederherstellen.</string>
+    <string name="server_playlist_deleted">Auf dem Server gelöscht, bemerkt am %1$s</string>
+    <string name="server_playlist_restore">Wiederherstellen</string>
+    <string name="server_playlist_not_changed">Der Server hat die Änderung an der Playlist nicht übernommen</string>
     <string name="server_sync_asking">Der Server wird gefragt …</string>
     <string name="server_sync_turn_on">Einschalten</string>
     <string name="server_sync_unsupported">Dieser Server unterstützt das nicht</string>

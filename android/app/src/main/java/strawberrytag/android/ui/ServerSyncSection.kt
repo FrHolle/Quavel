@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CancellationException
@@ -31,6 +32,8 @@ private class ContentRow(val content: ServerContent, @get:StringRes val title: I
 private val rows = listOf(
     ContentRow(ServerContent.Positions, R.string.server_sync_positions, R.string.server_sync_positions_hint),
     ContentRow(ServerContent.Ratings, R.string.server_sync_ratings, R.string.server_sync_ratings_hint),
+    ContentRow(ServerContent.Playlists, R.string.server_sync_playlists, R.string.server_sync_playlists_hint),
+    ContentRow(ServerContent.Queue, R.string.server_sync_queue, R.string.server_sync_queue_hint),
 )
 
 /** Schalter für den Abgleich mit dem Server. Jeder fragt erst beim Server nach und zeigt, was sich ändern würde. */
@@ -75,6 +78,10 @@ internal fun ServerSyncSection() {
                 trailing = { Switch(checked = on, onCheckedChange = { change(row.content, it) }, enabled = asking == null) },
             )
         }
+        if (ServerContent.Queue in status.active && status.skipped > 0) Text(
+            pluralStringResource(R.plurals.server_sync_queue_skipped, status.skipped, status.skipped), Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         status.error?.let {
             Text(
                 stringResource(R.string.server_sync_waiting, it.text()), Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
@@ -98,5 +105,6 @@ internal fun ServerSyncSection() {
 private fun previewText(p: ServerSync.Preview): String = when (p.content) {
     ServerContent.Positions -> stringResource(R.string.server_sync_positions_preview, p.take, p.send)
     ServerContent.Ratings -> stringResource(R.string.server_sync_ratings_preview)
-    else -> ""
+    ServerContent.Playlists -> stringResource(R.string.server_sync_playlists_preview, p.take, p.send)
+    ServerContent.Queue -> pluralStringResource(R.plurals.server_sync_queue_preview, p.take, p.take)
 }

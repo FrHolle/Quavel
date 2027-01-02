@@ -67,6 +67,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import kotlinx.coroutines.launch
+import strawberrytag.android.server.ServerQueue
+import strawberrytag.android.server.sync.ServerContent
+import strawberrytag.android.server.sync.ServerSync
+import androidx.compose.runtime.collectAsState
 import strawberrytag.android.R
 import strawberrytag.android.UiText
 import strawberrytag.android.data.Song
@@ -250,6 +254,7 @@ fun ServerLibraryTab(
     onOpenAlbum: (ServerAlbum) -> Unit,
     onOpenPlaylist: (ServerPlaylist) -> Unit,
     onOpenSettings: () -> Unit,
+    onContinueQueue: (ServerQueue) -> Unit,
 ) {
     var view by rememberSaveable { mutableStateOf(ServerView.Albums) }
     LaunchedEffect(view, state.enabled) {
@@ -284,7 +289,10 @@ fun ServerLibraryTab(
     }
     val playlists = if (!showSearch && view == ServerView.Playlists) state.playlists.orEmpty() else emptyList()
 
+    val offer by ServerSync.queueOffer.collectAsState()
+    val deleted by ServerSync.deletedPlaylists.collectAsState()
     LazyVerticalGrid(GridCells.Adaptive(160.dp), contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        offer?.takeIf { !showSearch }?.let { queue -> item(key = "queue", span = { GridItemSpan(maxLineSpan) }) { QueueOfferCard(queue, onContinueQueue) } }
         item(span = { GridItemSpan(maxLineSpan) }) {
             Column(Modifier.padding(horizontal = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -350,6 +358,9 @@ fun ServerLibraryTab(
                 modifier = Modifier.clickable { onOpenPlaylist(p) },
             )
         }
+        if (!showSearch && view == ServerView.Playlists) {
+            items(deleted, key = { "d" + it.id }, span = { GridItemSpan(maxLineSpan) }) { DeletedPlaylistRow(library, it) }
+        }
         items(albums, key = { "a" + it.id }) { a ->
             Column(Modifier.padding(6.dp).combinedClickable(onClick = { onOpenAlbum(a) })) {
                 ArtworkImage(ServerAccess.coverUri(a.coverArt), Modifier.fillMaxWidth().aspectRatio(1f), RoundedCornerShape(18.dp), sizePx = 400)
@@ -379,7 +390,7 @@ fun ServerPlaylistScreen(
     var error by remember(playlist.id) { mutableStateOf<UiText?>(null) }
     LaunchedEffect(playlist.id) {
         try {
-            songs = library.playlistSongs(playlist)
+            songs = ServerSync.openPlaylist(playlist).map(ServerAccess::toSong)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -393,6 +404,11 @@ fun ServerPlaylistScreen(
             Text(playlist.name, style = MaterialTheme.typography.headlineSmall)
             error?.let { Text(it.text(), color = MaterialTheme.colorScheme.error) } ?: LoadingIndicator()
         }
+        return
+    }
+    val sync by ServerSync.status.collectAsState()
+    if (ServerContent.Playlists in sync.active && !playlist.readOnly) {
+        ServerPlaylistEditor(library, playlist, list, currentMediaId, actions, onBack, bottomPadding)
         return
     }
     SongListScreen(

@@ -17,6 +17,7 @@ import java.net.URLEncoder
 import java.security.MessageDigest
 import java.security.SecureRandom
 import strawberrytag.android.resume.WorkKey
+import strawberrytag.android.server.sync.PlaylistMerge
 import androidx.annotation.StringRes
 
 /**
@@ -72,7 +73,12 @@ data class ServerPlaylist(
     val durationMs: Long,
     val coverArt: String,
     val owner: String,
+    /** Gehört einem anderen Benutzer oder wird vom Server selbst zusammengestellt. */
+    val readOnly: Boolean = false,
 )
+
+/** Warteschlange auf dem Server, je Benutzer genau eine. */
+data class ServerQueue(val tracks: List<ServerTrack>, val index: Int, val positionMs: Long, val changedMs: Long, val changedBy: String)
 
 /** Sender, den der Server kennt. [streamUrl] zeigt auf den Sender selbst und bekommt nie Zugangsdaten. */
 class ServerStation(val id: String, val name: String, val streamUrl: String, val homepage: String, val coverArt: String)
@@ -173,13 +179,61 @@ class SubsonicClient(private val credentials: ServerCredentials) {
     }
 
     suspend fun playlists(): List<ServerPlaylist> =
-        parsePlaylists(call("getPlaylists").optJSONObject("playlists")?.optJSONArray("playlist"))
+        parsePlaylists(call("getPlaylists").optJSONObject("playlists")?.optJSONArray("playlist"), credentials.user)
 
     suspend fun playlist(id: String): List<ServerTrack> =
         parseTracks(call("getPlaylist", listOf("id" to id)).optJSONObject("playlist")?.optJSONArray("entry"))
 
     suspend fun addToPlaylist(playlistId: String, songIds: List<String>) {
-        call("updatePlaylist", listOf("playlistId" to playlistId) + songIds.map { "songIdToAdd" to it })
+        songIds.chunked(PLAYLIST_PACKET).forEach { ids -> call("updatePlaylist", listOf("playlistId" to playlistId) + ids.map { "songIdToAdd" to it }) }
+    }
+
+    /** Entfernt die Einträge an den [indices]; absteigend, sonst verschieben sich die Stellen zwischen den Paketen. */
+    private suspend fun removeFromPlaylist(playlistId: String, indices: List<Int>) {
+        indices.sortedDescending().chunked(PLAYLIST_PACKET)
+            .forEach { part -> call("updatePlaylist", listOf("playlistId" to playlistId) + part.map { "songIndexToRemove" to it.toString() }) }
+    }
+
+    /** Macht aus der Playlist mit [current] die mit dem kleinsten nötigen Eingriff geänderte. */
+    suspend fun changePlaylist(playlistId: String, current: List<String>, change: PlaylistMerge.Change) {
+        when (change) {
+            PlaylistMerge.Change.None -> return
+            is PlaylistMerge.Change.Append -> addToPlaylist(playlistId, change.ids)
+            is PlaylistMerge.Change.Remove -> removeFromPlaylist(playlistId, change.indices)
+            is PlaylistMerge.Change.Replace -> if (change.ids.size <= PLAYLIST_PACKET) {
+                call("createPlaylist", listOf("playlistId" to playlistId) + change.ids.map { "songId" to it })
+            } else {
+                // Erst alles anhängen, dann das Alte entfernen: Bei einem Abbruch steht etwas doppelt, aber nichts fehlt.
+                addToPlaylist(playlistId, change.ids)
+                if (playlist(playlistId).map { it.id } != current + change.ids) throw SubsonicException(R.string.server_playlist_not_changed)
+                removeFromPlaylist(playlistId, current.indices.toList())
+            }
+        }
+    }
+
+    suspend fun renamePlaylist(playlistId: String, name: String) {
+        call("updatePlaylist", listOf("playlistId" to playlistId, "name" to name))
+    }
+
+    suspend fun deletePlaylist(playlistId: String) {
+        call("deletePlaylist", listOf("id" to playlistId))
+    }
+
+    /** Ob der Server die Warteschlange nach Stelle statt nach Titel kennt (OpenSubsonic); andere Server kennen die Abfrage nicht. */
+    suspend fun hasIndexedQueue(): Boolean = try {
+        val list = call("getOpenSubsonicExtensions").optJSONArray("openSubsonicExtensions")
+        list.objects().any { it.str("name") == "indexBasedQueue" }
+    } catch (_: SubsonicException) {
+        false
+    }
+
+    /** null, wenn auf dem Server keine Warteschlange liegt. */
+    suspend fun queue(indexed: Boolean): ServerQueue? =
+        parseQueue(if (indexed) call("getPlayQueueByIndex").optJSONObject("playQueueByIndex") else call("getPlayQueue").optJSONObject("playQueue"))
+
+    suspend fun saveQueue(ids: List<String>, index: Int, positionMs: Long, indexed: Boolean) {
+        val current = if (indexed) "currentIndex" to index.toString() else "current" to ids[index]
+        call(if (indexed) "savePlayQueueByIndex" else "savePlayQueue", ids.map { "id" to it } + current + ("position" to positionMs.toString()))
     }
 
     suspend fun createPlaylist(name: String, songIds: List<String>) {
@@ -220,8 +274,17 @@ class SubsonicClient(private val credentials: ServerCredentials) {
         url("stream", listOf("id" to id) + if (maxBitRate > 0) listOf("maxBitRate" to maxBitRate.toString()) else emptyList())
 
     private suspend fun call(endpoint: String, params: List<Pair<String, String>> = emptyList()): JSONObject = withContext(Dispatchers.IO) {
-        val conn = open(url(endpoint, params))
+        // Lange Listen passen bei vielen Servern nicht in eine Adresse.
+        val address = url(endpoint, params)
+        val post = address.length > MAX_ADDRESS
+        val conn = open(if (post) address.substringBefore('?') else address)
         val body = try {
+            if (post) {
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded")
+                conn.outputStream.use { it.write(address.substringAfter('?').toByteArray(Charsets.US_ASCII)) }
+            }
             val code = conn.responseCode
             if (code != 200) throw httpError(code)
             conn.inputStream.use { ImageData.readLimited(it, MAX_JSON) }?.toString(Charsets.UTF_8)
@@ -249,6 +312,10 @@ class SubsonicClient(private val credentials: ServerCredentials) {
 
     companion object {
         const val PAGE_SIZE = 500
+        private const val MAX_ADDRESS = 3_000
+
+        /** Titel je Anfrage; manche Server begrenzen die Zahl. */
+        private const val PLAYLIST_PACKET = 200
         private const val MISSING_PARAMETER = 10
         private const val MAX_JSON = 16 * 1024 * 1024
         const val CLIENT_NAME = "Quavel-Android"
@@ -379,7 +446,16 @@ class SubsonicClient(private val credentials: ServerCredentials) {
             return sameTitle.firstOrNull { WorkKey.normalizeKeyPart(it.artist) == WorkKey.normalizeKeyPart(artist) } ?: sameTitle.singleOrNull()
         }
 
-        internal fun parsePlaylists(array: JSONArray?): List<ServerPlaylist> = array.objects().mapNotNull { o ->
+        internal fun parseQueue(o: JSONObject?): ServerQueue? {
+            val tracks = parseTracks(o?.optJSONArray("entry")).take(MAX_QUEUE)
+            if (o == null || tracks.isEmpty()) return null
+            val index = if (o.has("currentIndex")) o.optInt("currentIndex", 0) else tracks.indexOfFirst { it.id == o.str("current") }
+            return ServerQueue(tracks, index.coerceIn(0, tracks.lastIndex), o.optLong("position", 0).coerceIn(0, MAX_POSITION_MS), parseTime(o.str("changed")), o.str("changedBy").take(60))
+        }
+
+        private const val MAX_QUEUE = 20_000
+
+        internal fun parsePlaylists(array: JSONArray?, user: String = ""): List<ServerPlaylist> = array.objects().mapNotNull { o ->
             val id = o.str("id").ifEmpty { return@mapNotNull null }
             ServerPlaylist(
                 id = id,
@@ -388,6 +464,7 @@ class SubsonicClient(private val credentials: ServerCredentials) {
                 durationMs = o.optLong("duration", 0) * 1000,
                 coverArt = o.str("coverArt"),
                 owner = o.str("owner"),
+                readOnly = o.optBoolean("readonly") || (user.isNotEmpty() && o.str("owner").let { it.isNotEmpty() && !it.equals(user, ignoreCase = true) }),
             )
         }
 

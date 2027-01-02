@@ -73,6 +73,7 @@ import strawberrytag.android.playback.Enqueued
 import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.resume.AppResume
 import strawberrytag.android.server.ServerAccess
+import strawberrytag.android.server.sync.ServerSync
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -310,6 +311,11 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel(), ta
                                                         onOpenAlbum = { stack.add(Page.ServerAlbumPage(it)) },
                                                         onOpenPlaylist = { stack.add(Page.ServerPlaylistPage(it)) },
                                                         onOpenSettings = { serverSettings = true },
+                                                        onContinueQueue = { queue ->
+                                                            val songs = queue.tracks.map(ServerAccess::toSong)
+                                                            if (ServerSync.heardLaterHere(queue)) app.player.play(songs, queue.index)
+                                                            else app.player.playWork(songs, queue.index, queue.positionMs)
+                                                        },
                                                     )
                                                 },
                                             )

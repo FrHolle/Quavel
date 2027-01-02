@@ -65,6 +65,7 @@ class PlaybackService : MediaLibraryService() {
     private var coverSize = 0
     private var resumeTracker: ResumeTracker? = null
     private var scrobbler: ServerScrobbler? = null
+    private var serverSync: ServerSyncPlayer? = null
     private var playedTracker: PlayedTracker? = null
     private var queueFile: QueueFile? = null
     private var abLoop: AbLoopPlayer? = null
@@ -157,7 +158,7 @@ class PlaybackService : MediaLibraryService() {
         // Gehörte Titel vom eigenen Server melden, falls eingeschaltet.
         scrobbler = ServerScrobbler(player, scope, loopJumping = { loop.isJumping }).also { it.attach() }
         ServerSync.start(this)
-        ServerSyncPlayer(player).attach()
+        serverSync = ServerSyncPlayer(player).also { it.attach() }
         // Zuletzt gehörte Musik für die Sortierung der Titelliste.
         playedTracker = PlayedTracker(player, scope, { PlayHistory.get(this).mark(it); AppSync.listened(it) }, loopJumping = { loop.isJumping }).also { it.attach() }
         // Abspielzähler, nur wenn ein Titel bis zum Ende lief.
@@ -317,6 +318,8 @@ class PlaybackService : MediaLibraryService() {
         resumeTracker = null
         scrobbler?.detach()
         scrobbler = null
+        serverSync?.detach()
+        serverSync = null
         playedTracker?.detach()
         playedTracker = null
         widgetAnalyzer?.detach()
