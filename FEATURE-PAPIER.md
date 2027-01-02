@@ -481,7 +481,7 @@ Beschreibung in 3.1, 3.2 und 3.6.
 
 ## 9. Releases
 
-### Quavel 5.6.5 (unveröffentlicht)
+### Quavel 5.7.0
 
 Deadlock beim Aufbau des nächsten Titels in `playbin3` behoben (`gstenginepipeline.cpp`): Der Streaming-Thread nimmt die
 Zustandssperre des neuen `parsebin` schon beim Hinzufügen, bevor ein Zustandswechsel auf einem anderen Thread es starten kann.
@@ -490,6 +490,9 @@ Test: `GstEnginePipelineTest.SourceParsebinIsOnlyStartedByStreamingThread`.
 Der Sync-Ordner (`src/sync/`) gleicht auf Wunsch auch Bewertungen, Zähler, Playlists mit Stern und Tag-Änderungen ab, jeweils
 einzeln zuschaltbar und mit Vorschau. Formate: `docs/sync-format-v1.md` und `docs/sync-tags-format-v1.md`. Tag-Änderungen anderer
 Geräte gehen erst nach einer Entscheidung in die Tag-Tabelle und erst mit dem Speichern in die Dateien.
+
+Abgleich mit dem eigenen Server (`src/serversync/`): Hörpositionen, Bewertungen und Playlists, mit Subsonic-Schnittstelle auch
+Favoriten und Warteschlange, jeweils einzeln zuschaltbar und mit Vorschau. Test: `serversync_test`.
 
 ### Android (unveröffentlicht)
 

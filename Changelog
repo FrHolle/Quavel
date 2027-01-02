@@ -3,7 +3,7 @@ Strawberry Music Player
 Changelog
 
 Sync with your devices and your server
-Quavel 5.6.5 (unreleased):
+Quavel 5.7.0 (2027.01.02):
 
   Added:
     * Ratings and play counts can be synced with other devices through the sync folder. The newest rating counts, the plays of all devices are added up. Off by default, and a preview shows what would change before anything is synced
