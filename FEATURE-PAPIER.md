@@ -418,7 +418,7 @@ The following limitations are explicitly documented.
 
 Last.fm, ListenBrainz, Tidal, Spotify and Genius are unavailable in published builds because the required API keys are not compiled into those builds.
 
-## 13. Overall Comparison: Quavel vs. Strawberry
+## 13. Overall Comparison: Quavel and Strawberry
 
 The following table summarizes the main additional features.
 
@@ -479,15 +479,4 @@ Animated artwork, including JPEG XL, AVIF and WebP, combined with the standalone
 ### 3. Cross-Device Library Integration
 The combination of desktop playback, audiobook management and Android synchronization makes Quavel a much more versatile application.
 
-**The key distinction:** Quavel aims to combine music management, audiobook management and playback in a single application rather than simply providing an improved music player.
-
----
-
-## Official Resources
-
-- Quavel Feature Paper: https://github.com/FrHolle/Quavel/blob/master/FEATURE-PAPIER.md
-- Quavel GitHub Repository: https://github.com/FrHolle/Quavel
-- Quavel Changelog: https://github.com/FrHolle/Quavel/blob/master/Changelog
-- Quavel Releases: https://github.com/FrHolle/Quavel/releases
-
-*Important: This list reflects the documented features and extensions, not just the README. Not every feature is available on both Desktop and Android. Feature availability and implementation status should be verified against the current source code and release version.*
+** Not every feature is available on both Desktop and Android. Feature availability and implementation status should be verified against the current source code and release version.*
