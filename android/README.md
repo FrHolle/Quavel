@@ -95,6 +95,11 @@ auf „Aus“, erklärt ein kurzer Hinweis das. Ein Tipp öffnet die App.
 **Widget für einen ganzen Bildschirm:** großes Cover, Titel, Interpret, Analyzer Boom und große Knöpfe, deckend. Es füllt eine
 leere Seite des Startbildschirms und lässt sich verkleinern.
 
+**Player über dem Sperrbildschirm:** einschaltbar in den Einstellungen unter „Darstellung“, ab Werk aus. Ist der große Player beim
+Sperren offen, erscheint er beim Einschalten des Bildschirms wieder, ohne zusätzliche Berechtigung. Das Gerät bleibt gesperrt:
+Gezeigt werden nur Cover, Analyzer, Titel, Fortschritt und die Wiedergabeknöpfe, alles andere erst nach dem Entsperren. Wischen
+nach unten oder „Zurück“ führt zum normalen Sperrbildschirm (`MainActivity.kt`, `ui/LockedPlayer.kt`).
+
 **A-B-Schleife** zum Üben: „A–B“ im Vollbild-Player setzt Anfang und Ende an der
 aktuellen Stelle, der Bereich ist auf der Fortschrittsleiste markiert und läuft auch
 bei ausgeschaltetem Bildschirm, bis die Schleife entfernt wird oder ein anderer Titel

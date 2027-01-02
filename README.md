@@ -78,13 +78,13 @@ The [Android app](android/) (Android 11 or newer) is a player for the music on t
 - **Tags:** field panel, converters with preview, action groups, MusicBrainz, identification by fingerprint, finding incomplete tags
 - **Audiobooks and podcasts:** continue listening, speed per work, position sync with the desktop
 - **Ratings and play counts:** stars in the player and for several songs at once, sorting by rating and plays, optional sync with the desktop
-- **Player:** analyzer in the cover, lyrics, A-B loop, speed, ReplayGain, sleep timer, home screen widget, Android Auto with search and voice commands
+- **Player:** analyzer in the cover, lyrics, A-B loop, speed, ReplayGain, sleep timer, home screen widgets, optionally on the lock screen, Android Auto with search and voice commands
 - **Web radio:** search by name, country and keyword, favorites, your own stations, import and export as M3U, current title, encrypted connections only
 - **Optional:** your own server with a Subsonic interface, also in Android Auto, with optional sync of positions, ratings, playlists and the queue
 - **Playlists:** favorites and playlists on the device, import and export as M3U, optional sync with the desktop
 - **Settings:** export to a file and import, without login data
 
-[Download the APK](https://github.com/FrHolle/Quavel/releases/tag/android-v1.0.0), or build the app from source.
+[Download the APK](https://github.com/FrHolle/Quavel/releases/tag/android-v1.1.0), or build the app from source.
 
 ### Download
 
@@ -221,7 +221,7 @@ Die [Android-App](android/) (ab Android 11) ist ein Player für die Musik auf de
 - **Playlists:** Favoriten und Playlists auf dem Gerät, Import und Export als M3U, auf Wunsch Abgleich mit dem Desktop
 - **Einstellungen:** Export in eine Datei und Import, ohne Zugangsdaten
 
-Die APK gibt es [zum Herunterladen](https://github.com/FrHolle/Quavel/releases/tag/android-v1.0.0), die App lässt sich auch aus dem Quelltext bauen.
+Die APK gibt es [zum Herunterladen](https://github.com/FrHolle/Quavel/releases/tag/android-v1.1.0), die App lässt sich auch aus dem Quelltext bauen.
 
 ### Download
 

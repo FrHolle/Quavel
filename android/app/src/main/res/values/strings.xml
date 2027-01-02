@@ -285,6 +285,11 @@
     <string name="cover_colors_hint">The app takes on the color of the current cover.</string>
     <string name="settings_spinning">Round, spinning cover</string>
     <string name="settings_spinning_hint">Like a CD, in the full-screen player.</string>
+    <string name="settings_lock_screen">Lock screen</string>
+    <string name="settings_lock_player">Keep player on lock screen</string>
+    <string name="settings_lock_player_hint">If the full-screen player is open when the device is locked, it is shown again when the screen turns on. The device stays locked; title and cover are visible to anyone.</string>
+    <string name="lock_player_dismiss">Show lock screen</string>
+    <string name="lock_player_unlock">Unlock</string>
     <string name="cover_folder">Covers from the album folder</string>
     <string name="cover_folder_off">Off. Tap and choose the music folder to also see GIF, WebP and animated covers</string>
     <string name="cover_folder_on">On for the folder: %1$s</string>

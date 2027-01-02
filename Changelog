@@ -28,7 +28,7 @@ Quavel 5.7.0 (2027.01.02):
     * The note about the passphrase on the sync page is only shown when encryption is chosen
 
 Web radio, new widgets and sync
-Quavel Android 1.1.0 (unreleased):
+Quavel Android 1.1.0 (2027.01.02):
 
   Added:
     * Web radio: the new tab "Radio" finds stations by name, country and keyword, keeps favorites and your own addresses, and imports and exports them as M3U. MP3, AAC, Ogg and HLS are played, encrypted connections only, and the current title is shown when the station sends it
@@ -37,6 +37,7 @@ Quavel Android 1.1.0 (unreleased):
     * There are three more widgets with an analyzer between the artist and the buttons: opaque, translucent and transparent. It pauses when the music stops or the screen is off
     * Three widgets show only the analyzer, in the style chosen in the settings
     * There is a widget for a whole home screen page with a large cover, title, analyzer and buttons
+    * The player can stay on the lock screen: when it is open while the device is locked, it is shown again when the screen turns on, with cover, analyzer, title and buttons. The device stays locked. Off by default, in the settings under "Appearance"
     * Cover images in the album folder are shown in all formats (JPEG, PNG, GIF, WebP, AVIF and JPEG XL) and play when they are animated, once the music folder has been chosen in the settings. An embedded cover still comes first
     * Songs can be rated with stars, in the player and for several songs at once in the library
     * Plays are counted when a song played to the end. The songs can be sorted by rating and by how often they were played

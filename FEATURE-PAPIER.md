@@ -513,6 +513,11 @@ Widgets nur mit Analyzer in drei Varianten (`res/layout/widget_analyzer_*.xml`) 
 Hinweis. Widget für einen ganzen Bildschirm (`res/layout/widget_full.xml`): ohne feste
 Zellenzahl und größer als jede Seite, der Launcher begrenzt es auf sein Raster (ab Android 12). Nur wenn es platziert ist, lädt der Dienst das Cover in 640 statt 192 Pixeln.
 
+Player über dem Sperrbildschirm (`android/…/MainActivity.kt`, `ui/LockedPlayer.kt`): `setShowWhenLocked` gilt nur, solange der große
+Player offen ist und der Schalter an ist. Gesperrt zeigt die Activity eine eigene, kleine Ansicht statt der App. „Zurück“ und Wischen
+nach unten legen die App in den Hintergrund; nimmt die Activity nur `setShowWhenLocked` zurück, bleibt sie noch rund fünf Sekunden
+stehen. Auf dem dauerhaft eingeschalteten Display (Always-on) erscheint der Player nicht.
+
 Bilddateien im Albumordner (`android/…/data/AlbumFolder.kt`): Die Berechtigung für Musik umfasst keine Bilder, das System liefert
 nur ein Standbild aus JPEG oder PNG. Nach einmaliger Freigabe des Musikordners (Ordnerauswahl des Systems, nur lesend) gelten die
 Regeln der Bibliothek am Desktop: sieben Dateiendungen, „front“ vor „cover“ vor dem größten Bild, eingebettete Cover zuerst. Ob

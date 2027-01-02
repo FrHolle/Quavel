@@ -87,7 +87,7 @@ import strawberrytag.android.ui.theme.StrawberryTheme
 import strawberrytag.android.ui.theme.seedFromCover
 
 @Composable
-fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel(), tagChangesModel: TagChangesModel = viewModel(), radioModel: RadioModel = viewModel()) {
+fun App(app: AppModel, dark: Boolean, onLockable: (Boolean) -> Unit, tagModel: TagEditorModel = viewModel(), tagChangesModel: TagChangesModel = viewModel(), radioModel: RadioModel = viewModel()) {
     val snapshot by app.snapshot.collectAsState()
     val playerState by app.player.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -104,6 +104,7 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel(), ta
     var coverColors by remember { mutableStateOf(app.prefs.coverColors) }
     val serverState by app.server.state.collectAsState()
     var spinning by remember { mutableStateOf(app.prefs.spinningDisc) }
+    var lockScreenPlayer by remember { mutableStateOf(app.prefs.lockScreenPlayer) }
     var coverAnalyzer by remember { mutableStateOf(app.prefs.coverAnalyzer) }
     val theme by app.theme.collectAsState()
     var songSort by remember { mutableStateOf(app.prefs.songSort) }
@@ -217,7 +218,12 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel(), ta
     }
 
     // Etwas liegt über der Bibliothek und ihren Seiten; „Zurück“ gilt dann dafür.
-    val covered = editing || serverSettings || spokenSettings || syncSettings || tagChanges || settings || nowPlaying
+    val coveredPlayer = editing || serverSettings || spokenSettings || syncSettings || tagChanges || settings
+    val covered = coveredPlayer || nowPlaying
+
+    // Nur der offen sichtbare große Player darf beim Sperren stehen bleiben.
+    val lockable = lockScreenPlayer && nowPlaying && playerState.hasMedia && !coveredPlayer
+    LaunchedEffect(lockable) { onLockable(lockable) }
 
     // Die Suche behielte sonst unter dem Tag-Editor oder einer Seite den Fokus und die Tastatur bliebe offen.
     val focusManager = LocalFocusManager.current
@@ -377,10 +383,13 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel(), ta
                             onCoverColorsChange = { coverColors = it; app.prefs.coverColors = it },
                             spinningDisc = spinning,
                             onSpinningDiscChange = { spinning = it; app.prefs.spinningDisc = it },
+                            lockScreenPlayer = lockScreenPlayer,
+                            onLockScreenPlayerChange = { lockScreenPlayer = it; app.prefs.lockScreenPlayer = it },
                             coverAnalyzer = coverAnalyzer,
                             onCoverAnalyzerChange = { coverAnalyzer = it; app.prefs.coverAnalyzer = it },
                             onSettingsImported = {
                                 spinning = app.prefs.spinningDisc
+                                lockScreenPlayer = app.prefs.lockScreenPlayer
                                 coverAnalyzer = app.prefs.coverAnalyzer
                                 coverColors = app.prefs.coverColors
                                 songSort = app.prefs.songSort

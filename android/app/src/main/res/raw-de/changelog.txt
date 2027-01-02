@@ -1,5 +1,5 @@
 Webradio, neue Widgets und Abgleich
-1.1.0 (noch nicht veröffentlicht)
+1.1.0 (02.01.2027)
 Neu:
 * Webradio: neuer Reiter „Radio“ mit Suche, Favoriten, eigenen Adressen und den Sendern vom eigenen Server, Favoriten auch in Android Auto
 * Eigener Server: Hörpositionen von Hörbüchern, Bewertungen, Playlists und Warteschlange lassen sich abgleichen, je mit eigenem Schalter und Vorschau
@@ -8,6 +8,7 @@ Neu:
 * Titel mit Sternen bewerten, nach Bewertung und Häufigkeit sortieren
 * Der Sync-Ordner gleicht auf Wunsch auch Bewertungen, Zähler, Playlists und Tag-Änderungen mit dem Desktop und anderen Handys ab
 * Neue Widgets mit Analyzer, nur mit Analyzer und für eine ganze Seite
+* Der Player kann über dem Sperrbildschirm stehen bleiben, einschaltbar in den Einstellungen
 * Cover-Bilder im Albumordner erscheinen in allen Formaten, auch animiert, nach Auswahl des Musikordners in den Einstellungen
 Geändert:
 * Lange Titel laufen in den Widgets einmal durch und stehen dann still, das spart Akku

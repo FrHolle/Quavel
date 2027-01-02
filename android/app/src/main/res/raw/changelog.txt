@@ -1,5 +1,5 @@
 Web radio, new widgets and sync
-1.1.0 (unreleased)
+1.1.0 (2027-01-02)
 Added:
 * Web radio: new tab "Radio" with search, favorites, your own addresses and the stations of your own server, favorites also in Android Auto
 * Your own server: listening positions of audiobooks, ratings, playlists and the queue can be synced with it, each with its own switch and a preview
@@ -8,6 +8,7 @@ Added:
 * Rate songs with stars, sort them by rating and by how often they were played
 * The sync folder can also sync ratings, play counts, playlists and tag changes with the desktop and other phones
 * New widgets with an analyzer, with only an analyzer and for a whole page
+* The player can stay on the lock screen, to be switched on in the settings
 * Cover images in the album folder are shown in all formats, also animated, once the music folder has been chosen in the settings
 Changed:
 * Long titles scroll through once in the widgets and then rest to save battery

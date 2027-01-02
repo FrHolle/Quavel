@@ -66,6 +66,7 @@ object SettingsTransfer {
             "action_groups" to text { json -> json.takeIf { TagActions.groupsFromJson(it) != null } },
             "filename_characters" to text { key -> key.takeIf { k -> TagFormat.FilenameCharacters.entries.any { it.key == k } } },
             "spinning_disc" to bool,
+            "lock_screen_player" to bool,
             "cover_analyzer_style" to text { key -> key.takeIf { k -> AnalyzerStyle.entries.any { it.key == k } } },
             // Früherer Schalter, gilt, solange keine Art gewählt ist.
             "cover_analyzer" to bool,

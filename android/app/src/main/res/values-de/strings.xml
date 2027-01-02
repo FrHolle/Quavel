@@ -285,6 +285,11 @@
     <string name="cover_colors_hint">Die App nimmt die Farbe des laufenden Covers an.</string>
     <string name="settings_spinning">Rundes Cover, das sich dreht</string>
     <string name="settings_spinning_hint">Wie eine CD, im großen Player.</string>
+    <string name="settings_lock_screen">Sperrbildschirm</string>
+    <string name="settings_lock_player">Player über dem Sperrbildschirm</string>
+    <string name="settings_lock_player_hint">Ist der große Player beim Sperren offen, erscheint er beim Einschalten des Bildschirms wieder. Das Gerät bleibt gesperrt; Titel und Cover sind für alle sichtbar.</string>
+    <string name="lock_player_dismiss">Sperrbildschirm zeigen</string>
+    <string name="lock_player_unlock">Entsperren</string>
     <string name="cover_folder">Cover aus dem Albumordner</string>
     <string name="cover_folder_off">Aus. Antippen und Musikordner wählen, damit auch GIF, WebP und animierte Cover erscheinen</string>
     <string name="cover_folder_on">An für den Ordner: %1$s</string>

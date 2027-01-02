@@ -478,7 +478,7 @@ private fun rememberSleepLeft(): Long? {
 
 /** Großer Knopf: abgerundetes Quadrat bei Pause, Kreis während der Wiedergabe. */
 @Composable
-private fun PlayButton(playing: Boolean, onClick: () -> Unit) {
+internal fun PlayButton(playing: Boolean, onClick: () -> Unit) {
     val touch = remember { MutableInteractionSource() }
     val pressed by touch.collectIsPressedAsState()
     val corner by animateDpAsState(if (pressed) 16.dp else if (playing) 40.dp else 26.dp, MaterialTheme.motionScheme.fastSpatialSpec(), label = "corner")
@@ -527,9 +527,9 @@ private fun BottomAction(
 
 /** Cover mit Wischen für nächsten/vorigen Titel; wahlweise als sich drehende CD wie im Desktop-Miniplayer. */
 @Composable
-private fun SwipeCover(
+internal fun SwipeCover(
     uri: Uri?, data: ByteArray?, playing: Boolean, spinning: Boolean, analyzer: AnalyzerStyle,
-    onNext: () -> Unit, onPrevious: () -> Unit, onTap: () -> Unit,
+    onNext: () -> Unit, onPrevious: () -> Unit, onTap: (() -> Unit)?,
 ) {
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -561,7 +561,7 @@ private fun SwipeCover(
                     },
                 ) { _, d -> scope.launch { offset.snapTo(offset.value + d) } }
             }
-            .clickable(onClick = onTap),
+            .then(if (onTap != null) Modifier.clickable(onClick = onTap) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         PlayerArtwork(

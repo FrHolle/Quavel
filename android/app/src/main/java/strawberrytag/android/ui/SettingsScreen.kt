@@ -104,6 +104,8 @@ fun SettingsScreen(
     onCoverColorsChange: (Boolean) -> Unit,
     spinningDisc: Boolean,
     onSpinningDiscChange: (Boolean) -> Unit,
+    lockScreenPlayer: Boolean,
+    onLockScreenPlayerChange: (Boolean) -> Unit,
     coverAnalyzer: AnalyzerStyle,
     onCoverAnalyzerChange: (AnalyzerStyle) -> Unit,
     onSettingsImported: () -> Unit,
@@ -127,6 +129,8 @@ fun SettingsScreen(
                 SwitchRow(stringResource(R.string.settings_spinning), stringResource(R.string.settings_spinning_hint), spinningDisc, 1, 4, onSpinningDiscChange)
                 AnalyzerRow(coverAnalyzer, onCoverAnalyzerChange, 2, 4)
                 CoverFolderRow(3, 4)
+                Section(stringResource(R.string.settings_lock_screen))
+                SwitchRow(stringResource(R.string.settings_lock_player), stringResource(R.string.settings_lock_player_hint), lockScreenPlayer, onChange = onLockScreenPlayerChange)
             }
             SettingsPage.Playback -> ReplayGainRows()
             SettingsPage.Streaming -> StreamingPage(serverEnabled, onOpenServer)

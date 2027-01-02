@@ -67,6 +67,11 @@ class Prefs(private val context: Context) {
         get() = sp.getBoolean("spinning_disc", false)
         set(v) = sp.edit { putBoolean("spinning_disc", v) }
 
+    /** Großen Player nach dem Sperren über dem Sperrbildschirm stehen lassen. */
+    var lockScreenPlayer: Boolean
+        get() = sp.getBoolean("lock_screen_player", false)
+        set(v) = sp.edit { putBoolean("lock_screen_player", v) }
+
     /** Analyzer unten im Cover des großen Players. */
     var coverAnalyzer: AnalyzerStyle
         get() = AnalyzerStyle.chosen(sp)

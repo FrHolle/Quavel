@@ -1,6 +1,7 @@
 package strawberrytag.android
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.SearchManager
 import android.content.ContentResolver
 import android.content.Intent
@@ -31,6 +32,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,11 +41,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import strawberrytag.android.data.AppLibrary
 import strawberrytag.android.playback.PlaybackService
 import strawberrytag.android.server.sync.ServerSync
 import strawberrytag.android.sync.AppSync
 import strawberrytag.android.ui.App
+import strawberrytag.android.ui.LockedPlayer
 import strawberrytag.android.ui.theme.StrawberryTheme
 import strawberrytag.android.ui.theme.isDark
 import strawberrytag.android.widget.PlayerWidget
@@ -52,6 +60,11 @@ import strawberrytag.android.widget.WidgetAnalyzer
 class MainActivity : ComponentActivity() {
     private val app: AppModel by viewModels()
     private lateinit var openOnce: OpenOnce
+    private val keyguard by lazy { getSystemService(KeyguardManager::class.java) }
+
+    /** Großer Player offen und der Schalter für den Sperrbildschirm an: Nur dann darf die Activity über der Sperre stehen. */
+    private var lockable by mutableStateOf(false)
+    private var locked by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
@@ -60,6 +73,18 @@ class MainActivity : ComponentActivity() {
             savedInstanceState?.getBoolean(STATE_OPENED),
             fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0,
         )
+        // Auch nach Drehen oder Farbwechsel bei gesperrtem Gerät bleibt der Player stehen.
+        if (savedInstanceState?.getBoolean(STATE_LOCKABLE) == true && app.prefs.lockScreenPlayer) allowOverLock(true)
+        checkLock()
+        lifecycleScope.launch {
+            // Das System meldet der App eine Sperre bei eingeschaltetem Bildschirm nicht, z. B. aus dem Ein/Aus-Menü.
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    if (lockable) checkLock()
+                    delay(LOCK_CHECK_MS)
+                }
+            }
+        }
         app.player.connect()
         // Nach dem Wechsel der App-Sprache entsteht die Activity neu; das Widget soll mitziehen.
         PlayerWidget.refresh(this)
@@ -81,7 +106,15 @@ class MainActivity : ComponentActivity() {
                     if (openOnce.takeStart()) handleIntent(intent)
                 }
             }
-            if (granted) App(app, dark) else Welcome(dark) {
+            val states = rememberSaveableStateHolder()
+            // Gesperrt erscheint nie die App selbst, nur der reduzierte Player.
+            if (granted && lockable && locked) LockedPlayer(
+                // In den Hintergrund wie mit der Home-Taste. Nähme die Activity nur setShowWhenLocked zurück, bliebe sie
+                // noch rund fünf Sekunden stehen, bis der Sperrbildschirm kommt.
+                app, dark, onDismiss = { moveTaskToBack(true) }, onUnlock = ::requestUnlock,
+            ) else if (granted) states.SaveableStateProvider("app") {
+                App(app, dark, onLockable = ::allowOverLock)
+            } else Welcome(dark) {
                 val perms = buildList {
                     add(audioPermission)
                     if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -91,11 +124,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private fun allowOverLock(allow: Boolean) {
+        if (allow != lockable) setShowWhenLocked(allow)
+        lockable = allow
+    }
+
+    private fun requestUnlock() = keyguard.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
+        override fun onDismissSucceeded() = checkLock()
+    })
+
+    private fun checkLock() {
+        locked = keyguard.isKeyguardLocked
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        checkLock()
+    }
+
     private var started = false
 
     /** Beim Zurückkehren neu einlesen, z. B. nach neuen Downloads. */
     override fun onStart() {
         super.onStart()
+        checkLock()
         WidgetAnalyzer.appVisible = true
         if (started && hasAudioPermission()) app.reload()
         started = true
@@ -120,6 +172,7 @@ class MainActivity : ComponentActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(STATE_OPENED, openOnce.done)
+        outState.putBoolean(STATE_LOCKABLE, lockable)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -149,6 +202,8 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val STATE_OPENED = "opened"
+        const val STATE_LOCKABLE = "lockable"
+        const val LOCK_CHECK_MS = 500L
         const val MAX_QUERY = 200
     }
 }
