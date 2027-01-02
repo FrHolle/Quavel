@@ -92,7 +92,7 @@ fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Uni
                 }
                 if (!alone) IconButton(onClick = player::next) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next)) }
             }
-            if (state.radio != null) LiveLabel(state.isBuffering, Modifier.padding(start = 16.dp, bottom = if (compact) 4.dp else 8.dp))
+            if (state.radio != null) LiveLabel(state, Modifier.padding(start = 16.dp, bottom = if (compact) 4.dp else 8.dp))
             else Box(Modifier.padding(horizontal = 16.dp).padding(bottom = if (compact) 4.dp else 6.dp)) {
                 val animations = rememberSystemAnimations()
                 val stroke = with(LocalDensity.current) { Stroke(3.dp.toPx(), cap = StrokeCap.Round) }

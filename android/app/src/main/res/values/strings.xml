@@ -808,6 +808,7 @@
     <string name="radio_no_station">No station address found there.</string>
     <string name="radio_too_large">The file is too large.</string>
     <string name="radio_full">No more than %1$d stations can be saved.</string>
+    <string name="radio_stopped">Stopped</string>
     <string name="radio_live">Live</string>
     <string name="radio_connecting">Connecting …</string>
     <string name="radio_backup_hint">Radio stations and favorites can be included on request.</string>

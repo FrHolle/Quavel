@@ -68,6 +68,7 @@ import androidx.compose.ui.unit.dp
 import java.text.Collator
 import java.util.Locale
 import strawberrytag.android.R
+import strawberrytag.android.playback.PlayerState
 import strawberrytag.android.playback.RadioItems
 import strawberrytag.android.radio.RadioStation
 import strawberrytag.android.radio.StationFile
@@ -358,10 +359,11 @@ private fun ImportDialog(entries: List<StationFile.Entry>, known: Set<String>, o
 
 /** Statt der Fortschrittsleiste: Ein Sender hat keine Länge. */
 @Composable
-fun LiveLabel(connecting: Boolean, modifier: Modifier = Modifier) {
-    val text = stringResource(if (connecting) R.string.radio_connecting else R.string.radio_live)
+fun LiveLabel(state: PlayerState, modifier: Modifier = Modifier) {
+    val live = state.isPlaying && !state.isBuffering
+    val text = stringResource(if (state.isBuffering) R.string.radio_connecting else if (live) R.string.radio_live else R.string.radio_stopped)
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(if (connecting) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary))
+        Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(if (live) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline))
         Text(text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

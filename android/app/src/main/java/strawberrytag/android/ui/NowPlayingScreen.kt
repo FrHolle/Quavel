@@ -276,7 +276,7 @@ fun NowPlayingScreen(
             // Die Sterne haben rundherum schon Platz zum Antippen.
             if (!beside && stars != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { stars() }
             else Spacer(Modifier.height(if (beside) 4.dp else 12.dp))
-            if (radio != null) Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.Center) { LiveLabel(state.isBuffering) }
+            if (radio != null) Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.Center) { LiveLabel(state) }
             else WavySeekBar(
                 state.progress, state.isPlaying, onSeek = { player.seekTo((it * state.durationMs).toLong()) },
                 loopStart = loop.startMs?.let { fractionOf(it, state.durationMs) }, loopEnd = loop.endMs?.let { fractionOf(it, state.durationMs) },

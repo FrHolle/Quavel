@@ -808,6 +808,7 @@
     <string name="radio_no_station">Dort steht keine Sender-Adresse.</string>
     <string name="radio_too_large">Die Datei ist zu groß.</string>
     <string name="radio_full">Mehr als %1$d Sender lassen sich nicht speichern.</string>
+    <string name="radio_stopped">Angehalten</string>
     <string name="radio_live">Live</string>
     <string name="radio_connecting">Verbinde …</string>
     <string name="radio_backup_hint">Sender und Favoriten des Webradios kommen auf Wunsch dazu.</string>
