@@ -25,7 +25,7 @@ Vorbilder für die Bedienung waren verbreitete Android-Player:
 | Mehrfachwerte bei Interpreten (`;`, `feat.`) | Interpreten-Liste teilt Mehrfachwerte auf |
 | Warteschlange als eigenes Blatt | Warteschlange: springen, am Griff verschieben, zum Entfernen wischen, leeren, mit „Rückgängig“ |
 | synchronisierte Songtexte | LRC aus den Tags (auch ID3 `SYLT`), einer Datei oder von LRCLIB, aktuelle Zeile hervorgehoben, Antippen springt |
-| kein Internet nötig | Netz nur für MusicBrainz, AcoustID und LRCLIB, nur auf Knopfdruck oder nach Rückfrage, und für den eigenen Server, wenn eingeschaltet |
+| kein Internet nötig | Netz nur für MusicBrainz, AcoustID und LRCLIB, nur auf Knopfdruck oder nach Rückfrage, und für Webradio und den eigenen Server, wenn benutzt |
 
 Aus dem Desktop-Miniplayer: **rundes Cover, dreht sich wie eine CD**
 (eine Umdrehung in 6 Sekunden, Pause hält an), im Menü des Players.
@@ -129,7 +129,8 @@ Anfangsbuchstaben geteilt. Die Anzeige zeichnet Android Auto selbst. Für Apps, 
 Play Store kommen, müssen in den Entwicklereinstellungen von Android Auto „Unbekannte Quellen“
 erlaubt sein. Die Suche findet Hörwerke, Playlists, Alben, Interpreten, Titel und Genres; „Spiele … mit Quavel“ spielt
 den besten Treffer, ohne Namen geht es mit der Warteschlange weiter. Zusätzliche Knöpfe, auch in der Benachrichtigung:
-bei Musik Zufall, Wiederholen und Favorit, bei Hörwerken 10 Sekunden zurück, 30 Sekunden vor und Geschwindigkeit.
+bei Musik Zufall, Wiederholen und Favorit, bei Hörwerken 10 Sekunden zurück, 30 Sekunden vor und Geschwindigkeit, bei
+Sendern nur Favorit. Gibt es Radio-Favoriten, kommt der Reiter „Radio“ dazu; er braucht keinen Zugriff auf die Musik.
 Der eigene Server fehlt dort noch (`auto/`).
 
 **Songtext:** Ein Tipp aufs Cover oder auf „Songtext“ zeigt den Text aus den
@@ -205,7 +206,21 @@ zurücknehmen. Musikdateien und Cover werden nicht übertragen. Format:
 `../docs/sync-tags-format-v1.md`, Code: `sync/TagChangeStore.kt`, `sync/TagProposals.kt`,
 `sync/TagApplier.kt`, `ui/TagChangesScreen.kt`.
 
-**Eigener Server (optional, aus):** In den Einstellungen (Zahnrad) unter „Eigener Server“
+**Webradio:** Der Reiter „Radio“ zeigt Favoriten, eigene Sender und die Sender des eigenen Servers. „Sender suchen“ fragt das
+freie Verzeichnis [Radio Browser](https://www.radio-browser.info) nach Name, Land und Stichwort, erst auf Knopfdruck. „Eigene
+Adresse“ nimmt die Adresse eines Datenstroms oder einer `.m3u`- oder `.pls`-Datei. Gespielt werden MP3, AAC, Ogg und HLS,
+ausschließlich über verschlüsselte Verbindungen (`https`); bietet ein Sender keine an, sagt das eine Meldung. Sendet der Sender
+den laufenden Titel mit, steht er im Player, in der Benachrichtigung und im Widget. Springen, Geschwindigkeit, A-B-Schleife und
+Songtext gibt es bei Sendern nicht, gezählt und gemeldet wie ein Titel werden sie auch nicht. Reißt die Verbindung ab,
+verbindet die App eine Weile neu; nach einer Pause geht es live weiter. Das Herz im Player oder in der Liste merkt einen Sender
+als Favoriten.
+Import und Export als M3U-Datei stehen im Menü des Reiters. Selbst eingegebene Adressen können Zugangsschlüssel enthalten, die
+dann lesbar in der Datei stehen; darauf weist die App vorher hin.
+Ab Werk erfährt das Verzeichnis, welcher seiner Sender gestartet wurde, daraus entsteht dort die Beliebtheit. Das lässt sich in
+den Einstellungen unter „Streaming“ abschalten.
+Code: `app/src/main/java/strawberrytag/android/radio/`, `playback/RadioPlayback.kt`, `ui/RadioScreen.kt`, `auto/AutoRadio.kt`.
+
+**Eigener Server (optional, aus):** In den Einstellungen (Zahnrad) unter „Streaming“, „Eigener Server“
 einen Server mit Subsonic-Schnittstelle einrichten.
 Hat der Server ein eigenes „Subsonic API password“, dieses aus den Einstellungen nehmen,
 nicht das Kontopasswort. Danach gibt es den Bereich „Server“ mit Alben und Suche.
@@ -227,8 +242,8 @@ Import und Export als M3U-Datei; beim Import dürfen die Pfade von einem anderen
 
 **Einstellungen exportieren und importieren:** In den Einstellungen (Zahnrad) unter „Einstellungen sichern“.
 Der Export ist eine JSON-Datei mit Darstellung, Wiedergabe, Sortierung, Aktionen und Mustern für Tags, Erkennung der Hörwerke
-und Streaming-Qualität. Zugangsdaten, AcoustID-Schlüssel, Sync-Ordner und Hörpositionen sind nicht dabei und
-bleiben beim Import unverändert. Der Import fragt vorher nach und übernimmt nur bekannte, gültige Werte. Exporte
+und Streaming-Qualität, auf Wunsch auch mit Sendern und Favoriten des Webradios. Zugangsdaten, AcoustID-Schlüssel, Sync-Ordner und Hörpositionen sind nicht dabei und
+bleiben beim Import unverändert. Sender kommen beim Import dazu, vorhandene bleiben. Der Import fragt vorher nach und übernimmt nur bekannte, gültige Werte. Exporte
 vom Desktop lassen sich nicht einlesen (`data/SettingsTransfer.kt`).
 
 ## Tagging
@@ -282,6 +297,9 @@ Kein Konto, keine Telemetrie, keine Werbe- oder Analysebibliotheken.
 Keine Android-Cloud-Sicherung der Einstellungen (`data_extraction_rules.xml`).
 Der Abgleich der Hörpositionen schreibt nur in den selbst gewählten Ordner und
 spricht mit keinem Server.
+Beim Webradio erfährt das Senderverzeichnis Suchbegriffe, IP-Adresse und, wenn nicht abgeschaltet,
+gestartete Sender; ein gestarteter Sender erfährt die IP-Adresse. Vor der ersten Suche oder
+Wiedergabe gibt es keine Anfrage, Zugangsdaten des eigenen Servers gehen nie an einen Sender.
 MusicBrainz bekommt nur die Suchbegriffe und den Programmnamen mit der
 öffentlichen Projektadresse als User-Agent; ohne Kontaktangabe lehnt der
 Dienst Anfragen ab. LRCLIB bekommt Titel, Interpret, Album und Länge des

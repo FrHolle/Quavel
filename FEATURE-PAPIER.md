@@ -512,6 +512,14 @@ ein Cover eingebettet ist, wird nur geprüft, wenn das System ein anderes Bild a
 Bewertungen, Zähler, Playlists und Tag-Änderungen im Sync-Ordner (`android/…/sync/`) nach denselben Formaten wie am Desktop.
 Bewertungen und Zähler liegen in der App, nicht in den Musikdateien.
 
+Webradio (`android/…/radio/`, `playback/RadioPlayback.kt`, `ui/RadioScreen.kt`, `auto/AutoRadio.kt`): Suche im Verzeichnis
+Radio Browser, Favoriten und eigene Sender, Im- und Export als M3U, Sender des eigenen Servers über
+`getInternetRadioStations`. Nur `https`, HLS über `media3-exoplayer-hls`. Warteschlange, Widget und Medien-Sitzung kennen nur
+die Kennung eines Senders, nie seine Adresse. Ein Ende des Datenstroms gilt als Abriss und führt zu einer neuen Verbindung, nach
+einer Pause beginnt die Wiedergabe live. Der Sendername steht im Feld `station`; den Titel ersetzt ICY oder ID3, sobald der
+Sender ihn mitschickt. Im Emulator geprüft: MP3, AAC und HLS, laufender Titel, Pause, Netzausfall, Sender ohne verschlüsselte
+Verbindung, Neustart der App, Im- und Export. Android Auto und Widgets mit Sendern: nur Unit-Tests und Build.
+
 ### Android 1.0.0 (31.12.2026)
 
 Einstellungen exportieren und importieren (`android/…/data/SettingsTransfer.kt`): JSON-Datei mit einer festen Liste erlaubter

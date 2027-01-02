@@ -22,6 +22,10 @@ Quavel 5.6.5 (unreleased):
 Quavel Android (unreleased):
 
   Enhancements:
+    * Web radio: the new tab "Radio" finds stations by name, country and keyword, keeps favorites and your own addresses, and imports and exports them as M3U. MP3, AAC, Ogg and HLS are played, encrypted connections only, and the current title is shown when the station sends it
+    * Favorite stations appear in Android Auto, and the stations of your own server are listed in the tab "Radio"
+    * Radio stations can be included when the settings are exported. The app asks first, as your own addresses may contain access keys
+    * The settings have a new category "Streaming" for web radio and your own server
     * Long titles scroll through once in the widgets and then rest to save battery, the next title scrolls again
     * There are three more widgets with an analyzer between the artist and the buttons: opaque, translucent and transparent. It pauses when the music stops or the screen is off
     * Three widgets show only the analyzer, in the style chosen in the settings

@@ -676,6 +676,22 @@ also auf beiden Geräten liegen.
   im Ordner.
 - Format für andere Programme: `docs/sync-tags-format-v1.md`.
 
+## Webradio in der Android-App
+
+Die Android-App hat in der Bibliothek den Reiter **Radio**:
+
+- **Sender suchen** fragt das freie Verzeichnis radio-browser.info nach Name,
+  Land und Stichwort. Gesucht wird erst nach der Eingabe.
+- **Eigene Adresse** nimmt die Adresse eines Datenstroms oder einer `.m3u`- oder
+  `.pls`-Datei. Es geht nur mit verschlüsselter Verbindung (`https`).
+- Das Herz merkt einen Sender als Favoriten. Favoriten erscheinen auch in
+  Android Auto.
+- Im- und Export als M3U stehen im Menü des Reiters. Eigene Adressen können
+  Zugangsschlüssel enthalten, die dann lesbar in der Datei stehen.
+- Ist ein eigener Server eingerichtet, stehen dessen Sender ebenfalls dort.
+
+Weitere Einzelheiten stehen in der [Beschreibung der App](android/README.md).
+
 ## Windows
 
 - **Installer:** Deutsch oder Englisch je nach Windows-Sprache, Installationsordner

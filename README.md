@@ -78,6 +78,7 @@ The [Android app](android/) (Android 11 or newer) is a player for the music on t
 - **Audiobooks and podcasts:** continue listening, speed per work, position sync with the desktop
 - **Ratings and play counts:** stars in the player and for several songs at once, sorting by rating and plays, optional sync with the desktop
 - **Player:** analyzer in the cover, lyrics, A-B loop, speed, ReplayGain, sleep timer, home screen widget, Android Auto with search and voice commands
+- **Web radio:** search by name, country and keyword, favorites, your own stations, import and export as M3U, current title, encrypted connections only
 - **Optional:** your own server with a Subsonic interface
 - **Playlists:** favorites and playlists on the device, import and export as M3U, optional sync with the desktop
 - **Settings:** export to a file and import, without login data
@@ -213,6 +214,7 @@ Die [Android-App](android/) (ab Android 11) ist ein Player für die Musik auf de
 - **Hörbücher und Podcasts:** Weiterhören, Geschwindigkeit je Werk, Abgleich der Positionen mit dem Desktop
 - **Bewertungen und Zähler:** Sterne im Player und für mehrere Titel auf einmal, Sortierung nach Bewertung und Häufigkeit, auf Wunsch Abgleich mit dem Desktop
 - **Player:** Analyzer im Cover, Songtexte, A-B-Schleife, Geschwindigkeit, ReplayGain, Sleep-Timer, Widget für den Startbildschirm, Android Auto mit Suche und Sprachbefehlen
+- **Webradio:** Suche nach Name, Land und Stichwort, Favoriten, eigene Sender, Import und Export als M3U, laufender Titel, nur verschlüsselte Verbindungen
 - **Optional:** eigener Server mit Subsonic-Schnittstelle
 - **Playlists:** Favoriten und Playlists auf dem Gerät, Import und Export als M3U, auf Wunsch Abgleich mit dem Desktop
 - **Einstellungen:** Export in eine Datei und Import, ohne Zugangsdaten
