@@ -75,6 +75,8 @@ feature scope with limits and history: [FEATURE-PAPIER.md](FEATURE-PAPIER.md).
 
 The [Android app](android/) (Android 11 or newer) is a player for the music on the phone with the tools of the desktop version:
 
+<img src="docs/screenshots/android-widget-analyzer.jpg" width="260" alt="Transparent home screen widget with analyzer / Durchsichtiges Widget mit Analyzer">
+
 - **Tags:** field panel, converters with preview, action groups, MusicBrainz, identification by fingerprint, finding incomplete tags
 - **Audiobooks and podcasts:** continue listening, speed per work, position sync with the desktop
 - **Ratings and play counts:** stars in the player and for several songs at once, sorting by rating and plays, optional sync with the desktop
