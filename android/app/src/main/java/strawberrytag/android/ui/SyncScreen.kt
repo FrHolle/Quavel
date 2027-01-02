@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -34,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -195,8 +197,11 @@ fun SyncScreen(onClose: () -> Unit, onOpenTags: () -> Unit) {
                     ) { Text(stringResource(R.string.sync_join)) }
                 } else {
                     Text(stringResource(R.string.sync_creates_folder), style = MaterialTheme.typography.bodyMedium)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(encrypt, { encrypt = it })
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(encrypt, role = Role.Checkbox) { encrypt = it }.padding(vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Checkbox(encrypt, null)
                         Text(stringResource(R.string.sync_encrypt))
                     }
                     if (encrypt) {
