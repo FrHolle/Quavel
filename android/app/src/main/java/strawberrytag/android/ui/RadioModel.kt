@@ -102,7 +102,7 @@ class RadioModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun play(station: RadioStation, player: PlayerConnection) {
-        viewModelScope.launch { run { player.playStation(OwnStation.playable(station)) } }
+        viewModelScope.launch { guarded { player.playStation(OwnStation.playable(station)) } }
     }
 
     fun setFavorite(station: RadioStation, favorite: Boolean) {
@@ -113,7 +113,7 @@ class RadioModel(app: Application) : AndroidViewModel(app) {
     /** Neuer eigener Sender oder Änderung von [old]; [done] erst, wenn er gespeichert ist. */
     fun saveOwn(old: RadioStation?, name: String, address: String, done: () -> Unit) {
         viewModelScope.launch {
-            run {
+            guarded {
                 val new = OwnStation.create(name, address)
                 val station = if (old == null) new else new.copy(id = old.id, image = old.image, hls = new.hls || (old.hls && new.url == old.url))
                 store.saveOwn(station)
@@ -127,7 +127,7 @@ class RadioModel(app: Application) : AndroidViewModel(app) {
 
     fun readFile(uri: Uri) {
         viewModelScope.launch {
-            run {
+            guarded {
                 val entries = store.readFile(uri)
                 if (entries.isEmpty()) _message.value = UiText.Res(R.string.radio_import_empty) else _import.value = entries
             }
@@ -139,7 +139,7 @@ class RadioModel(app: Application) : AndroidViewModel(app) {
     fun import(entries: List<StationFile.Entry>) {
         _import.value = null
         viewModelScope.launch {
-            run {
+            guarded {
                 val result = OwnStation.import(entries)
                 val added = store.import(result.stations)
                 val lines = listOfNotNull(
@@ -165,7 +165,8 @@ class RadioModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    private suspend fun run(action: suspend () -> Unit) {
+    /** Nicht „run“: In einer Coroutine wäre damit die gleichnamige Funktion von Kotlin gemeint, die keinen Fehler abfängt. */
+    private suspend fun guarded(action: suspend () -> Unit) {
         _busy.value = true
         try {
             action()
