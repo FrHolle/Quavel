@@ -1,3 +1,17 @@
+1.1.0 (unreleased)
+* Web radio: new tab "Radio" with search, favorites, your own addresses and the stations of your own server, favorites also in Android Auto
+* Your own server: listening positions of audiobooks, ratings, playlists and the queue can be synced with it, each with its own switch and a preview
+* Your own server in Android Auto, and servers without token login can be used
+* Playlists of your own server can be sorted, renamed and deleted
+* Rate songs with stars, sort them by rating and by how often they were played
+* The sync folder can also sync ratings, play counts, playlists and tag changes with the desktop and other phones
+* New widgets with an analyzer, with only an analyzer and for a whole page
+* Long titles scroll through once in the widgets and then rest to save battery
+* Cover images in the album folder are shown in all formats, also animated, once the music folder has been chosen in the settings
+* The tag editor says when a field has several values
+* Settings: new category "Streaming", radio stations can be included in the export
+* Animated AVIF covers keep playing, unusual files and covers are handled more robustly
+
 1.0.0 (2026-12-31)
 * Light theme; light, dark or like the system can be chosen
 * Playlists and favorites on the device, with import and export as M3U
