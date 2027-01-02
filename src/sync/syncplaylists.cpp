@@ -38,6 +38,7 @@ constexpr qint64 kStep = 238328;      // 62^3
 constexpr qint64 kJump = 916132832;   // 62^5
 constexpr int kMaxPositionLength = 200;
 constexpr int kMaxOwnPositionLength = 64;
+constexpr qsizetype kMaxDeviceRows = 500000;
 
 int DigitValue(const QChar c) {
   if (c >= u'0' && c <= u'9') return c.unicode() - u'0';
@@ -259,11 +260,16 @@ QSet<QString> SyncPlaylists::TakeIn(const QString &device, const int file_index,
     clock_->Observe(reg.time);
     const Key key(reg.list, reg.item);
     seen << key;
+    // A file could bring new entries again and again, the old ones stay for a while.
+    if (rows.count() >= kMaxDeviceRows && !rows.contains(key)) continue;
     Row &row = rows[key];
-    if (row.reg.is_valid() && row.gone_ms == 0 && !(reg.time > row.reg.time)) continue;
+    // The same change, but the device knows more names of the song by now.
+    const bool renamed = row.reg.is_valid() && reg.time == row.reg.time && !(reg.song == row.reg.song);
+    const bool newer = !row.reg.is_valid() || reg.time > row.reg.time || renamed;
+    if (row.gone_ms == 0 && !newer) continue;
     row.device = device;
     row.gone_ms = 0;
-    if (!row.reg.is_valid() || reg.time > row.reg.time) {
+    if (newer) {
       row.reg = reg;
       changed << reg.list;
     }
@@ -276,6 +282,28 @@ QSet<QString> SyncPlaylists::TakeIn(const QString &device, const int file_index,
     if (storage_) storage_->SaveRow(row);
   }
   Rebuild();
+  return changed;
+
+}
+
+bool SyncPlaylists::UpdateSongs(const std::function<SongRef(const SongRef &song)> &current) {
+
+  const QHash<Key, Row> rows = rows_.value(clock_->device_id());
+  bool changed = false;
+  for (Row row : rows) {
+    if (row.reg.is_head() || row.reg.deleted) continue;
+    SongRef song = current(row.reg.song);
+    if (!song.is_valid()) continue;
+    song.AddEarlier(row.reg.song.keys, row.reg.song.files);
+    // As it's written and read again.
+    song = SongRef::FromJson(song.ToJson());
+    if (!song.is_valid() || song == row.reg.song) continue;
+    row.reg.song = song;
+    rows_[row.device].insert(Key(row.reg.list, row.reg.item), row);
+    if (storage_) storage_->SaveRow(row);
+    changed = true;
+  }
+  if (changed) Rebuild();
   return changed;
 
 }

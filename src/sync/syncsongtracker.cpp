@@ -41,6 +41,7 @@ SyncSongTracker::SyncSongTracker(SyncSongs *songs, SyncState *state, const Share
       state_(state),
       collection_backend_(collection_backend),
       timer_(new QTimer(this)),
+      process_delay_msec_(kProcessDelayMsec),
       active_(false),
       ready_(false),
       reading_(false),
@@ -120,13 +121,13 @@ void SyncSongTracker::SongsChanged(const SongList &songs) {
     }
     else {
       // Changed twice, for example new tags and then a new file name: the state in between connects the two.
-      if (ready_ && changed_.contains(song.id()) && songs_->HasCollectionId(song.id())) songs_->Observe(changed_.value(song.id()));
+      if (ready_ && changed_.contains(song.id()) && songs_->HasCollectionId(song.id())) songs_->Observe(changed_.value(song.id()), nullptr, !deleted_.contains(song.id()));
       // A song that was deleted before is still removed first, the id can be used for another one now.
       changed_.insert(song.id(), song);
     }
   }
   // While the collection is being processed, the timer runs anyway.
-  if (ready_) timer_->start(kProcessDelayMsec);
+  if (ready_) timer_->start(process_delay_msec_);
 
 }
 
@@ -136,7 +137,7 @@ void SyncSongTracker::SongsDeleted(const SongList &songs) {
     changed_.remove(song.id());
     deleted_.insert(song.id(), song);
   }
-  if (ready_) timer_->start(kProcessDelayMsec);
+  if (ready_) timer_->start(process_delay_msec_);
 
 }
 
@@ -163,7 +164,7 @@ void SyncSongTracker::Process() {
       for (const Song &song : std::as_const(changed_)) {
         const bool was_missing = songs_->IdOf(song) == -1;
         bool changed = false;
-        const qint64 id = songs_->Observe(song, &changed);
+        const qint64 id = songs_->Observe(song, &changed, true);
         seen << song;
         if (id != -1 && (changed || was_missing)) updated << id;
       }
@@ -183,7 +184,7 @@ void SyncSongTracker::Process() {
   if (scan_finished) Q_EMIT Ready();
   // The rest of the collection, or what changed while it was processed.
   if (!ready_) timer_->start(0);
-  else if ((!changed_.isEmpty() || !deleted_.isEmpty()) && !timer_->isActive()) timer_->start(kProcessDelayMsec);
+  else if ((!changed_.isEmpty() || !deleted_.isEmpty()) && !timer_->isActive()) timer_->start(process_delay_msec_);
 
 }
 

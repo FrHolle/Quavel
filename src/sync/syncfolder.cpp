@@ -91,6 +91,11 @@ bool SyncFolder::WriteFile(const QString &filename, const QByteArray &data, QStr
     if (error) *error = Tr("Could not create the folder %1.").arg(QFileInfo(filename).absolutePath());
     return false;
   }
+  // QSaveFile follows links. One that came with the sync would replace a file outside of the folder.
+  if (QFileInfo(filename).isSymLink() && !QFile::remove(filename)) {
+    if (error) *error = Tr("Could not write %1: %2").arg(filename, u"link"_s);
+    return false;
+  }
   QSaveFile file(filename);
   if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
     if (error) *error = Tr("Could not write %1: %2").arg(filename, file.errorString());
@@ -103,6 +108,12 @@ bool SyncFolder::WriteFile(const QString &filename, const QByteArray &data, QStr
 bool SyncFolder::ReadFile(const QString &filename, QByteArray *data, QString *error) {
 
   QFile file(filename);
+  // Opening a pipe would wait forever.
+  const QFileInfo info(filename);
+  if (info.exists() && !info.isFile()) {
+    if (error) *error = Tr("The file of the device is damaged.");
+    return false;
+  }
   if (!file.open(QIODevice::ReadOnly)) {
     if (error) *error = Tr("Could not read %1: %2").arg(filename, file.errorString());
     return false;

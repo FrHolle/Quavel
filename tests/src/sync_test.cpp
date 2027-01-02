@@ -25,10 +25,15 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QList>
 #include <QMap>
 #include <QString>
 #include <QTemporaryDir>
+
+#ifdef Q_OS_UNIX
+#  include <sys/stat.h>
+#endif
 
 #include "resume/resumerecord.h"
 #include "resume/resumestore.h"
@@ -905,3 +910,41 @@ TEST(SyncFolderTest, KeepsLocalPositionsOnDecryptionErrors) {
   EXPECT_EQ(50000, back.first().pos_ms);
 
 }
+
+#ifdef Q_OS_UNIX
+TEST(SyncFolderTest, DoesNotFollowLinksAndPipes) {
+
+  QTemporaryDir dir;
+  QTemporaryDir outside;
+  ASSERT_TRUE(dir.isValid());
+  ASSERT_TRUE(outside.isValid());
+  SyncFolder folder(dir.path());
+  QString error;
+  QByteArray identity;
+  ASSERT_TRUE(folder.Create(QString(), &identity, &error)) << error.toStdString();
+
+  // A link in place of the own file is replaced, the file it leads to stays.
+  const QString victim = outside.filePath(u"important"_s);
+  {
+    QFile file(victim);
+    ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+    file.write("keep");
+  }
+  const QString own_file = folder.DeviceFile(kDeviceA, u"tags"_s);
+  ASSERT_TRUE(QDir().mkpath(QFileInfo(own_file).absolutePath()));
+  ASSERT_TRUE(QFile::link(victim, own_file));
+  ASSERT_TRUE(folder.WriteOwnDeviceFile(kDeviceA, u"tags"_s, "{}", QByteArray(), &error)) << error.toStdString();
+  EXPECT_FALSE(QFileInfo(own_file).isSymLink());
+  QFile file(victim);
+  ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+  EXPECT_EQ(QByteArray("keep"), file.readAll());
+
+  // Opening a pipe without a writer would never return.
+  const QString other_file = folder.DeviceFile(kDeviceB, u"tags"_s);
+  ASSERT_TRUE(QDir().mkpath(QFileInfo(other_file).absolutePath()));
+  ASSERT_EQ(0, mkfifo(QFile::encodeName(other_file).constData(), 0600));
+  QByteArray data;
+  EXPECT_FALSE(folder.ReadDeviceFile(kDeviceB, u"tags"_s, QByteArray(), &data, &error));
+
+}
+#endif

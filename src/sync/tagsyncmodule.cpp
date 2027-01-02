@@ -332,22 +332,29 @@ TagSyncModule::Resolved TagSyncModule::Resolve(const TagChange &change) const {
   else {
     // The path and the values in the files must not contradict each other, as they do when two songs of an album were swapped.
     QList<qint64> with_file;
-    QList<qint64> with_values;
+    QList<qint64> with_old_values;
+    QList<qint64> with_new_values;
     for (const qint64 id : std::as_const(resolved.candidates)) {
       const SyncSongs::Entry entry = services_.songs->entry(id);
       if (!entry.ref.files.isEmpty() && change.song.files.contains(entry.ref.files.first())) with_file << id;
       const auto file = files_.constFind(id);
       if (file == files_.constEnd() || !file->valid) continue;
-      bool has_values = false;
+      bool has_old = false;
+      bool has_new = false;
       bool differs = false;
       for (auto it = change.fields.constBegin(); it != change.fields.constEnd(); ++it) {
         if (it.key() == "filename"_L1) continue;
         const QStringList value = file->values.value(it.key());
-        if (value == it.value().value || it.value().old.contains(value)) has_values = true;
+        if (it.value().old.contains(value)) has_old = true;
+        else if (value == it.value().value) has_new = true;
         else differs = true;
       }
-      if (has_values && !differs) with_values << id;
+      if (differs) continue;
+      if (has_old) with_old_values << id;
+      else if (has_new) with_new_values << id;
     }
+    // After two titles were swapped, the other song already has the new value.
+    const QList<qint64> with_values = with_old_values.isEmpty() ? with_new_values : with_old_values;
     if (with_file.isEmpty() || with_values.isEmpty()) {
       fitting = with_file + with_values;
     }

@@ -219,6 +219,9 @@ Both apps check these rules with the same cases,
   `t`. When another device changes one later, it leaves the files of the first.
   A reader leaves out entries with the device id of another device, and goes on
   using the last entry it has read when one isn't in a file anymore.
+- When a song gets other tags or another file name, its device writes the song
+  reference of its items again with the new and the earlier keys and files. `t`
+  stays. A reader takes over the song reference of an entry with the same `t`.
 - A `t` more than 24 hours ahead is left out until its time has come. Damaged
   entries are left out, the rest of the file counts.
 - **Order:** by `pos`, then by `id`. `pos` is a fraction with the digits

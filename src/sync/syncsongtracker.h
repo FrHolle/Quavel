@@ -43,6 +43,8 @@ class SyncSongTracker : public QObject {
   // Reads the whole collection and follows its changes from then on.
   void Start();
   void Stop();
+  // How long changes of the collection are gathered before they are taken in.
+  void set_process_delay(const int msec) { process_delay_msec_ = msec; }
   // Whether the whole collection was read.
   bool ready() const { return ready_; }
   bool active() const { return active_; }
@@ -74,6 +76,7 @@ class SyncSongTracker : public QObject {
   SyncState *state_;
   SharedPtr<CollectionBackend> collection_backend_;
   QTimer *timer_;
+  int process_delay_msec_;
   bool active_;
   bool ready_;
   bool reading_;

@@ -146,7 +146,7 @@ bool SyncSongs::IsSameSong(const Entry &entry, const SongRef &ref) {
 
 }
 
-qint64 SyncSongs::FindEntry(const Song &song, const SongRef &ref) const {
+qint64 SyncSongs::FindEntry(const Song &song, const SongRef &ref, const bool same_id) const {
 
   // The same file, also with other tags. A file replaced by another song with the same name has another length.
   const qint64 same_location = by_location_.value(LocationOf(song), -1);
@@ -155,6 +155,8 @@ qint64 SyncSongs::FindEntry(const Song &song, const SongRef &ref) const {
   // Renamed or moved by the collection, which keeps its id. SQLite uses the id of a deleted song again, so a key has to fit.
   const qint64 same_collection_id = by_collection_id_.value(song.id(), -1);
   if (same_collection_id != -1) {
+    // The title and the file name can be changed at once, then no key fits.
+    if (same_id && IsSameSong(entries_.value(same_collection_id), ref)) return same_collection_id;
     const SongRef known = entries_.value(same_collection_id).ref;
     const auto known_key = [&known](const QString &key) { return known.keys.contains(key); };
     if (std::any_of(ref.keys.begin(), ref.keys.end(), known_key)) return same_collection_id;
@@ -180,14 +182,14 @@ qint64 SyncSongs::IdOf(const Song &song) const {
 
 }
 
-qint64 SyncSongs::Observe(const Song &song, bool *changed) {
+qint64 SyncSongs::Observe(const Song &song, bool *changed, const bool same_id) {
 
   if (changed) *changed = false;
   if (song.id() == -1) return -1;
 
   const SongRef ref = SongRef::FromSong(song);
   const QString location = LocationOf(song);
-  qint64 id = FindEntry(song, ref);
+  qint64 id = FindEntry(song, ref, same_id);
 
   // Another entry that had this file or this collection id before.
   const qint64 old_location = by_location_.value(location, -1);

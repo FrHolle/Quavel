@@ -55,7 +55,8 @@ class SyncSongs {
 
   // Tells that the collection has this song, now or still. Finds the entry of it, or makes one. Returns its id, -1 on error.
   // changed is set to whether the entry is new, or has other keys, files or texts now.
-  qint64 Observe(const Song &song, bool *changed = nullptr);
+  // With same_id the collection reported the change, so its id still belongs to the same song.
+  qint64 Observe(const Song &song, bool *changed = nullptr, const bool same_id = false);
   // The song isn't in the collection anymore.
   void Remove(const Song &song);
   // All songs of the collection: entries of others are marked as missing. Call it before Observe() for the songs, so a moved file finds its entry.
@@ -80,7 +81,7 @@ class SyncSongs {
   static constexpr int kMaxEarlier = 64;
 
   static bool IsSameSong(const Entry &entry, const SongRef &ref);
-  qint64 FindEntry(const Song &song, const SongRef &ref) const;
+  qint64 FindEntry(const Song &song, const SongRef &ref, const bool same_id) const;
   void Put(const Entry &entry);
   void SetMissing(const qint64 id, const bool forget_location);
   bool Save(const Entry &entry);

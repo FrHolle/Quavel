@@ -481,6 +481,10 @@ Deadlock beim Aufbau des nächsten Titels in `playbin3` behoben (`gstenginepipel
 Zustandssperre des neuen `parsebin` schon beim Hinzufügen, bevor ein Zustandswechsel auf einem anderen Thread es starten kann.
 Test: `GstEnginePipelineTest.SourceParsebinIsOnlyStartedByStreamingThread`.
 
+Der Sync-Ordner (`src/sync/`) gleicht auf Wunsch auch Bewertungen, Zähler, Playlists mit Stern und Tag-Änderungen ab, jeweils
+einzeln zuschaltbar und mit Vorschau. Formate: `docs/sync-format-v1.md` und `docs/sync-tags-format-v1.md`. Tag-Änderungen anderer
+Geräte gehen erst nach einer Entscheidung in die Tag-Tabelle und erst mit dem Speichern in die Dateien.
+
 ### Android (unveröffentlicht)
 
 Laufband für lange Titel in allen Widgets (`android/…/widget/Marquee.kt`, `res/anim/widget_marquee_*.xml`). Das Marquee von
@@ -504,6 +508,9 @@ Bilddateien im Albumordner (`android/…/data/AlbumFolder.kt`): Die Berechtigung
 nur ein Standbild aus JPEG oder PNG. Nach einmaliger Freigabe des Musikordners (Ordnerauswahl des Systems, nur lesend) gelten die
 Regeln der Bibliothek am Desktop: sieben Dateiendungen, „front“ vor „cover“ vor dem größten Bild, eingebettete Cover zuerst. Ob
 ein Cover eingebettet ist, wird nur geprüft, wenn das System ein anderes Bild aus dem Ordner zeigen könnte.
+
+Bewertungen, Zähler, Playlists und Tag-Änderungen im Sync-Ordner (`android/…/sync/`) nach denselben Formaten wie am Desktop.
+Bewertungen und Zähler liegen in der App, nicht in den Musikdateien.
 
 ### Android 1.0.0 (31.12.2026)
 

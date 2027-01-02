@@ -15,6 +15,9 @@ Quavel 5.6.5 (unreleased):
     * A missing file is reported in plain words, and playback stops when the folder of a track is missing, like when a drive is not mounted, instead of skipping through all its tracks
     * Emojis in file names, titles and other tags are shown in color on Linux, before most of them were boxes or black and white symbols
     * Covers with a wide color range, like Display P3, keep their colors when they are saved as AVIF or JPEG XL, before they became paler. Some JPEG XL covers with a color profile were shown too dark
+    * Damaged or unusual files in the sync folder are handled more robustly
+    * The settings window no longer shows a light blue box in the upper left corner when it is opened
+    * The note about the passphrase on the sync page is only shown when encryption is chosen
 
 Quavel Android (unreleased):
 

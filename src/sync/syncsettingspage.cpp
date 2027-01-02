@@ -148,6 +148,7 @@ SyncSettingsPage::SyncSettingsPage(SettingsDialog *dialog, const SharedPtr<Resum
   QLabel *warning = new QLabel(tr("Without the passphrase the encrypted positions can't be read anymore, also not by Quavel. The key is kept in the system keyring of each device."), this);
   warning->setWordWrap(true);
   form->addRow(QString(), warning);
+  warning->hide();
   QObject::connect(encrypt_checkbox_, &QCheckBox::toggled, warning, &QWidget::setVisible);
   form->addRow(QString(), setup_button_);
   layout->addWidget(setup_box);

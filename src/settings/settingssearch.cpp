@@ -180,7 +180,10 @@ void ShowTabs(QWidget *widget, const QWidget *page) {
 
 }  // namespace SettingsSearch
 
-SettingsSearchHighlight::SettingsSearchHighlight(QWidget *parent) : QFocusFrame(parent) {}
+SettingsSearchHighlight::SettingsSearchHighlight(QWidget *parent) : QFocusFrame(parent) {
+  // Otherwise it's shown with the dialog, before there is a widget to highlight.
+  hide();
+}
 
 void SettingsSearchHighlight::paintEvent(QPaintEvent *e) {
 

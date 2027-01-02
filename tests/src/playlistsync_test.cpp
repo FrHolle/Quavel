@@ -375,6 +375,35 @@ TEST(SyncPlaylistsTest, AllDevicesComeToTheSameResult) {
 
 }
 
+TEST(SyncPlaylistsTest, AddsTheNewNamesOfSongs) {
+
+  qint64 now = 1798812000000;
+  const auto middle = [](const qint64 bound) { return bound / 2; };
+  Device a(kDeviceA, &now, middle);
+  Device b(kDeviceB, &now, middle);
+  const QString list = Id(u'1');
+  a.Edit(list, u"Road"_s, { SyncPlaylists::Entry{ Id(u'2'), Ref(u'x') } });
+  Files files;
+  files[kDeviceA] = a.Write();
+  b.Read(files);
+  const SyncTimestamp time = a.lists.LatestTimestamp();
+
+  now += 10;
+  EXPECT_FALSE(a.lists.UpdateSongs([](const SongRef&) { return SongRef(); }));
+  EXPECT_TRUE(a.lists.UpdateSongs([](const SongRef&) { return Ref(u'y'); }));
+  EXPECT_FALSE(a.lists.UpdateSongs([](const SongRef&) { return Ref(u'y'); }));
+  EXPECT_TRUE(time == a.lists.LatestTimestamp());
+  files[kDeviceA] = a.Write();
+  b.Read(files);
+  const QList<SyncPlaylists::TargetItem> target = b.lists.Target(list);
+  ASSERT_EQ(1, target.count());
+  EXPECT_EQ(u"y"_s, target.first().song.title);
+  EXPECT_EQ(Ref(u'y').keys + Ref(u'x').keys, target.first().song.keys);
+  // The items of other devices are theirs.
+  EXPECT_FALSE(b.lists.UpdateSongs([](const SongRef&) { return Ref(u'z'); }));
+
+}
+
 TEST(SyncPlaylistsTest, IgnoresATimeInTheFuture) {
 
   qint64 now = 1798812000000;

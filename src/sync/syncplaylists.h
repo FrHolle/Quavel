@@ -117,6 +117,9 @@ class SyncPlaylists {
   // Takes in one file of another device. Returns the lists that were changed.
   QSet<QString> TakeIn(const QString &device, const int file_index, const QList<Register> &registers);
   static QList<Register> ReadFile(const QJsonObject &content, const QString &device);
+  // Adds the names the songs of the own items have by now, so devices that only know the new tags find them too. This is no change of the
+  // item, its time stays. current returns an invalid song when it's missing here.
+  bool UpdateSongs(const std::function<SongRef(const SongRef &song)> &current);
   // What belongs into a file of this device.
   QJsonObject OwnFile(const int file_index) const;
   // Forgets what is too old. stale is when this device didn't sync for so long that deletions can be missing in the folder.

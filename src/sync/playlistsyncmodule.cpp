@@ -124,7 +124,8 @@ PlaylistSyncModule::PlaylistSyncModule(LocalPlaylists *playlists, QObject *paren
       cleaned_ms_(0),
       missing_(0),
       not_synced_(0),
-      changed_(true) {
+      changed_(true),
+      songs_updated_(true) {
 
   playlists_->setParent(this);
   written_seqs_.fill(-1);
@@ -359,6 +360,7 @@ void PlaylistSyncModule::ProcessNext() {
 
 void PlaylistSyncModule::SongsUpdated() {
 
+  songs_updated_ = true;
   // Songs that are new or have other tags can fit to items that were missing.
   if (!active()) return;
   const QStringList lists = lists_->lists();
@@ -737,6 +739,13 @@ SharedPtr<SyncJob> PlaylistSyncModule::CreateJob() {
   QList<PlaylistSyncJob::File> files;
   if (active()) {
     SyncState::Transaction transaction(*services_.state);
+    if (std::exchange(songs_updated_, false)) {
+      const auto current = [this](const SongRef &song) {
+        const qint64 id = FindSong(song);
+        return id == -1 ? SongRef() : services_.songs->entry(id).ref;
+      };
+      if (lists_->UpdateSongs(current)) changed_ = true;
+    }
     for (size_t i = 0; i < SyncPlaylists::kFileCount; ++i) {
       SyncDocument &document = documents_[i];
       if (changed_ || document.name.isEmpty()) {

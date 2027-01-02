@@ -159,6 +159,7 @@ class PlaylistSyncModule : public SyncModule, private SyncPlaylists::Storage {
   int not_synced_;
   SyncDocument::FileStamps stamps_;
   bool changed_;
+  bool songs_updated_;     // Songs can have other names than in the items.
   std::array<SyncDocument, SyncPlaylists::kFileCount> documents_;
   std::array<qint64, SyncPlaylists::kFileCount> written_seqs_;
 };

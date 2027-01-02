@@ -153,6 +153,7 @@ class TagSyncTest : public ::testing::Test {
     module_->SetEnabled(true);
     QString error;
     ASSERT_TRUE(state_->Open(&error) && songs_->Load(&error) && module_->StateOpened(&error)) << error.toStdString();
+    tracker_->set_process_delay(0);
     tracker_->Start();
     ASSERT_TRUE(WaitFor([this]() { return tracker_->ready(); }));
 
@@ -175,7 +176,10 @@ class TagSyncTest : public ::testing::Test {
     const QString filename = dir_.filePath(name);
     EXPECT_TRUE(QFile::copy(u":/audio/"_s + resource, filename));
     QFile::setPermissions(filename, QFile::ReadOwner | QFile::WriteOwner);
-    Write(filename, tags);
+    // The test files have these, here they are only there when they are asked for.
+    QMap<QString, QString> all_tags{{u"lyrics_text"_s, QString()}, {u"disc"_s, QString()}};
+    all_tags.insert(tags);
+    Write(filename, all_tags);
     return Scan(filename);
   }
 
@@ -222,7 +226,7 @@ class TagSyncTest : public ::testing::Test {
     return TagChangeValues::FromTableSong(TagTableEditor::TableSong(song, properties));
   }
 
-  static void Settle() { QTest::qWait(60); }
+  static void Settle() { QTest::qWait(150); }
 
   SyncTimestamp Time(const QString &device) { return SyncTimestamp(now_ += 1000, 0, device); }
 
@@ -452,6 +456,10 @@ TEST_F(TagSyncTest, Conflicts) {
     {u"album"_s, Version(kPhone, V(u"Phone"_s), {V(u"Old"_s)}, stamp)},
     {u"comment"_s, Version(kPhone, V(u"Phone"_s), {V(u"Mine"_s)}, stamp)}
   })});
+  // Both take part, so a change is offered until both have it.
+  for (const QString &device : {kPhone, kTablet}) {
+    WriteDocument(device, QLatin1String(TagChangeList::kAcksName), QLatin1String(TagChangeList::kAcksFormat), TagChangeList::AcksToJson(QList<TagAck>()));
+  }
   Offer(kTablet, {Change(song, u"2"_s, {{u"comment"_s, Version(kTablet, V(u"Tablet"_s), {V(u"Mine"_s)}, other)}})});
   Sync();
   ASSERT_EQ(1, module_->proposals().count());

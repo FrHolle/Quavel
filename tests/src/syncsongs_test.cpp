@@ -594,6 +594,20 @@ TEST_F(SyncSongTrackerTest, FollowsTheCollection) {
   EXPECT_EQ(id, songs_.IdOf(song));
   EXPECT_EQ(QStringList() << WorkKey::MetaKey(song) << uno_key << old_key, songs_.entry(id).ref.keys);
 
+  // Both at once, so no key and no file name is known.
+  song.set_title(u"Eins"_s);
+  song.set_url(QUrl::fromLocalFile(u"/a/album/eins.mp3"_s));
+  updated_spy.clear();
+  backend_->AddOrUpdateSongs(SongList() << song);
+  ASSERT_TRUE(updated_spy.wait(10000));
+  EXPECT_EQ(2, songs_.ids().count());
+  EXPECT_EQ(id, songs_.IdOf(song));
+  song.set_title(u"Un"_s);
+  song.set_url(QUrl::fromLocalFile(u"/a/album/uno.mp3"_s));
+  updated_spy.clear();
+  backend_->AddOrUpdateSongs(SongList() << song);
+  ASSERT_TRUE(updated_spy.wait(10000));
+
   // Moved by another program: added first, deleted afterwards.
   updated_spy.clear();
   backend_->AddOrUpdateSongs(SongList() << MakeSong(-1, u"/a/moved/01.mp3"_s, u"Un"_s));
@@ -601,7 +615,7 @@ TEST_F(SyncSongTrackerTest, FollowsTheCollection) {
   ASSERT_TRUE(updated_spy.wait(10000));
   EXPECT_EQ(2, songs_.ids().count());
   EXPECT_EQ(id, songs_.IdOf(backend_->GetSongByUrl(QUrl::fromLocalFile(u"/a/moved/01.mp3"_s))));
-  EXPECT_EQ(QStringList() << u"moved/01.mp3"_s << u"album/uno.mp3"_s << u"album/01.mp3"_s, songs_.entry(id).ref.files);
+  EXPECT_EQ(QStringList() << u"moved/01.mp3"_s << u"album/uno.mp3"_s << u"album/eins.mp3"_s << u"album/01.mp3"_s, songs_.entry(id).ref.files);
 
   // Stopped, and changed in the meantime.
   tracker.Stop();
