@@ -375,7 +375,8 @@
     <string name="server_connected_saved">Connected and saved</string>
     <string name="server_intro">Stream music from a server with a Subsonic API, e.g. Funkwhale, Navidrome or Gonic. When the connection is turned on, the app connects to this server as soon as you open the “Server” tab or play a song from it. Otherwise it does not talk to it.</string>
     <string name="server_funkwhale">Funkwhale: request a separate password under Settings → “Subsonic API password” and enter it here, not the account password. You can revoke it there at any time.</string>
-    <string name="server_security">Security: HTTPS only. The password itself is never sent, each request uses a new one-time token. Address, user name and password are stored on the device, encrypted with a key from the Android Keystore; they are not backed up and not transferred to a new device. Screenshots are blocked on this page.</string>
+    <string name="server_security">Security: HTTPS only. Each request uses a new one-time token. Only if the server does not support this is the password itself sent, encrypted over HTTPS. Address, user name and password are stored on the device, encrypted with a key from the Android Keystore; they are not backed up and not transferred to a new device. Screenshots are blocked on this page.</string>
+    <string name="server_password_login">This server does not support token login. The password is therefore sent with each request, encrypted over HTTPS, and may appear in the log files of the server. It is best to use a separate password that only applies to music, e.g. the API key of Nextcloud Music.</string>
     <string name="server_address">Server address</string>
     <string name="server_address_example">https://music.example.org</string>
     <string name="server_user">User name</string>

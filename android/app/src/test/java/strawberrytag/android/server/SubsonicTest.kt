@@ -44,6 +44,46 @@ class SubsonicTest {
     }
 
     @Test
+    fun serversWithoutTokensGetTheEncodedPassword() {
+        // Nextcloud Music lehnt jede Anfrage mit `t` ab und erwartet `p`, auch hexadezimal.
+        val credentials = ServerCredentials("https://musik.example.org", "anna", "sesam ü", sendPassword = true)
+        val url = SubsonicClient.buildUrl(credentials, "stream", listOf("id" to "1"), "abc123")
+        assertTrue(url.contains("&p=enc:736573616d20c3bc&"))
+        assertFalse(url.contains("&t="))
+        assertFalse(url.contains("&s="))
+    }
+
+    private fun connect(url: String, answer: (ServerCredentials) -> String): Pair<Result<SubsonicClient.Companion.Connection>, List<Boolean>> {
+        val tries = mutableListOf<Boolean>()
+        val result = runCatching {
+            kotlinx.coroutines.runBlocking { SubsonicClient.connect(ServerCredentials(url, "anna", "geheim")) { tries += it.sendPassword; answer(it) } }
+        }
+        return result to tries
+    }
+
+    @Test
+    fun passwordIsOnlySentAfterTheServerRefusesTokens() {
+        val https = "https://musik.example.org"
+        for (code in listOf(41, 42)) {
+            val (fallback, tries) = connect(https) { if (it.sendPassword) "music" else throw SubsonicException(R.string.server_no_token_login, code) }
+            assertEquals(listOf(false, true), tries)
+            assertTrue(fallback.getOrThrow().credentials.sendPassword)
+            assertEquals("music", fallback.getOrThrow().type)
+        }
+        val (normal, normalTries) = connect(https) { "navidrome" }
+        assertEquals(listOf(false), normalTries)
+        assertFalse(normal.getOrThrow().credentials.sendPassword)
+        for (code in listOf(40, 50, 401, 302, -1)) {
+            val (failed, tries) = connect(https) { throw SubsonicException(R.string.server_wrong_login, code) }
+            assertTrue(failed.isFailure)
+            assertEquals(listOf(false), tries)
+        }
+        val (plain, plainTries) = connect("http://musik.example.org") { throw SubsonicException(R.string.server_no_token_login, 41) }
+        assertTrue(plain.isFailure)
+        assertEquals(listOf(false), plainTries)
+    }
+
+    @Test
     fun saltIsFreshForEveryRequest() {
         val salts = (1..50).map { SubsonicClient.randomSalt() }.toSet()
         assertEquals(50, salts.size)

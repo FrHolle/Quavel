@@ -29,6 +29,7 @@ object ServerAccess {
     private const val PREFS = "server"
     private const val KEY_ENABLED = "enabled"
     private const val KEY_TYPE = "type"
+    private const val KEY_SEND_PASSWORD = "send_password"
     private const val KEY_SCROBBLE = "scrobble"
     private const val KEY_QUALITY_WIFI = "quality_wifi"
     private const val KEY_QUALITY_MOBILE = "quality_mobile"
@@ -49,7 +50,7 @@ object ServerAccess {
     val enabled: Boolean get() = appContext != null && prefs().getBoolean(KEY_ENABLED, false) && credentials().complete
 
     fun credentials(): ServerCredentials =
-        ServerCredentials(secrets.get(SECRET_URL), secrets.get(SECRET_USER), secrets.get(SECRET_PASSWORD))
+        ServerCredentials(secrets.get(SECRET_URL), secrets.get(SECRET_USER), secrets.get(SECRET_PASSWORD), prefs().getBoolean(KEY_SEND_PASSWORD, false))
 
     /** Client für den eingerichteten Server oder null, wenn die Anbindung aus ist. */
     fun client(): SubsonicClient? = if (enabled) SubsonicClient(credentials()) else null
@@ -75,7 +76,7 @@ object ServerAccess {
         secrets.set(SECRET_URL, credentials.url)
         secrets.set(SECRET_USER, credentials.user)
         secrets.set(SECRET_PASSWORD, credentials.password)
-        prefs().edit { putBoolean(KEY_ENABLED, true); putString(KEY_TYPE, type) }
+        prefs().edit { putBoolean(KEY_ENABLED, true); putString(KEY_TYPE, type); putBoolean(KEY_SEND_PASSWORD, credentials.sendPassword) }
         covers.evictAll()
         foundAlbums.clear()
     }
@@ -112,7 +113,7 @@ object ServerAccess {
 
     /** Ausschalten und alle Zugangsdaten vom Gerät löschen. */
     fun forget() {
-        prefs().edit { putBoolean(KEY_ENABLED, false) }
+        prefs().edit { putBoolean(KEY_ENABLED, false); remove(KEY_SEND_PASSWORD) }
         secrets.set(SECRET_URL, "")
         secrets.set(SECRET_USER, "")
         secrets.set(SECRET_PASSWORD, "")

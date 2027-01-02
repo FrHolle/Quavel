@@ -22,8 +22,9 @@ import androidx.annotation.StringRes
 /**
  * Zugangsdaten für einen Subsonic-kompatiblen Server (Funkwhale, Navidrome, Gonic, …).
  * [toString] verrät nur die Adresse, damit die Daten nicht versehentlich in Logs oder Fehlermeldungen landen.
+ * [sendPassword]: Der Server kennt keine Token-Anmeldung und bekommt deshalb das Passwort selbst.
  */
-class ServerCredentials(val url: String, val user: String, val password: String) {
+class ServerCredentials(val url: String, val user: String, val password: String, val sendPassword: Boolean = false) {
     val complete: Boolean get() = url.isNotEmpty() && user.isNotEmpty() && password.isNotEmpty()
     override fun toString() = "ServerCredentials($url)"
 }
@@ -77,6 +78,7 @@ class SubsonicException(override val text: UiText, val code: Int = -1) : IOExcep
 /**
  * Subsonic-API (https://www.subsonic.org/pages/api.jsp) mit Token-Anmeldung: Jede Anfrage bekommt ein neues zufälliges
  * Salt, gesendet werden nur `t = md5(Passwort + Salt)` und das Salt, nie das Passwort selbst.
+ * Ausnahme sind Server ohne Token-Anmeldung (z. B. Nextcloud Music), siehe [connect].
  * Bei Funkwhale ist das Passwort das eigene „Subsonic-API-Passwort“ aus den Kontoeinstellungen, nicht das Kontopasswort.
  *
  * Nur HTTPS, Weiterleitungen werden nicht verfolgt (sie würden die Anmeldung an eine andere Adresse tragen),
@@ -220,12 +222,38 @@ class SubsonicClient(private val credentials: ServerCredentials) {
         internal fun buildUrl(credentials: ServerCredentials, endpoint: String, params: List<Pair<String, String>>, salt: String): String = buildString {
             append(credentials.url).append("/rest/").append(endpoint)
             append("?u=").append(enc(credentials.user))
-            append("&t=").append(token(credentials.password, salt))
-            append("&s=").append(salt)
+            if (credentials.sendPassword) {
+                append("&p=enc:").append(credentials.password.toByteArray(Charsets.UTF_8).joinToString("") { "%02x".format(it) })
+            } else {
+                append("&t=").append(token(credentials.password, salt))
+                append("&s=").append(salt)
+            }
             append("&v=").append(API_VERSION)
             append("&c=").append(CLIENT_NAME)
             append("&f=json")
             for ((k, v) in params) append('&').append(enc(k)).append('=').append(enc(v))
+        }
+
+        /** Ergebnis von [connect]: Zugangsdaten mit der Anmeldung, die der Server annimmt, und die Art des Servers. */
+        class Connection(val credentials: ServerCredentials, val type: String)
+
+        /**
+         * Prüft die Anmeldung beim Einrichten, zuerst immer mit Token. Nur wenn der Server diese Anmeldung ausdrücklich
+         * nicht kennt (Fehler 41, bei OpenSubsonic auch 42), folgt ein zweiter Versuch mit dem Passwort selbst. Ein falsches
+         * Passwort (40) und alle anderen Fehler lösen das nicht aus, und im laufenden Betrieb wechselt die Anmeldung nie.
+         */
+        suspend fun connect(
+            credentials: ServerCredentials,
+            verify: suspend (ServerCredentials) -> String = { SubsonicClient(it).verify() },
+        ): Connection {
+            val token = ServerCredentials(credentials.url, credentials.user, credentials.password)
+            return try {
+                Connection(token, verify(token))
+            } catch (e: SubsonicException) {
+                if (e.code != 41 && e.code != 42 || !credentials.url.startsWith("https://")) throw e
+                val password = ServerCredentials(credentials.url, credentials.user, credentials.password, sendPassword = true)
+                Connection(password, verify(password))
+            }
         }
 
         /**
@@ -266,7 +294,7 @@ class SubsonicClient(private val credentials: ServerCredentials) {
                         10 -> UiText.Res(R.string.server_request_incomplete)
                         20, 30 -> UiText.Res(R.string.server_version_mismatch)
                         40 -> UiText.Res(R.string.server_wrong_login)
-                        41 -> UiText.Res(R.string.server_no_token_login)
+                        41, 42 -> UiText.Res(R.string.server_no_token_login)
                         50 -> UiText.Res(R.string.server_no_permission)
                         70 -> UiText.Res(R.string.server_not_available)
                         // Die Meldung des Servers kann Eingaben wiederholen, deshalb gekürzt und ohne Steuerzeichen.

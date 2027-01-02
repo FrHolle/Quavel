@@ -134,9 +134,9 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
         message = null
         scope.launch {
             try {
-                val type = SubsonicClient(credentials).verify()
-                ServerAccess.save(credentials, type)
-                stored = credentials
+                val connection = SubsonicClient.connect(credentials)
+                ServerAccess.save(connection.credentials, connection.type)
+                stored = connection.credentials
                 password = ""
                 url = normalized
                 enabled = true
@@ -174,6 +174,14 @@ fun ServerSettingsScreen(onClose: () -> Unit, onChanged: () -> Unit) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            if (enabled && stored.sendPassword) {
+                Text(
+                    stringResource(R.string.server_password_login),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
 
             OutlinedTextField(
                 url, { url = it; message = null },
