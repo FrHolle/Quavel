@@ -23,7 +23,10 @@ object OwnStation {
     /** [failed]: Einträge, deren Senderdatei sich nicht lesen ließ. */
     data class Imported(val stations: List<RadioStation>, val failed: Int)
 
-    /** Ausgewählte Einträge einer Datei. Nur wer selbst auf eine Senderdatei zeigt, braucht einen Abruf. */
+    /**
+     * Ausgewählte Einträge einer Datei. Adressen im eigenen Netz sind erlaubt: Die Datei hat jemand selbst gewählt, Sender im
+     * Heimnetz sind üblich, und Zugangsdaten gehen dabei nicht mit. Nur wer selbst auf eine Senderdatei zeigt, braucht einen Abruf.
+     */
     suspend fun import(entries: List<StationFile.Entry>, fetch: suspend (String) -> ByteArray? = RadioHttp::stationFile): Imported {
         var fetches = 0
         val stations = entries.mapNotNull { entry ->
@@ -36,6 +39,13 @@ object OwnStation {
             }
         }
         return Imported(stations, entries.size - stations.size)
+    }
+
+    /** Server nennen manchmal eine Senderdatei statt des Datenstroms; gelesen wird sie erst beim Abspielen. */
+    suspend fun playable(station: RadioStation, fetch: suspend (String) -> ByteArray? = RadioHttp::stationFile): RadioStation {
+        if (StreamAddress.parse(station.url)?.isStationFile != true) return station
+        val found = create(station.name, station.url, fetch)
+        return station.copy(url = found.url, hls = found.hls, upgraded = station.upgraded || found.upgraded)
     }
 
     private suspend fun load(address: StreamAddress, fetch: suspend (String) -> ByteArray?): ByteArray? = try {

@@ -11,6 +11,9 @@ import kotlinx.coroutines.launch
 import strawberrytag.android.R
 import strawberrytag.android.UiText
 import strawberrytag.android.data.Song
+import strawberrytag.android.radio.RadioStation
+import strawberrytag.android.radio.StreamAddress
+import strawberrytag.android.radio.webAddress
 
 /** Alben und Suche auf dem eigenen Server, nur im Speicher. Geladen wird erst, wenn man den Server-Bereich öffnet. */
 class ServerLibrary(private val scope: CoroutineScope) {
@@ -155,6 +158,18 @@ class ServerLibrary(private val scope: CoroutineScope) {
         }
     }
 
+    /** Sender des Servers; leer, wenn er keine hat, die Abfrage nicht kennt oder nicht antwortet. */
+    suspend fun radioStations(): List<RadioStation> {
+        val client = ServerAccess.client() ?: return emptyList()
+        return try {
+            client.radioStations().mapNotNull { s -> serverStation(s, ServerAccess.coverUri(s.coverArt)?.toString().orEmpty()) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
+
     suspend fun playlistSongs(playlist: ServerPlaylist): List<Song> {
         val client = ServerAccess.client() ?: throw SubsonicException(R.string.server_disabled)
         return client.playlist(playlist.id).map(ServerAccess::toSong)
@@ -166,6 +181,15 @@ class ServerLibrary(private val scope: CoroutineScope) {
     }
 
     companion object {
+        /** Die Adresse bleibt, wie der Server sie nennt: ohne Zugangsdaten, und im eigenen Netz ist sie erlaubt. */
+        internal fun serverStation(s: ServerStation, image: String): RadioStation? {
+            val address = StreamAddress.parse(s.streamUrl) ?: return null
+            return RadioStation(
+                id = "server-${s.id}", name = RadioStation.cleanName(s.name).ifEmpty { address.host }, url = address.url,
+                source = RadioStation.Source.SERVER, upgraded = address.upgraded, hls = address.isHls, homepage = webAddress(s.homepage), image = image,
+            )
+        }
+
         /** Meldung für die Oberfläche; Netzwerkfehler ohne Adresse. */
         fun message(e: Exception): UiText = when (e) {
             is SubsonicException -> e.text

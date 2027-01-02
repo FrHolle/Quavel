@@ -64,6 +64,9 @@ data class ServerPlaylist(
     val owner: String,
 )
 
+/** Sender, den der Server kennt. [streamUrl] zeigt auf den Sender selbst und bekommt nie Zugangsdaten. */
+class ServerStation(val id: String, val name: String, val streamUrl: String, val homepage: String, val coverArt: String)
+
 data class ServerSearch(val albums: List<ServerAlbum> = emptyList(), val tracks: List<ServerTrack> = emptyList())
 
 /** Fehler des Servers oder der Verbindung. Die Meldung enthält nie Adresse mit Anfrage oder Zugangsdaten. */
@@ -113,6 +116,10 @@ class SubsonicClient(private val credentials: ServerCredentials) {
     suspend fun setStarred(id: String, starred: Boolean) {
         call(if (starred) "star" else "unstar", listOf("id" to id))
     }
+
+    /** Internetradio, das auf dem Server eingetragen ist (ab Subsonic 1.9.0). */
+    suspend fun radioStations(): List<ServerStation> =
+        parseStations(call("getInternetRadioStations").optJSONObject("internetRadioStations")?.optJSONArray("internetRadioStation"))
 
     suspend fun playlists(): List<ServerPlaylist> =
         parsePlaylists(call("getPlaylists").optJSONObject("playlists")?.optJSONArray("playlist"))
@@ -304,6 +311,12 @@ class SubsonicClient(private val credentials: ServerCredentials) {
                 coverArt = o.str("coverArt"),
                 owner = o.str("owner"),
             )
+        }
+
+        internal fun parseStations(array: JSONArray?): List<ServerStation> = array.objects().mapNotNull { o ->
+            val id = o.str("id").ifEmpty { return@mapNotNull null }
+            val url = o.str("streamUrl").ifEmpty { return@mapNotNull null }
+            ServerStation(id, o.str("name"), url, o.str("homePageUrl").ifEmpty { o.str("homepageUrl") }, o.str("coverArt"))
         }
 
         internal fun parseTracks(array: JSONArray?): List<ServerTrack> = array.objects().mapNotNull { o ->

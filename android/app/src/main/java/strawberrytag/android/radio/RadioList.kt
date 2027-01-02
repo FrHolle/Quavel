@@ -3,6 +3,7 @@ package strawberrytag.android.radio
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
+import strawberrytag.android.server.ServerAccess
 
 /** Gemerkte Sender: eigene Adressen und Favoriten. Ein eigener Sender bleibt auch ohne Herz in der Liste. */
 data class RadioList(val saved: List<Saved> = emptyList()) {
@@ -75,6 +76,8 @@ internal fun RadioStation.toJson(): JSONObject = JSONObject()
 internal fun stationFromJson(o: JSONObject): RadioStation? {
     val id = o.text("id").ifEmpty { return null }
     val address = StreamAddress.parse(o.text("url")) ?: return null
+    // Nur fremde Einträge aus dem Verzeichnis dürfen nicht ins eigene Netz führen. Eigene, importierte und vom eigenen Server
+    // gelieferte Sender dürfen es: Dort kann ein Sender im Heimnetz laufen, und Zugangsdaten gehen nie mit.
     if (o.text("source") == RadioStation.Source.BROWSER.key && address.isLocal) return null
     val source = RadioStation.Source.entries.firstOrNull { it.key == o.text("source") } ?: return null
     val tags = o.optJSONArray("tags")
@@ -86,7 +89,8 @@ internal fun stationFromJson(o: JSONObject): RadioStation? {
         upgraded = o.optBoolean("upgraded"),
         hls = o.optBoolean("hls"),
         homepage = webAddress(o.text("homepage")),
-        image = o.text("image").takeIf { it.startsWith("https://") }.orEmpty(),
+        // Beim Sender vom eigenen Server die Kennung des Bildes dort, ohne Zugangsdaten.
+        image = o.text("image").takeIf { it.startsWith("https://") || (source == RadioStation.Source.SERVER && it.startsWith("${ServerAccess.SCHEME}://")) }.orEmpty(),
         codec = o.text("codec"),
         bitrate = o.optInt("bitrate"),
         country = o.text("country"),
