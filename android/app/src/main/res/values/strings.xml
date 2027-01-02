@@ -757,4 +757,57 @@
     <string name="radio_error_refused">The station refuses the connection.</string>
     <string name="radio_error_format">This station sends in a format that cannot be played.</string>
     <string name="radio_error_unreachable">The station cannot be reached.</string>
+    <string name="radio_search">Find stations</string>
+    <string name="radio_search_close">End search</string>
+    <string name="radio_search_hint">Searches the free directory radio-browser.info. It sees the search terms and the IP address, the station you start sees the IP address.</string>
+    <string name="radio_filter_hint">Name of a saved station</string>
+    <string name="radio_name">Name</string>
+    <string name="radio_tag">Keyword, e.g. jazz</string>
+    <string name="radio_country">Country</string>
+    <string name="radio_all_countries">All countries</string>
+    <string name="radio_more">Show more</string>
+    <string name="radio_nothing_found">No stations found.</string>
+    <string name="radio_directory_unreachable">The station directory cannot be reached.</string>
+    <string name="radio_directory_failed">The station directory did not answer as expected.</string>
+    <string name="radio_favorites">Favorites</string>
+    <string name="radio_own">Your own stations</string>
+    <string name="radio_server">Stations of your server</string>
+    <string name="radio_empty">No stations yet. Find some in the directory or add an address of your own. A heart keeps a station here.</string>
+    <string name="radio_add">Add address</string>
+    <string name="radio_edit">Edit station</string>
+    <string name="radio_address">Address</string>
+    <string name="radio_address_hint">Address of the stream or of an .m3u or .pls file. Only encrypted connections (https) are used.</string>
+    <string name="radio_delete">Delete</string>
+    <string name="radio_delete_title">Delete station?</string>
+    <string name="radio_delete_text">“%1$s” is removed from your own stations and the favorites.</string>
+    <string name="radio_import">Import stations</string>
+    <string name="radio_import_title">Import stations</string>
+    <string name="radio_import_go">Import (%1$d)</string>
+    <string name="radio_import_exists">Already there</string>
+    <string name="radio_import_empty">The file contains no usable station addresses.</string>
+    <string name="radio_choose_all">Select all</string>
+    <string name="radio_choose_none">Select none</string>
+    <plurals name="radio_import_added">
+        <item quantity="one">%1$d station imported</item>
+        <item quantity="other">%1$d stations imported</item>
+    </plurals>
+    <plurals name="radio_import_known">
+        <item quantity="one">%1$d was already there</item>
+        <item quantity="other">%1$d were already there</item>
+    </plurals>
+    <plurals name="radio_import_failed">
+        <item quantity="one">%1$d could not be read</item>
+        <item quantity="other">%1$d could not be read</item>
+    </plurals>
+    <string name="radio_export">Export stations</string>
+    <string name="radio_export_hint">Saves favorites and your own stations as an .m3u file. Addresses you entered yourself may contain access keys; they are then readable in the file. Share it only with people who may know them.</string>
+    <string name="radio_export_go">Export</string>
+    <string name="radio_exported">Stations exported</string>
+    <string name="radio_not_writable">The file cannot be written.</string>
+    <string name="radio_bad_address">This is not a valid address.</string>
+    <string name="radio_no_station">No station address found there.</string>
+    <string name="radio_too_large">The file is too large.</string>
+    <string name="radio_full">No more than %1$d stations can be saved.</string>
+    <string name="radio_live">Live</string>
+    <string name="radio_connecting">Connecting …</string>
 </resources>

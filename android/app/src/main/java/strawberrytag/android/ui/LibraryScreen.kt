@@ -108,7 +108,7 @@ interface LibraryActions {
 /** Reiter der Bibliothek in der Reihenfolge der Anzeige. */
 private enum class LibraryTab(@get:StringRes val label: Int) {
     Songs(R.string.tab_songs), Playlists(R.string.tab_playlists), SpokenWorks(R.string.spoken_word), Albums(R.string.tab_albums), Artists(R.string.tab_artists),
-    Genres(R.string.tab_genres), Folders(R.string.tab_folders), Server(R.string.tab_server)
+    Genres(R.string.tab_genres), Folders(R.string.tab_folders), Radio(R.string.radio_title), Server(R.string.tab_server)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -127,6 +127,7 @@ fun LibraryScreen(
     albumSort: AlbumSort = AlbumSort.Name,
     onAlbumSort: (AlbumSort) -> Unit = {},
     playlists: @Composable (query: String, padding: PaddingValues) -> Unit = { _, _ -> },
+    radio: @Composable (query: String, padding: PaddingValues) -> Unit = { _, _ -> },
     server: (@Composable (query: String, padding: PaddingValues) -> Unit)? = null,
 ) {
     // Der Bereich „Server“ erscheint nur, wenn die Anbindung eingeschaltet ist.
@@ -206,7 +207,7 @@ fun LibraryScreen(
             OutlinedTextField(
                 query, { query = it },
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).focusRequester(focus),
-                placeholder = { Text(stringResource(if (tabs.getOrNull(tab) == LibraryTab.Server) R.string.search_server_hint else R.string.search_hint)) },
+                placeholder = { Text(stringResource(when (tabs.getOrNull(tab)) { LibraryTab.Server -> R.string.search_server_hint; LibraryTab.Radio -> R.string.radio_filter_hint; else -> R.string.search_hint })) },
                 singleLine = true, shape = RoundedCornerShape(28.dp),
                 leadingIcon = { Icon(Icons.Rounded.Search, null) },
             )
@@ -251,6 +252,7 @@ fun LibraryScreen(
             LibraryTab.Artists -> GroupList(snapshot.artists.filter { q.isEmpty() || it.name.contains(q, true) }, q, GroupKind.Artist, Icons.Rounded.Person, contentPadding, actions)
             LibraryTab.Genres -> GroupList(snapshot.genres.filter { q.isEmpty() || groupTitle(GroupKind.Genre, it).text().contains(q, true) }, q, GroupKind.Genre, Icons.Rounded.Style, contentPadding, actions)
             LibraryTab.Folders -> GroupList(snapshot.folders.filter { q.isEmpty() || it.name.contains(q, true) }, q, GroupKind.Folder, Icons.Rounded.Folder, contentPadding, actions)
+            LibraryTab.Radio -> radio(q, contentPadding)
             LibraryTab.Server -> server?.invoke(q, contentPadding)
             null -> Unit
         }

@@ -432,4 +432,9 @@ fun ServerAlbumScreen(
 }
 
 /** Was der Player für einen Titel anbietet: Favorit und „Zur Playlist hinzufügen“, auf dem Gerät oder auf dem Server. */
-class TrackUi(val favorite: Boolean, val onToggleFavorite: () -> Unit, val onAddToPlaylist: () -> Unit)
+class TrackUi(
+    val favorite: Boolean,
+    val onToggleFavorite: () -> Unit,
+    /** Fehlt bei Sendern: Playlists enthalten nur Titel. */
+    val onAddToPlaylist: (() -> Unit)?,
+)

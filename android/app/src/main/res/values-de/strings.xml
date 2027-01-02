@@ -757,4 +757,57 @@
     <string name="radio_error_refused">Der Sender lehnt die Verbindung ab.</string>
     <string name="radio_error_format">Dieser Sender sendet in einem Format, das sich nicht abspielen lässt.</string>
     <string name="radio_error_unreachable">Der Sender ist nicht erreichbar.</string>
+    <string name="radio_search">Sender suchen</string>
+    <string name="radio_search_close">Suche beenden</string>
+    <string name="radio_search_hint">Gesucht wird im freien Verzeichnis radio-browser.info. Es erfährt Suchbegriffe und IP-Adresse, ein gestarteter Sender die IP-Adresse.</string>
+    <string name="radio_filter_hint">Name eines gemerkten Senders</string>
+    <string name="radio_name">Name</string>
+    <string name="radio_tag">Stichwort, z. B. jazz</string>
+    <string name="radio_country">Land</string>
+    <string name="radio_all_countries">Alle Länder</string>
+    <string name="radio_more">Mehr anzeigen</string>
+    <string name="radio_nothing_found">Keine Sender gefunden.</string>
+    <string name="radio_directory_unreachable">Das Senderverzeichnis ist nicht erreichbar.</string>
+    <string name="radio_directory_failed">Das Senderverzeichnis hat nicht wie erwartet geantwortet.</string>
+    <string name="radio_favorites">Favoriten</string>
+    <string name="radio_own">Eigene Sender</string>
+    <string name="radio_server">Sender des eigenen Servers</string>
+    <string name="radio_empty">Noch keine Sender. Im Verzeichnis suchen oder eine eigene Adresse hinzufügen. Mit dem Herz bleibt ein Sender hier.</string>
+    <string name="radio_add">Eigene Adresse</string>
+    <string name="radio_edit">Sender bearbeiten</string>
+    <string name="radio_address">Adresse</string>
+    <string name="radio_address_hint">Adresse des Datenstroms oder einer .m3u- oder .pls-Datei. Verwendet werden nur verschlüsselte Verbindungen (https).</string>
+    <string name="radio_delete">Löschen</string>
+    <string name="radio_delete_title">Sender löschen?</string>
+    <string name="radio_delete_text">„%1$s“ wird aus den eigenen Sendern und den Favoriten entfernt.</string>
+    <string name="radio_import">Sender importieren</string>
+    <string name="radio_import_title">Sender importieren</string>
+    <string name="radio_import_go">Übernehmen (%1$d)</string>
+    <string name="radio_import_exists">Schon vorhanden</string>
+    <string name="radio_import_empty">Die Datei enthält keine brauchbaren Sender-Adressen.</string>
+    <string name="radio_choose_all">Alle auswählen</string>
+    <string name="radio_choose_none">Keine auswählen</string>
+    <plurals name="radio_import_added">
+        <item quantity="one">%1$d Sender übernommen</item>
+        <item quantity="other">%1$d Sender übernommen</item>
+    </plurals>
+    <plurals name="radio_import_known">
+        <item quantity="one">%1$d war schon vorhanden</item>
+        <item quantity="other">%1$d waren schon vorhanden</item>
+    </plurals>
+    <plurals name="radio_import_failed">
+        <item quantity="one">%1$d ließ sich nicht lesen</item>
+        <item quantity="other">%1$d ließen sich nicht lesen</item>
+    </plurals>
+    <string name="radio_export">Sender exportieren</string>
+    <string name="radio_export_hint">Speichert Favoriten und eigene Sender als .m3u-Datei. Selbst eingegebene Adressen können Zugangsschlüssel enthalten, die dann lesbar in der Datei stehen. Die Datei nur an Personen weitergeben, die sie kennen dürfen.</string>
+    <string name="radio_export_go">Exportieren</string>
+    <string name="radio_exported">Sender exportiert</string>
+    <string name="radio_not_writable">Die Datei lässt sich nicht schreiben.</string>
+    <string name="radio_bad_address">Das ist keine gültige Adresse.</string>
+    <string name="radio_no_station">Dort steht keine Sender-Adresse.</string>
+    <string name="radio_too_large">Die Datei ist zu groß.</string>
+    <string name="radio_full">Mehr als %1$d Sender lassen sich nicht speichern.</string>
+    <string name="radio_live">Live</string>
+    <string name="radio_connecting">Verbinde …</string>
 </resources>

@@ -48,6 +48,8 @@ import strawberrytag.android.resume.AppResume
 fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val entry = state.current ?: return
     val spokenWork by AppResume.currentWork.collectAsState()
+    // Ein einzelner Sender hat nichts, wohin man springen könnte.
+    val alone = state.radio != null && state.queue.size < 2
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -56,9 +58,10 @@ fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Uni
                 var dy = 0f
                 detectVerticalDragGestures(onDragStart = { dy = 0f }, onDragEnd = { if (dy < -60f) onExpand() }) { _, d -> dy += d }
             }
-            .pointerInput(Unit) {
+            .pointerInput(alone) {
                 var dx = 0f
                 detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
+                    if (alone) return@detectHorizontalDragGestures
                     if (dx < -120f) player.next() else if (dx > 120f) player.previous()
                 }) { _, d -> dx += d }
             }
@@ -87,9 +90,10 @@ fun MiniPlayer(state: PlayerState, player: PlayerConnection, onExpand: () -> Uni
                 ) {
                     Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.isPlaying) stringResource(R.string.pause) else stringResource(R.string.play))
                 }
-                IconButton(onClick = player::next) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next)) }
+                if (!alone) IconButton(onClick = player::next) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next)) }
             }
-            Box(Modifier.padding(horizontal = 16.dp).padding(bottom = if (compact) 4.dp else 6.dp)) {
+            if (state.radio != null) LiveLabel(state.isBuffering, Modifier.padding(start = 16.dp, bottom = if (compact) 4.dp else 8.dp))
+            else Box(Modifier.padding(horizontal = 16.dp).padding(bottom = if (compact) 4.dp else 6.dp)) {
                 val animations = rememberSystemAnimations()
                 val stroke = with(LocalDensity.current) { Stroke(3.dp.toPx(), cap = StrokeCap.Round) }
                 // Bei Pause eine gerade Linie.

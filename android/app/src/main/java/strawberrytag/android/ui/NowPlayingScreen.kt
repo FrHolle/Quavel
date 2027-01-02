@@ -174,6 +174,10 @@ fun NowPlayingScreen(
     }
     var speedDialog by remember { mutableStateOf(false) }
     val spokenWork by AppResume.currentWork.collectAsState()
+    // Ohne Länge, Springen, Tempo und Liedtext.
+    val radio = state.radio
+    val alone = radio != null && state.queue.size < 2
+    LaunchedEffect(radio != null) { if (radio != null) panel = Panel.Cover }
     val colors = MaterialTheme.colorScheme
     // Im Querformat bliebe über der Bedienung kein Platz für das Cover.
     val beside = rememberCompactHeight() && rememberWideWindow()
@@ -206,7 +210,7 @@ fun NowPlayingScreen(
                 IconButton(onClick = onCollapse) { Icon(Icons.Rounded.ExpandMore, stringResource(R.string.collapse)) }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.now_playing_header), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing * 2)
-                    Text(state.album, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(radio?.name ?: state.album, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Box {
                     IconButton(onClick = { menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.more)) }
@@ -218,8 +222,8 @@ fun NowPlayingScreen(
                             onClick = { onSpinningDiscChange(!spinningDisc); menu = false },
                         )
                         DropdownMenuItem(text = { Text(stringResource(R.string.sleep_timer)) }, onClick = { menu = false; sleepMenu = true })
-                        if (track != null) {
-                            DropdownMenuItem(text = { Text(stringResource(R.string.add_to_playlist_menu)) }, onClick = { menu = false; track.onAddToPlaylist() })
+                        track?.onAddToPlaylist?.let { add ->
+                            DropdownMenuItem(text = { Text(stringResource(R.string.add_to_playlist_menu)) }, onClick = { menu = false; add() })
                         }
                     }
                 }
@@ -231,7 +235,7 @@ fun NowPlayingScreen(
                     when (p) {
                         Panel.Cover -> SwipeCover(
                             uri = uri, data = state.artworkData, playing = state.isPlaying, spinning = spinningDisc, analyzer = analyzer,
-                            onNext = player::next, onPrevious = player::previous, onTap = { panel = Panel.Lyrics },
+                            onNext = { if (!alone) player.next() }, onPrevious = { if (!alone) player.previous() }, onTap = { if (radio == null) panel = Panel.Lyrics },
                         )
                         Panel.Lyrics -> LyricsPanel(
                             song = currentSong, title = state.current?.title.orEmpty(), artist = state.current?.artist.orEmpty(),
@@ -272,12 +276,13 @@ fun NowPlayingScreen(
             // Die Sterne haben rundherum schon Platz zum Antippen.
             if (!beside && stars != null) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { stars() }
             else Spacer(Modifier.height(if (beside) 4.dp else 12.dp))
-            WavySeekBar(
+            if (radio != null) Box(Modifier.fillMaxWidth().height(36.dp), contentAlignment = Alignment.Center) { LiveLabel(state.isBuffering) }
+            else WavySeekBar(
                 state.progress, state.isPlaying, onSeek = { player.seekTo((it * state.durationMs).toLong()) },
                 loopStart = loop.startMs?.let { fractionOf(it, state.durationMs) }, loopEnd = loop.endMs?.let { fractionOf(it, state.durationMs) },
             )
             // Immer so hoch wie mit der Anzeige der Geschwindigkeit, damit beim Umstellen nichts verrutscht.
-            Row(Modifier.fillMaxWidth().heightIn(min = speedResetHeight()), verticalAlignment = Alignment.CenterVertically) {
+            if (radio == null) Row(Modifier.fillMaxWidth().heightIn(min = speedResetHeight()), verticalAlignment = Alignment.CenterVertically) {
                 Text(formatDuration(state.positionMs), style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
                 if (spokenWork == null && state.speed != 1f) {
@@ -288,16 +293,16 @@ fun NowPlayingScreen(
             }
 
             Spacer(Modifier.height(if (beside) 4.dp else 12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = if (alone) Arrangement.Center else Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 // Hörwerke laufen immer in ihrer Reihenfolge.
-                IconToggleButton(state.shuffle && spokenWork == null, { player.toggleShuffle() }, IconButtonDefaults.toggleableShapes(), enabled = spokenWork == null, colors = modeColors()) {
+                if (!alone) IconToggleButton(state.shuffle && spokenWork == null, { player.toggleShuffle() }, IconButtonDefaults.toggleableShapes(), enabled = spokenWork == null, colors = modeColors()) {
                     Icon(Icons.Rounded.Shuffle, stringResource(R.string.shuffle))
                 }
-                FilledTonalIconButton(player::previous, IconButtonDefaults.shapes(), Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous), Modifier.size(32.dp)) }
+                if (!alone) FilledTonalIconButton(player::previous, IconButtonDefaults.shapes(), Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipPrevious, stringResource(R.string.previous), Modifier.size(32.dp)) }
                 PlayButton(state.isPlaying, player::togglePlay)
-                FilledTonalIconButton(player::next, IconButtonDefaults.shapes(), Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), Modifier.size(32.dp)) }
+                if (!alone) FilledTonalIconButton(player::next, IconButtonDefaults.shapes(), Modifier.size(56.dp)) { Icon(Icons.Rounded.SkipNext, stringResource(R.string.next), Modifier.size(32.dp)) }
                 val repeatName = stringResource(repeatModeName(state.repeatMode))
-                IconToggleButton(
+                if (!alone) IconToggleButton(
                     state.repeatMode != Player.REPEAT_MODE_OFF, { player.cycleRepeat()?.let { explainRepeat(it) } }, IconButtonDefaults.toggleableShapes(),
                     Modifier.semantics { stateDescription = repeatName }, colors = modeColors(),
                 ) {
@@ -310,13 +315,13 @@ fun NowPlayingScreen(
                 Modifier.padding(bottom = 8.dp).fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(colors.surfaceContainerHigh.copy(alpha = 0.7f)).padding(4.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                BottomAction(Icons.Rounded.Lyrics, stringResource(R.string.lyrics), panel == Panel.Lyrics, Modifier.weight(1f)) { panel = if (panel == Panel.Lyrics) Panel.Cover else Panel.Lyrics }
+                if (radio == null) BottomAction(Icons.Rounded.Lyrics, stringResource(R.string.lyrics), panel == Panel.Lyrics, Modifier.weight(1f)) { panel = if (panel == Panel.Lyrics) Panel.Cover else Panel.Lyrics }
                 BottomAction(Icons.Rounded.QueueMusic, stringResource(R.string.queue), showQueue, Modifier.weight(1.35f)) { showQueue = true }
-                BottomAction(
+                if (radio == null) BottomAction(
                     Icons.Rounded.Speed, formatSpeed(state.speed), state.speed != 1f, Modifier.weight(1f),
                     description = stringResource(R.string.speed), stateText = formatSpeed(state.speed),
                 ) { speedDialog = true }
-                Box(Modifier.weight(1f)) {
+                if (radio == null) Box(Modifier.weight(1f)) {
                     val from = loop.startMs?.let { formatDuration(it) }
                     val to = loop.endMs?.let { formatDuration(it) }
                     BottomAction(
@@ -360,7 +365,7 @@ fun NowPlayingScreen(
                         description = stringResource(R.string.timer), stateText = left?.let { stringResource(R.string.timer_left, it) } ?: if (atEnd) endText else stringResource(R.string.off),
                     ) { sleepMenu = true }
                     DropdownMenu(sleepMenu, { sleepMenu = false }) {
-                        DropdownMenuItem(text = { Text(endText) }, onClick = { player.sleepAtEnd(); sleepMenu = false })
+                        if (radio == null) DropdownMenuItem(text = { Text(endText) }, onClick = { player.sleepAtEnd(); sleepMenu = false })
                         // Im Debug-Build zusätzlich 1 Minute, zum Testen.
                         val debug = (LocalContext.current.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
                         (if (debug) listOf(1, 15, 30, 45, 60, 90) else listOf(15, 30, 45, 60, 90)).forEach { m ->

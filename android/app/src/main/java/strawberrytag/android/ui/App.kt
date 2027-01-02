@@ -86,7 +86,7 @@ import strawberrytag.android.ui.theme.StrawberryTheme
 import strawberrytag.android.ui.theme.seedFromCover
 
 @Composable
-fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel(), tagChangesModel: TagChangesModel = viewModel()) {
+fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel(), tagChangesModel: TagChangesModel = viewModel(), radioModel: RadioModel = viewModel()) {
     val snapshot by app.snapshot.collectAsState()
     val playerState by app.player.state.collectAsState()
     var tab by rememberSaveable { mutableStateOf(0) }
@@ -151,7 +151,17 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel(), ta
     val matcher = remember(snapshot) { PlaylistMatcher(snapshot.songs) }
     val favorites = remember(playlists, matcher) { playlists.first { it.isFavorites }.entries.mapNotNullTo(HashSet()) { matcher.find(it)?.id } }
     var addToPlaylist by remember { mutableStateOf<List<Song>>(emptyList()) }
-    val track = serverTrackId?.let { id ->
+    val radioSaved by radioModel.saved.collectAsState()
+    val radioMessage by radioModel.message.collectAsState()
+    LaunchedEffect(radioMessage) {
+        radioMessage?.let {
+            Toast.makeText(context, it.resolve(resources), Toast.LENGTH_LONG).show()
+            radioModel.messageShown()
+        }
+    }
+    val track = playerState.radio?.let { station ->
+        TrackUi(radioSaved.isFavorite(station), { radioModel.setFavorite(station, !radioSaved.isFavorite(station)) }, null)
+    } ?: serverTrackId?.let { id ->
         TrackUi(
             favorite = id in serverState.starredIds,
             onToggleFavorite = {
@@ -288,6 +298,11 @@ fun App(app: AppModel, dark: Boolean, tagModel: TagEditorModel = viewModel(), ta
                                                 albumSort = albumSort, onAlbumSort = { albumSort = it; app.prefs.albumSort = it },
                                                 playlists = { query, padding ->
                                                     PlaylistsTab(playlists, snapshot.songs, matcher, query, padding, actions, onOpen = { stack.add(Page.PlaylistPage(it.id)) })
+                                                },
+                                                radio = { query, padding ->
+                                                    // Erst beim Öffnen des Reiters fragen, und neu, wenn sich der Server ändert.
+                                                    LaunchedEffect(serverState.enabled) { radioModel.loadServer(app.server) }
+                                                    RadioTab(radioModel, query, playerState.current?.mediaId, padding, covered) { radioModel.play(it, app.player) }
                                                 },
                                                 server = if (!serverState.enabled) null else { query, padding ->
                                                     ServerLibraryTab(
