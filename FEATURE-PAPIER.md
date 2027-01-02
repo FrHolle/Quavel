@@ -6,7 +6,7 @@ Inhalt: 1 Zusammenfassung · 2 Zielgruppe · 3 Funktionen · 4 Querschnitt · 5 
 
 ## 1. Zusammenfassung
 
-Quavel ist ein eigenständiger Musikplayer für Linux, Windows und Android, der Wiedergabe, Sammlung und Tag-Bearbeitung in einem
+Quavel ist ein Musikplayer für Linux, Windows und Android, der Wiedergabe, Sammlung und Tag-Bearbeitung in einem
 Programm vereint:
 
 - **Tags:** Tabellen-Massenbearbeitung, Konverter, Aktionen, Online-Quellen und Export, mit Vorschau und Zurücknehmen.
