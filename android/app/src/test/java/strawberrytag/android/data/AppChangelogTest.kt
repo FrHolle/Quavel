@@ -18,14 +18,23 @@ class AppChangelogTest {
     fun languagesMatch() {
         val en = read("raw")
         val de = read("raw-de")
-        assertEquals(en.map { it.version to it.points.size }, de.map { it.version to it.points.size })
-        assertTrue(en.all { it.points.isNotEmpty() })
+        assertEquals(en.map(::shape), de.map(::shape))
+        assertTrue(en.all { change -> change.sections.isNotEmpty() && change.sections.all { it.points.isNotEmpty() } })
         // Kein Abschnitt geht wegen eines Tippfehlers in der Überschrift verloren.
-        assertEquals(File("src/main/res/raw/changelog.txt").readLines().count { it.isNotBlank() && !it.startsWith("* ") }, en.size)
+        assertEquals(File("src/main/res/raw/changelog.txt").readLines().count { Regex("""\d+\.\d+\.\d+ .*""").matches(it) }, en.size)
     }
 
     @Test
     fun ignoresWhatIsNoVersion() {
-        assertEquals(listOf(AppChange("1.2.3", "heute", listOf("a", "b"))), AppChangelog.parse("Vorwort\n\n1.2.3 (heute)\r\n* a\r\n* b\r\n"))
+        val plain = AppChange("1.2.3", "heute", listOf(ChangeSection(null, listOf("a", "b"))))
+        assertEquals(listOf(plain), AppChangelog.parse("Vorwort\n\n1.2.3 (heute)\r\n* a\r\n* b\r\n"))
     }
+
+    @Test
+    fun readsHeadlineAndSections() {
+        val change = AppChange("2.0.0", "heute", listOf(ChangeSection("Neu", listOf("a")), ChangeSection("Behoben", listOf("b"))), "Motto")
+        assertEquals(listOf(change), AppChangelog.parse("Motto\n2.0.0 (heute)\nNeu:\n* a\nBehoben:\n* b\n"))
+    }
+
+    private fun shape(change: AppChange) = Triple(change.version, change.headline != null, change.sections.map { it.points.size })
 }

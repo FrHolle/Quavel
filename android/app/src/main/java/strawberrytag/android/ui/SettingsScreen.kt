@@ -183,15 +183,26 @@ private fun ChangelogPage() {
     val resources = LocalResources.current
     val changes = remember(resources) { AppChangelog.parse(resources.openRawResource(R.raw.changelog).use { it.readBytes().decodeToString() }) }
     changes.forEach { change ->
-        Text(
-            stringResource(R.string.changelog_version, change.version, change.date),
-            Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp).semantics { heading() },
-            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
-        )
-        change.points.forEach { point ->
-            Row(Modifier.padding(horizontal = 20.dp, vertical = 3.dp)) {
-                Text("•", Modifier.padding(end = 10.dp).clearAndSetSemantics {})
-                Text(point, style = MaterialTheme.typography.bodyMedium)
+        // Das Motto steht über der Version und gehört mit ihr zu einer Überschrift.
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() }) {
+            change.headline?.let { Text(it, style = MaterialTheme.typography.titleLarge) }
+            Text(
+                stringResource(R.string.changelog_version, change.version, change.date),
+                style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
+            )
+        }
+        change.sections.forEach { section ->
+            section.title?.let {
+                Text(
+                    it, Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 2.dp).semantics { heading() },
+                    style = MaterialTheme.typography.titleSmall,
+                )
+            }
+            section.points.forEach { point ->
+                Row(Modifier.padding(horizontal = 20.dp, vertical = 3.dp)) {
+                    Text("•", Modifier.padding(end = 10.dp).clearAndSetSemantics {})
+                    Text(point, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }
