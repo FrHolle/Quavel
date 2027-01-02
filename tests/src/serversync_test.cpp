@@ -21,6 +21,7 @@
 
 #include "gtest_include.h"
 
+#include <algorithm>
 #include <functional>
 
 #include <QCoreApplication>
@@ -185,13 +186,17 @@ class FakeApi : public ServerSyncApi {
       playlist.name = it.key();
       list << playlist;
     }
-    receive(Answer(u"playlists"_s), list);
+    Result result = Answer(u"playlists"_s);
+    result.incomplete = incomplete;
+    receive(result, list);
   }
   void GetPlaylist(const QString &id, const Receive<PlaylistSongs> &receive) override {
     const Result result = Answer("playlist "_L1 + id);
     PlaylistSongs songs;
     for (const QString &song_id : playlists.value(id)) songs.songs << MakeSong(song_id);
-    receive(result.ok && !playlists.contains(id) ? NotFound() : result, songs);
+    Result list_result = result.ok && !playlists.contains(id) ? NotFound() : result;
+    list_result.incomplete = incomplete;
+    receive(list_result, songs);
   }
   void CreatePlaylist(const QString &name, const QStringList &song_ids, const Done &done) override {
     playlists[name] = song_ids;
@@ -215,6 +220,7 @@ class FakeApi : public ServerSyncApi {
   QStringList requests;
   int fail_after = -1;
   bool fail_once = false;
+  bool incomplete = false;
   Result failure;
   ServerSyncPlan::ServerPositionList positions;
   QMap<QString, int> ratings;
@@ -578,6 +584,80 @@ TEST_F(ServerSyncTest, AbortedAnswerChangesNothing) {
   sync_->SyncSoon();
   Process();
   EXPECT_TRUE(sync_->error().isEmpty());
+
+}
+
+TEST(ServerSyncPlanTest, WrongClockOfTheServerDoesNotWinAgain) {
+
+  // Taken over once, listened here later.
+  const ServerSyncPlan::Positions plan = Plan({MakePosition(u"1"_s, 1000, kNow + kHour, false)}, {MakeRecord(u"Buch"_s, u"1"_s, 90000, kNow - 1000)}, {{u"w:Buch"_s, kNow - 5000}});
+  EXPECT_TRUE(plan.take.isEmpty());
+  EXPECT_EQ(plan.put.count(), 1);
+
+}
+
+TEST(ServerSyncPlanTest, InterruptedReplaceIsFinished) {
+
+  QStringList base;
+  for (int i = 0; i < 450; ++i) base << QString::number(i);
+  QStringList mine = base;
+  std::reverse(mine.begin(), mine.end());
+  EXPECT_TRUE(ServerSyncPlan::IsInterruptedReplace(base, mine, base + mine.first(200)));
+  EXPECT_TRUE(ServerSyncPlan::IsInterruptedReplace(base, mine, base + mine));
+  EXPECT_TRUE(ServerSyncPlan::IsInterruptedReplace(base, mine, base.first(50) + mine));
+  EXPECT_FALSE(ServerSyncPlan::IsInterruptedReplace(base, mine, base));
+  EXPECT_FALSE(ServerSyncPlan::IsInterruptedReplace(base, mine, mine));
+  EXPECT_FALSE(ServerSyncPlan::IsInterruptedReplace(base, mine, base + QStringList{u"x"_s}));
+  EXPECT_FALSE(ServerSyncPlan::IsInterruptedReplace(base.first(3), mine.last(3), base.first(3) + mine.last(3)));
+
+}
+
+TEST_F(ServerSyncTest, ErrorOfOneSongDoesNotStopTheOthers) {
+
+  TurnOn(Content::Ratings);
+  api_->fail_once = true;
+  api_->failure.code = 50;
+  sync_->Rate({u"1"_s, u"2"_s}, 0.8F);
+  Process();
+  EXPECT_EQ(api_->requests, (QStringList{u"rate 1 4"_s, u"rate 2 4"_s}));
+  EXPECT_EQ(sync_->state()->PendingRatings().keys(), QStringList{u"1"_s});
+
+}
+
+TEST_F(ServerSyncTest, RefusedLoginStopsEverything) {
+
+  TurnOn(Content::Ratings);
+  api_->fail_once = true;
+  api_->failure.code = 40;
+  sync_->Rate({u"1"_s, u"2"_s}, 0.8F);
+  Process();
+  EXPECT_EQ(api_->requests, QStringList{u"rate 1 4"_s});
+
+}
+
+TEST_F(ServerSyncTest, IncompletePlaylistIsNotChanged) {
+
+  TurnOn(Content::Playlists);
+  api_->playlists[u"p"_s] = Ids(u"a b"_s);
+  api_->incomplete = true;
+  sync_->EditPlaylist(u"p"_s, Ids(u"a b"_s), Ids(u"a"_s));
+  Process();
+  EXPECT_EQ(api_->playlists[u"p"_s], Ids(u"a b"_s));
+  EXPECT_TRUE(sync_->state()->playlist_edits().isEmpty());
+  EXPECT_FALSE(sync_->error().isEmpty());
+
+}
+
+TEST_F(ServerSyncTest, IncompleteListDoesNotDeletePlaylists) {
+
+  TurnOn(Content::Playlists);
+  sync_->state()->RememberPlaylist(ServerSyncState::PlaylistCopy{u"p"_s, u"p"_s, Ids(u"a"_s), 0});
+  api_->incomplete = true;
+  sync_->LoadPlaylists([](const ServerSyncApi::Result&, const ServerSyncApi::PlaylistList&) {});
+  EXPECT_TRUE(sync_->DeletedPlaylists().isEmpty());
+  api_->incomplete = false;
+  sync_->LoadPlaylists([](const ServerSyncApi::Result&, const ServerSyncApi::PlaylistList&) {});
+  EXPECT_EQ(sync_->DeletedPlaylists().count(), 1);
 
 }
 

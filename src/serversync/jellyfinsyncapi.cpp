@@ -279,7 +279,9 @@ void JellyfinSyncApi::GetPlaylists(const Receive<PlaylistList> &receive) {
       playlist.read_only = item.contains("CanDelete"_L1) && !item["CanDelete"_L1].toBool();
       playlists << playlist;
     }
-    receive(result, playlists);
+    Result list_result = result;
+    list_result.incomplete = !response.contains("Items"_L1) || items.count() >= kMaxPlaylists;
+    receive(list_result, playlists);
   });
 
 }
@@ -304,7 +306,12 @@ void JellyfinSyncApi::GetPlaylistPage(const QString &id, const PlaylistSongs &pl
       all.songs << song;
       all.entry_ids << value.toObject()["PlaylistItemId"_L1].toString();
     }
-    if (items.count() < kPageSize || offset + kPageSize >= kMaxItems) receive(result, all);
+    if (items.count() < kPageSize || offset + kPageSize >= kMaxItems) {
+      // Entries that aren't songs are left out, then the positions are different.
+      Result list_result = result;
+      list_result.incomplete = items.count() >= kPageSize || all.songs.count() != offset + items.count();
+      receive(list_result, all);
+    }
     else GetPlaylistPage(id, all, offset + kPageSize, receive);
   });
 

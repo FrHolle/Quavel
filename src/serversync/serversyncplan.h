@@ -72,6 +72,12 @@ Positions PlanPositions(const ServerPositionList &server, const QList<ResumeReco
 // Applies the own changes from base to mine on the current state, additions and removals of both sides are kept, the own order counts if both sides changed it.
 QStringList MergePlaylist(const QStringList &base, const QStringList &mine, const QStringList &theirs);
 
+// Songs in one request, some servers limit the number.
+constexpr int kPlaylistPacket = 200;
+
+// Whether replacing the songs of a long playlist was interrupted, so the new ones are there behind the old ones.
+bool IsInterruptedReplace(const QStringList &base, const QStringList &mine, const QStringList &current);
+
 // The smallest change that makes target from current.
 struct PlaylistChange {
   enum class Type { None, Append, Remove, Replace } type = Type::None;

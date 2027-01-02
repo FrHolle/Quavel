@@ -137,8 +137,13 @@ Positions PlanPositions(const ServerPositionList &server, const QList<ResumeReco
   QList<Mark> marks;
   for (const ServerPosition &position : server) {
     const WorkInfo info = resolve(position.song);
-    // A wrong clock of the server must not win forever.
-    if (info.is_valid()) marks << Mark{position, info, qBound(0LL, position.heard_ms, now_ms)};
+    if (!info.is_valid()) continue;
+    qint64 heard_ms = qMax(0LL, position.heard_ms);
+    if (heard_ms > now_ms) {
+      // The clock of the server is wrong. It's taken over once, but doesn't win against what is heard here later.
+      heard_ms = qMin(now_ms, sent.value(info.work, sent.value(info.work_alt, now_ms)));
+    }
+    marks << Mark{position, info, heard_ms};
   }
 
   QList<ResumeRecord> sorted_records = records;
@@ -242,6 +247,17 @@ QStringList MergePlaylist(const QStringList &base, const QStringList &mine, cons
   song_ids.reserve(result.count());
   for (const Entry &entry : std::as_const(result)) song_ids << entry.first;
   return song_ids;
+
+}
+
+bool IsInterruptedReplace(const QStringList &base, const QStringList &mine, const QStringList &current) {
+
+  if (mine.count() <= kPlaylistPacket || base.isEmpty()) return false;
+  // Not everything was added yet.
+  if (current.count() >= base.count() + kPlaylistPacket && current.count() <= base.count() + mine.count() && current.first(base.count()) == base && mine.first(current.count() - base.count()) == current.sliced(base.count())) return true;
+  // Everything was added, but the old songs weren't all removed.
+  const qsizetype left = current.count() - mine.count();
+  return left > 0 && left <= base.count() && current.sliced(left) == mine && base.first(left) == current.first(left);
 
 }
 

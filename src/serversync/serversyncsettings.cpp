@@ -44,7 +44,8 @@ ServerSyncSettings::ServerSyncSettings(const SharedPtr<StreamingServices> stream
       streaming_services_(streaming_services),
       source_(source),
       label_status_(new QLabel(this)),
-      loading_(false) {
+      loading_(false),
+      loading_state_(nullptr) {
 
   QVBoxLayout *layout = new QVBoxLayout(this);
 
@@ -96,6 +97,9 @@ void ServerSyncSettings::Refresh() {
 
   ServerSync *server_sync = sync();
   if (server_sync) QObject::connect(server_sync, &ServerSync::StatusChanged, this, &ServerSyncSettings::Refresh, Qt::UniqueConnection);
+
+  // Another server was set up meanwhile, its answer doesn't arrive anymore.
+  if (loading_ && (!server_sync || server_sync->state() != loading_state_)) loading_ = false;
 
   const bool usable = server_sync && server_sync->has_account() && !loading_;
   bool active = false;
@@ -150,10 +154,11 @@ void ServerSyncSettings::Clicked(const ServerSync::Content content, const bool c
 
   // It's checked when the preview was confirmed.
   loading_ = true;
+  loading_state_ = server_sync->state();
   Refresh();
   QPointer<ServerSyncSettings> self(this);
   QPointer<ServerSync> sync_pointer(server_sync);
-  server_sync->LoadPreview(content, [self, sync_pointer, content](const ServerSyncApi::Result &result, const ServerSync::Preview &preview) {
+  server_sync->LoadPreview(content, [self, sync_pointer, content, state = server_sync->state()](const ServerSyncApi::Result &result, const ServerSync::Preview &preview) {
     if (!self) return;
     self->loading_ = false;
     self->Refresh();
@@ -164,7 +169,7 @@ void ServerSyncSettings::Clicked(const ServerSync::Content content, const bool c
       return;
     }
     const QMessageBox::StandardButton button = PlainTextMessageBox::Question(self, tr("Sync with the server"), PreviewText(content, preview, server_name), QMessageBox::Ok | QMessageBox::Cancel, QMessageBox::Ok);
-    if (button == QMessageBox::Ok && sync_pointer) sync_pointer->TurnOn(content);
+    if (button == QMessageBox::Ok && sync_pointer && sync_pointer->state() == state) sync_pointer->TurnOn(content);
     if (self) self->Refresh();
   });
 

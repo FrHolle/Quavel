@@ -124,7 +124,11 @@ QNetworkReply *SubsonicBaseRequest::CreateRequest(const QString &ressource_name,
   const bool post = query.length() > kMaxQueryLength;
   if (post) url.setQuery(QString());
 
-  QNetworkReply *reply = post ? network_->post(CreateNetworkRequest(url), query) : network_->get(CreateNetworkRequest(url));
+  QNetworkRequest network_request = CreateNetworkRequest(url);
+  // The body would be sent to the new location too.
+  if (post) network_request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::SameOriginRedirectPolicy);
+
+  QNetworkReply *reply = post ? network_->post(network_request, query) : network_->get(network_request);
   QObject::connect(reply, &QNetworkReply::sslErrors, this, &SubsonicBaseRequest::HandleSSLErrors);
 
   return reply;

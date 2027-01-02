@@ -286,7 +286,14 @@ void ServerSyncState::RemoveConnected(const int playlist_id) {
 
 void ServerSyncState::RememberPlaylist(const PlaylistCopy &copy) {
 
-  if (!playlists_.contains(copy.id) && playlists_.count() >= kMaxPlaylists) return;
+  if (!playlists_.contains(copy.id) && playlists_.count() >= kMaxPlaylists) {
+    // One that still exists on the server makes room, or the one that was deleted first.
+    QMap<QString, PlaylistCopy>::iterator oldest = playlists_.begin();
+    for (QMap<QString, PlaylistCopy>::iterator it = playlists_.begin(); it != playlists_.end(); ++it) {
+      if (it->deleted_ms < oldest->deleted_ms) oldest = it;
+    }
+    playlists_.erase(oldest);
+  }
   playlists_.insert(copy.id, copy);
   Save();
 

@@ -66,6 +66,7 @@ class ServerSyncConnector : public QObject {
   SongList LibrarySongs(const SongList &songs) const;
   void UpdateSongs(const QStringList &song_ids, const std::function<void(Song &song)> &change);
   void ShowHalfStarNote();
+  void ShowMessage(const QString &title, const QString &text);
   void ShowLists();
   void PlaylistChanged(Playlist *playlist);
   void CheckPlaylists();

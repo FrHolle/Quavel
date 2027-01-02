@@ -105,7 +105,7 @@ class ServerSync : public QObject {
   void DeletePlaylist(const ServerSyncApi::Playlist &playlist, const ServerSyncApi::Done &done);
   void RestorePlaylist(const ServerSyncState::PlaylistCopy &copy, const ServerSyncApi::Done &done);
   QList<ServerSyncState::PlaylistCopy> DeletedPlaylists() const { return state_ ? state_->DeletedPlaylists() : QList<ServerSyncState::PlaylistCopy>(); }
-  ServerSyncState *state() const { return &*state_; }
+  ServerSyncState *state() const { return state_.get(); }
 
  public Q_SLOTS:
   // The server, the user or the login changed.
@@ -127,8 +127,8 @@ class ServerSync : public QObject {
 
   void Schedule(const qint64 delay_ms);
   void Run();
-  // Runs the steps one after the other, stops at the first error.
-  void RunSteps(const std::shared_ptr<QList<Step>> &steps, const ServerSyncApi::Done &done);
+  // Runs the steps one after the other and tells the first error, only stops when the other steps would fail too.
+  void RunSteps(const std::shared_ptr<QList<Step>> &steps, const ServerSyncApi::Done &done, const Result &first_error = Result::Ok());
   void Finished(const Result &result);
 
   void GetPositionPlan(const std::function<void(const Result &result, const ServerSyncPlan::Positions &plan)> &receive);
@@ -138,6 +138,7 @@ class ServerSync : public QObject {
   void SyncQueue(const ServerSyncApi::Done &done);
   void SyncPlaylists(const ServerSyncApi::Done &done);
   void SyncPlaylist(const QString &id, const ServerSyncState::PlaylistEdit &edit, const ServerSyncApi::Done &done);
+  static Result NotAccepted();
   Result NoAccount() const;
   void BackupPositions() const;
 

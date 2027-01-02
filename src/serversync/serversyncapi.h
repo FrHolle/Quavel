@@ -48,6 +48,12 @@ class ServerSyncApi {
     bool not_found = false;
     // The server doesn't know the request.
     bool unsupported = false;
+    // The server answered, but didn't do what it should, trying again would not help.
+    bool rejected = false;
+    // The answer has entries that can't be used here, or not everything.
+    bool incomplete = false;
+    // No connection or a refused login, other requests would fail too.
+    bool StopsSync() const { return !ok && (code == -1 || code == 401 || code == 429 || (code >= 40 && code <= 44)); }
     static Result Ok() { Result result; result.ok = true; return result; }
   };
   using Done = std::function<void(const Result &result)>;

@@ -50,8 +50,7 @@ constexpr int kErrorMissingParameter = 10;
 constexpr int kErrorNotFound = 70;
 constexpr int kMaxItems = 20000;
 constexpr int kMaxPlaylists = 1000;
-// Songs in one request, some servers limit the number.
-constexpr int kPlaylistPacket = 200;
+using ServerSyncPlan::kPlaylistPacket;
 
 // IDs are strings, but some servers send numbers.
 QString ToId(const QJsonValue &value) {
@@ -364,15 +363,23 @@ ServerSyncApi::PlaylistList SubsonicSyncApi::ParsePlaylists(const QJsonObject &r
 
 void SubsonicSyncApi::GetPlaylists(const Receive<PlaylistList> &receive) {
   const QString user = username();
-  Send(u"getPlaylists"_s, ParamList(), [receive, user](const Result &result, const QJsonObject &response) { receive(result, ParsePlaylists(response, user)); });
+  Send(u"getPlaylists"_s, ParamList(), [receive, user](const Result &result, const QJsonObject &response) {
+    const PlaylistList playlists = ParsePlaylists(response, user);
+    Result list_result = result;
+    list_result.incomplete = !response.contains("playlists"_L1) || playlists.count() >= kMaxPlaylists;
+    receive(list_result, playlists);
+  });
 }
 
 void SubsonicSyncApi::GetPlaylist(const QString &id, const Receive<PlaylistSongs> &receive) {
 
   Send(u"getPlaylist"_s, ParamList() << Param(u"id"_s, id), [receive](const Result &result, const QJsonObject &response) {
     PlaylistSongs playlist;
-    playlist.songs = ParseSongs(response["playlist"_L1].toObject()["entry"_L1]);
-    receive(result, playlist);
+    const QJsonValue entries = response["playlist"_L1].toObject()["entry"_L1];
+    playlist.songs = ParseSongs(entries);
+    Result list_result = result;
+    list_result.incomplete = playlist.songs.count() != ToArray(entries).count();
+    receive(list_result, playlist);
   });
 
 }
@@ -458,6 +465,7 @@ void SubsonicSyncApi::ChangePlaylist(const QString &id, const PlaylistSongs &cur
           if (playlist.song_ids() != current_ids + target) {
             Result error;
             error.code = 0;
+            error.rejected = true;
             error.error = tr("The server did not accept the change to the playlist.");
             done(error);
             return;

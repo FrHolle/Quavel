@@ -44,7 +44,6 @@
 #include "resume/resumerecord.h"
 #include "resume/resumestore.h"
 #include "streaming/streamingservice.h"
-#include "tagtable/plaintextmessagebox.h"
 #include "serversync.h"
 #include "serversyncapi.h"
 #include "serversyncconnector.h"
@@ -151,17 +150,18 @@ void ServerSyncConnector::ContinueQueue(const ServerSyncApi::Queue &queue) {
 
   if (queue.index < 0 || queue.index >= queue.songs.count()) return;
 
-  playlist_manager_->New(tr("Queue from %1").arg(sync_->server_name()), LibrarySongs(queue.songs));
+  const SongList songs = LibrarySongs(queue.songs);
+  playlist_manager_->New(tr("Queue from %1").arg(sync_->server_name()), songs);
   Playlist *playlist = playlist_manager_->current();
 
   // The later time of listening counts for a work.
   qint64 position_ms = queue.position_ms;
   int row = queue.index;
   if (sync_->HeardLaterHere(queue)) {
-    const WorkInfo info = resume_manager_->Resolve(queue.songs[queue.index]);
+    const WorkInfo info = resume_manager_->Resolve(songs[queue.index]);
     const ResumeRecord record = resume_manager_->store()->Find(info.work, info.work_alt);
-    for (int i = 0; i < queue.songs.count(); ++i) {
-      const WorkInfo song_info = resume_manager_->Resolve(queue.songs[i]);
+    for (int i = 0; record.is_valid() && i < songs.count(); ++i) {
+      const WorkInfo song_info = resume_manager_->Resolve(songs[i]);
       if (!record.IsSameWork(song_info.work, song_info.work_alt) || !record.IsTrack(song_info.track, song_info.track_alt)) continue;
       row = i;
       position_ms = record.pos_ms;
@@ -243,7 +243,16 @@ void ServerSyncConnector::ShowHalfStarNote() {
   s.setValue(kHalfStarNote, true);
   s.endGroup();
 
-  QMessageBox *message_box = new QMessageBox(QMessageBox::Information, tr("Half stars"), tr("The server only has whole stars. The half star is kept on this device, the server gets the rating rounded up."), QMessageBox::Ok, window_);
+  ShowMessage(tr("Half stars"), tr("The server only has whole stars. The half star is kept on this device, the server gets the rating rounded up."));
+
+}
+
+void ServerSyncConnector::ShowMessage(const QString &title, const QString &text) {
+
+  // Doesn't wait for the answer, playlists could be closed meanwhile.
+  QMessageBox *message_box = new QMessageBox(QMessageBox::Information, title, QString(), QMessageBox::Ok, window_);
+  message_box->setTextFormat(Qt::PlainText);
+  message_box->setText(text);
   message_box->setAttribute(Qt::WA_DeleteOnClose);
   message_box->open();
 
@@ -334,7 +343,7 @@ void ServerSyncConnector::CheckPlaylist(Playlist *playlist) {
     const QSet<QString> synced(connected.synced.cbegin(), connected.synced.cend());
     if (!connected.synced.isEmpty() && std::none_of(song_ids.cbegin(), song_ids.cend(), [&synced](const QString &song_id) { return synced.contains(song_id); })) {
       sync_->state()->RemoveConnected(playlist->id());
-      PlainTextMessageBox::Information(window_, tr("Playlist of the server"), tr("All songs of \"%1\" were replaced or removed here. The playlist on %2 is kept as it is and isn't connected with this one anymore.").arg(playlist_manager_->GetPlaylistName(playlist->id()), sync_->server_name()));
+      ShowMessage(tr("Playlist of the server"), tr("All songs of \"%1\" were replaced or removed here. The playlist on %2 is kept as it is and isn't connected with this one anymore.").arg(playlist_manager_->GetPlaylistName(playlist->id()), sync_->server_name()));
       return;
     }
     sync_->EditPlaylist(connected.id, connected.synced, song_ids);
@@ -344,7 +353,7 @@ void ServerSyncConnector::CheckPlaylist(Playlist *playlist) {
 
   if (local_songs > 0 && !local_songs_told_.contains(playlist->id())) {
     local_songs_told_.insert(playlist->id());
-    PlainTextMessageBox::Information(window_, tr("Playlist of the server"), tr("%n song(s) in this playlist aren't from %1 and stay on this device only.", nullptr, static_cast<int>(local_songs)).arg(sync_->server_name()));
+    ShowMessage(tr("Playlist of the server"), tr("%n song(s) in this playlist aren't from %1 and stay on this device only.", nullptr, static_cast<int>(local_songs)).arg(sync_->server_name()));
   }
 
 }

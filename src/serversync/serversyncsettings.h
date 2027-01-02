@@ -33,6 +33,7 @@ class QCheckBox;
 class QLabel;
 class QShowEvent;
 class StreamingServices;
+class ServerSyncState;
 
 // A switch for each content of the sync with the server. They act right away, after a preview was confirmed.
 class ServerSyncSettings : public QGroupBox {
@@ -59,6 +60,8 @@ class ServerSyncSettings : public QGroupBox {
   QList<QPair<ServerSync::Content, QCheckBox*>> checkboxes_;
   QLabel *label_status_;
   bool loading_;
+  // Only compared.
+  const ServerSyncState *loading_state_;
 };
 
 #endif  // SERVERSYNCSETTINGS_H

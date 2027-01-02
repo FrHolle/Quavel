@@ -161,7 +161,11 @@ void ServerSyncLists::Open() {
     return [self, playlist](const ServerSyncApi::Result &result, const SongList &songs) {
       if (!self) return;
       self->ShowResult(result);
-      if (result.ok) Q_EMIT self->OpenPlaylist(playlist, songs);
+      if (!result.ok) return;
+      ServerSyncApi::Playlist opened = playlist;
+      // Changing it here could change the wrong entries.
+      opened.read_only = opened.read_only || result.incomplete;
+      Q_EMIT self->OpenPlaylist(opened, songs);
     };
   };
 

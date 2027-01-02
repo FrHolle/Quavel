@@ -80,6 +80,7 @@ void SubsonicScrobbleRequest::CreateScrobbleRequest(const QString &song_id, cons
   request.song_id = song_id;
   request.submission = submission;
   request.time_ms = start_time.toMSecsSinceEpoch();
+  request.account = service_->server_sync()->api()->account();
   scrobble_requests_queue_.enqueue(request);
   if (scrobble_requests_active_ < kMaxConcurrentScrobbleRequests) FlushScrobbleRequests();
 
@@ -160,6 +161,8 @@ void SubsonicScrobbleRequest::SendRetries() {
   const QList<Request> retries = retries_;
   retries_.clear();
   for (const Request &request : retries) {
+    // The song belongs to another server.
+    if (request.account != service_->server_sync()->api()->account()) continue;
     if (request.unclear) CheckAndSend(request);
     else scrobble_requests_queue_.enqueue(request);
   }

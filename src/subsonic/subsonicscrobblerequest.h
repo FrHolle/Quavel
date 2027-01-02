@@ -62,6 +62,8 @@ class SubsonicScrobbleRequest : public SubsonicBaseRequest {
     // song start time
     qint64 time_ms;
     int attempts;
+    // Server and user it belongs to.
+    QString account;
     // Whether the server could have counted it already.
     bool unclear;
   };

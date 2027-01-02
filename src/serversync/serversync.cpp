@@ -159,36 +159,29 @@ void ServerSync::Run() {
   again_ = false;
 
   const std::shared_ptr<QList<Step>> steps = std::make_shared<QList<Step>>();
-  const std::shared_ptr<Result> first_error = std::make_shared<Result>(Result::Ok());
-  // An error of one content doesn't stop the others, unless there's no connection.
-  const auto add = [this, steps, first_error](const Content content, const Step &step) {
-    if (!IsActive(content)) return;
-    *steps << [step, first_error](const ServerSyncApi::Done &done) {
-      step([first_error, done](const Result &result) {
-        if (!result.ok && first_error->ok) *first_error = result;
-        done(result.ok || result.code != -1 ? Result::Ok() : result);
-      });
-    };
+  const auto add = [this, steps](const Content content, const Step &step) {
+    if (IsActive(content)) *steps << step;
   };
   add(Content::Ratings, [this](const ServerSyncApi::Done &done) { SyncRatings(done); });
   add(Content::Favorites, [this](const ServerSyncApi::Done &done) { SyncFavorites(done); });
   add(Content::Positions, [this](const ServerSyncApi::Done &done) { SyncPositions(done); });
   add(Content::Playlists, [this](const ServerSyncApi::Done &done) { SyncPlaylists(done); });
   add(Content::Queue, [this](const ServerSyncApi::Done &done) { SyncQueue(done); });
-  RunSteps(steps, [this, first_error](const Result &result) { Finished(result.ok ? *first_error : result); });
+  RunSteps(steps, [this](const Result &result) { Finished(result); });
 
 }
 
-void ServerSync::RunSteps(const std::shared_ptr<QList<Step>> &steps, const ServerSyncApi::Done &done) {
+void ServerSync::RunSteps(const std::shared_ptr<QList<Step>> &steps, const ServerSyncApi::Done &done, const Result &first_error) {
 
   if (steps->isEmpty()) {
-    done(Result::Ok());
+    done(first_error);
     return;
   }
   const Step step = steps->takeFirst();
-  step([this, steps, done](const Result &result) {
-    if (result.ok) RunSteps(steps, done);
-    else done(result);
+  step([this, steps, done, first_error](const Result &result) {
+    // An error of one step doesn't stop the others.
+    if (result.StopsSync()) done(result);
+    else RunSteps(steps, done, first_error.ok ? result : first_error);
   });
 
 }
@@ -208,6 +201,14 @@ void ServerSync::Finished(const Result &result) {
   }
   Q_EMIT StatusChanged();
 
+}
+
+ServerSync::Result ServerSync::NotAccepted() {
+  Result result;
+  result.code = 0;
+  result.rejected = true;
+  result.error = tr("The server did not accept the change to the playlist.");
+  return result;
 }
 
 ServerSync::Result ServerSync::NoAccount() const {
@@ -356,16 +357,20 @@ void ServerSync::SyncPositions(const ServerSyncApi::Done &done) {
         });
       };
     }
-    // After the new ones were created, so there's rather one too many than none when it's interrupted.
+    const std::shared_ptr<QList<Step>> remove_steps = std::make_shared<QList<Step>>();
     for (const QString &song_id : plan.remove) {
-      *steps << [this, song_id](const ServerSyncApi::Done &remove_done) {
+      *remove_steps << [this, song_id](const ServerSyncApi::Done &remove_done) {
         api_->RemovePosition(song_id, [this, song_id, remove_done](const Result &remove_result) {
           if (remove_result.ok || remove_result.not_found) state_->SetMark(song_id, false);
           remove_done(remove_result.not_found ? Result::Ok() : remove_result);
         });
       };
     }
-    RunSteps(steps, done);
+    // Only removed after the new ones were created, so there's rather one too many than none when it's interrupted.
+    RunSteps(steps, [this, remove_steps, done](const Result &put_result) {
+      if (put_result.ok) RunSteps(remove_steps, done);
+      else done(put_result);
+    });
   });
 
 }
@@ -533,7 +538,7 @@ void ServerSync::LoadPlaylists(const ServerSyncApi::Receive<ServerSyncApi::Playl
   }
   api_->GetPlaylists([this, receive](const Result &result, const ServerSyncApi::PlaylistList &playlists) {
     // Only a complete answer tells that a playlist was deleted.
-    if (result.ok && IsActive(Content::Playlists)) {
+    if (result.ok && !result.incomplete && IsActive(Content::Playlists)) {
       QSet<QString> ids;
       for (const ServerSyncApi::Playlist &playlist : playlists) ids.insert(playlist.id);
       state_->PlaylistsSeen(ids, now_());
@@ -591,9 +596,18 @@ void ServerSync::SyncPlaylist(const QString &id, const ServerSyncState::Playlist
       done(result.not_found ? Result::Ok() : result);
       return;
     }
-    const QStringList target = ServerSyncPlan::MergePlaylist(edit.base, edit.mine, current.song_ids());
+    if (result.incomplete) {
+      // The positions of the songs wouldn't be right.
+      state_->ReplaceEdit(id, edit, ServerSyncState::PlaylistEdit());
+      done(NotAccepted());
+      return;
+    }
+    const QStringList current_ids = current.song_ids();
+    const QStringList target = ServerSyncPlan::IsInterruptedReplace(edit.base, edit.mine, current_ids) ? edit.mine : ServerSyncPlan::MergePlaylist(edit.base, edit.mine, current_ids);
     api_->ChangePlaylist(id, current, target, [this, id, edit, target, done](const Result &change_result) {
       if (!change_result.ok) {
+        // Otherwise the songs would be added again every time.
+        if (change_result.rejected) state_->ReplaceEdit(id, edit, ServerSyncState::PlaylistEdit());
         done(change_result);
         return;
       }
@@ -603,10 +617,7 @@ void ServerSync::SyncPlaylist(const QString &id, const ServerSyncState::Playlist
       // Not every server replaces the songs as it should, that's reported, but not tried again and again.
       api_->GetPlaylist(id, [target, done](const Result &read_result, const ServerSyncApi::PlaylistSongs &changed) {
         if (read_result.ok && changed.song_ids() != target) {
-          Result error;
-          error.code = 0;
-          error.error = tr("The server did not accept the change to the playlist.");
-          done(error);
+          done(NotAccepted());
           return;
         }
         done(Result::Ok());
@@ -633,6 +644,8 @@ void ServerSync::DeletePlaylist(const ServerSyncApi::Playlist &playlist, const S
       return;
     }
     const ServerSyncState::PlaylistCopy copy{playlist.id, playlist.name, current.song_ids(), now_()};
+    // Stored before, the answer could get lost.
+    state_->RememberPlaylist(ServerSyncState::PlaylistCopy{copy.id, copy.name, copy.song_ids, 0});
     api_->DeletePlaylist(playlist.id, [this, copy, done](const Result &delete_result) {
       if (delete_result.ok) {
         state_->RememberPlaylist(copy);
